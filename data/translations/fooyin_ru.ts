@@ -468,17 +468,17 @@
     <message>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="487"/>
         <source>Returns 1 for an HTTP(S) source</source>
-        <translation type="unfinished"></translation>
+        <translation>Возвращает 1 для источника HTTP(S)</translation>
     </message>
     <message>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="489"/>
         <source>Returns 1 for a source handled by a specialised URI backend</source>
-        <translation type="unfinished"></translation>
+        <translation>Возвращает 1 для источника, обрабатываемого специализированным бэкендом URI</translation>
     </message>
     <message>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="491"/>
         <source>Returns 1 for a track inside an archive</source>
-        <translation type="unfinished"></translation>
+        <translation>Возвращает 1 для трека внутри архива</translation>
     </message>
     <message>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="494"/>
@@ -620,7 +620,7 @@
     <message>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="586"/>
         <source>Returns 1 for a suspected livestream</source>
-        <translation type="unfinished"></translation>
+        <translation>Возвращает 1, если предполагается потоковое вещание</translation>
     </message>
     <message>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="595"/>
@@ -722,12 +722,12 @@
     <message>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="801"/>
         <source>Returns a parent directory name. Level defaults to 1; negative levels count from the root.</source>
-        <translation type="unfinished"></translation>
+        <translation>Возвращает имя родительского каталога. Уровень по умолчанию — 1; отрицательные уровни отсчитываются от корня.</translation>
     </message>
     <message>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="806"/>
         <source>Returns an absolute parent directory path. Level defaults to 1; negative levels count from the root.</source>
-        <translation type="unfinished"></translation>
+        <translation>Возвращает абсолютный путь родительского каталога. Уровень по умолчанию — 1; отрицательные уровни отсчитываются от корня.</translation>
     </message>
     <message>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="835"/>
@@ -6050,12 +6050,12 @@ Automatic uses the available processor threads.</source>
     <message>
         <location filename="../../src/gui/dirbrowser/dirbrowserconfigwidget.cpp" line="57"/>
         <source>Font</source>
-        <translation type="unfinished">Шрифт</translation>
+        <translation>Шрифт</translation>
     </message>
     <message>
         <location filename="../../src/gui/dirbrowser/dirbrowserconfigwidget.cpp" line="58"/>
         <source>Background colour</source>
-        <translation type="unfinished">Цвет фона</translation>
+        <translation>Цвет фона</translation>
     </message>
     <message>
         <location filename="../../src/gui/dirbrowser/dirbrowserconfigwidget.cpp" line="62"/>
@@ -6115,17 +6115,17 @@ Automatic uses the available processor threads.</source>
     <message>
         <location filename="../../src/gui/dirbrowser/dirbrowserconfigwidget.cpp" line="108"/>
         <source>Use a custom background colour for the currently playing row; transparency is supported</source>
-        <translation type="unfinished">Использовать пользовательский цвет фона для строки с воспроизводимой дорожкой; поддерживается прозрачность</translation>
+        <translation>Использовать пользовательский цвет фона для строки с воспроизводимой дорожкой; поддерживается прозрачность</translation>
     </message>
     <message>
         <location filename="../../src/gui/dirbrowser/dirbrowserconfigwidget.cpp" line="109"/>
         <source>Use a custom font for the currently playing row</source>
-        <translation type="unfinished">Использовать пользовательский шрифт для строки с воспроизводимой дорожкой</translation>
+        <translation>Использовать пользовательский шрифт для строки с воспроизводимой дорожкой</translation>
     </message>
     <message>
         <location filename="../../src/gui/dirbrowser/dirbrowserconfigwidget.cpp" line="111"/>
         <source>Playing Row</source>
-        <translation type="unfinished"></translation>
+        <translation>Строка воспроизведения</translation>
     </message>
     <message>
         <location filename="../../src/gui/dirbrowser/dirbrowserconfigwidget.cpp" line="129"/>
@@ -8673,7 +8673,7 @@ Higher values make side artwork fainter.</source>
     <message>
         <location filename="../../src/gui/filters/expansionconfigwidget.cpp" line="69"/>
         <source>Match grid margins</source>
-        <translation type="unfinished"></translation>
+        <translation>Выровнять по отступам сетки</translation>
     </message>
     <message>
         <location filename="../../src/gui/filters/expansionconfigwidget.cpp" line="70"/>
@@ -8790,7 +8790,7 @@ Higher values make side artwork fainter.</source>
     <message>
         <location filename="../../src/gui/filters/expansionconfigwidget.cpp" line="173"/>
         <source>Align the expanded panel’s left and right edges with the artwork grid.</source>
-        <translation type="unfinished"></translation>
+        <translation>Выровнять левый и правый края развёрнутой панели по сетке обложек.</translation>
     </message>
     <message>
         <location filename="../../src/gui/filters/expansionconfigwidget.cpp" line="182"/>
@@ -8815,7 +8815,7 @@ Higher values make side artwork fainter.</source>
     <message>
         <location filename="../../src/gui/filters/expansionconfigwidget.cpp" line="199"/>
         <source>Display</source>
-        <translation type="unfinished">Отображение</translation>
+        <translation>Отображение</translation>
     </message>
     <message>
         <location filename="../../src/gui/filters/expansionconfigwidget.cpp" line="212"/>
@@ -8830,12 +8830,12 @@ Higher values make side artwork fainter.</source>
     <message>
         <location filename="../../src/gui/filters/expansionconfigwidget.cpp" line="219"/>
         <source>Reflection</source>
-        <translation type="unfinished"></translation>
+        <translation>Отражение</translation>
     </message>
     <message>
         <location filename="../../src/gui/filters/expansionconfigwidget.cpp" line="284"/>
         <source>Position</source>
-        <translation type="unfinished">Позиция</translation>
+        <translation>Позиция</translation>
     </message>
     <message>
         <location filename="../../src/gui/filters/expansionconfigwidget.cpp" line="193"/>
@@ -8845,12 +8845,12 @@ Higher values make side artwork fainter.</source>
     <message>
         <location filename="../../src/gui/filters/expansionconfigwidget.cpp" line="66"/>
         <source>Enable animations</source>
-        <translation type="unfinished"></translation>
+        <translation>Включить анимации</translation>
     </message>
     <message>
         <location filename="../../src/gui/filters/expansionconfigwidget.cpp" line="107"/>
         <source>General</source>
-        <translation type="unfinished"></translation>
+        <translation>Общие</translation>
     </message>
     <message>
         <location filename="../../src/gui/filters/expansionconfigwidget.cpp" line="108"/>
@@ -8885,12 +8885,12 @@ Higher values make side artwork fainter.</source>
     <message>
         <location filename="../../src/gui/filters/expansionconfigwidget.cpp" line="234"/>
         <source>Animation</source>
-        <translation type="unfinished"></translation>
+        <translation>Анимация</translation>
     </message>
     <message>
         <location filename="../../src/gui/filters/expansionconfigwidget.cpp" line="236"/>
         <source>Duration</source>
-        <translation type="unfinished"></translation>
+        <translation>Длительность</translation>
     </message>
     <message>
         <location filename="../../src/gui/filters/expansionconfigwidget.cpp" line="240"/>
@@ -8947,17 +8947,17 @@ Longer content can exceed this minimum.</source>
     <message>
         <location filename="../../src/gui/filters/expansionconfigwidget.cpp" line="271"/>
         <source>Automatic</source>
-        <translation type="unfinished">Автоматически</translation>
+        <translation>Автоматически</translation>
     </message>
     <message>
         <location filename="../../src/gui/filters/expansionconfigwidget.cpp" line="272"/>
         <source>Above</source>
-        <translation type="unfinished"></translation>
+        <translation>Сверху</translation>
     </message>
     <message>
         <location filename="../../src/gui/filters/expansionconfigwidget.cpp" line="273"/>
         <source>Below</source>
-        <translation type="unfinished"></translation>
+        <translation>Снизу</translation>
     </message>
     <message>
         <location filename="../../src/gui/filters/expansionconfigwidget.cpp" line="282"/>
@@ -9135,7 +9135,7 @@ Longer content can exceed this minimum.</source>
     <message>
         <location filename="../../src/gui/filters/filterconfigwidget.cpp" line="86"/>
         <source>Custom grid margins</source>
-        <translation type="unfinished"></translation>
+        <translation>Свои отступы сетки</translation>
     </message>
     <message>
         <location filename="../../src/gui/filters/filterconfigwidget.cpp" line="92"/>
@@ -9250,23 +9250,24 @@ Longer content can exceed this minimum.</source>
     <message>
         <location filename="../../src/gui/filters/filterconfigwidget.cpp" line="248"/>
         <source>Artwork margins</source>
-        <translation type="unfinished"></translation>
+        <translation>Отступы обложек</translation>
     </message>
     <message>
         <location filename="../../src/gui/filters/filterconfigwidget.cpp" line="264"/>
         <source>Grid margins</source>
-        <translation type="unfinished"></translation>
+        <translation>Отступы сетки</translation>
     </message>
     <message>
         <location filename="../../src/gui/filters/filterconfigwidget.cpp" line="280"/>
         <source>Use &lt;b&gt;Ctrl+Scroll&lt;/b&gt; in the widget to resize artwork. When fitting to the available width, it changes the number of columns.</source>
-        <translation type="unfinished"></translation>
+        <translation>Используйте &lt;b&gt;Ctrl+прокрутку&lt;/b&gt; в виджете, чтобы изменить размер обложек. При подгонке под доступную ширину это меняет число столбцов.</translation>
     </message>
     <message>
         <location filename="../../src/gui/filters/filterconfigwidget.cpp" line="285"/>
         <source>Resize artwork to fill the available width.
 Ctrl+Scroll changes the number of columns.</source>
-        <translation type="unfinished"></translation>
+        <translation>Подгонять размер обложек под доступную ширину.
+Ctrl+прокрутка меняет число столбцов.</translation>
     </message>
     <message>
         <location filename="../../src/gui/filters/filterconfigwidget.cpp" line="295"/>
@@ -9332,7 +9333,7 @@ Ctrl+Scroll changes the number of columns.</source>
     <message>
         <location filename="../../src/gui/filters/filterconfigwidget.cpp" line="224"/>
         <source>Set the space around the entire artwork grid.</source>
-        <translation type="unfinished"></translation>
+        <translation>Задать отступы вокруг всей сетки обложек.</translation>
     </message>
     <message>
         <location filename="../../src/gui/filters/filterconfigwidget.cpp" line="226"/>
@@ -13040,12 +13041,12 @@ and last played uses the later value.</source>
     <message>
         <location filename="../../src/gui/settings/library/libraryratingspage.cpp" line="200"/>
         <source>Save ratings to ID3 POPM frames instead of the text rating tag when writing MP3 files. Other formats are unaffected.</source>
-        <translation type="unfinished"></translation>
+        <translation>Сохранять оценки в кадрах ID3 POPM вместо текстового тега оценки при записи файлов MP3. Другие форматы не затрагиваются.</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/library/libraryratingspage.cpp" line="203"/>
         <source>Owner identifier for POPM frames. Leave empty to use the first POPM frame and preserve its owner. New frames use an empty owner.</source>
-        <translation type="unfinished"></translation>
+        <translation>Идентификатор владельца для кадров POPM. Оставьте пустым, чтобы использовать первый кадр POPM и сохранить его владельца. Новые кадры используют пустого владельца.</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/library/libraryratingspage.cpp" line="205"/>
@@ -13282,12 +13283,12 @@ This improves compatibility with other players, but stores whole-star values onl
     <message>
         <location filename="../../src/gui/librarytree/librarytreeconfigwidget.cpp" line="74"/>
         <source>Font</source>
-        <translation type="unfinished">Шрифт</translation>
+        <translation>Шрифт</translation>
     </message>
     <message>
         <location filename="../../src/gui/librarytree/librarytreeconfigwidget.cpp" line="75"/>
         <source>Background colour</source>
-        <translation type="unfinished">Цвет фона</translation>
+        <translation>Цвет фона</translation>
     </message>
     <message>
         <location filename="../../src/gui/librarytree/librarytreeconfigwidget.cpp" line="87"/>
@@ -13434,17 +13435,17 @@ This improves compatibility with other players, but stores whole-star values onl
     <message>
         <location filename="../../src/gui/librarytree/librarytreeconfigwidget.cpp" line="189"/>
         <source>Use a custom background colour for the currently playing row; transparency is supported</source>
-        <translation type="unfinished">Использовать пользовательский цвет фона для строки с воспроизводимой дорожкой; поддерживается прозрачность</translation>
+        <translation>Использовать пользовательский цвет фона для строки с воспроизводимой дорожкой; поддерживается прозрачность</translation>
     </message>
     <message>
         <location filename="../../src/gui/librarytree/librarytreeconfigwidget.cpp" line="190"/>
         <source>Use a custom font for the currently playing row</source>
-        <translation type="unfinished">Использовать пользовательский шрифт для строки с воспроизводимой дорожкой</translation>
+        <translation>Использовать пользовательский шрифт для строки с воспроизводимой дорожкой</translation>
     </message>
     <message>
         <location filename="../../src/gui/librarytree/librarytreeconfigwidget.cpp" line="192"/>
         <source>Playing Row</source>
-        <translation type="unfinished"></translation>
+        <translation>Строка воспроизведения</translation>
     </message>
     <message>
         <location filename="../../src/gui/librarytree/librarytreeconfigwidget.cpp" line="242"/>
@@ -15250,17 +15251,17 @@ Local lyrics will still be loaded.</source>
     <message>
         <location filename="../../src/plugins/mpris/mprispage.cpp" line="121"/>
         <source>General</source>
-        <translation type="unfinished"></translation>
+        <translation>Общие</translation>
     </message>
     <message>
         <location filename="../../src/plugins/mpris/mprispage.cpp" line="122"/>
         <source>Integrations</source>
-        <translation type="unfinished">Интеграции</translation>
+        <translation>Интеграции</translation>
     </message>
     <message>
         <location filename="../../src/plugins/mpris/mprispage.cpp" line="122"/>
         <source>MPRIS</source>
-        <translation type="unfinished"></translation>
+        <translation>MPRIS</translation>
     </message>
 </context>
 <context>
@@ -15268,47 +15269,47 @@ Local lyrics will still be loaded.</source>
     <message>
         <location filename="../../src/plugins/mpris/mprispage.cpp" line="57"/>
         <source>Enable MPRIS</source>
-        <translation type="unfinished"></translation>
+        <translation>Включить MPRIS</translation>
     </message>
     <message>
         <location filename="../../src/plugins/mpris/mprispage.cpp" line="63"/>
         <source>Logarithmic dB</source>
-        <translation type="unfinished">Логарифмическая, дБ</translation>
+        <translation>Логарифмическая, дБ</translation>
     </message>
     <message>
         <location filename="../../src/plugins/mpris/mprispage.cpp" line="64"/>
         <source>Linear dB</source>
-        <translation type="unfinished">Линейная, дБ</translation>
+        <translation>Линейная, дБ</translation>
     </message>
     <message>
         <location filename="../../src/plugins/mpris/mprispage.cpp" line="65"/>
         <source>Linear amplitude</source>
-        <translation type="unfinished">Линейная амплитуда</translation>
+        <translation>Линейная амплитуда</translation>
     </message>
     <message>
         <location filename="../../src/plugins/mpris/mprispage.cpp" line="66"/>
         <source>Quadratic</source>
-        <translation type="unfinished">Квадратичная</translation>
+        <translation>Квадратичная</translation>
     </message>
     <message>
         <location filename="../../src/plugins/mpris/mprispage.cpp" line="67"/>
         <source>Cubic</source>
-        <translation type="unfinished"></translation>
+        <translation>Кубическая</translation>
     </message>
     <message>
         <location filename="../../src/plugins/mpris/mprispage.cpp" line="69"/>
         <source>Controls how MPRIS volume values map to the audio level. This applies to all MPRIS clients and combines with any curve the client already uses.</source>
-        <translation type="unfinished"></translation>
+        <translation>Определяет, как значения громкости MPRIS соотносятся с уровнем звука. Это применяется ко всем клиентам MPRIS и сочетается с любой кривой, которую клиент уже использует.</translation>
     </message>
     <message>
         <location filename="../../src/plugins/mpris/mprispage.cpp" line="76"/>
         <source>Volume curve</source>
-        <translation type="unfinished"></translation>
+        <translation>Кривая громкости</translation>
     </message>
     <message>
         <location filename="../../src/plugins/mpris/mprispage.cpp" line="81"/>
         <source>MPRIS</source>
-        <translation type="unfinished"></translation>
+        <translation>MPRIS</translation>
     </message>
 </context>
 <context>
@@ -16066,7 +16067,7 @@ Local lyrics will still be loaded.</source>
     <message>
         <location filename="../../src/gui/settings/playback/outputpage.cpp" line="85"/>
         <source>Enable volume control</source>
-        <translation type="unfinished"></translation>
+        <translation>Включить регулировку громкости</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/playback/outputpage.cpp" line="95"/>
@@ -20556,7 +20557,7 @@ Changes take effect the next time the PipeWire output is initialised.</source>
     <message>
         <location filename="../../src/plugins/radiobrowser/radiobrowserconfigdialog.cpp" line="70"/>
         <source>Background colour</source>
-        <translation type="unfinished">Цвет фона</translation>
+        <translation>Цвет фона</translation>
     </message>
     <message>
         <location filename="../../src/plugins/radiobrowser/radiobrowserconfigdialog.cpp" line="73"/>
@@ -20625,12 +20626,12 @@ Ctrl+прокрутка меняет число столбцов. Автомат
     <message>
         <location filename="../../src/plugins/radiobrowser/radiobrowserconfigdialog.cpp" line="216"/>
         <source>Use a custom background colour for the currently playing row; transparency is supported</source>
-        <translation type="unfinished">Использовать пользовательский цвет фона для строки с воспроизводимой дорожкой; поддерживается прозрачность</translation>
+        <translation>Использовать пользовательский цвет фона для строки с воспроизводимой дорожкой; поддерживается прозрачность</translation>
     </message>
     <message>
         <location filename="../../src/plugins/radiobrowser/radiobrowserconfigdialog.cpp" line="218"/>
         <source>Playing Row</source>
-        <translation type="unfinished"></translation>
+        <translation>Строка воспроизведения</translation>
     </message>
     <message>
         <location filename="../../src/plugins/radiobrowser/radiobrowserconfigdialog.cpp" line="241"/>
@@ -24429,12 +24430,12 @@ Ctrl+прокрутка меняет число столбцов. Автомат
     <message>
         <location filename="../../src/plugins/soundtouch/soundtouchsettingswidget.cpp" line="243"/>
         <source>Show slider</source>
-        <translation type="unfinished"></translation>
+        <translation>Показывать ползунок</translation>
     </message>
     <message>
         <location filename="../../src/plugins/soundtouch/soundtouchsettingswidget.cpp" line="250"/>
         <source>Show spinbox</source>
-        <translation type="unfinished"></translation>
+        <translation>Показывать счётчик</translation>
     </message>
     <message>
         <location filename="../../src/plugins/soundtouch/soundtouchsettingswidget.cpp" line="257"/>
@@ -27164,7 +27165,7 @@ This does not support full scripting.</source>
     <message>
         <location filename="../../src/gui/controls/volumecontrol.cpp" line="335"/>
         <source>Volume control disabled</source>
-        <translation type="unfinished"></translation>
+        <translation>Регулировка громкости отключена</translation>
     </message>
     <message>
         <location filename="../../src/gui/controls/volumecontrol.cpp" line="440"/>
@@ -29480,7 +29481,7 @@ Intermediate ratings are rounded to one, two, three, four, or five stars.</sourc
     <message>
         <location filename="../../src/plugins/radiobrowser/radiostationm3u.cpp" line="160"/>
         <source>Unable to write file.</source>
-        <translation type="unfinished"></translation>
+        <translation>Не удалось записать файл.</translation>
     </message>
     <message>
         <location filename="../../src/plugins/runservices/runservicespage.cpp" line="326"/>
