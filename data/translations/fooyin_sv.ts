@@ -468,7 +468,7 @@
     <message>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="487"/>
         <source>Returns 1 for an HTTP(S) source</source>
-        <translation type="unfinished"></translation>
+        <translation>Returnerar 1 för en HTTP(S)-källa</translation>
     </message>
     <message>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="489"/>
@@ -3355,7 +3355,7 @@ Rensa för att stänga av sortering.</translation>
     <message>
         <location filename="../../src/gui/widgets/backgroundconfigwidget.cpp" line="62"/>
         <source>Uses the image and appearance settings from Interface → Background, aligned across the main window.</source>
-        <translation type="unfinished"></translation>
+        <translation>Använder bilden och utseendeinställningarna från Gränssnitt → Bakgrund, positionerat över huvudfönstret.</translation>
     </message>
     <message>
         <location filename="../../src/gui/widgets/backgroundconfigwidget.cpp" line="156"/>
@@ -6020,12 +6020,12 @@ Automatisk använder de tillgängliga processortrådarna.</translation>
     <message>
         <location filename="../../src/gui/dirbrowser/dirbrowserconfigwidget.cpp" line="57"/>
         <source>Font</source>
-        <translation type="unfinished">Typsnitt</translation>
+        <translation>Typsnitt</translation>
     </message>
     <message>
         <location filename="../../src/gui/dirbrowser/dirbrowserconfigwidget.cpp" line="58"/>
         <source>Background colour</source>
-        <translation type="unfinished">Bakgrundsfärg</translation>
+        <translation>Bakgrundsfärg</translation>
     </message>
     <message>
         <location filename="../../src/gui/dirbrowser/dirbrowserconfigwidget.cpp" line="62"/>
@@ -6085,12 +6085,12 @@ Automatisk använder de tillgängliga processortrådarna.</translation>
     <message>
         <location filename="../../src/gui/dirbrowser/dirbrowserconfigwidget.cpp" line="108"/>
         <source>Use a custom background colour for the currently playing row; transparency is supported</source>
-        <translation type="unfinished">Använd en egen bakgrundsfärg för den aktuella spelande raden; genomskinlighet stöds</translation>
+        <translation>Använd en egen bakgrundsfärg för den aktuella spelande raden; genomskinlighet stöds</translation>
     </message>
     <message>
         <location filename="../../src/gui/dirbrowser/dirbrowserconfigwidget.cpp" line="109"/>
         <source>Use a custom font for the currently playing row</source>
-        <translation type="unfinished">Använd ett eget typsnitt för den aktuella spelande raden</translation>
+        <translation>Använd ett eget typsnitt för den aktuella spelande raden</translation>
     </message>
     <message>
         <location filename="../../src/gui/dirbrowser/dirbrowserconfigwidget.cpp" line="111"/>
@@ -8782,37 +8782,37 @@ Higher values make side artwork fainter.</source>
     <message>
         <location filename="../../src/gui/filters/expansionconfigwidget.cpp" line="219"/>
         <source>Reflection</source>
-        <translation type="unfinished"></translation>
+        <translation>Reflektion</translation>
     </message>
     <message>
         <location filename="../../src/gui/filters/expansionconfigwidget.cpp" line="284"/>
         <source>Position</source>
-        <translation type="unfinished">Position</translation>
+        <translation>Position</translation>
     </message>
     <message>
         <location filename="../../src/gui/filters/expansionconfigwidget.cpp" line="193"/>
         <source>Artwork size</source>
-        <translation type="unfinished"></translation>
+        <translation>Konstverksstorlek</translation>
     </message>
     <message>
         <location filename="../../src/gui/filters/expansionconfigwidget.cpp" line="66"/>
         <source>Enable animations</source>
-        <translation type="unfinished"></translation>
+        <translation>Sätt på animeringar</translation>
     </message>
     <message>
         <location filename="../../src/gui/filters/expansionconfigwidget.cpp" line="107"/>
         <source>General</source>
-        <translation type="unfinished">Generellt</translation>
+        <translation>Generellt</translation>
     </message>
     <message>
         <location filename="../../src/gui/filters/expansionconfigwidget.cpp" line="108"/>
         <source>Artwork</source>
-        <translation type="unfinished"></translation>
+        <translation>Konstverk</translation>
     </message>
     <message>
         <location filename="../../src/gui/filters/expansionconfigwidget.cpp" line="201"/>
         <source>Artwork position</source>
-        <translation type="unfinished"></translation>
+        <translation>Konstverksposition</translation>
     </message>
     <message>
         <location filename="../../src/gui/filters/expansionconfigwidget.cpp" line="207"/>
@@ -8837,17 +8837,17 @@ Higher values make side artwork fainter.</source>
     <message>
         <location filename="../../src/gui/filters/expansionconfigwidget.cpp" line="234"/>
         <source>Animation</source>
-        <translation type="unfinished"></translation>
+        <translation>Animering</translation>
     </message>
     <message>
         <location filename="../../src/gui/filters/expansionconfigwidget.cpp" line="236"/>
         <source>Duration</source>
-        <translation type="unfinished">Längd</translation>
+        <translation>Längd</translation>
     </message>
     <message>
         <location filename="../../src/gui/filters/expansionconfigwidget.cpp" line="240"/>
         <source>Track rows</source>
-        <translation type="unfinished"></translation>
+        <translation>Spårrader</translation>
     </message>
     <message>
         <location filename="../../src/gui/filters/expansionconfigwidget.cpp" line="242"/>
@@ -8857,7 +8857,7 @@ Higher values make side artwork fainter.</source>
     <message>
         <location filename="../../src/gui/filters/expansionconfigwidget.cpp" line="250"/>
         <source>Unlimited</source>
-        <translation type="unfinished"></translation>
+        <translation>Obegränsat</translation>
     </message>
     <message>
         <location filename="../../src/gui/filters/expansionconfigwidget.cpp" line="251"/>
@@ -8867,7 +8867,7 @@ Higher values make side artwork fainter.</source>
     <message>
         <location filename="../../src/gui/filters/expansionconfigwidget.cpp" line="255"/>
         <source>The final column may contain fewer rows.</source>
-        <translation type="unfinished"></translation>
+        <translation>Den sista kolumnen kan innehålla mindre rader.</translation>
     </message>
     <message>
         <location filename="../../src/gui/filters/expansionconfigwidget.cpp" line="257"/>
@@ -8877,7 +8877,7 @@ Higher values make side artwork fainter.</source>
     <message>
         <location filename="../../src/gui/filters/expansionconfigwidget.cpp" line="258"/>
         <source>Fill available space</source>
-        <translation type="unfinished"></translation>
+        <translation>Fyll tillgängligt utrymme</translation>
     </message>
     <message>
         <location filename="../../src/gui/filters/expansionconfigwidget.cpp" line="264"/>
@@ -8903,12 +8903,12 @@ Longer content can exceed this minimum.</source>
     <message>
         <location filename="../../src/gui/filters/expansionconfigwidget.cpp" line="272"/>
         <source>Above</source>
-        <translation type="unfinished"></translation>
+        <translation>Ovanför</translation>
     </message>
     <message>
         <location filename="../../src/gui/filters/expansionconfigwidget.cpp" line="273"/>
         <source>Below</source>
-        <translation type="unfinished"></translation>
+        <translation>Under</translation>
     </message>
     <message>
         <location filename="../../src/gui/filters/expansionconfigwidget.cpp" line="282"/>
@@ -8923,12 +8923,12 @@ Longer content can exceed this minimum.</source>
     <message>
         <location filename="../../src/gui/filters/expansionconfigwidget.cpp" line="293"/>
         <source>Maximum number of columns</source>
-        <translation type="unfinished"></translation>
+        <translation>Max antal kolumner</translation>
     </message>
     <message>
         <location filename="../../src/gui/filters/expansionconfigwidget.cpp" line="295"/>
         <source>Minimum rows per column</source>
-        <translation type="unfinished"></translation>
+        <translation>Minst antal rader per kolumn</translation>
     </message>
     <message>
         <location filename="../../src/gui/filters/expansionconfigwidget.cpp" line="297"/>
@@ -8938,7 +8938,7 @@ Longer content can exceed this minimum.</source>
     <message>
         <location filename="../../src/gui/filters/expansionconfigwidget.cpp" line="299"/>
         <source>Minimum column width</source>
-        <translation type="unfinished"></translation>
+        <translation>Minimal kolumnbredd</translation>
     </message>
     <message>
         <location filename="../../src/gui/filters/expansionconfigwidget.cpp" line="303"/>
@@ -9126,7 +9126,7 @@ Longer content can exceed this minimum.</source>
     <message>
         <location filename="../../src/gui/filters/filterconfigwidget.cpp" line="128"/>
         <source>Expanded tracks</source>
-        <translation type="unfinished"></translation>
+        <translation>Expanderade spår</translation>
     </message>
     <message>
         <location filename="../../src/gui/filters/filterconfigwidget.cpp" line="129"/>
@@ -9201,12 +9201,12 @@ Longer content can exceed this minimum.</source>
     <message>
         <location filename="../../src/gui/filters/filterconfigwidget.cpp" line="248"/>
         <source>Artwork margins</source>
-        <translation type="unfinished"></translation>
+        <translation>Konstverksmarginaler</translation>
     </message>
     <message>
         <location filename="../../src/gui/filters/filterconfigwidget.cpp" line="264"/>
         <source>Grid margins</source>
-        <translation type="unfinished"></translation>
+        <translation>Rutnätsmarginaler</translation>
     </message>
     <message>
         <location filename="../../src/gui/filters/filterconfigwidget.cpp" line="280"/>
@@ -9268,12 +9268,12 @@ Ctrl+Scroll changes the number of columns.</source>
     <message>
         <location filename="../../src/gui/filters/filterconfigwidget.cpp" line="186"/>
         <source>Embedded covers</source>
-        <translation type="unfinished"></translation>
+        <translation>Inbäddade omslag</translation>
     </message>
     <message>
         <location filename="../../src/gui/filters/filterconfigwidget.cpp" line="187"/>
         <source>Directory covers</source>
-        <translation type="unfinished"></translation>
+        <translation>Mappomslag</translation>
     </message>
     <message>
         <location filename="../../src/gui/filters/filterconfigwidget.cpp" line="189"/>
@@ -9288,7 +9288,7 @@ Ctrl+Scroll changes the number of columns.</source>
     <message>
         <location filename="../../src/gui/filters/filterconfigwidget.cpp" line="226"/>
         <source>Artwork</source>
-        <translation type="unfinished"></translation>
+        <translation>Konstverk</translation>
     </message>
     <message>
         <location filename="../../src/gui/filters/filterconfigwidget.cpp" line="241"/>
@@ -9332,12 +9332,12 @@ Ctrl+Scroll changes the number of columns.</source>
     <message>
         <location filename="../../src/gui/filters/filterconfigwidget.cpp" line="293"/>
         <source>Artwork source</source>
-        <translation type="unfinished"></translation>
+        <translation>Konstverkskälla</translation>
     </message>
     <message>
         <location filename="../../src/gui/filters/filterconfigwidget.cpp" line="297"/>
         <source>Size</source>
-        <translation type="unfinished"></translation>
+        <translation>Storlek</translation>
     </message>
     <message>
         <location filename="../../src/gui/filters/filterconfigwidget.cpp" line="237"/>
@@ -9401,13 +9401,13 @@ Ctrl+Scroll changes the number of columns.</source>
     <message>
         <location filename="../../src/gui/filters/expansion/filterexpansionpopulator.cpp" line="203"/>
         <source>Group by</source>
-        <translation type="unfinished"></translation>
+        <translation>Gruppera efter</translation>
     </message>
     <message>
         <location filename="../../src/gui/filters/expansion/filterexpansionpopulator.cpp" line="206"/>
         <location filename="../../src/gui/filters/expansion/filterexpansionpopulator.cpp" line="345"/>
         <source>Subheader</source>
-        <translation type="unfinished">Underrubrik</translation>
+        <translation>Underrubrik</translation>
     </message>
     <message>
         <location filename="../../src/gui/filters/expansion/filterexpansionpopulator.cpp" line="216"/>
@@ -9568,7 +9568,7 @@ Ctrl+Scroll changes the number of columns.</source>
     <message>
         <location filename="../../src/gui/filters/filterwidget.cpp" line="2210"/>
         <source>Expand selected group</source>
-        <translation type="unfinished">Expandera vald grupp</translation>
+        <translation>Expandera vald grupp</translation>
     </message>
     <message>
         <location filename="../../src/gui/filters/filterwidget.cpp" line="2223"/>
@@ -9657,7 +9657,7 @@ Ctrl+Scroll changes the number of columns.</source>
     <message>
         <location filename="../../src/gui/filters/filterscolumnmodel.cpp" line="171"/>
         <source>Grouping Script</source>
-        <translation type="unfinished"></translation>
+        <translation>Grupperingsskript</translation>
     </message>
     <message>
         <location filename="../../src/gui/filters/filterscolumnmodel.cpp" line="173"/>
@@ -9677,7 +9677,7 @@ Ctrl+Scroll changes the number of columns.</source>
     <message>
         <location filename="../../src/gui/filters/filterscolumnmodel.cpp" line="250"/>
         <source>Use grouping script</source>
-        <translation type="unfinished"></translation>
+        <translation>Använd grupperingsskript</translation>
     </message>
 </context>
 <context>
@@ -10704,12 +10704,12 @@ Ctrl+Scroll changes the number of columns.</source>
     <message>
         <location filename="../../src/gui/settings/guibackgroundpage.cpp" line="45"/>
         <source>Use a shared base colour</source>
-        <translation type="unfinished"></translation>
+        <translation>Använd delad basfärg</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/guibackgroundpage.cpp" line="51"/>
         <source>Choose ‘Global background’ in a widget’s background settings to use this image.</source>
-        <translation type="unfinished"></translation>
+        <translation>Välj ”Global bakgrund” i en widgets bakgrundsinställningar för att använda den här bilden.</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/guibackgroundpage.cpp" line="55"/>
@@ -10995,7 +10995,7 @@ When disabled, the artwork blends with each widget’s own background.</source>
     <message>
         <location filename="../../src/gui/settings/guigeneralpage.cpp" line="144"/>
         <source>Custom icon</source>
-        <translation type="unfinished"></translation>
+        <translation>Egen ikon</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/guigeneralpage.cpp" line="146"/>
@@ -11457,7 +11457,7 @@ eller valda rader</translation>
         <location filename="../../src/gui/settings/guitrackdisplaypage.cpp" line="95"/>
         <location filename="../../src/gui/settings/guitrackdisplaypage.cpp" line="101"/>
         <source>Symbol font</source>
-        <translation type="unfinished"></translation>
+        <translation>Symboltypsnitt</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/guitrackdisplaypage.cpp" line="97"/>
@@ -11469,7 +11469,7 @@ eller valda rader</translation>
     <message>
         <location filename="../../src/gui/settings/guitrackdisplaypage.cpp" line="98"/>
         <source>Use custom love symbols</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Använd egna kärlekssymboler</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/guitrackdisplaypage.cpp" line="107"/>
@@ -11596,12 +11596,12 @@ When disabled, love editors use the default heart shape.</source>
     <message>
         <location filename="../../src/gui/settings/guitrackdisplaypage.cpp" line="117"/>
         <source>Track Labels</source>
-        <translation type="unfinished"></translation>
+        <translation>Spåretiketter</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/guitrackdisplaypage.cpp" line="127"/>
         <source>Properties sidebar</source>
-        <translation type="unfinished"></translation>
+        <translation>Egenskapssidruta</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/guitrackdisplaypage.cpp" line="134"/>
@@ -12324,7 +12324,7 @@ Also used in rating editors when ‘Use custom rating symbols’ is enabled.</so
         <location filename="../../src/gui/layout/layoututils.cpp" line="257"/>
         <source>%1 to split • %2 to replace</source>
         <extracomment>%1 and %2 are native names or symbols for the split and replace modifier keys.</extracomment>
-        <translation type="unfinished"></translation>
+        <translation>%1 för att splitta • %2 för att ersätta</translation>
     </message>
     <message>
         <location filename="../../src/gui/layout/layoututils.cpp" line="284"/>
@@ -13090,7 +13090,7 @@ Detta förbättrar kompatibilitet med andra spelare men lagrar endast hela stjä
     <message>
         <location filename="../../src/core/library/libraryscanner.cpp" line="373"/>
         <source>Could not load the playlist.</source>
-        <translation type="unfinished"></translation>
+        <translation>Kunde inte läsa in spellistan.</translation>
     </message>
 </context>
 <context>
@@ -13222,12 +13222,12 @@ Detta förbättrar kompatibilitet med andra spelare men lagrar endast hela stjä
     <message>
         <location filename="../../src/gui/librarytree/librarytreeconfigwidget.cpp" line="74"/>
         <source>Font</source>
-        <translation type="unfinished">Typsnitt</translation>
+        <translation>Typsnitt</translation>
     </message>
     <message>
         <location filename="../../src/gui/librarytree/librarytreeconfigwidget.cpp" line="75"/>
         <source>Background colour</source>
-        <translation type="unfinished">Bakgrundsfärg</translation>
+        <translation>Bakgrundsfärg</translation>
     </message>
     <message>
         <location filename="../../src/gui/librarytree/librarytreeconfigwidget.cpp" line="87"/>
@@ -13374,12 +13374,12 @@ Detta förbättrar kompatibilitet med andra spelare men lagrar endast hela stjä
     <message>
         <location filename="../../src/gui/librarytree/librarytreeconfigwidget.cpp" line="189"/>
         <source>Use a custom background colour for the currently playing row; transparency is supported</source>
-        <translation type="unfinished">Använd en egen bakgrundsfärg för den aktuella spelande raden; genomskinlighet stöds</translation>
+        <translation>Använd en egen bakgrundsfärg för den aktuella spelande raden; genomskinlighet stöds</translation>
     </message>
     <message>
         <location filename="../../src/gui/librarytree/librarytreeconfigwidget.cpp" line="190"/>
         <source>Use a custom font for the currently playing row</source>
-        <translation type="unfinished">Använd ett eget typsnitt för den aktuella spelande raden</translation>
+        <translation>Använd ett eget typsnitt för den aktuella spelande raden</translation>
     </message>
     <message>
         <location filename="../../src/gui/librarytree/librarytreeconfigwidget.cpp" line="192"/>
@@ -13423,17 +13423,17 @@ Detta förbättrar kompatibilitet med andra spelare men lagrar endast hela stjä
     <message>
         <location filename="../../src/gui/librarytree/librarytreegroupeditordialog.cpp" line="96"/>
         <source>Use the display script</source>
-        <translation type="unfinished"></translation>
+        <translation>Använd displayskripten</translation>
     </message>
     <message>
         <location filename="../../src/gui/librarytree/librarytreegroupeditordialog.cpp" line="97"/>
         <source>Enter a display script</source>
-        <translation type="unfinished"></translation>
+        <translation>Skriv in en displayskript</translation>
     </message>
     <message>
         <location filename="../../src/gui/librarytree/librarytreegroupeditordialog.cpp" line="98"/>
         <source>Use the grouping script</source>
-        <translation type="unfinished"></translation>
+        <translation>Använd grupperingsskripten</translation>
     </message>
     <message>
         <location filename="../../src/gui/librarytree/librarytreegroupeditordialog.cpp" line="101"/>
@@ -15179,12 +15179,12 @@ Local lyrics will still be loaded.</source>
     <message>
         <location filename="../../src/plugins/mpris/mprispage.cpp" line="121"/>
         <source>General</source>
-        <translation type="unfinished">Generellt</translation>
+        <translation>Generellt</translation>
     </message>
     <message>
         <location filename="../../src/plugins/mpris/mprispage.cpp" line="122"/>
         <source>Integrations</source>
-        <translation type="unfinished">Integreringar</translation>
+        <translation>Integreringar</translation>
     </message>
     <message>
         <location filename="../../src/plugins/mpris/mprispage.cpp" line="122"/>
@@ -15202,27 +15202,27 @@ Local lyrics will still be loaded.</source>
     <message>
         <location filename="../../src/plugins/mpris/mprispage.cpp" line="63"/>
         <source>Logarithmic dB</source>
-        <translation type="unfinished">Logaritmisk dB</translation>
+        <translation>Logaritmisk dB</translation>
     </message>
     <message>
         <location filename="../../src/plugins/mpris/mprispage.cpp" line="64"/>
         <source>Linear dB</source>
-        <translation type="unfinished">Linjär dB</translation>
+        <translation>Linjär dB</translation>
     </message>
     <message>
         <location filename="../../src/plugins/mpris/mprispage.cpp" line="65"/>
         <source>Linear amplitude</source>
-        <translation type="unfinished">Linjär amplitud</translation>
+        <translation>Linjär amplitud</translation>
     </message>
     <message>
         <location filename="../../src/plugins/mpris/mprispage.cpp" line="66"/>
         <source>Quadratic</source>
-        <translation type="unfinished">Kvadratisk</translation>
+        <translation>Kvadratisk</translation>
     </message>
     <message>
         <location filename="../../src/plugins/mpris/mprispage.cpp" line="67"/>
         <source>Cubic</source>
-        <translation type="unfinished">Kubisk</translation>
+        <translation>Kubisk</translation>
     </message>
     <message>
         <location filename="../../src/plugins/mpris/mprispage.cpp" line="69"/>
@@ -20472,7 +20472,7 @@ Högre värden förbättrar stabilitet men ökar latens och må göra visualiser
     <message>
         <location filename="../../src/plugins/radiobrowser/radiobrowserconfigdialog.cpp" line="70"/>
         <source>Background colour</source>
-        <translation type="unfinished">Bakgrundsfärg</translation>
+        <translation>Bakgrundsfärg</translation>
     </message>
     <message>
         <location filename="../../src/plugins/radiobrowser/radiobrowserconfigdialog.cpp" line="73"/>
@@ -20540,7 +20540,7 @@ Ctrl+Scroll changes the number of columns. Automatic horizontal gaps are treated
     <message>
         <location filename="../../src/plugins/radiobrowser/radiobrowserconfigdialog.cpp" line="216"/>
         <source>Use a custom background colour for the currently playing row; transparency is supported</source>
-        <translation type="unfinished">Använd en egen bakgrundsfärg för den aktuella spelande raden; genomskinlighet stöds</translation>
+        <translation>Använd en egen bakgrundsfärg för den aktuella spelande raden; genomskinlighet stöds</translation>
     </message>
     <message>
         <location filename="../../src/plugins/radiobrowser/radiobrowserconfigdialog.cpp" line="218"/>
