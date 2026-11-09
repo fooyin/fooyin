@@ -468,17 +468,17 @@
     <message>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="487"/>
         <source>Returns 1 for an HTTP(S) source</source>
-        <translation type="unfinished"></translation>
+        <translation>HTTP(S) ソースの場合に 1 を返します</translation>
     </message>
     <message>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="489"/>
         <source>Returns 1 for a source handled by a specialised URI backend</source>
-        <translation type="unfinished"></translation>
+        <translation>専用の URI バックエンドで処理されるソースの場合に 1 を返します</translation>
     </message>
     <message>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="491"/>
         <source>Returns 1 for a track inside an archive</source>
-        <translation type="unfinished"></translation>
+        <translation>アーカイブ内のトラックの場合に 1 を返します</translation>
     </message>
     <message>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="494"/>
@@ -620,7 +620,7 @@
     <message>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="586"/>
         <source>Returns 1 for a suspected livestream</source>
-        <translation type="unfinished"></translation>
+        <translation>ライブストリームと推測される場合に 1 を返します</translation>
     </message>
     <message>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="595"/>
@@ -722,12 +722,12 @@
     <message>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="801"/>
         <source>Returns a parent directory name. Level defaults to 1; negative levels count from the root.</source>
-        <translation type="unfinished"></translation>
+        <translation>親ディレクトリ名を返します。レベルの既定値は1で、負のレベルはルートから数えます。</translation>
     </message>
     <message>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="806"/>
         <source>Returns an absolute parent directory path. Level defaults to 1; negative levels count from the root.</source>
-        <translation type="unfinished"></translation>
+        <translation>親ディレクトリの絶対パスを返します。レベルの既定値は1で、負のレベルはルートから数えます。</translation>
     </message>
     <message>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="835"/>
@@ -5990,12 +5990,12 @@ Automatic uses the available processor threads.</source>
     <message>
         <location filename="../../src/gui/dirbrowser/dirbrowserconfigwidget.cpp" line="57"/>
         <source>Font</source>
-        <translation type="unfinished">フォント</translation>
+        <translation>フォント</translation>
     </message>
     <message>
         <location filename="../../src/gui/dirbrowser/dirbrowserconfigwidget.cpp" line="58"/>
         <source>Background colour</source>
-        <translation type="unfinished">背景色</translation>
+        <translation>背景色</translation>
     </message>
     <message>
         <location filename="../../src/gui/dirbrowser/dirbrowserconfigwidget.cpp" line="62"/>
@@ -6055,17 +6055,17 @@ Automatic uses the available processor threads.</source>
     <message>
         <location filename="../../src/gui/dirbrowser/dirbrowserconfigwidget.cpp" line="108"/>
         <source>Use a custom background colour for the currently playing row; transparency is supported</source>
-        <translation type="unfinished">現在再生中の行にカスタム背景色を使用。透明度もサポートされます</translation>
+        <translation>現在再生中の行にカスタム背景色を使用。透明度もサポートされます</translation>
     </message>
     <message>
         <location filename="../../src/gui/dirbrowser/dirbrowserconfigwidget.cpp" line="109"/>
         <source>Use a custom font for the currently playing row</source>
-        <translation type="unfinished">現在再生中の行にカスタムフォントを使用</translation>
+        <translation>現在再生中の行にカスタムフォントを使用</translation>
     </message>
     <message>
         <location filename="../../src/gui/dirbrowser/dirbrowserconfigwidget.cpp" line="111"/>
         <source>Playing Row</source>
-        <translation type="unfinished"></translation>
+        <translation>再生中の行</translation>
     </message>
     <message>
         <location filename="../../src/gui/dirbrowser/dirbrowserconfigwidget.cpp" line="129"/>
@@ -8583,7 +8583,7 @@ Higher values make side artwork fainter.</source>
     <message>
         <location filename="../../src/gui/filters/expansionconfigwidget.cpp" line="69"/>
         <source>Match grid margins</source>
-        <translation type="unfinished"></translation>
+        <translation>グリッドの余白に合わせる</translation>
     </message>
     <message>
         <location filename="../../src/gui/filters/expansionconfigwidget.cpp" line="70"/>
@@ -8700,7 +8700,7 @@ Higher values make side artwork fainter.</source>
     <message>
         <location filename="../../src/gui/filters/expansionconfigwidget.cpp" line="173"/>
         <source>Align the expanded panel’s left and right edges with the artwork grid.</source>
-        <translation type="unfinished"></translation>
+        <translation>展開パネルの左右の端を、アートワークのグリッドに揃えます。</translation>
     </message>
     <message>
         <location filename="../../src/gui/filters/expansionconfigwidget.cpp" line="182"/>
@@ -8725,7 +8725,7 @@ Higher values make side artwork fainter.</source>
     <message>
         <location filename="../../src/gui/filters/expansionconfigwidget.cpp" line="199"/>
         <source>Display</source>
-        <translation type="unfinished">表示</translation>
+        <translation>表示</translation>
     </message>
     <message>
         <location filename="../../src/gui/filters/expansionconfigwidget.cpp" line="212"/>
@@ -8740,12 +8740,12 @@ Higher values make side artwork fainter.</source>
     <message>
         <location filename="../../src/gui/filters/expansionconfigwidget.cpp" line="219"/>
         <source>Reflection</source>
-        <translation type="unfinished"></translation>
+        <translation>反射</translation>
     </message>
     <message>
         <location filename="../../src/gui/filters/expansionconfigwidget.cpp" line="284"/>
         <source>Position</source>
-        <translation type="unfinished">位置</translation>
+        <translation>位置</translation>
     </message>
     <message>
         <location filename="../../src/gui/filters/expansionconfigwidget.cpp" line="193"/>
@@ -8755,12 +8755,12 @@ Higher values make side artwork fainter.</source>
     <message>
         <location filename="../../src/gui/filters/expansionconfigwidget.cpp" line="66"/>
         <source>Enable animations</source>
-        <translation type="unfinished"></translation>
+        <translation>アニメーションを有効にする</translation>
     </message>
     <message>
         <location filename="../../src/gui/filters/expansionconfigwidget.cpp" line="107"/>
         <source>General</source>
-        <translation type="unfinished">全般</translation>
+        <translation>全般</translation>
     </message>
     <message>
         <location filename="../../src/gui/filters/expansionconfigwidget.cpp" line="108"/>
@@ -8795,12 +8795,12 @@ Higher values make side artwork fainter.</source>
     <message>
         <location filename="../../src/gui/filters/expansionconfigwidget.cpp" line="234"/>
         <source>Animation</source>
-        <translation type="unfinished"></translation>
+        <translation>アニメーション</translation>
     </message>
     <message>
         <location filename="../../src/gui/filters/expansionconfigwidget.cpp" line="236"/>
         <source>Duration</source>
-        <translation type="unfinished">長さ</translation>
+        <translation>長さ</translation>
     </message>
     <message>
         <location filename="../../src/gui/filters/expansionconfigwidget.cpp" line="240"/>
@@ -8857,17 +8857,17 @@ Longer content can exceed this minimum.</source>
     <message>
         <location filename="../../src/gui/filters/expansionconfigwidget.cpp" line="271"/>
         <source>Automatic</source>
-        <translation type="unfinished">自動</translation>
+        <translation>自動</translation>
     </message>
     <message>
         <location filename="../../src/gui/filters/expansionconfigwidget.cpp" line="272"/>
         <source>Above</source>
-        <translation type="unfinished"></translation>
+        <translation>上</translation>
     </message>
     <message>
         <location filename="../../src/gui/filters/expansionconfigwidget.cpp" line="273"/>
         <source>Below</source>
-        <translation type="unfinished"></translation>
+        <translation>下</translation>
     </message>
     <message>
         <location filename="../../src/gui/filters/expansionconfigwidget.cpp" line="282"/>
@@ -9045,7 +9045,7 @@ Longer content can exceed this minimum.</source>
     <message>
         <location filename="../../src/gui/filters/filterconfigwidget.cpp" line="86"/>
         <source>Custom grid margins</source>
-        <translation type="unfinished"></translation>
+        <translation>カスタムグリッド余白</translation>
     </message>
     <message>
         <location filename="../../src/gui/filters/filterconfigwidget.cpp" line="92"/>
@@ -9160,23 +9160,24 @@ Longer content can exceed this minimum.</source>
     <message>
         <location filename="../../src/gui/filters/filterconfigwidget.cpp" line="248"/>
         <source>Artwork margins</source>
-        <translation type="unfinished"></translation>
+        <translation>アートワークの余白</translation>
     </message>
     <message>
         <location filename="../../src/gui/filters/filterconfigwidget.cpp" line="264"/>
         <source>Grid margins</source>
-        <translation type="unfinished"></translation>
+        <translation>グリッドの余白</translation>
     </message>
     <message>
         <location filename="../../src/gui/filters/filterconfigwidget.cpp" line="280"/>
         <source>Use &lt;b&gt;Ctrl+Scroll&lt;/b&gt; in the widget to resize artwork. When fitting to the available width, it changes the number of columns.</source>
-        <translation type="unfinished"></translation>
+        <translation>ウィジェット内で &lt;b&gt;Ctrl+スクロール&lt;/b&gt; を使用するとアートワークのサイズを変更できます。利用可能な幅に合わせている場合は、列数が変わります。</translation>
     </message>
     <message>
         <location filename="../../src/gui/filters/filterconfigwidget.cpp" line="285"/>
         <source>Resize artwork to fill the available width.
 Ctrl+Scroll changes the number of columns.</source>
-        <translation type="unfinished"></translation>
+        <translation>アートワークを利用可能な幅いっぱいに拡大縮小します。
+Ctrl+スクロールで列数が変わります。</translation>
     </message>
     <message>
         <location filename="../../src/gui/filters/filterconfigwidget.cpp" line="295"/>
@@ -9242,7 +9243,7 @@ Ctrl+Scroll changes the number of columns.</source>
     <message>
         <location filename="../../src/gui/filters/filterconfigwidget.cpp" line="224"/>
         <source>Set the space around the entire artwork grid.</source>
-        <translation type="unfinished"></translation>
+        <translation>アートワークグリッド全体の周囲の余白を設定します。</translation>
     </message>
     <message>
         <location filename="../../src/gui/filters/filterconfigwidget.cpp" line="226"/>
@@ -12940,12 +12941,12 @@ and last played uses the later value.</source>
     <message>
         <location filename="../../src/gui/settings/library/libraryratingspage.cpp" line="200"/>
         <source>Save ratings to ID3 POPM frames instead of the text rating tag when writing MP3 files. Other formats are unaffected.</source>
-        <translation type="unfinished"></translation>
+        <translation>MP3 ファイルの書き込み時に、テキストの評価タグの代わりに ID3 POPM フレームへ評価を保存します。他の形式には影響しません。</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/library/libraryratingspage.cpp" line="203"/>
         <source>Owner identifier for POPM frames. Leave empty to use the first POPM frame and preserve its owner. New frames use an empty owner.</source>
-        <translation type="unfinished"></translation>
+        <translation>POPM フレームの所有者識別子。空のままにすると最初の POPM フレームを使用し、その所有者を保持します。新しいフレームでは空の所有者を使用します。</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/library/libraryratingspage.cpp" line="205"/>
@@ -13182,12 +13183,12 @@ This improves compatibility with other players, but stores whole-star values onl
     <message>
         <location filename="../../src/gui/librarytree/librarytreeconfigwidget.cpp" line="74"/>
         <source>Font</source>
-        <translation type="unfinished">フォント</translation>
+        <translation>フォント</translation>
     </message>
     <message>
         <location filename="../../src/gui/librarytree/librarytreeconfigwidget.cpp" line="75"/>
         <source>Background colour</source>
-        <translation type="unfinished">背景色</translation>
+        <translation>背景色</translation>
     </message>
     <message>
         <location filename="../../src/gui/librarytree/librarytreeconfigwidget.cpp" line="87"/>
@@ -13334,17 +13335,17 @@ This improves compatibility with other players, but stores whole-star values onl
     <message>
         <location filename="../../src/gui/librarytree/librarytreeconfigwidget.cpp" line="189"/>
         <source>Use a custom background colour for the currently playing row; transparency is supported</source>
-        <translation type="unfinished">現在再生中の行にカスタム背景色を使用。透明度もサポートされます</translation>
+        <translation>現在再生中の行にカスタム背景色を使用。透明度もサポートされます</translation>
     </message>
     <message>
         <location filename="../../src/gui/librarytree/librarytreeconfigwidget.cpp" line="190"/>
         <source>Use a custom font for the currently playing row</source>
-        <translation type="unfinished">現在再生中の行にカスタムフォントを使用</translation>
+        <translation>現在再生中の行にカスタムフォントを使用</translation>
     </message>
     <message>
         <location filename="../../src/gui/librarytree/librarytreeconfigwidget.cpp" line="192"/>
         <source>Playing Row</source>
-        <translation type="unfinished"></translation>
+        <translation>再生中の行</translation>
     </message>
     <message>
         <location filename="../../src/gui/librarytree/librarytreeconfigwidget.cpp" line="242"/>
@@ -15130,17 +15131,17 @@ Local lyrics will still be loaded.</source>
     <message>
         <location filename="../../src/plugins/mpris/mprispage.cpp" line="121"/>
         <source>General</source>
-        <translation type="unfinished">全般</translation>
+        <translation>全般</translation>
     </message>
     <message>
         <location filename="../../src/plugins/mpris/mprispage.cpp" line="122"/>
         <source>Integrations</source>
-        <translation type="unfinished">連携機能</translation>
+        <translation>連携機能</translation>
     </message>
     <message>
         <location filename="../../src/plugins/mpris/mprispage.cpp" line="122"/>
         <source>MPRIS</source>
-        <translation type="unfinished"></translation>
+        <translation>MPRIS</translation>
     </message>
 </context>
 <context>
@@ -15148,47 +15149,47 @@ Local lyrics will still be loaded.</source>
     <message>
         <location filename="../../src/plugins/mpris/mprispage.cpp" line="57"/>
         <source>Enable MPRIS</source>
-        <translation type="unfinished"></translation>
+        <translation>MPRIS を有効化</translation>
     </message>
     <message>
         <location filename="../../src/plugins/mpris/mprispage.cpp" line="63"/>
         <source>Logarithmic dB</source>
-        <translation type="unfinished">対数 dB</translation>
+        <translation>対数 dB</translation>
     </message>
     <message>
         <location filename="../../src/plugins/mpris/mprispage.cpp" line="64"/>
         <source>Linear dB</source>
-        <translation type="unfinished">リニア dB</translation>
+        <translation>リニア dB</translation>
     </message>
     <message>
         <location filename="../../src/plugins/mpris/mprispage.cpp" line="65"/>
         <source>Linear amplitude</source>
-        <translation type="unfinished">リニア振幅</translation>
+        <translation>リニア振幅</translation>
     </message>
     <message>
         <location filename="../../src/plugins/mpris/mprispage.cpp" line="66"/>
         <source>Quadratic</source>
-        <translation type="unfinished">2次</translation>
+        <translation>2次</translation>
     </message>
     <message>
         <location filename="../../src/plugins/mpris/mprispage.cpp" line="67"/>
         <source>Cubic</source>
-        <translation type="unfinished">3次</translation>
+        <translation>3次</translation>
     </message>
     <message>
         <location filename="../../src/plugins/mpris/mprispage.cpp" line="69"/>
         <source>Controls how MPRIS volume values map to the audio level. This applies to all MPRIS clients and combines with any curve the client already uses.</source>
-        <translation type="unfinished"></translation>
+        <translation>MPRIS の音量値を音声レベルにどう対応させるかを制御します。これはすべての MPRIS クライアントに適用され、クライアントがすでに使用しているカーブと組み合わされます。</translation>
     </message>
     <message>
         <location filename="../../src/plugins/mpris/mprispage.cpp" line="76"/>
         <source>Volume curve</source>
-        <translation type="unfinished"></translation>
+        <translation>音量カーブ</translation>
     </message>
     <message>
         <location filename="../../src/plugins/mpris/mprispage.cpp" line="81"/>
         <source>MPRIS</source>
-        <translation type="unfinished"></translation>
+        <translation>MPRIS</translation>
     </message>
 </context>
 <context>
@@ -15946,7 +15947,7 @@ Local lyrics will still be loaded.</source>
     <message>
         <location filename="../../src/gui/settings/playback/outputpage.cpp" line="85"/>
         <source>Enable volume control</source>
-        <translation type="unfinished"></translation>
+        <translation>音量コントロールを有効にする</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/playback/outputpage.cpp" line="95"/>
@@ -20410,7 +20411,7 @@ Changes take effect the next time the PipeWire output is initialised.</source>
     <message>
         <location filename="../../src/plugins/radiobrowser/radiobrowserconfigdialog.cpp" line="70"/>
         <source>Background colour</source>
-        <translation type="unfinished">背景色</translation>
+        <translation>背景色</translation>
     </message>
     <message>
         <location filename="../../src/plugins/radiobrowser/radiobrowserconfigdialog.cpp" line="73"/>
@@ -20479,12 +20480,12 @@ Ctrl+スクロールで列数が変わります。自動の水平方向の間隔
     <message>
         <location filename="../../src/plugins/radiobrowser/radiobrowserconfigdialog.cpp" line="216"/>
         <source>Use a custom background colour for the currently playing row; transparency is supported</source>
-        <translation type="unfinished">現在再生中の行にカスタム背景色を使用。透明度もサポートされます</translation>
+        <translation>現在再生中の行にカスタム背景色を使用。透明度もサポートされます</translation>
     </message>
     <message>
         <location filename="../../src/plugins/radiobrowser/radiobrowserconfigdialog.cpp" line="218"/>
         <source>Playing Row</source>
-        <translation type="unfinished"></translation>
+        <translation>再生中の行</translation>
     </message>
     <message>
         <location filename="../../src/plugins/radiobrowser/radiobrowserconfigdialog.cpp" line="241"/>
@@ -24273,12 +24274,12 @@ Ctrl+スクロールで列数が変わります。自動の水平方向の間隔
     <message>
         <location filename="../../src/plugins/soundtouch/soundtouchsettingswidget.cpp" line="243"/>
         <source>Show slider</source>
-        <translation type="unfinished"></translation>
+        <translation>スライダーを表示</translation>
     </message>
     <message>
         <location filename="../../src/plugins/soundtouch/soundtouchsettingswidget.cpp" line="250"/>
         <source>Show spinbox</source>
-        <translation type="unfinished"></translation>
+        <translation>スピンボックスを表示</translation>
     </message>
     <message>
         <location filename="../../src/plugins/soundtouch/soundtouchsettingswidget.cpp" line="257"/>
@@ -27000,7 +27001,7 @@ This does not support full scripting.</source>
     <message>
         <location filename="../../src/gui/controls/volumecontrol.cpp" line="335"/>
         <source>Volume control disabled</source>
-        <translation type="unfinished"></translation>
+        <translation>音量コントロールは無効です</translation>
     </message>
     <message>
         <location filename="../../src/gui/controls/volumecontrol.cpp" line="440"/>
@@ -29312,7 +29313,7 @@ Intermediate ratings are rounded to one, two, three, four, or five stars.</sourc
     <message>
         <location filename="../../src/plugins/radiobrowser/radiostationm3u.cpp" line="160"/>
         <source>Unable to write file.</source>
-        <translation type="unfinished"></translation>
+        <translation>ファイルを書き込めません。</translation>
     </message>
     <message>
         <location filename="../../src/plugins/runservices/runservicespage.cpp" line="326"/>
