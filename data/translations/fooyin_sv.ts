@@ -2946,7 +2946,7 @@ Rensa för att stänga av sortering.</translation>
         <extracomment>Time unit in ‘in the last [number] [unit]’. The number is displayed separately; translate only the unit.</extracomment>
         <translation>
             <numerusform>sekund</numerusform>
-            <numerusform>sekund</numerusform>
+            <numerusform>sekunder</numerusform>
         </translation>
     </message>
     <message numerus="yes">
@@ -2954,7 +2954,7 @@ Rensa för att stänga av sortering.</translation>
         <source>seconds</source>
         <extracomment>Time unit in ‘in the last [number] [unit]’. The number is displayed separately; translate only the unit.</extracomment>
         <translation>
-            <numerusform>sekunder</numerusform>
+            <numerusform>sekund</numerusform>
             <numerusform>sekunder</numerusform>
         </translation>
     </message>
@@ -2964,7 +2964,7 @@ Rensa för att stänga av sortering.</translation>
         <extracomment>Time unit in ‘in the last [number] [unit]’. The number is displayed separately; translate only the unit.</extracomment>
         <translation>
             <numerusform>minut</numerusform>
-            <numerusform>minut</numerusform>
+            <numerusform>minuter</numerusform>
         </translation>
     </message>
     <message numerus="yes">
@@ -2972,7 +2972,7 @@ Rensa för att stänga av sortering.</translation>
         <source>minutes</source>
         <extracomment>Time unit in ‘in the last [number] [unit]’. The number is displayed separately; translate only the unit.</extracomment>
         <translation>
-            <numerusform>minuter</numerusform>
+            <numerusform>minut</numerusform>
             <numerusform>minuter</numerusform>
         </translation>
     </message>
@@ -2982,7 +2982,7 @@ Rensa för att stänga av sortering.</translation>
         <extracomment>Time unit in ‘in the last [number] [unit]’. The number is displayed separately; translate only the unit.</extracomment>
         <translation>
             <numerusform>timme</numerusform>
-            <numerusform>timme</numerusform>
+            <numerusform>timmar</numerusform>
         </translation>
     </message>
     <message numerus="yes">
@@ -2990,7 +2990,7 @@ Rensa för att stänga av sortering.</translation>
         <source>hours</source>
         <extracomment>Time unit in ‘in the last [number] [unit]’. The number is displayed separately; translate only the unit.</extracomment>
         <translation>
-            <numerusform>timmar</numerusform>
+            <numerusform>timme</numerusform>
             <numerusform>timmar</numerusform>
         </translation>
     </message>
@@ -3000,7 +3000,7 @@ Rensa för att stänga av sortering.</translation>
         <extracomment>Time unit in ‘in the last [number] [unit]’. The number is displayed separately; translate only the unit.</extracomment>
         <translation>
             <numerusform>dag</numerusform>
-            <numerusform>dag</numerusform>
+            <numerusform>dagar</numerusform>
         </translation>
     </message>
     <message numerus="yes">
@@ -3008,7 +3008,7 @@ Rensa för att stänga av sortering.</translation>
         <source>days</source>
         <extracomment>Time unit in ‘in the last [number] [unit]’. The number is displayed separately; translate only the unit.</extracomment>
         <translation>
-            <numerusform>dagar</numerusform>
+            <numerusform>dag</numerusform>
             <numerusform>dagar</numerusform>
         </translation>
     </message>
@@ -3018,7 +3018,7 @@ Rensa för att stänga av sortering.</translation>
         <extracomment>Time unit in ‘in the last [number] [unit]’. The number is displayed separately; translate only the unit.</extracomment>
         <translation>
             <numerusform>vecka</numerusform>
-            <numerusform>vecka</numerusform>
+            <numerusform>veckor</numerusform>
         </translation>
     </message>
     <message numerus="yes">
@@ -3026,7 +3026,7 @@ Rensa för att stänga av sortering.</translation>
         <source>weeks</source>
         <extracomment>Time unit in ‘in the last [number] [unit]’. The number is displayed separately; translate only the unit.</extracomment>
         <translation>
-            <numerusform>veckor</numerusform>
+            <numerusform>vecka</numerusform>
             <numerusform>veckor</numerusform>
         </translation>
     </message>
@@ -3036,7 +3036,7 @@ Rensa för att stänga av sortering.</translation>
         <extracomment>Time unit in ‘in the last [number] [unit]’. The number is displayed separately; translate only the unit.</extracomment>
         <translation>
             <numerusform>månad</numerusform>
-            <numerusform>månad</numerusform>
+            <numerusform>månader</numerusform>
         </translation>
     </message>
     <message numerus="yes">
@@ -3044,7 +3044,7 @@ Rensa för att stänga av sortering.</translation>
         <source>months</source>
         <extracomment>Time unit in ‘in the last [number] [unit]’. The number is displayed separately; translate only the unit.</extracomment>
         <translation>
-            <numerusform>månader</numerusform>
+            <numerusform>månad</numerusform>
             <numerusform>månader</numerusform>
         </translation>
     </message>
