@@ -7508,7 +7508,7 @@ Effects here process the final combined output.</source>
     <message>
         <location filename="../../src/gui/settings/playback/fadingpage.cpp" line="104"/>
         <source>Seek</source>
-        <translation>查尋</translation>
+        <translation>尋找</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/playback/fadingpage.cpp" line="105"/>
@@ -13732,7 +13732,7 @@ This improves compatibility with other players, but stores whole-star values onl
     <message>
         <location filename="../../src/plugins/lyrics/lyricsconfigwidget.cpp" line="50"/>
         <source>Seek on click</source>
-        <translation>點按查尋</translation>
+        <translation>點按尋找</translation>
     </message>
     <message>
         <location filename="../../src/plugins/lyrics/lyricsconfigwidget.cpp" line="52"/>
@@ -14031,7 +14031,7 @@ This improves compatibility with other players, but stores whole-star values onl
     <message>
         <location filename="../../src/plugins/lyrics/lyricseditor.cpp" line="121"/>
         <source>Seek</source>
-        <translation>查尋</translation>
+        <translation>尋找</translation>
     </message>
     <message>
         <location filename="../../src/plugins/lyrics/lyricseditor.cpp" line="122"/>
@@ -16460,7 +16460,7 @@ Changes take effect the next time the PipeWire output is initialised.</source>
     <message>
         <location filename="../../src/gui/settings/playback/playbackpage.cpp" line="106"/>
         <source>Seek to A after adjusting the A marker</source>
-        <translation>定位至 A，在調整 A 標記之後</translation>
+        <translation>尋找至 A，在調整 A 標記之後</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/playback/playbackpage.cpp" line="108"/>
@@ -16520,12 +16520,12 @@ Changes take effect the next time the PipeWire output is initialised.</source>
     <message>
         <location filename="../../src/gui/settings/playback/playbackpage.cpp" line="180"/>
         <source>Seek step (small)</source>
-        <translation>查尋步階(小)</translation>
+        <translation>尋找步階(小)</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/playback/playbackpage.cpp" line="182"/>
         <source>Seek step (large)</source>
-        <translation>查尋步階(大)</translation>
+        <translation>尋找步階(大)</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/playback/playbackpage.cpp" line="184"/>
@@ -16565,7 +16565,7 @@ Changes take effect the next time the PipeWire output is initialised.</source>
     <message>
         <location filename="../../src/gui/settings/playback/playbackpage.cpp" line="204"/>
         <source>Seek on release when dragging A while A–B repeat is enabled</source>
-        <translation>在 A-B 重複已經啟用時，當拖放 A 時於釋放上找尋</translation>
+        <translation>在 A-B 重複已經啟用時，當拖放 A 時於釋放上尋找</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/playback/playbackpage.cpp" line="208"/>
@@ -16623,22 +16623,22 @@ Changes take effect the next time the PipeWire output is initialised.</source>
     <message>
         <location filename="../../src/gui/dialog/playbackpropertiestab.cpp" line="54"/>
         <source>Disable crossfading into and out of these tracks</source>
-        <translation type="unfinished"></translation>
+        <translation>停用交叉淡化進入及置於這些曲目之外</translation>
     </message>
     <message>
         <location filename="../../src/gui/dialog/playbackpropertiestab.cpp" line="56"/>
         <source>Track overrides</source>
-        <translation type="unfinished"></translation>
+        <translation>曲目覆蓋</translation>
     </message>
     <message>
         <location filename="../../src/gui/dialog/playbackpropertiestab.cpp" line="58"/>
         <source>Exclude from automatic playback</source>
-        <translation type="unfinished"></translation>
+        <translation>排除在自動播放之外</translation>
     </message>
     <message>
         <location filename="../../src/gui/dialog/playbackpropertiestab.cpp" line="61"/>
         <source>Reset to defaults</source>
-        <translation type="unfinished"></translation>
+        <translation>重新設定至預設</translation>
     </message>
 </context>
 <context>
@@ -20366,7 +20366,7 @@ Changes take effect the next time the PipeWire output is initialised.</source>
     <message>
         <location filename="../../src/plugins/radiobrowser/radiobrowserconfigdialog.cpp" line="52"/>
         <source>Alternating row colours</source>
-        <translation type="unfinished"></translation>
+        <translation>交替行列顏色</translation>
     </message>
     <message>
         <location filename="../../src/plugins/radiobrowser/radiobrowserconfigdialog.cpp" line="53"/>
@@ -20396,17 +20396,17 @@ Changes take effect the next time the PipeWire output is initialised.</source>
     <message>
         <location filename="../../src/plugins/radiobrowser/radiobrowserconfigdialog.cpp" line="60"/>
         <source>Fit icons to available width</source>
-        <translation type="unfinished"></translation>
+        <translation>圖示設定符合可用的的寬度</translation>
     </message>
     <message>
         <location filename="../../src/plugins/radiobrowser/radiobrowserconfigdialog.cpp" line="63"/>
         <source>Use grid spacing with right captions</source>
-        <translation type="unfinished"></translation>
+        <translation>使用網格間距配合右側附文</translation>
     </message>
     <message>
         <location filename="../../src/plugins/radiobrowser/radiobrowserconfigdialog.cpp" line="69"/>
         <source>Use uniform station icon sizes</source>
-        <translation type="unfinished"></translation>
+        <translation>使用一致的站台圖示大小</translation>
     </message>
     <message>
         <location filename="../../src/plugins/radiobrowser/radiobrowserconfigdialog.cpp" line="70"/>
@@ -20438,7 +20438,7 @@ Changes take effect the next time the PipeWire output is initialised.</source>
     <message>
         <location filename="../../src/plugins/radiobrowser/radiobrowserconfigdialog.cpp" line="93"/>
         <source>Fit station icons into equally sized areas while preserving their proportions</source>
-        <translation type="unfinished"></translation>
+        <translation>站台圖示符合大小相等的區域，同時保持其比例</translation>
     </message>
     <message>
         <location filename="../../src/plugins/radiobrowser/radiobrowserconfigdialog.cpp" line="105"/>
@@ -20449,12 +20449,13 @@ Changes take effect the next time the PipeWire output is initialised.</source>
         <location filename="../../src/plugins/radiobrowser/radiobrowserconfigdialog.cpp" line="112"/>
         <source>Resize artwork to fill the available width using the preferred size.
 Ctrl+Scroll changes the number of columns. Automatic horizontal gaps are treated as zero.</source>
-        <translation type="unfinished"></translation>
+        <translation>調整圖面大小以填滿可用寬度，並使用所偏好的大小。
+Ctrl+Scroll 鍵可以變更欄位數量。自動水平間距視作零。</translation>
     </message>
     <message>
         <location filename="../../src/plugins/radiobrowser/radiobrowserconfigdialog.cpp" line="131"/>
         <source>Apply horizontal and vertical gaps when captions are displayed to the right of icons. When disabled, columns stretch to fill the available width without gaps between stations. Artwork margins still apply.</source>
-        <translation type="unfinished"></translation>
+        <translation>當圖示右側顯示附文時，套用水平和垂直間距。當停用此功能，欄位延伸以填充可用寬度，站台之間不留間距。圖面邊距則仍然套用。</translation>
     </message>
     <message>
         <location filename="../../src/plugins/radiobrowser/radiobrowserconfigdialog.cpp" line="189"/>
@@ -20479,7 +20480,7 @@ Ctrl+Scroll changes the number of columns. Automatic horizontal gaps are treated
     <message>
         <location filename="../../src/plugins/radiobrowser/radiobrowserconfigdialog.cpp" line="216"/>
         <source>Use a custom background colour for the currently playing row; transparency is supported</source>
-        <translation type="unfinished"></translation>
+        <translation>使用自訂背景顏色用於目前播放行列；支援透明度</translation>
     </message>
     <message>
         <location filename="../../src/plugins/radiobrowser/radiobrowserconfigdialog.cpp" line="218"/>
@@ -23684,7 +23685,7 @@ Ctrl+Scroll changes the number of columns. Automatic horizontal gaps are treated
     <message>
         <location filename="../../src/gui/controls/seekbar.cpp" line="504"/>
         <source>Seekbar</source>
-        <translation>找尋列</translation>
+        <translation>尋找列</translation>
     </message>
     <message>
         <location filename="../../src/gui/controls/seekbar.cpp" line="553"/>
@@ -23727,7 +23728,7 @@ Ctrl+Scroll changes the number of columns. Automatic horizontal gaps are treated
     <message>
         <location filename="../../src/gui/widgets/seekcontainer.cpp" line="73"/>
         <source>Live</source>
-        <translation>現用</translation>
+        <translation>現場</translation>
     </message>
 </context>
 <context>
@@ -23983,7 +23984,7 @@ Ctrl+Scroll changes the number of columns. Automatic horizontal gaps are treated
         <location filename="../../src/gui/settings/shortcuts/shortcutsmodel.cpp" line="506"/>
         <location filename="../../src/gui/settings/shortcuts/shortcutsmodel.cpp" line="511"/>
         <source>%1 does not support the selected shortcut target.</source>
-        <translation type="unfinished"></translation>
+        <translation>%1 不支援所選用的快速鍵目標。</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/shortcuts/shortcutsmodel.cpp" line="518"/>
@@ -24027,7 +24028,7 @@ Ctrl+Scroll changes the number of columns. Automatic horizontal gaps are treated
         <location filename="../../src/gui/settings/shortcuts/shortcutspage.cpp" line="641"/>
         <location filename="../../src/gui/settings/shortcuts/shortcutspage.cpp" line="642"/>
         <source>Keyboard Shortcuts</source>
-        <translation type="unfinished"></translation>
+        <translation>鍵盤快速鍵</translation>
     </message>
 </context>
 <context>
@@ -24108,12 +24109,12 @@ Ctrl+Scroll changes the number of columns. Automatic horizontal gaps are treated
     <message>
         <location filename="../../src/gui/settings/shortcuts/shortcutspage.cpp" line="239"/>
         <source>Choose which tracks the system shortcut applies to.</source>
-        <translation type="unfinished"></translation>
+        <translation>選擇某些個曲目，用此系統快速鍵套用至。</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/shortcuts/shortcutspage.cpp" line="392"/>
         <source>Choose which tracks this shortcut applies to.</source>
-        <translation type="unfinished"></translation>
+        <translation>選擇某些個曲目用此快速鍵套用至。</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/shortcuts/shortcutspage.cpp" line="495"/>
@@ -24128,7 +24129,7 @@ Ctrl+Scroll changes the number of columns. Automatic horizontal gaps are treated
     <message>
         <location filename="../../src/gui/settings/shortcuts/shortcutspage.cpp" line="511"/>
         <source>Application shortcuts</source>
-        <translation type="unfinished"></translation>
+        <translation>應用程式快速鍵</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/shortcuts/shortcutspage.cpp" line="511"/>
@@ -24278,7 +24279,7 @@ Ctrl+Scroll changes the number of columns. Automatic horizontal gaps are treated
     <message>
         <location filename="../../src/plugins/soundtouch/soundtouchsettingswidget.cpp" line="250"/>
         <source>Show spinbox</source>
-        <translation type="unfinished"></translation>
+        <translation>顯示旋轉唱片機箱</translation>
     </message>
     <message>
         <location filename="../../src/plugins/soundtouch/soundtouchsettingswidget.cpp" line="257"/>
@@ -24522,7 +24523,7 @@ Ctrl+Scroll changes the number of columns. Automatic horizontal gaps are treated
     <message>
         <location filename="../../src/plugins/spectrogram/spectrogramconfigwidget.cpp" line="75"/>
         <source>Full Track (Seekbar)</source>
-        <translation>完整曲目 (進度列)</translation>
+        <translation>完整曲目 (尋找列)</translation>
     </message>
     <message>
         <location filename="../../src/plugins/spectrogram/spectrogramconfigwidget.cpp" line="77"/>
@@ -24783,7 +24784,7 @@ Higher values increase detail and memory usage.</source>
     <message>
         <location filename="../../src/plugins/spectrogram/spectrogramwidget.cpp" line="537"/>
         <source>Full Track (Seekbar)</source>
-        <translation>完整曲目 (進度列)</translation>
+        <translation>完整曲目 (尋找列)</translation>
     </message>
     <message>
         <location filename="../../src/plugins/spectrogram/spectrogramwidget.cpp" line="539"/>
@@ -26229,27 +26230,27 @@ This does not support full scripting.</source>
     <message>
         <location filename="../../src/core/database/trackdatabase.cpp" line="249"/>
         <source>Could not start the scan database transaction.</source>
-        <translation type="unfinished"></translation>
+        <translation>無法啟動掃瞄資料庫傳輸。</translation>
     </message>
     <message>
         <location filename="../../src/core/database/trackdatabase.cpp" line="256"/>
         <source>Could not store scanned tracks.</source>
-        <translation type="unfinished"></translation>
+        <translation>無法儲存已經掃瞄的曲目。</translation>
     </message>
     <message>
         <location filename="../../src/core/database/trackdatabase.cpp" line="259"/>
         <source>Could not update scanned tracks.</source>
-        <translation type="unfinished"></translation>
+        <translation>無法更新已經掃瞄的曲目。</translation>
     </message>
     <message>
         <location filename="../../src/core/database/trackdatabase.cpp" line="262"/>
         <source>Could not update scanned track statistics.</source>
-        <translation type="unfinished"></translation>
+        <translation>無法更新已經掃瞄的曲目統計資料。</translation>
     </message>
     <message>
         <location filename="../../src/core/database/trackdatabase.cpp" line="265"/>
         <source>Could not commit scanned tracks.</source>
-        <translation type="unfinished"></translation>
+        <translation>無法提交已經掃瞄的曲目。</translation>
     </message>
 </context>
 <context>
@@ -27000,7 +27001,7 @@ This does not support full scripting.</source>
     <message>
         <location filename="../../src/gui/controls/volumecontrol.cpp" line="335"/>
         <source>Volume control disabled</source>
-        <translation type="unfinished"></translation>
+        <translation>音量控制已經停用</translation>
     </message>
     <message>
         <location filename="../../src/gui/controls/volumecontrol.cpp" line="440"/>
@@ -27635,7 +27636,7 @@ Supersampling is intended for 1 px bars with a 0 px gap; other bar sizes can pro
     <message>
         <location filename="../../src/plugins/wavebar/wavebarconfigwidget.cpp" line="245"/>
         <source>Seeking</source>
-        <translation>查尋中</translation>
+        <translation>進行尋找</translation>
     </message>
     <message>
         <location filename="../../src/plugins/wavebar/wavebarconfigwidget.cpp" line="246"/>
@@ -27668,7 +27669,7 @@ Higher supersampling values work best with higher sample counts.</source>
         <location filename="../../src/plugins/wavebar/wavebarplugin.cpp" line="104"/>
         <location filename="../../src/plugins/wavebar/wavebarplugin.cpp" line="116"/>
         <source>Waveform Seekbar</source>
-        <translation>波形查尋列</translation>
+        <translation>波形尋找列</translation>
     </message>
     <message>
         <location filename="../../src/plugins/wavebar/wavebarplugin.cpp" line="105"/>
@@ -27679,12 +27680,12 @@ Higher supersampling values work best with higher sample counts.</source>
     <message>
         <location filename="../../src/plugins/wavebar/wavebarplugin.cpp" line="109"/>
         <source>&amp;Waveform Seekbar</source>
-        <translation>波形搜尋列(&amp;W)</translation>
+        <translation>波形尋找列(&amp;W)</translation>
     </message>
     <message>
         <location filename="../../src/plugins/wavebar/wavebarplugin.cpp" line="110"/>
         <source>Open a waveform seekbar in a separate window</source>
-        <translation>開啟波形搜尋列於個別的視窗</translation>
+        <translation>開啟波形尋找列於個別的視窗</translation>
     </message>
     <message>
         <location filename="../../src/plugins/wavebar/wavebarplugin.cpp" line="112"/>
@@ -27857,7 +27858,8 @@ Higher supersampling values work best with higher sample counts.</source>
         <source>Drag to add %1.
 Hold %2 to split a widget, or %3 to replace it.</source>
         <extracomment>%1 is a widget name; %2 and %3 are native modifier key names or symbols.</extracomment>
-        <translation type="unfinished"></translation>
+        <translation>拖放即可新增 %1。
+按住 %2 可以分割小工具，或按住 %3 可以取代它。</translation>
     </message>
     <message>
         <location filename="../../src/gui/layout/widgetpalette.cpp" line="138"/>
@@ -27964,7 +27966,7 @@ Hold %2 to split a widget, or %3 to replace it.</source>
     <message>
         <location filename="../../src/gui/widgets.cpp" line="351"/>
         <source>Seekbar</source>
-        <translation>查尋列</translation>
+        <translation>尋找列</translation>
     </message>
     <message>
         <location filename="../../src/gui/widgets.cpp" line="356"/>
@@ -28176,12 +28178,12 @@ Applies when preset controls are next opened.</source>
     <message>
         <location filename="../../src/gui/widgets.cpp" line="673"/>
         <source>Seeking</source>
-        <translation>查尋中</translation>
+        <translation>進行尋找</translation>
     </message>
     <message>
         <location filename="../../src/gui/widgets.cpp" line="674"/>
         <source>Focus seekbars when clicked</source>
-        <translation>當點按時聚焦查尋欄</translation>
+        <translation>當點按時聚焦尋找列</translation>
     </message>
     <message>
         <location filename="../../src/gui/widgets.cpp" line="688"/>
@@ -28504,7 +28506,7 @@ Changes take effect after restarting fooyin.</source>
     <message>
         <location filename="../../src/gui/widgets.cpp" line="675"/>
         <source>Give seekbars keyboard focus after clicking them</source>
-        <translation>賦予 seekbars 鍵盤焦點 在點按之後</translation>
+        <translation>賦予尋找列鍵盤焦點，在點按之後</translation>
     </message>
     <message>
         <location filename="../../src/gui/widgets.cpp" line="680"/>
@@ -28842,7 +28844,7 @@ Changes apply to newly opened streams.</source>
     <message>
         <location filename="../../src/app/commandline.cpp" line="290"/>
         <source>Start playback or restart the current track</source>
-        <translation type="unfinished"></translation>
+        <translation>啟動播放或重新啟動播放目前曲目</translation>
     </message>
     <message>
         <location filename="../../src/app/commandline.cpp" line="291"/>
@@ -28852,47 +28854,47 @@ Changes apply to newly opened streams.</source>
     <message>
         <location filename="../../src/app/commandline.cpp" line="291"/>
         <source>Skip to next track</source>
-        <translation>下一曲</translation>
+        <translation>跳至下一曲目</translation>
     </message>
     <message>
         <location filename="../../src/app/commandline.cpp" line="292"/>
         <source>Skip to previous track</source>
-        <translation>上一曲</translation>
+        <translation>跳至上一曲目</translation>
     </message>
     <message>
         <location filename="../../src/app/commandline.cpp" line="292"/>
         <source>Skip to next album</source>
-        <translation type="unfinished"></translation>
+        <translation>跳至下一張專輯</translation>
     </message>
     <message>
         <location filename="../../src/app/commandline.cpp" line="293"/>
         <source>Skip to previous album</source>
-        <translation type="unfinished"></translation>
+        <translation>跳至上一張專輯</translation>
     </message>
     <message>
         <location filename="../../src/app/commandline.cpp" line="293"/>
         <source>Play a random track</source>
-        <translation type="unfinished"></translation>
+        <translation>播放隨機曲目</translation>
     </message>
     <message>
         <location filename="../../src/app/commandline.cpp" line="294"/>
         <source>Play a random album</source>
-        <translation type="unfinished"></translation>
+        <translation>播放隨機專輯</translation>
     </message>
     <message>
         <location filename="../../src/app/commandline.cpp" line="294"/>
         <source>Seek to position (e.g. 5000, 10s, or 1:30)</source>
-        <translation type="unfinished"></translation>
+        <translation>尋找 (例如 5000、10s 或 1:30)</translation>
     </message>
     <message>
         <location filename="../../src/app/commandline.cpp" line="295"/>
         <source>Seek forward (e.g. 5000, 10s, or 1:30)</source>
-        <translation>搜尋向前 (如. 5000, 10s, 或 1:30)</translation>
+        <translation>向前尋找 (如. 5000, 10s, 或 1:30)</translation>
     </message>
     <message>
         <location filename="../../src/app/commandline.cpp" line="296"/>
         <source>Seek backward (e.g. 5000, 10s, or 1:30)</source>
-        <translation>搜尋向後 (如. 5000, 10s, 或 1:30)</translation>
+        <translation>向後尋找 (如. 5000, 10s, 或 1:30)</translation>
     </message>
     <message>
         <location filename="../../src/app/commandline.cpp" line="296"/>
@@ -28942,7 +28944,7 @@ Changes apply to newly opened streams.</source>
     <message>
         <location filename="../../src/app/commandline.cpp" line="301"/>
         <source>Stop after current track: on, off, or toggle</source>
-        <translation type="unfinished"></translation>
+        <translation>停止播放於目前曲目之後：開、關 或切換</translation>
     </message>
     <message>
         <location filename="../../src/app/commandline.cpp" line="302"/>
@@ -28952,12 +28954,12 @@ Changes apply to newly opened streams.</source>
     <message>
         <location filename="../../src/app/commandline.cpp" line="369"/>
         <source>Invalid seek time: %1</source>
-        <translation>無效的尋覓時間： %1</translation>
+        <translation>無效的尋找時間： %1</translation>
     </message>
     <message>
         <location filename="../../src/app/commandline.cpp" line="381"/>
         <source>Missing time for seek option.</source>
-        <translation>遺失時間用於尋覓選項。</translation>
+        <translation>遺失時間用於尋找選項。</translation>
     </message>
     <message>
         <location filename="../../src/app/commandline.cpp" line="388"/>
@@ -28987,12 +28989,12 @@ Changes apply to newly opened streams.</source>
     <message>
         <location filename="../../src/app/commandline.cpp" line="442"/>
         <source>The stop-after-current option can only be specified once.</source>
-        <translation type="unfinished"></translation>
+        <translation>此 目前播放後即停止 選項僅能指定一次。</translation>
     </message>
     <message>
         <location filename="../../src/app/commandline.cpp" line="448"/>
         <source>Invalid stop-after-current mode: %1</source>
-        <translation type="unfinished"></translation>
+        <translation>無效的 目前播放後即停止 模式： %1</translation>
     </message>
     <message>
         <location filename="../../src/app/commandline.cpp" line="455"/>
@@ -29311,7 +29313,7 @@ Intermediate ratings are rounded to one, two, three, four, or five stars.</sourc
     <message>
         <location filename="../../src/plugins/radiobrowser/radiostationm3u.cpp" line="160"/>
         <source>Unable to write file.</source>
-        <translation type="unfinished"></translation>
+        <translation>無法寫入檔案。</translation>
     </message>
     <message>
         <location filename="../../src/plugins/runservices/runservicespage.cpp" line="326"/>
