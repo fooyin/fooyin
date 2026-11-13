@@ -702,12 +702,12 @@
     <message>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="752"/>
         <source>Finds the first character position (1-based)</source>
-        <translation type="unfinished"></translation>
+        <translation>Hittar den första teckenpositionen (1-baserat)</translation>
     </message>
     <message>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="755"/>
         <source>Finds the last character position (1-based)</source>
-        <translation type="unfinished"></translation>
+        <translation>Hittar den sista teckenpositionen (1-baserat)</translation>
     </message>
     <message>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="766"/>
@@ -1228,17 +1228,17 @@
     <message>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="711"/>
         <source>Removes characters from the end</source>
-        <translation>Tar bort karaktärer på slutet</translation>
+        <translation>Tar bort tecken från slutet</translation>
     </message>
     <message>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="714"/>
         <source>Returns characters from the left</source>
-        <translation>Returnerar karaktärer från vänster</translation>
+        <translation>Returnerar tecken från vänster</translation>
     </message>
     <message>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="717"/>
         <source>Returns characters from the right</source>
-        <translation>Returnerar karaktärer från höger</translation>
+        <translation>Returnerar tecken från höger</translation>
     </message>
     <message>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="720"/>
@@ -1395,7 +1395,7 @@
     <message>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="828"/>
         <source>Builds a clickable document or web link</source>
-        <translation>Bygger ett klickbart dokument- eller webblänk</translation>
+        <translation>Bygger en klickbar dokument- eller webblänk</translation>
     </message>
     <message>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="831"/>
@@ -1410,17 +1410,17 @@
     <message>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="844"/>
         <source>Checks if text contains only alphabetic characters</source>
-        <translation>Kollar om text innehåller endast alfabetiska karaktärer</translation>
+        <translation>Kollar om text innehåller endast alfabetiska tecken</translation>
     </message>
     <message>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="847"/>
         <source>Checks if text contains only alphanumeric characters</source>
-        <translation>Kollar om text innehåller endast alfanumeriska karaktärer</translation>
+        <translation>Kollar om text innehåller endast alfanumeriska tecken</translation>
     </message>
     <message>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="850"/>
         <source>Checks if text contains only numeric characters</source>
-        <translation>Kollar om text innehåller endast numeriska karaktärer</translation>
+        <translation>Kollar om text innehåller endast numeriska tecken</translation>
     </message>
     <message>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="853"/>
@@ -2858,12 +2858,12 @@ Rensa för att stänga av sortering.</translation>
     <message>
         <location filename="../../src/gui/autoplaylist/autoplaylistrulerowwidget.cpp" line="214"/>
         <source>Edit…</source>
-        <translation type="unfinished"></translation>
+        <translation>Redigera…</translation>
     </message>
     <message>
         <location filename="../../src/gui/autoplaylist/autoplaylistrulerowwidget.cpp" line="216"/>
         <source>Edit values</source>
-        <translation type="unfinished"></translation>
+        <translation>Redigera värden</translation>
     </message>
     <message>
         <location filename="../../src/gui/autoplaylist/autoplaylistrulerowwidget.cpp" line="233"/>
@@ -2885,7 +2885,7 @@ Rensa för att stänga av sortering.</translation>
     <message>
         <location filename="../../src/gui/autoplaylist/autoplaylistrulerowwidget.cpp" line="432"/>
         <source>Edit Values</source>
-        <translation type="unfinished"></translation>
+        <translation>Redigera värden</translation>
     </message>
     <message>
         <location filename="../../src/gui/autoplaylist/autoplaylistrulerowwidget.cpp" line="446"/>
@@ -14472,7 +14472,7 @@ Ta bort ursprungliga: Raderar den förra filen eller taggen efter sparande.</tra
     <message>
         <location filename="../../src/plugins/lyrics/settings/lyricssearchingpage.cpp" line="69"/>
         <source>Skip automatic searches if</source>
-        <translation type="unfinished"></translation>
+        <translation>Skippa automatiska sökningar om</translation>
     </message>
     <message>
         <location filename="../../src/plugins/lyrics/settings/lyricssearchingpage.cpp" line="74"/>
@@ -16688,7 +16688,7 @@ Högre värden förbättrar stabilitet men ökar latens och må göra visualiser
     <message>
         <location filename="../../src/gui/dialog/playbackpropertiestab.cpp" line="61"/>
         <source>Reset to defaults</source>
-        <translation type="unfinished"></translation>
+        <translation>Återställ till defaulter</translation>
     </message>
 </context>
 <context>
@@ -18693,7 +18693,7 @@ Högre värden förbättrar stabilitet men ökar latens och må göra visualiser
     <message>
         <location filename="../../src/gui/playlist/editableplaylistsession.cpp" line="130"/>
         <source>Playlist empty</source>
-        <translation>Spellista tom</translation>
+        <translation>Spellistan är tom</translation>
     </message>
     <message>
         <location filename="../../src/gui/playlist/editableplaylistsession.cpp" line="135"/>
@@ -28142,7 +28142,7 @@ Håll i %2 för att splitta en widget, eller %3 för att byta ut den.</translati
     <message>
         <location filename="../../src/gui/widgets.cpp" line="462"/>
         <source>Saved Filter Selector</source>
-        <translation>Sparad filterväljare</translation>
+        <translation>Sparad filter-väljare</translation>
     </message>
     <message>
         <location filename="../../src/gui/widgets.cpp" line="634"/>
@@ -28946,7 +28946,7 @@ Changes apply to newly opened streams.</source>
     <message>
         <location filename="../../src/app/commandline.cpp" line="294"/>
         <source>Seek to position (e.g. 5000, 10s, or 1:30)</source>
-        <translation type="unfinished"></translation>
+        <translation>Leta till position (t.ex. 5000, 10s eller 1:30)</translation>
     </message>
     <message>
         <location filename="../../src/app/commandline.cpp" line="295"/>
@@ -29016,12 +29016,12 @@ Changes apply to newly opened streams.</source>
     <message>
         <location filename="../../src/app/commandline.cpp" line="369"/>
         <source>Invalid seek time: %1</source>
-        <translation type="unfinished"></translation>
+        <translation>Ogiltig let-tid: %1</translation>
     </message>
     <message>
         <location filename="../../src/app/commandline.cpp" line="381"/>
         <source>Missing time for seek option.</source>
-        <translation type="unfinished"></translation>
+        <translation>Saknar tid för letposition.</translation>
     </message>
     <message>
         <location filename="../../src/app/commandline.cpp" line="388"/>
