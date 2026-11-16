@@ -874,7 +874,7 @@
     <message>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="561"/>
         <source>Explicitly selected DSP chain preset</source>
-        <translation type="unfinished"></translation>
+        <translation>explizit ausgewählte DSP-Kette</translation>
     </message>
     <message>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="563"/>
