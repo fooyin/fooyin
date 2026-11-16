@@ -722,12 +722,12 @@
     <message>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="801"/>
         <source>Returns a parent directory name. Level defaults to 1; negative levels count from the root.</source>
-        <translation type="unfinished"></translation>
+        <translation>Returnerar en föräldramapps namn. Nivå är initialt 1; negativa nivåer räknar från roten.</translation>
     </message>
     <message>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="806"/>
         <source>Returns an absolute parent directory path. Level defaults to 1; negative levels count from the root.</source>
-        <translation type="unfinished"></translation>
+        <translation>Returnerar ett absolut föräldramappsökväg. Nivå är initialt 1; negativa nivåer räknar från roten.</translation>
     </message>
     <message>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="835"/>
@@ -8526,7 +8526,7 @@ Higher values make side artwork fainter.</source>
     <message>
         <location filename="../../src/gui/filters/coverflowconfigwidget.cpp" line="158"/>
         <source>Overlay labels on reflections</source>
-        <translation type="unfinished"></translation>
+        <translation>Överlägg etiketter på reflektioner</translation>
     </message>
     <message>
         <location filename="../../src/gui/filters/coverflowconfigwidget.cpp" line="159"/>
@@ -9046,7 +9046,7 @@ Longer content can exceed this minimum.</source>
     <message>
         <location filename="../../src/gui/filters/filterconfigwidget.cpp" line="71"/>
         <source>Artwork (overlay labels)</source>
-        <translation type="unfinished"></translation>
+        <translation>Konstverk (överlägg etiketter)</translation>
     </message>
     <message>
         <location filename="../../src/gui/filters/filterconfigwidget.cpp" line="72"/>
@@ -9086,12 +9086,12 @@ Longer content can exceed this minimum.</source>
     <message>
         <location filename="../../src/gui/filters/filterconfigwidget.cpp" line="86"/>
         <source>Custom grid margins</source>
-        <translation type="unfinished"></translation>
+        <translation>Egna rutnätsmarginaler</translation>
     </message>
     <message>
         <location filename="../../src/gui/filters/filterconfigwidget.cpp" line="92"/>
         <source>Custom margins</source>
-        <translation type="unfinished"></translation>
+        <translation>Egna marginaler</translation>
     </message>
     <message>
         <location filename="../../src/gui/filters/filterconfigwidget.cpp" line="111"/>
@@ -9538,7 +9538,7 @@ Ctrl+Scroll changes the number of columns.</source>
     <message>
         <location filename="../../src/gui/filters/filterwidget.cpp" line="2073"/>
         <source>Artwork (overlay labels)</source>
-        <translation type="unfinished"></translation>
+        <translation>Konstverk (överlägg etiketter)</translation>
     </message>
     <message>
         <location filename="../../src/gui/filters/filterwidget.cpp" line="2074"/>
@@ -24344,7 +24344,7 @@ Ctrl+Scroll changes the number of columns. Automatic horizontal gaps are treated
     <message>
         <location filename="../../src/plugins/soundtouch/soundtouchsettingswidget.cpp" line="250"/>
         <source>Show spinbox</source>
-        <translation type="unfinished"></translation>
+        <translation>Visa stegningsruta</translation>
     </message>
     <message>
         <location filename="../../src/plugins/soundtouch/soundtouchsettingswidget.cpp" line="257"/>
@@ -24720,7 +24720,7 @@ Higher values increase detail and memory usage.</source>
     <message>
         <location filename="../../src/plugins/spectrogram/spectrogramconfigwidget.cpp" line="196"/>
         <source>Playback overlay</source>
-        <translation type="unfinished"></translation>
+        <translation>Uppspelningsöverlägg</translation>
     </message>
     <message>
         <location filename="../../src/plugins/spectrogram/spectrogramconfigwidget.cpp" line="214"/>
