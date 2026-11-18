@@ -26116,7 +26116,7 @@ This does not support full scripting.</source>
     <message>
         <location filename="../../src/gui/toolbarmanager.cpp" line="60"/>
         <source>&amp;Place menu bar in a toolbar</source>
-        <translation>放置選單列於工具列(&amp;P)</translation>
+        <translation>放置選單列於工具列中(&amp;P)</translation>
     </message>
     <message>
         <location filename="../../src/gui/toolbarmanager.cpp" line="61"/>
