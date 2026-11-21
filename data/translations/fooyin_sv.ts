@@ -884,27 +884,27 @@
     <message>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="565"/>
         <source>Active ReplayGain source mode</source>
-        <translation type="unfinished"></translation>
+        <translation>Aktivt källäge för ReplayGain</translation>
     </message>
     <message>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="567"/>
         <source>Active ReplayGain processing mode</source>
-        <translation type="unfinished"></translation>
+        <translation>Aktivt bearbetningsläge för ReplayGain</translation>
     </message>
     <message>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="569"/>
         <source>Effective ReplayGain adjustment in dB</source>
-        <translation type="unfinished"></translation>
+        <translation>Effektiv ReplayGain-justering i dB</translation>
     </message>
     <message>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="571"/>
         <source>Effective ReplayGain peak</source>
-        <translation type="unfinished"></translation>
+        <translation>Effektiv ReplayGain-peak</translation>
     </message>
     <message>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="573"/>
         <source>Effective ReplayGain peak in dBFS</source>
-        <translation type="unfinished"></translation>
+        <translation>Effektiv ReplayGain-peak i dBFS</translation>
     </message>
     <message>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="575"/>
@@ -3080,7 +3080,7 @@ Rensa för att stänga av sortering.</translation>
         <location filename="../../src/gui/autoplaylist/autoplaylistruleswidget.cpp" line="49"/>
         <location filename="../../src/gui/autoplaylist/autoplaylistruleswidget.cpp" line="51"/>
         <source>None</source>
-        <translation type="unfinished"></translation>
+        <translation>Inget</translation>
     </message>
     <message>
         <location filename="../../src/gui/autoplaylist/autoplaylistruleswidget.cpp" line="53"/>
@@ -3397,7 +3397,7 @@ Rensa för att stänga av sortering.</translation>
     <message>
         <location filename="../../src/gui/widgets/backgroundconfigwidget.cpp" line="164"/>
         <source>Back</source>
-        <translation type="unfinished"></translation>
+        <translation>Bak</translation>
     </message>
     <message>
         <location filename="../../src/gui/widgets/backgroundconfigwidget.cpp" line="165"/>
@@ -3447,7 +3447,7 @@ Rensa för att stänga av sortering.</translation>
     <message>
         <location filename="../../src/gui/widgets/backgroundconfigwidget.cpp" line="182"/>
         <source>Fill the panel area while preserving proportions; edges may be cropped</source>
-        <translation type="unfinished"></translation>
+        <translation>Fyll panelarean medan proportioner behålls; kanter kan bli skärda</translation>
     </message>
     <message>
         <location filename="../../src/gui/widgets/backgroundconfigwidget.cpp" line="183"/>
@@ -3457,7 +3457,7 @@ Rensa för att stänga av sortering.</translation>
     <message>
         <location filename="../../src/gui/widgets/backgroundconfigwidget.cpp" line="184"/>
         <source>Stretch the image to fill the panel area; proportions may change</source>
-        <translation type="unfinished"></translation>
+        <translation>Stretcha bilden för att fylla panelarean; proportioner kan ändras</translation>
     </message>
     <message>
         <location filename="../../src/gui/widgets/backgroundconfigwidget.cpp" line="185"/>
@@ -3553,7 +3553,7 @@ Rensa för att stänga av sortering.</translation>
     <message>
         <location filename="../../src/gui/widgets/backgroundconfigwidget.cpp" line="217"/>
         <source>Controls how the background image is scaled to the panel area</source>
-        <translation type="unfinished"></translation>
+        <translation>Kontrollerar hur bakgrundsbilden är skalad till panelarean</translation>
     </message>
     <message>
         <location filename="../../src/gui/widgets/backgroundconfigwidget.cpp" line="218"/>
@@ -3763,7 +3763,7 @@ Paranoid: utför de noggrannaste tillgängliga kontroller och additionella åter
     <message>
         <location filename="../../src/plugins/cdda/cddadrivesettingsdialog.cpp" line="142"/>
         <source>No unambiguous entry was found for this drive.</source>
-        <translation type="unfinished"></translation>
+        <translation>Ingen oambiguös post hittades för den här enheten.</translation>
     </message>
     <message>
         <location filename="../../src/plugins/cdda/cddadrivesettingsdialog.cpp" line="147"/>
@@ -6095,7 +6095,7 @@ Automatisk använder de tillgängliga processortrådarna.</translation>
     <message>
         <location filename="../../src/gui/dirbrowser/dirbrowserconfigwidget.cpp" line="111"/>
         <source>Playing Row</source>
-        <translation type="unfinished"></translation>
+        <translation>Spelande rad</translation>
     </message>
     <message>
         <location filename="../../src/gui/dirbrowser/dirbrowserconfigwidget.cpp" line="129"/>
@@ -8440,7 +8440,7 @@ At 100%, all artwork stays the same size.</source>
     <message>
         <location filename="../../src/gui/filters/coverflowconfigwidget.cpp" line="131"/>
         <source>Side artwork fading</source>
-        <translation type="unfinished"></translation>
+        <translation>Sidokonstverkstoning</translation>
     </message>
     <message>
         <location filename="../../src/gui/filters/coverflowconfigwidget.cpp" line="132"/>
@@ -8715,7 +8715,7 @@ Higher values make side artwork fainter.</source>
     <message>
         <location filename="../../src/gui/filters/expansionconfigwidget.cpp" line="151"/>
         <source>Use &lt;b&gt;%filter_columns%&lt;/b&gt; for all column values, &lt;b&gt;%filter_column_count%&lt;/b&gt; for their count, or &lt;b&gt;$filter_column(1)&lt;/b&gt; for an individual column in displayed order.</source>
-        <translation type="unfinished"></translation>
+        <translation>Använd &lt;b&gt;%filter_columns%&lt;/b&gt; för alla kolumnvärden, &lt;b&gt;%filter_column_count%&lt;/b&gt; för deras antal, eller &lt;b&gt;$filter_column(1)&lt;/b&gt; för en individuell kolumn i visad ordning.</translation>
     </message>
     <message>
         <location filename="../../src/gui/filters/expansionconfigwidget.cpp" line="159"/>
@@ -8732,7 +8732,7 @@ Higher values make side artwork fainter.</source>
     <message>
         <location filename="../../src/gui/filters/expansionconfigwidget.cpp" line="167"/>
         <source>Artwork shrinks to leave room for track text and is hidden when space is too limited.</source>
-        <translation type="unfinished"></translation>
+        <translation>Konstverk krymper för att lämna rum till spårtext och döljs när utrymmet blir för trångt.</translation>
     </message>
     <message>
         <location filename="../../src/gui/filters/expansionconfigwidget.cpp" line="170"/>
@@ -10006,7 +10006,7 @@ Ctrl&#x202f;+&#x202f;Skroll ändrar antal kolumner.</translation>
     <message>
         <location filename="../../src/plugins/globalhotkeys/globalshortcutmacosbackend.cpp" line="348"/>
         <source>macOS global shortcuts must contain one key combination</source>
-        <translation>macOS-globala-genvägar måste innehålla en tangentkombination</translation>
+        <translation>macOS-globalgenvägar måste innehålla en tangentkombination</translation>
     </message>
     <message>
         <location filename="../../src/plugins/globalhotkeys/globalshortcutmacosbackend.cpp" line="354"/>
@@ -10062,7 +10062,7 @@ Ctrl&#x202f;+&#x202f;Skroll ändrar antal kolumner.</translation>
     <message>
         <location filename="../../src/plugins/globalhotkeys/globalshortcutwindowsbackend.cpp" line="254"/>
         <source>Windows global shortcuts must contain one key combination</source>
-        <translation>Windows-globala-genvägar måste innehålla en tangentkombination</translation>
+        <translation>Windows-globalgenvägar måste innehålla en tangentkombination</translation>
     </message>
     <message>
         <location filename="../../src/plugins/globalhotkeys/globalshortcutwindowsbackend.cpp" line="260"/>
@@ -10090,7 +10090,7 @@ Ctrl&#x202f;+&#x202f;Skroll ändrar antal kolumner.</translation>
     <message>
         <location filename="../../src/plugins/globalhotkeys/globalshortcutx11backend.cpp" line="320"/>
         <source>X11 global shortcuts must contain one key combination</source>
-        <translation>X11-globala-genvägar måste innehålla en tangentkombination</translation>
+        <translation>X11-globalgenvägar måste innehålla en tangentkombination</translation>
     </message>
     <message>
         <location filename="../../src/plugins/globalhotkeys/globalshortcutx11backend.cpp" line="328"/>
@@ -13385,7 +13385,7 @@ Detta förbättrar kompatibilitet med andra spelare men lagrar endast hela stjä
     <message>
         <location filename="../../src/gui/librarytree/librarytreeconfigwidget.cpp" line="192"/>
         <source>Playing Row</source>
-        <translation type="unfinished"></translation>
+        <translation>Spelande rad</translation>
     </message>
     <message>
         <location filename="../../src/gui/librarytree/librarytreeconfigwidget.cpp" line="242"/>
@@ -13444,7 +13444,7 @@ Detta förbättrar kompatibilitet med andra spelare men lagrar endast hela stjä
     <message>
         <location filename="../../src/gui/librarytree/librarytreegroupeditordialog.cpp" line="107"/>
         <source>Use &lt;code&gt;||&lt;/code&gt; between tree levels. All scripts must produce matching levels and multi-value expansions.</source>
-        <translation type="unfinished"></translation>
+        <translation>Använd &lt;code&gt;||&lt;/code&gt; Mellan trädnivåer. Alla skript måste producera matchande nivåer och multivärde-expansioner.</translation>
     </message>
     <message>
         <location filename="../../src/gui/librarytree/librarytreegroupeditordialog.cpp" line="122"/>
@@ -13469,7 +13469,7 @@ Detta förbättrar kompatibilitet med andra spelare men lagrar endast hela stjä
     <message>
         <location filename="../../src/gui/librarytree/librarytreegroupeditordialog.cpp" line="129"/>
         <source>Sort script</source>
-        <translation type="unfinished"></translation>
+        <translation>Sorteringsskript</translation>
     </message>
     <message>
         <location filename="../../src/gui/librarytree/librarytreegroupeditordialog.cpp" line="130"/>
@@ -13502,7 +13502,7 @@ Detta förbättrar kompatibilitet med andra spelare men lagrar endast hela stjä
     <message>
         <location filename="../../src/gui/settings/librarytree/librarytreegroupmodel.cpp" line="175"/>
         <source>Display</source>
-        <translation type="unfinished"></translation>
+        <translation>Visning</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/librarytree/librarytreegroupmodel.cpp" line="177"/>
@@ -19573,12 +19573,12 @@ Högre värden förbättrar stabilitet men ökar latens och må göra visualiser
     <message>
         <location filename="../../src/plugins/projectm/projectmwidget.cpp" line="187"/>
         <source>&amp;Favourite Current Preset</source>
-        <translation type="unfinished"></translation>
+        <translation>&amp;Favorisera aktuell förinställning</translation>
     </message>
     <message>
         <location filename="../../src/plugins/projectm/projectmwidget.cpp" line="188"/>
         <source>Cycle &amp;Favourites Only</source>
-        <translation type="unfinished"></translation>
+        <translation>Växla endast &amp;favoriserade</translation>
     </message>
     <message>
         <location filename="../../src/plugins/projectm/projectmwidget.cpp" line="189"/>
@@ -19639,12 +19639,12 @@ Högre värden förbättrar stabilitet men ökar latens och må göra visualiser
     <message>
         <location filename="../../src/plugins/projectm/projectmwidget.cpp" line="587"/>
         <source>Favourite the current projectM preset</source>
-        <translation type="unfinished"></translation>
+        <translation>Favorisera den aktuella projectM-förinställningen</translation>
     </message>
     <message>
         <location filename="../../src/plugins/projectm/projectmwidget.cpp" line="594"/>
         <source>Cycle through favourite projectM presets only</source>
-        <translation type="unfinished"></translation>
+        <translation>Växla mellan endast favoriserade projectM-förinställningar</translation>
     </message>
     <message>
         <location filename="../../src/plugins/projectm/projectmwidget.cpp" line="599"/>
@@ -20546,7 +20546,7 @@ Ctrl+Scroll changes the number of columns. Automatic horizontal gaps are treated
     <message>
         <location filename="../../src/plugins/radiobrowser/radiobrowserconfigdialog.cpp" line="218"/>
         <source>Playing Row</source>
-        <translation type="unfinished"></translation>
+        <translation>Spelande rad</translation>
     </message>
     <message>
         <location filename="../../src/plugins/radiobrowser/radiobrowserconfigdialog.cpp" line="241"/>
@@ -24022,7 +24022,7 @@ Ctrl+Scroll changes the number of columns. Automatic horizontal gaps are treated
         <location filename="../../src/gui/settings/shortcuts/shortcutsmodel.cpp" line="67"/>
         <location filename="../../src/gui/settings/shortcuts/shortcutsmodel.cpp" line="78"/>
         <source>Playing track</source>
-        <translation type="unfinished">Spelande spår</translation>
+        <translation>Spelande spår</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/shortcuts/shortcutsmodel.cpp" line="74"/>
@@ -24033,7 +24033,7 @@ Ctrl+Scroll changes the number of columns. Automatic horizontal gaps are treated
     <message>
         <location filename="../../src/gui/settings/shortcuts/shortcutsmodel.cpp" line="75"/>
         <source>None assigned</source>
-        <translation type="unfinished"></translation>
+        <translation>Ingen tilldelad</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/shortcuts/shortcutsmodel.cpp" line="113"/>
@@ -24050,7 +24050,7 @@ Ctrl+Scroll changes the number of columns. Automatic horizontal gaps are treated
         <location filename="../../src/gui/settings/shortcuts/shortcutsmodel.cpp" line="506"/>
         <location filename="../../src/gui/settings/shortcuts/shortcutsmodel.cpp" line="511"/>
         <source>%1 does not support the selected shortcut target.</source>
-        <translation type="unfinished"></translation>
+        <translation>%1 stödjer inte det valda genvägsmålet.</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/shortcuts/shortcutsmodel.cpp" line="518"/>
@@ -24127,7 +24127,7 @@ Ctrl+Scroll changes the number of columns. Automatic horizontal gaps are treated
     <message>
         <location filename="../../src/gui/settings/shortcuts/shortcutspage.cpp" line="234"/>
         <source>Key combinations are managed in your system settings.</source>
-        <translation type="unfinished"></translation>
+        <translation>Tangentkombinationer hanteras i dina systeminställningar.</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/shortcuts/shortcutspage.cpp" line="385"/>
@@ -24158,7 +24158,7 @@ Ctrl+Scroll changes the number of columns. Automatic horizontal gaps are treated
     <message>
         <location filename="../../src/gui/settings/shortcuts/shortcutspage.cpp" line="235"/>
         <source>Open system shortcut settings.</source>
-        <translation type="unfinished"></translation>
+        <translation>Öppna systemgenvägsinställningar.</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/shortcuts/shortcutspage.cpp" line="237"/>
@@ -24170,17 +24170,17 @@ Ctrl+Scroll changes the number of columns. Automatic horizontal gaps are treated
         <location filename="../../src/gui/settings/shortcuts/shortcutspage.cpp" line="238"/>
         <location filename="../../src/gui/settings/shortcuts/shortcutspage.cpp" line="390"/>
         <source>Playing track</source>
-        <translation type="unfinished">Spelande spår</translation>
+        <translation>Spelande spår</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/shortcuts/shortcutspage.cpp" line="239"/>
         <source>Choose which tracks the system shortcut applies to.</source>
-        <translation type="unfinished"></translation>
+        <translation>Välj vilka spår som systemgenvägen tillämpas på.</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/shortcuts/shortcutspage.cpp" line="392"/>
         <source>Choose which tracks this shortcut applies to.</source>
-        <translation type="unfinished"></translation>
+        <translation>Välj vilka spår som genvägen tillämpas på.</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/shortcuts/shortcutspage.cpp" line="495"/>
@@ -24671,7 +24671,8 @@ Ctrl+Scroll changes the number of columns. Automatic horizontal gaps are treated
         <location filename="../../src/plugins/spectrogram/spectrogramconfigwidget.cpp" line="134"/>
         <source>Number of time columns for Full Track analysis.
 Higher values increase detail and memory usage.</source>
-        <translation type="unfinished"></translation>
+        <translation>Antal tidskolumner för helspårsanalys.
+Högre värden ökar detalj och minnesanvändning.</translation>
     </message>
     <message>
         <location filename="../../src/plugins/spectrogram/spectrogramconfigwidget.cpp" line="136"/>
@@ -26097,7 +26098,7 @@ Detta stödjer inte fullständig skriptning.</translation>
     <message>
         <location filename="../../src/plugins/tageditor/tageditorplugin.cpp" line="96"/>
         <source>Split auto-filled multivalue tags on</source>
-        <translation>Splitta autofyllda multivärdes-taggar vid</translation>
+        <translation>Splitta autofyllda multivärdestaggar på</translation>
     </message>
     <message>
         <location filename="../../src/plugins/tageditor/tageditorplugin.cpp" line="97"/>
@@ -29052,7 +29053,7 @@ Changes apply to newly opened streams.</source>
     <message>
         <location filename="../../src/app/commandline.cpp" line="442"/>
         <source>The stop-after-current option can only be specified once.</source>
-        <translation type="unfinished"></translation>
+        <translation>Alternativet stoppa-efter-nuvarande kan specificeras endast en gång.</translation>
     </message>
     <message>
         <location filename="../../src/app/commandline.cpp" line="448"/>
