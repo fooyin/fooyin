@@ -869,12 +869,12 @@
     <message>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="559"/>
         <source>Enabled DSPs in processing order</source>
-        <translation type="unfinished"></translation>
+        <translation>Påsatta DSP:n i bearbetningsordning</translation>
     </message>
     <message>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="561"/>
         <source>Explicitly selected DSP chain preset</source>
-        <translation type="unfinished"></translation>
+        <translation>Uttryckligt vald DSP-kedjeförinställning</translation>
     </message>
     <message>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="563"/>
@@ -2260,7 +2260,7 @@
     <message>
         <location filename="../../src/gui/settings/artwork/artworksourcespage.cpp" line="150"/>
         <source>Download sources</source>
-        <translation>Nedladdningskällor</translation>
+        <translation>Nerladdningskällor</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/artwork/artworksourcespage.cpp" line="152"/>
@@ -20517,7 +20517,7 @@ Ctrl+Scroll changes the number of columns. Automatic horizontal gaps are treated
     <message>
         <location filename="../../src/plugins/radiobrowser/radiobrowserconfigdialog.cpp" line="131"/>
         <source>Apply horizontal and vertical gaps when captions are displayed to the right of icons. When disabled, columns stretch to fill the available width without gaps between stations. Artwork margins still apply.</source>
-        <translation type="unfinished"></translation>
+        <translation>Applicera horisontell och vertikal mellanrum när text visas till höger om ikoner. När av, stretchas kolumnerna för att fylla den tillgängliga bredden utan mellanrum mellan stationer. Konstverksmarginaler appliceras fortfarande.</translation>
     </message>
     <message>
         <location filename="../../src/plugins/radiobrowser/radiobrowserconfigdialog.cpp" line="189"/>
@@ -20655,7 +20655,7 @@ Ctrl+Scroll changes the number of columns. Automatic horizontal gaps are treated
     <message>
         <location filename="../../src/plugins/radiobrowser/radiobrowserconfigdialog.cpp" line="162"/>
         <source>Caption placement</source>
-        <translation type="unfinished"></translation>
+        <translation>Textplacering</translation>
     </message>
     <message>
         <location filename="../../src/plugins/radiobrowser/radiobrowserconfigdialog.cpp" line="177"/>
@@ -24341,7 +24341,7 @@ Ctrl+Scroll changes the number of columns. Automatic horizontal gaps are treated
     <message>
         <location filename="../../src/plugins/soundtouch/soundtouchsettingswidget.cpp" line="243"/>
         <source>Show slider</source>
-        <translation type="unfinished"></translation>
+        <translation>Visa skjutreglage</translation>
     </message>
     <message>
         <location filename="../../src/plugins/soundtouch/soundtouchsettingswidget.cpp" line="250"/>
@@ -25060,7 +25060,7 @@ Högre värden ökar detalj och minnesanvändning.</translation>
     <message>
         <location filename="../../src/plugins/spectrum/spectrumconfigwidget.cpp" line="283"/>
         <source>Window applied before FFT analysis</source>
-        <translation>Fönster tillämpat innan FFT-analys</translation>
+        <translation>Tillämpat fönster innan FFT-analys</translation>
     </message>
     <message>
         <location filename="../../src/plugins/spectrum/spectrumconfigwidget.cpp" line="284"/>
@@ -28182,12 +28182,14 @@ Håll i %2 för att splitta en widget, eller %3 för att byta ut den.</translati
         <source>‘Editable’ allows preset names to be entered directly.
 ‘Selection only’ opens a naming dialog when saving.
 Applies when preset controls are next opened.</source>
-        <translation type="unfinished"></translation>
+        <translation>”Redigerbar” låter förinställningsnamn att skrivas in direkt.
+”Endast selektion” öppnar en döpningsdialog vid sparande.
+Tillämpas när förinställningskontroller öppnas härnäst.</translation>
     </message>
     <message>
         <location filename="../../src/gui/widgets.cpp" line="602"/>
         <source>Editable</source>
-        <translation type="unfinished"></translation>
+        <translation>Redigerbar</translation>
     </message>
     <message>
         <location filename="../../src/gui/widgets.cpp" line="603"/>
@@ -28412,7 +28414,7 @@ Sätt till 0 för att automatiskt välja från fjärr-buffert-längden.</transla
     <message>
         <location filename="../../src/gui/widgets.cpp" line="805"/>
         <source>Minimum extra tag size</source>
-        <translation type="unfinished"></translation>
+        <translation>Minimal extrataggstorlek</translation>
     </message>
     <message>
         <location filename="../../src/gui/widgets.cpp" line="806"/>
