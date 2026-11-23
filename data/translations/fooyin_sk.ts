@@ -1754,7 +1754,7 @@
         <location filename="../../src/gui/artwork/artworkdialog.cpp" line="109"/>
         <location filename="../../src/gui/artwork/artworkdialog.cpp" line="138"/>
         <source>Artist</source>
-        <translation type="unfinished">Umelec</translation>
+        <translation>Interpret</translation>
     </message>
     <message>
         <location filename="../../src/gui/artwork/artworkdialog.cpp" line="71"/>
@@ -1841,7 +1841,7 @@
     <message>
         <location filename="../../src/gui/settings/artwork/artworkdownloadpage.cpp" line="102"/>
         <source>Artist</source>
-        <translation type="unfinished">Umelec</translation>
+        <translation>Interpret</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/artwork/artworkdownloadpage.cpp" line="111"/>
@@ -1985,7 +1985,7 @@
     <message>
         <location filename="../../src/gui/artwork/artworkproperties.cpp" line="78"/>
         <source>Artist</source>
-        <translation type="unfinished">Umelec</translation>
+        <translation>Interpret</translation>
     </message>
     <message>
         <location filename="../../src/gui/artwork/artworkproperties.cpp" line="339"/>
@@ -2168,7 +2168,7 @@
     <message>
         <location filename="../../src/gui/settings/artwork/artworksearchingpage.cpp" line="78"/>
         <source>Artist</source>
-        <translation type="unfinished">Umelec</translation>
+        <translation>Interpret</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/artwork/artworksearchingpage.cpp" line="80"/>
@@ -2224,7 +2224,7 @@
     <message>
         <location filename="../../src/gui/settings/artwork/artworksourcespage.cpp" line="117"/>
         <source>Artist</source>
-        <translation type="unfinished">Umelec</translation>
+        <translation>Interpret</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/artwork/artworksourcespage.cpp" line="119"/>
@@ -2587,7 +2587,7 @@ Clear to disable sorting.</source>
     <message>
         <location filename="../../src/gui/autoplaylist/autoplaylistquery.cpp" line="511"/>
         <source>Artist</source>
-        <translation type="unfinished">Umelec</translation>
+        <translation>Interpret</translation>
     </message>
     <message>
         <location filename="../../src/gui/autoplaylist/autoplaylistquery.cpp" line="512"/>
@@ -3424,7 +3424,7 @@ Clear to disable sorting.</source>
     <message>
         <location filename="../../src/gui/widgets/backgroundconfigwidget.cpp" line="166"/>
         <source>Artist</source>
-        <translation type="unfinished">Umelec</translation>
+        <translation>Interpret</translation>
     </message>
     <message>
         <location filename="../../src/gui/widgets/backgroundconfigwidget.cpp" line="167"/>
@@ -4352,7 +4352,7 @@ Paranoid: performs the most thorough available checking and additional retries (
     <message>
         <location filename="../../src/plugins/cdda/ripaudiocddialog.cpp" line="215"/>
         <source>Artist</source>
-        <translation type="unfinished">Umelec</translation>
+        <translation>Interpret</translation>
     </message>
     <message>
         <location filename="../../src/plugins/cdda/ripaudiocddialog.cpp" line="260"/>
@@ -5479,7 +5479,7 @@ Automatic uses the available processor threads.</source>
     <message>
         <location filename="../../src/gui/widgets/coverwidget.cpp" line="403"/>
         <source>Artist</source>
-        <translation>Umelec</translation>
+        <translation>Interpret</translation>
     </message>
     <message>
         <location filename="../../src/gui/widgets/coverwidget.cpp" line="434"/>
@@ -5592,7 +5592,7 @@ Automatic uses the available processor threads.</source>
     <message>
         <location filename="../../src/gui/widgets/coverwidgetconfigwidget.cpp" line="55"/>
         <source>Artist</source>
-        <translation type="unfinished">Umelec</translation>
+        <translation>Interpret</translation>
     </message>
     <message>
         <location filename="../../src/gui/widgets/coverwidgetconfigwidget.cpp" line="67"/>
@@ -6205,7 +6205,7 @@ Automatic uses the available processor threads.</source>
     <message>
         <location filename="../../src/plugins/discord/settings/discordpage.cpp" line="82"/>
         <source>Artist</source>
-        <translation type="unfinished">Umelec</translation>
+        <translation>Interpret</translation>
     </message>
     <message>
         <location filename="../../src/plugins/discord/settings/discordpage.cpp" line="84"/>
@@ -9010,12 +9010,12 @@ Longer content can exceed this minimum.</source>
     <message>
         <location filename="../../src/gui/filters/filtercolumnregistry.cpp" line="40"/>
         <source>Album Artist</source>
-        <translation>Albumový umelec</translation>
+        <translation>Albumový Interpret</translation>
     </message>
     <message>
         <location filename="../../src/gui/filters/filtercolumnregistry.cpp" line="41"/>
         <source>Artist</source>
-        <translation>Umelec</translation>
+        <translation>Interpret</translation>
     </message>
     <message>
         <location filename="../../src/gui/filters/filtercolumnregistry.cpp" line="42"/>
@@ -9286,7 +9286,7 @@ Ctrl+Scroll changes the number of columns.</source>
     <message>
         <location filename="../../src/gui/filters/filterconfigwidget.cpp" line="183"/>
         <source>Artist</source>
-        <translation type="unfinished">Umelec</translation>
+        <translation>Interpret</translation>
     </message>
     <message>
         <location filename="../../src/gui/filters/filterconfigwidget.cpp" line="185"/>
@@ -9636,7 +9636,7 @@ Ctrl+Scroll changes the number of columns.</source>
     <message>
         <location filename="../../src/gui/filters/filterwidget.cpp" line="2078"/>
         <source>Artist</source>
-        <translation type="unfinished">Umelec</translation>
+        <translation>Interpret</translation>
     </message>
     <message>
         <location filename="../../src/gui/filters/filterwidget.cpp" line="1311"/>
@@ -13560,7 +13560,7 @@ This improves compatibility with other players, but stores whole-star values onl
     <message>
         <location filename="../../src/gui/librarytree/librarytreegroupregistry.cpp" line="40"/>
         <source>Artist/Album</source>
-        <translation>Umelec/Album</translation>
+        <translation>Interpret/Album</translation>
     </message>
     <message>
         <location filename="../../src/gui/librarytree/librarytreegroupregistry.cpp" line="44"/>
@@ -13766,7 +13766,7 @@ This improves compatibility with other players, but stores whole-star values onl
     <message>
         <location filename="../../src/gui/metadatalookup/lookupresultsmodel.cpp" line="43"/>
         <source>Artist</source>
-        <translation type="unfinished">Umelec</translation>
+        <translation>Interpret</translation>
     </message>
     <message>
         <location filename="../../src/gui/metadatalookup/lookupresultsmodel.cpp" line="45"/>
@@ -14384,7 +14384,7 @@ Remove original: deletes the previous file or tag after saving.</source>
     <message>
         <location filename="../../src/plugins/lyrics/lyricssearchdialog.cpp" line="59"/>
         <source>Artist</source>
-        <translation type="unfinished">Umelec</translation>
+        <translation>Interpret</translation>
     </message>
     <message>
         <location filename="../../src/plugins/lyrics/lyricssearchdialog.cpp" line="60"/>
@@ -14436,7 +14436,7 @@ Remove original: deletes the previous file or tag after saving.</source>
     <message>
         <location filename="../../src/plugins/lyrics/lyricssearchmodel.cpp" line="91"/>
         <source>Artist</source>
-        <translation type="unfinished">Umelec</translation>
+        <translation>Interpret</translation>
     </message>
     <message>
         <location filename="../../src/plugins/lyrics/lyricssearchmodel.cpp" line="93"/>
@@ -14528,7 +14528,7 @@ Local lyrics will still be loaded.</source>
     <message>
         <location filename="../../src/plugins/lyrics/settings/lyricssearchingpage.cpp" line="98"/>
         <source>Artist</source>
-        <translation type="unfinished">Umelec</translation>
+        <translation>Interpret</translation>
     </message>
     <message>
         <location filename="../../src/plugins/lyrics/settings/lyricssearchingpage.cpp" line="100"/>
@@ -14583,7 +14583,7 @@ Local lyrics will still be loaded.</source>
     <message>
         <location filename="../../src/plugins/lyrics/lyricswidget.cpp" line="281"/>
         <source>Artist</source>
-        <translation type="unfinished">Umelec</translation>
+        <translation>Interpret</translation>
     </message>
     <message>
         <location filename="../../src/plugins/lyrics/lyricswidget.cpp" line="281"/>
@@ -14808,7 +14808,7 @@ Local lyrics will still be loaded.</source>
         <location filename="../../src/gui/metadatalookup/metadatalookupdialog.cpp" line="298"/>
         <location filename="../../src/gui/metadatalookup/metadatalookupdialog.cpp" line="370"/>
         <source>Artist</source>
-        <translation type="unfinished">Umelec</translation>
+        <translation>Interpret</translation>
     </message>
     <message>
         <location filename="../../src/gui/metadatalookup/metadatalookupdialog.cpp" line="300"/>
@@ -17147,17 +17147,17 @@ Changes take effect the next time the PipeWire output is initialised.</source>
     <message>
         <location filename="../../src/gui/playlist/playlistcolumnregistry.cpp" line="42"/>
         <source>Artist</source>
-        <translation>Umelec</translation>
+        <translation>Interpret</translation>
     </message>
     <message>
         <location filename="../../src/gui/playlist/playlistcolumnregistry.cpp" line="43"/>
         <source>Artist/Album</source>
-        <translation>Umelec/Album</translation>
+        <translation>Interpret/Album</translation>
     </message>
     <message>
         <location filename="../../src/gui/playlist/playlistcolumnregistry.cpp" line="44"/>
         <source>Album Artist</source>
-        <translation>Albumový umelec</translation>
+        <translation>Albumový Interpret</translation>
     </message>
     <message>
         <location filename="../../src/gui/playlist/playlistcolumnregistry.cpp" line="45"/>
@@ -23238,7 +23238,7 @@ Ctrl+Scroll changes the number of columns. Automatic horizontal gaps are treated
     <message>
         <location filename="../../src/plugins/scrobbler/settings/scrobblerpage.cpp" line="91"/>
         <source>Album Artist</source>
-        <translation type="unfinished">Albumový umelec</translation>
+        <translation>Albumový Interpret</translation>
     </message>
     <message>
         <location filename="../../src/plugins/scrobbler/settings/scrobblerpage.cpp" line="103"/>
@@ -23293,7 +23293,7 @@ Ctrl+Scroll changes the number of columns. Automatic horizontal gaps are treated
     <message>
         <location filename="../../src/plugins/scrobbler/settings/scrobblerpage.cpp" line="87"/>
         <source>Artist</source>
-        <translation type="unfinished">Umelec</translation>
+        <translation>Interpret</translation>
     </message>
     <message>
         <location filename="../../src/plugins/scrobbler/settings/scrobblerpage.cpp" line="89"/>
@@ -23851,7 +23851,7 @@ Ctrl+Scroll changes the number of columns. Automatic horizontal gaps are treated
     <message>
         <location filename="../../src/gui/selectioninfo/selectioninfofieldregistry.cpp" line="44"/>
         <source>Artist</source>
-        <translation type="unfinished">Umelec</translation>
+        <translation>Interpret</translation>
     </message>
     <message>
         <location filename="../../src/gui/selectioninfo/selectioninfofieldregistry.cpp" line="45"/>
@@ -23876,7 +23876,7 @@ Ctrl+Scroll changes the number of columns. Automatic horizontal gaps are treated
     <message>
         <location filename="../../src/gui/selectioninfo/selectioninfofieldregistry.cpp" line="49"/>
         <source>Album Artist</source>
-        <translation type="unfinished">Albumový umelec</translation>
+        <translation>Albumový Interpret</translation>
     </message>
     <message>
         <location filename="../../src/gui/selectioninfo/selectioninfofieldregistry.cpp" line="50"/>
@@ -24366,7 +24366,7 @@ Ctrl+Scroll changes the number of columns. Automatic horizontal gaps are treated
     <message>
         <location filename="../../src/core/library/sortingregistry.cpp" line="41"/>
         <source>Artist</source>
-        <translation type="unfinished">Umelec</translation>
+        <translation>Interpret</translation>
     </message>
     <message>
         <location filename="../../src/core/library/sortingregistry.cpp" line="42"/>
@@ -25849,7 +25849,7 @@ This does not support full scripting.</source>
     <message>
         <location filename="../../src/plugins/tageditor/tagfilldialog.cpp" line="334"/>
         <source>Album Artist</source>
-        <translation type="unfinished">Albumový umelec</translation>
+        <translation>Albumový Interpret</translation>
     </message>
     <message>
         <location filename="../../src/plugins/tageditor/tagfilldialog.cpp" line="337"/>
@@ -25970,7 +25970,7 @@ This does not support full scripting.</source>
     <message>
         <location filename="../../src/plugins/tageditor/settings/tageditorfieldregistry.cpp" line="52"/>
         <source>Album Artist</source>
-        <translation type="unfinished">Albumový umelec</translation>
+        <translation>Albumový Interpret</translation>
     </message>
     <message>
         <location filename="../../src/plugins/tageditor/settings/tageditorfieldregistry.cpp" line="53"/>
