@@ -21,12 +21,12 @@
     <message>
         <location filename="../../src/gui/contextmenuids.h" line="305"/>
         <source>Replace current playlist</source>
-        <translation type="unfinished"></translation>
+        <translation>Substitueix la llista de reproducció actual</translation>
     </message>
     <message>
         <location filename="../../src/gui/contextmenuids.h" line="308"/>
         <source>Create new playlist</source>
-        <translation type="unfinished"></translation>
+        <translation>Crea una llista de reproducció nova</translation>
     </message>
     <message>
         <location filename="../../src/gui/contextmenuids.h" line="311"/>
