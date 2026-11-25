@@ -752,12 +752,12 @@
     <message>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="904"/>
         <source>Looks up a raw tag field. Multiple values are joined with ‘, ’ or selected by the optional zero-based index.</source>
-        <translation type="unfinished"></translation>
+        <translation>Söker upp ett rått taggfält. Flera värden sätts ihop med ”, ” eller väljs av det valfria nollbaserade indexet.</translation>
     </message>
     <message>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="908"/>
         <source>Looks up a raw tag field. Multiple values are joined with sep, using lastsep between the final two values when supplied.</source>
-        <translation type="unfinished"></translation>
+        <translation>Söker upp ett rått taggfält. Flera värden sätts ihop med sep, med lastsep mellan de sista två värdena när givna.</translation>
     </message>
     <message>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="604"/>
@@ -982,7 +982,7 @@
         <location filename="../../src/gui/scripting/scriptreferenceentries.cpp" line="56"/>
         <location filename="../../src/gui/scripting/scriptreferenceentries.cpp" line="58"/>
         <source>Alignment</source>
-        <translation>Positionering</translation>
+        <translation>Position</translation>
     </message>
     <message>
         <location filename="../../src/gui/scripting/scriptreferenceentries.cpp" line="57"/>
@@ -2312,7 +2312,7 @@
     <message>
         <location filename="../../src/gui/widgets/autoheaderview.cpp" line="538"/>
         <source>Auto-size sections</source>
-        <translation>Autojustera sektionsstorlekar</translation>
+        <translation>Autojustera sektioner</translation>
     </message>
     <message>
         <location filename="../../src/gui/widgets/autoheaderview.cpp" line="549"/>
@@ -3603,7 +3603,7 @@ Rensa för att stänga av sortering.</translation>
     <message>
         <location filename="../../src/gui/widgets/backgroundconfigwidget.cpp" line="256"/>
         <source>Alignment</source>
-        <translation>Positionering</translation>
+        <translation>Position</translation>
     </message>
     <message>
         <location filename="../../src/gui/widgets/backgroundconfigwidget.cpp" line="258"/>
@@ -4482,7 +4482,7 @@ Paranoid: utför de noggrannaste tillgängliga kontroller och additionella åter
     <message>
         <location filename="../../src/gui/controls/commandbuttonconfigdialog.cpp" line="71"/>
         <source>Use all tracks and the command context of the current playlist</source>
-        <translation type="unfinished"></translation>
+        <translation>Använd alla spår och kommandosammanhanget av den aktuella spellistan</translation>
     </message>
     <message>
         <location filename="../../src/gui/controls/commandbuttonconfigdialog.cpp" line="72"/>
@@ -4492,7 +4492,7 @@ Paranoid: utför de noggrannaste tillgängliga kontroller och additionella åter
     <message>
         <location filename="../../src/gui/controls/commandbuttonconfigdialog.cpp" line="73"/>
         <source>Use the selected tracks and command context of the current playlist</source>
-        <translation type="unfinished"></translation>
+        <translation>Använd de valda spåren och kommandosammanhanget av den aktuella spellistan</translation>
     </message>
     <message>
         <location filename="../../src/gui/controls/commandbuttonconfigdialog.cpp" line="74"/>
@@ -8626,7 +8626,7 @@ Higher values make side artwork fainter.</source>
     <message>
         <location filename="../../src/gui/filters/expansionconfigwidget.cpp" line="69"/>
         <source>Match grid margins</source>
-        <translation type="unfinished"></translation>
+        <translation>Matcha rutnätsmarginaler</translation>
     </message>
     <message>
         <location filename="../../src/gui/filters/expansionconfigwidget.cpp" line="70"/>
@@ -8738,7 +8738,7 @@ Higher values make side artwork fainter.</source>
     <message>
         <location filename="../../src/gui/filters/expansionconfigwidget.cpp" line="170"/>
         <source>Use the configured margins only when the track content is taller than the artwork.</source>
-        <translation type="unfinished"></translation>
+        <translation>Använd de konfigurerade marginalerna endast när spårinnehållet är längre än konstverket.</translation>
     </message>
     <message>
         <location filename="../../src/gui/filters/expansionconfigwidget.cpp" line="173"/>
@@ -8858,7 +8858,7 @@ Higher values make side artwork fainter.</source>
     <message>
         <location filename="../../src/gui/filters/expansionconfigwidget.cpp" line="250"/>
         <source>Unlimited</source>
-        <translation>Obegränsat</translation>
+        <translation>Oändligt</translation>
     </message>
     <message>
         <location filename="../../src/gui/filters/expansionconfigwidget.cpp" line="251"/>
@@ -8884,7 +8884,8 @@ Higher values make side artwork fainter.</source>
         <location filename="../../src/gui/filters/expansionconfigwidget.cpp" line="264"/>
         <source>The minimum column width is relative to the default width at the current font size.
 Longer content can exceed this minimum.</source>
-        <translation type="unfinished"></translation>
+        <translation>Minimala kolumnbredden relativt mot defaultbredden på det aktuella typsnittsstorleken.
+Längre innehåll kan överstiga detta minimum.</translation>
     </message>
     <message>
         <location filename="../../src/gui/filters/expansionconfigwidget.cpp" line="268"/>
@@ -8899,7 +8900,7 @@ Longer content can exceed this minimum.</source>
     <message>
         <location filename="../../src/gui/filters/expansionconfigwidget.cpp" line="271"/>
         <source>Automatic</source>
-        <translation type="unfinished"></translation>
+        <translation>Automatiskt</translation>
     </message>
     <message>
         <location filename="../../src/gui/filters/expansionconfigwidget.cpp" line="272"/>
@@ -9295,12 +9296,12 @@ Ctrl&#x202f;+&#x202f;Skroll ändrar antal kolumner.</translation>
     <message>
         <location filename="../../src/gui/filters/filterconfigwidget.cpp" line="241"/>
         <source>Horizontal</source>
-        <translation type="unfinished"></translation>
+        <translation>Horisontell</translation>
     </message>
     <message>
         <location filename="../../src/gui/filters/filterconfigwidget.cpp" line="243"/>
         <source>Vertical</source>
-        <translation type="unfinished"></translation>
+        <translation>Vertikal</translation>
     </message>
     <message>
         <location filename="../../src/gui/filters/filterconfigwidget.cpp" line="253"/>
@@ -9344,7 +9345,7 @@ Ctrl&#x202f;+&#x202f;Skroll ändrar antal kolumner.</translation>
     <message>
         <location filename="../../src/gui/filters/filterconfigwidget.cpp" line="237"/>
         <source>Gaps</source>
-        <translation type="unfinished"></translation>
+        <translation>Mellanrum</translation>
     </message>
     <message>
         <location filename="../../src/gui/filters/filterconfigwidget.cpp" line="313"/>
@@ -9377,7 +9378,7 @@ Ctrl&#x202f;+&#x202f;Skroll ändrar antal kolumner.</translation>
     <message>
         <location filename="../../src/gui/filters/filtercontroller.cpp" line="1685"/>
         <source>Filter Results</source>
-        <translation>Filtrera resultat</translation>
+        <translation>Filtrerresultat</translation>
     </message>
 </context>
 <context>
@@ -13605,17 +13606,17 @@ Detta förbättrar kompatibilitet med andra spelare men lagrar endast hela stjä
     <message>
         <location filename="../../src/gui/librarytree/librarytreewidget.cpp" line="515"/>
         <source>Focus search</source>
-        <translation type="unfinished"></translation>
+        <translation>Fokusera sökning</translation>
     </message>
     <message>
         <location filename="../../src/gui/librarytree/librarytreewidget.cpp" line="516"/>
         <source>Focus the integrated search bar</source>
-        <translation type="unfinished"></translation>
+        <translation>Fokusera det integrerade sökfältet</translation>
     </message>
     <message>
         <location filename="../../src/gui/librarytree/librarytreewidget.cpp" line="975"/>
         <source>Display</source>
-        <translation type="unfinished"></translation>
+        <translation>Vy</translation>
     </message>
     <message>
         <location filename="../../src/gui/librarytree/librarytreewidget.cpp" line="988"/>
@@ -14153,7 +14154,7 @@ Detta förbättrar kompatibilitet med andra spelare men lagrar endast hela stjä
     <message>
         <location filename="../../src/plugins/lyrics/lyricsplaybackservice.cpp" line="51"/>
         <source>Current synchronised lyrics line for the playing track</source>
-        <translation type="unfinished"></translation>
+        <translation>Aktuell synkroniserad låttextrad för det spelande spåret</translation>
     </message>
 </context>
 <context>
@@ -14915,7 +14916,7 @@ Local lyrics will still be loaded.</source>
     <message>
         <location filename="../../src/gui/metadatalookup/metadatalookupdialog.cpp" line="474"/>
         <source>Replace lookup fields</source>
-        <translation type="unfinished"></translation>
+        <translation>Ersätt uppsökta fält</translation>
     </message>
     <message>
         <location filename="../../src/gui/metadatalookup/metadatalookupdialog.cpp" line="477"/>
@@ -16670,7 +16671,7 @@ Högre värden förbättrar stabilitet men ökar latens och må göra visualiser
     <message>
         <location filename="../../src/gui/dialog/playbackpropertiestab.cpp" line="52"/>
         <source>Excluded tracks can still be played explicitly or added to the playback queue.</source>
-        <translation type="unfinished"></translation>
+        <translation>Exkluderade spår kan fortfarande spelas manuellt eller läggas till i uppspelningskön.</translation>
     </message>
     <message>
         <location filename="../../src/gui/dialog/playbackpropertiestab.cpp" line="54"/>
@@ -20464,12 +20465,12 @@ Högre värden förbättrar stabilitet men ökar latens och må göra visualiser
     <message>
         <location filename="../../src/plugins/radiobrowser/radiobrowserconfigdialog.cpp" line="63"/>
         <source>Use grid spacing with right captions</source>
-        <translation type="unfinished"></translation>
+        <translation>Använd rutnätsavstånd med högertexter</translation>
     </message>
     <message>
         <location filename="../../src/plugins/radiobrowser/radiobrowserconfigdialog.cpp" line="69"/>
         <source>Use uniform station icon sizes</source>
-        <translation type="unfinished"></translation>
+        <translation>Använd uniforma stationsikonstorlekar</translation>
     </message>
     <message>
         <location filename="../../src/plugins/radiobrowser/radiobrowserconfigdialog.cpp" line="70"/>
