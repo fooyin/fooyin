@@ -929,17 +929,17 @@
     <message>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="592"/>
         <source>Returns 1 for the current queue viewer entry, including while paused</source>
-        <translation type="unfinished"></translation>
+        <translation>Returnerar 1 för den aktuella kövisarposten, pausat inkluderat</translation>
     </message>
     <message>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="616"/>
         <source>Returns 1 for a queue viewer entry ahead of the queue cursor</source>
-        <translation type="unfinished"></translation>
+        <translation>Returnerar 1 för en kövisarpost som är före kömarkören</translation>
     </message>
     <message>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="619"/>
         <source>Returns 1 for a queue viewer entry in queue history</source>
-        <translation type="unfinished"></translation>
+        <translation>Returnerar 1 för en kövisarpost i köhistorik</translation>
     </message>
     <message>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="594"/>
@@ -1596,7 +1596,7 @@
     <message>
         <location filename="../../src/gui/filters/filterscripting.cpp" line="64"/>
         <source>Filter column value at a one-based index; empty outside the current range</source>
-        <translation type="unfinished"></translation>
+        <translation>Filtrera kolumnvärde vid ett ett-baserat index; tomt utanför det aktuella intervallet</translation>
     </message>
 </context>
 <context>
@@ -3558,12 +3558,12 @@ Rensa för att stänga av sortering.</translation>
     <message>
         <location filename="../../src/gui/widgets/backgroundconfigwidget.cpp" line="218"/>
         <source>Alignment for original-size background images</source>
-        <translation>Positionering av original-storleks-bakgrunds-bilder</translation>
+        <translation>Position för bakgrundsbilder i originalstorlek</translation>
     </message>
     <message>
         <location filename="../../src/gui/widgets/backgroundconfigwidget.cpp" line="219"/>
         <source>Maximum width or height for original-size background images</source>
-        <translation>Maximal bredd eller höjd för original-storleks-bakgrunds-bilder</translation>
+        <translation>Maxbredd eller maxhöjd för bakgrundsbilder i originalstorlek</translation>
     </message>
     <message>
         <location filename="../../src/gui/widgets/backgroundconfigwidget.cpp" line="220"/>
@@ -3621,7 +3621,7 @@ Rensa för att stänga av sortering.</translation>
     <message>
         <location filename="../../src/plugins/cdda/accuraterip.cpp" line="53"/>
         <source>AccurateRip verification of mixed-mode discs is not supported</source>
-        <translation type="unfinished"></translation>
+        <translation>AccurateRip-verifiering av mixed-mode-skivor stöds inte</translation>
     </message>
 </context>
 <context>
@@ -3768,7 +3768,7 @@ Paranoid: utför de noggrannaste tillgängliga kontroller och additionella åter
     <message>
         <location filename="../../src/plugins/cdda/cddadrivesettingsdialog.cpp" line="147"/>
         <source>This drive was purged because its offset is not consistent.</source>
-        <translation type="unfinished"></translation>
+        <translation>Den här enheten rensades för att dess förskjutning inte var konsekvent.</translation>
     </message>
     <message numerus="yes">
         <location filename="../../src/plugins/cdda/cddadrivesettingsdialog.cpp" line="154"/>
@@ -3966,7 +3966,7 @@ Paranoid: utför de noggrannaste tillgängliga kontroller och additionella åter
     <message>
         <location filename="../../src/plugins/cdda/drive/libcdiodrivebackend.cpp" line="437"/>
         <source>Failed to seek the secure CD reader for %1</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Misslyckades att leta den säkra CD-läsaren för %1</translation>
     </message>
     <message>
         <location filename="../../src/plugins/cdda/drive/libcdiodrivebackend.cpp" line="457"/>
@@ -4194,22 +4194,22 @@ Paranoid: utför de noggrannaste tillgängliga kontroller och additionella åter
     <message>
         <location filename="../../src/plugins/cdda/ripaudiocddialog.cpp" line="76"/>
         <source>Accurately ripped</source>
-        <translation type="unfinished"></translation>
+        <translation>Korrekt rippade</translation>
     </message>
     <message>
         <location filename="../../src/plugins/cdda/ripaudiocddialog.cpp" line="78"/>
         <source>Mismatch</source>
-        <translation type="unfinished"></translation>
+        <translation>Felmatchning</translation>
     </message>
     <message>
         <location filename="../../src/plugins/cdda/ripaudiocddialog.cpp" line="80"/>
         <source>Incomplete</source>
-        <translation type="unfinished"></translation>
+        <translation>Ofullständiga</translation>
     </message>
     <message>
         <location filename="../../src/plugins/cdda/ripaudiocddialog.cpp" line="82"/>
         <source>Unsupported format</source>
-        <translation>Ostödd format</translation>
+        <translation>Ostött format</translation>
     </message>
     <message>
         <location filename="../../src/plugins/cdda/ripaudiocddialog.cpp" line="93"/>
@@ -4219,12 +4219,12 @@ Paranoid: utför de noggrannaste tillgängliga kontroller och additionella åter
     <message>
         <location filename="../../src/plugins/cdda/ripaudiocddialog.cpp" line="105"/>
         <source>Verified: %1</source>
-        <translation type="unfinished"></translation>
+        <translation>Verifierade: %1</translation>
     </message>
     <message>
         <location filename="../../src/plugins/cdda/ripaudiocddialog.cpp" line="106"/>
         <source>Mismatched: %1</source>
-        <translation type="unfinished"></translation>
+        <translation>Felmatchade: %1</translation>
     </message>
     <message>
         <location filename="../../src/plugins/cdda/ripaudiocddialog.cpp" line="116"/>
@@ -4462,7 +4462,7 @@ Paranoid: utför de noggrannaste tillgängliga kontroller och additionella åter
     <message>
         <location filename="../../src/gui/controls/commandbuttonconfigdialog.cpp" line="67"/>
         <source>Use the command as if invoked from the focused widget</source>
-        <translation type="unfinished"></translation>
+        <translation>Använd kommandot som om kallad från den fokuserade widgeten</translation>
     </message>
     <message>
         <location filename="../../src/gui/controls/commandbuttonconfigdialog.cpp" line="68"/>
@@ -4736,12 +4736,12 @@ Paranoid: utför de noggrannaste tillgängliga kontroller och additionella åter
     <message>
         <location filename="../../src/gui/conversion/conversioncontroller.cpp" line="72"/>
         <source>Skipped</source>
-        <translation type="unfinished"></translation>
+        <translation>Skippat</translation>
     </message>
     <message>
         <location filename="../../src/gui/conversion/conversioncontroller.cpp" line="74"/>
         <source>Failed</source>
-        <translation type="unfinished"></translation>
+        <translation>Misslyckat</translation>
     </message>
     <message>
         <location filename="../../src/gui/conversion/conversioncontroller.cpp" line="76"/>
@@ -5714,7 +5714,7 @@ Automatisk använder de tillgängliga processortrådarna.</translation>
     <message>
         <location filename="../../src/gui/settings/playback/decodermodel.cpp" line="151"/>
         <source>Supported URI schemes</source>
-        <translation type="unfinished"></translation>
+        <translation>Stödda URI-scheman</translation>
     </message>
 </context>
 <context>
@@ -6204,7 +6204,7 @@ Automatisk använder de tillgängliga processortrådarna.</translation>
     <message>
         <location filename="../../src/plugins/discord/settings/discordpage.cpp" line="89"/>
         <source>Retention</source>
-        <translation type="unfinished"></translation>
+        <translation>Retention</translation>
     </message>
     <message>
         <location filename="../../src/plugins/discord/settings/discordpage.cpp" line="92"/>
@@ -8416,7 +8416,8 @@ Negativa värden vänder lutningen; 0° håller konstverk platt.</translation>
         <location filename="../../src/gui/filters/coverflowconfigwidget.cpp" line="125"/>
         <source>Set each image’s size relative to the previous image, moving away from the centre.
 At 100%, all artwork stays the same size.</source>
-        <translation type="unfinished"></translation>
+        <translation>Sätt varje bilds relativa storlek mot den föregående bilden, bort från mitten.
+Vid 100&#xa0;% stannar konstverken vid samma storlek.</translation>
     </message>
     <message>
         <location filename="../../src/gui/filters/coverflowconfigwidget.cpp" line="127"/>
@@ -8436,7 +8437,7 @@ At 100%, all artwork stays the same size.</source>
     <message>
         <location filename="../../src/gui/filters/coverflowconfigwidget.cpp" line="130"/>
         <source>Adjust the depth effect of tilted artwork. At 0%, tilted artwork has no perspective distortion.</source>
-        <translation type="unfinished"></translation>
+        <translation>Justera skärpdjupseffekten på lutat konstverk. Vid 0&#xa0;% har lutat konstverk ingen perspektivförvrängning.</translation>
     </message>
     <message>
         <location filename="../../src/gui/filters/coverflowconfigwidget.cpp" line="131"/>
@@ -8447,7 +8448,8 @@ At 100%, all artwork stays the same size.</source>
         <location filename="../../src/gui/filters/coverflowconfigwidget.cpp" line="132"/>
         <source>Artwork fades progressively with distance from the centre.
 Higher values make side artwork fainter.</source>
-        <translation type="unfinished"></translation>
+        <translation>Konstverk tonas gradvist med avståndet från mitten.
+Högre värden gör sidokonstverken svagare.</translation>
     </message>
     <message>
         <location filename="../../src/gui/filters/coverflowconfigwidget.cpp" line="138"/>
@@ -8743,7 +8745,7 @@ Higher values make side artwork fainter.</source>
     <message>
         <location filename="../../src/gui/filters/expansionconfigwidget.cpp" line="173"/>
         <source>Align the expanded panel’s left and right edges with the artwork grid.</source>
-        <translation type="unfinished"></translation>
+        <translation>Positionera den expanderade panelens vänster- och högerkanter med konstverksrutnätet.</translation>
     </message>
     <message>
         <location filename="../../src/gui/filters/expansionconfigwidget.cpp" line="182"/>
@@ -8853,7 +8855,7 @@ Higher values make side artwork fainter.</source>
     <message>
         <location filename="../../src/gui/filters/expansionconfigwidget.cpp" line="242"/>
         <source>Playing track</source>
-        <translation type="unfinished">Spelande spår</translation>
+        <translation>Spelande spår</translation>
     </message>
     <message>
         <location filename="../../src/gui/filters/expansionconfigwidget.cpp" line="250"/>
@@ -9098,7 +9100,7 @@ Längre innehåll kan överstiga detta minimum.</translation>
     <message>
         <location filename="../../src/gui/filters/filterconfigwidget.cpp" line="111"/>
         <source>Display</source>
-        <translation type="unfinished"></translation>
+        <translation>Vy</translation>
     </message>
     <message>
         <location filename="../../src/gui/filters/filterconfigwidget.cpp" line="112"/>
@@ -9286,7 +9288,7 @@ Ctrl&#x202f;+&#x202f;Skroll ändrar antal kolumner.</translation>
     <message>
         <location filename="../../src/gui/filters/filterconfigwidget.cpp" line="224"/>
         <source>Set the space around the entire artwork grid.</source>
-        <translation type="unfinished"></translation>
+        <translation>Sätt mellanrummet runt hela konstverksrutnätet.</translation>
     </message>
     <message>
         <location filename="../../src/gui/filters/filterconfigwidget.cpp" line="226"/>
@@ -9370,7 +9372,7 @@ Ctrl&#x202f;+&#x202f;Skroll ändrar antal kolumner.</translation>
     <message>
         <location filename="../../src/gui/filters/filterconfigwidget.cpp" line="358"/>
         <source>None</source>
-        <translation>Ingen</translation>
+        <translation>Inget</translation>
     </message>
 </context>
 <context>
@@ -9806,7 +9808,7 @@ Ctrl&#x202f;+&#x202f;Skroll ändrar antal kolumner.</translation>
     <message>
         <location filename="../../src/gui/filters/libraryfiltertabs.cpp" line="88"/>
         <source>Saved Filter Tabs</source>
-        <translation type="unfinished">Sparade filterflikar</translation>
+        <translation>Sparade filter-flikar</translation>
     </message>
     <message>
         <location filename="../../src/gui/filters/libraryfiltertabs.cpp" line="509"/>
@@ -9845,7 +9847,7 @@ Ctrl&#x202f;+&#x202f;Skroll ändrar antal kolumner.</translation>
         <location filename="../../src/gui/filters/tracklistwidget.cpp" line="49"/>
         <location filename="../../src/gui/filters/tracklistwidget.cpp" line="166"/>
         <source>Track Viewer Settings</source>
-        <translation type="unfinished"></translation>
+        <translation>Spårvisarinställningar</translation>
     </message>
     <message>
         <location filename="../../src/gui/filters/tracklistwidget.cpp" line="50"/>
@@ -9877,7 +9879,7 @@ Ctrl&#x202f;+&#x202f;Skroll ändrar antal kolumner.</translation>
     <message>
         <location filename="../../src/gui/filters/tracklistwidget.cpp" line="112"/>
         <source>Track Viewer</source>
-        <translation type="unfinished"></translation>
+        <translation>Spårvisare</translation>
     </message>
 </context>
 <context>
@@ -10718,7 +10720,8 @@ Ctrl&#x202f;+&#x202f;Skroll ändrar antal kolumner.</translation>
         <location filename="../../src/gui/settings/guibackgroundpage.cpp" line="55"/>
         <source>Uses an opaque theme base colour beneath the artwork to keep colouring consistent across widgets.
 When disabled, the artwork blends with each widget’s own background.</source>
-        <translation type="unfinished"></translation>
+        <translation>Använder en opak basfärg från temat under konstverket för att hålla färgningen jämn över widgetar.
+När av, blandas konstverket med varje widgets egna bakgrund.</translation>
     </message>
 </context>
 <context>
@@ -11472,7 +11475,7 @@ eller valda rader</translation>
     <message>
         <location filename="../../src/gui/settings/guitrackdisplaypage.cpp" line="98"/>
         <source>Use custom love symbols</source>
-        <translation type="unfinished">Använd egna kärlekssymboler</translation>
+        <translation>Använd egna älsksymboler</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/guitrackdisplaypage.cpp" line="107"/>
@@ -11543,28 +11546,29 @@ eller valda rader</translation>
     <message>
         <location filename="../../src/gui/settings/guitrackdisplaypage.cpp" line="190"/>
         <source>Size of the heart or custom symbol in love editors</source>
-        <translation type="unfinished"></translation>
+        <translation>Storlek på hjärtat eller egna symbolen i älskredigerare</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/guitrackdisplaypage.cpp" line="191"/>
         <source>Use the configured loved and unloved symbols in love editors.
 When disabled, love editors use the default heart shape.</source>
-        <translation type="unfinished"></translation>
+        <translation>Använd de konfigurerade älskad- och oälskadsymbolerna i älskredigerare.
+När av, använder älskredigerare defaulthjärtformen.</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/guitrackdisplaypage.cpp" line="193"/>
         <source>Symbol shown for loved tracks when custom love symbols are enabled</source>
-        <translation type="unfinished"></translation>
+        <translation>Symbol som visas för älskade spår när egna älsksymboler är på</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/guitrackdisplaypage.cpp" line="194"/>
         <source>Symbol shown for unloved tracks when custom love symbols are enabled</source>
-        <translation type="unfinished"></translation>
+        <translation>Symbol som visas för oälskade spår när egna älsksymboler är på</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/guitrackdisplaypage.cpp" line="195"/>
         <source>Font used for custom symbols in love editors. Heart size controls the symbol size.</source>
-        <translation type="unfinished"></translation>
+        <translation>Typsnitt som används för egna symboler i älskredigerare. Hjärtstorlek kontrollerar symbolstorleken.</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/guitrackdisplaypage.cpp" line="198"/>
@@ -11610,35 +11614,39 @@ When disabled, love editors use the default heart shape.</source>
         <location filename="../../src/gui/settings/guitrackdisplaypage.cpp" line="134"/>
         <source>Use the configured full, half and empty symbols in rating editors.
 When disabled, rating editors use the default star shapes.</source>
-        <translation type="unfinished"></translation>
+        <translation>Använd de konfigurerade hel-, halv- och tomsymboler i betygsredigerare.
+När av, använder betygsredigerare defaultstjärnformerna.</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/guitrackdisplaypage.cpp" line="136"/>
         <source>Font used for custom symbols in rating editors. Star size controls the symbol size.</source>
-        <translation>Typsnitt som används för egna symboler i betygredigerare. Stjärnstorlek kontrollerar symbolstorleken.</translation>
+        <translation>Typsnitt som används för egna symboler i betygsredigerare. Stjärnstorlek kontrollerar symbolstorleken.</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/guitrackdisplaypage.cpp" line="138"/>
         <source>Size of each star or custom symbol in rating editors</source>
-        <translation type="unfinished"></translation>
+        <translation>Storlek på varje stjärna eller egen symbol i betygsredigerare</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/guitrackdisplaypage.cpp" line="139"/>
         <source>Symbol used for full stars in %rating_stars% and %rating_stars_padded%.
 Also used in rating editors when ‘Use custom rating symbols’ is enabled.</source>
-        <translation type="unfinished"></translation>
+        <translation>Symbol som används för hela stjärnor i %rating_stars% och %rating_stars_padded%.
+Också använt i betygsredigerare när ”Använd egna betygsymboler” är på.</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/guitrackdisplaypage.cpp" line="141"/>
         <source>Symbol used for half stars in %rating_stars% and %rating_stars_padded%.
 Also used in rating editors when ‘Use custom rating symbols’ is enabled.</source>
-        <translation type="unfinished"></translation>
+        <translation>Symbol som används för halvstjärnor i %rating_stars% och %rating_stars_padded%.
+Också använt i betygsredigerare när ”Använd egna betygsymboler” är på.</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/guitrackdisplaypage.cpp" line="143"/>
         <source>Symbol used for empty stars in %rating_stars_padded%.
 Also used in rating editors when ‘Use custom rating symbols’ is enabled.</source>
-        <translation type="unfinished"></translation>
+        <translation>Symbol som används för tomma stjärnor i %rating_stars% och %rating_stars_padded%.
+Också använt i betygsredigerare när ”Använd egna betygsymboler” är på.</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/guitrackdisplaypage.cpp" line="145"/>
@@ -12983,12 +12991,12 @@ och senast spelad använder det senare värdet.</translation>
     <message>
         <location filename="../../src/gui/settings/library/libraryratingspage.cpp" line="200"/>
         <source>Save ratings to ID3 POPM frames instead of the text rating tag when writing MP3 files. Other formats are unaffected.</source>
-        <translation type="unfinished"></translation>
+        <translation>Spara betyg till ID3 POPM-ramar istället för textbetygstaggen vid skrivning av MP3-filer. Andra format är opåverkade.</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/library/libraryratingspage.cpp" line="203"/>
         <source>Owner identifier for POPM frames. Leave empty to use the first POPM frame and preserve its owner. New frames use an empty owner.</source>
-        <translation type="unfinished"></translation>
+        <translation>Ägaridentifierare för POPM-ramar. Lämna tomt för att använda den första POPM-ramem och bevara dess ägare. Nya ramar använder en tom ägare.</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/library/libraryratingspage.cpp" line="205"/>
@@ -14486,7 +14494,8 @@ Ta bort ursprungliga: Raderar den förra filen eller taggen efter sparande.</tra
         <location filename="../../src/plugins/lyrics/settings/lyricssearchingpage.cpp" line="76"/>
         <source>Return any text to skip automatic searches, or nothing to allow them.
 Local lyrics will still be loaded.</source>
-        <translation type="unfinished"></translation>
+        <translation>Returnera valfri text för att hoppa över automatiska sökningar, eller inget för att låta dem.
+Lokal låttext kommer fortfarande läsas in.</translation>
     </message>
     <message>
         <location filename="../../src/plugins/lyrics/settings/lyricssearchingpage.cpp" line="79"/>
@@ -14773,7 +14782,7 @@ Local lyrics will still be loaded.</source>
     <message>
         <location filename="../../src/gui/metadatalookup/metadatalookupdialog.cpp" line="278"/>
         <source>First track, last track, lead-out sector, then track offsets</source>
-        <translation type="unfinished"></translation>
+        <translation>Första spår, sista spår, utledande sektor, sedan spårförskjutningar</translation>
     </message>
     <message>
         <location filename="../../src/gui/metadatalookup/metadatalookupdialog.cpp" line="287"/>
@@ -14921,7 +14930,7 @@ Local lyrics will still be loaded.</source>
     <message>
         <location filename="../../src/gui/metadatalookup/metadatalookupdialog.cpp" line="477"/>
         <source>Choose how retrieved metadata is combined with the track’s existing tags.</source>
-        <translation type="unfinished"></translation>
+        <translation>Välj hur hämtad metadata kombineras med spårets existerande taggar.</translation>
     </message>
     <message>
         <location filename="../../src/gui/metadatalookup/metadatalookupdialog.cpp" line="479"/>
@@ -14951,12 +14960,12 @@ Local lyrics will still be loaded.</source>
     <message>
         <location filename="../../src/gui/metadatalookup/metadatalookupdialog.cpp" line="488"/>
         <source>Allow applying metadata when local tracks are unmatched or have an ambiguous match.</source>
-        <translation type="unfinished"></translation>
+        <translation>Tillåt metadata att appliceras när lokala spår är omatchade eller har en ambiguös matchning.</translation>
     </message>
     <message>
         <location filename="../../src/gui/metadatalookup/metadatalookupdialog.cpp" line="489"/>
         <source>Allow writing when local tracks are unmatched or have an ambiguous match.</source>
-        <translation type="unfinished"></translation>
+        <translation>Tillåt skrivning när lokala spår är omatchade eller har en ambiguös matchning.</translation>
     </message>
     <message>
         <location filename="../../src/gui/metadatalookup/metadatalookupdialog.cpp" line="490"/>
@@ -16656,7 +16665,7 @@ Högre värden förbättrar stabilitet men ökar latens och må göra visualiser
     <message>
         <location filename="../../src/gui/dialog/playbackpropertiestab.cpp" line="48"/>
         <source>When shuffling</source>
-        <translation type="unfinished"></translation>
+        <translation>Vid blandning</translation>
     </message>
     <message>
         <location filename="../../src/gui/dialog/playbackpropertiestab.cpp" line="49"/>
@@ -16767,7 +16776,7 @@ Högre värden förbättrar stabilitet men ökar latens och må göra visualiser
     <message>
         <location filename="../../src/gui/settings/playback/playbackqueuepage.cpp" line="86"/>
         <source>Replace with the containing group</source>
-        <translation type="unfinished"></translation>
+        <translation>Ersätt med den innehållande gruppen</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/playback/playbackqueuepage.cpp" line="87"/>
@@ -16822,7 +16831,7 @@ Högre värden förbättrar stabilitet men ökar latens och må göra visualiser
     <message>
         <location filename="../../src/gui/settings/playback/playbackqueuepage.cpp" line="127"/>
         <source>Show the position of each queued override beside its source track in playlists</source>
-        <translation type="unfinished"></translation>
+        <translation>Visa positionen på varje köad överskuggning bredvid dess källspår i spellistor</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/playback/playbackqueuepage.cpp" line="129"/>
@@ -16832,7 +16841,7 @@ Högre värden förbättrar stabilitet men ökar latens och må göra visualiser
     <message>
         <location filename="../../src/gui/settings/playback/playbackqueuepage.cpp" line="131"/>
         <source>Stop when the final queued override finishes instead of returning to playlist playback</source>
-        <translation type="unfinished"></translation>
+        <translation>Stoppa när den sista köade överskuggningen avslutas istället för att återgå till spellistsuppspelning</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/playback/playbackqueuepage.cpp" line="133"/>
@@ -18123,7 +18132,7 @@ Högre värden förbättrar stabilitet men ökar latens och må göra visualiser
     <message>
         <location filename="../../src/gui/settings/playlist/playlistpresetspage.cpp" line="392"/>
         <source>Drag column headers to reorder or resize them. Right-click a header for visibility and alignment options.</source>
-        <translation type="unfinished"></translation>
+        <translation>Dra kolumnrubriker för att ordna om eller ändra storlek på dem. Högerklicka en rubrik för synlighets- och positioneringsinställningar.</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/playlist/playlistpresetspage.cpp" line="406"/>
@@ -18598,7 +18607,7 @@ Högre värden förbättrar stabilitet men ökar latens och må göra visualiser
     <message>
         <location filename="../../src/gui/playlist/playlistwidget.cpp" line="1480"/>
         <source>Save the current columns in this preset and update playlists following its column layout</source>
-        <translation type="unfinished"></translation>
+        <translation>Spara de aktuella kolumnerna i den här förinställningen och uppdatera spellistor som följer dess kolumnlayout</translation>
     </message>
     <message numerus="yes">
         <location filename="../../src/gui/playlist/playlistwidget.cpp" line="1484"/>
@@ -18616,7 +18625,7 @@ Högre värden förbättrar stabilitet men ökar latens och må göra visualiser
     <message>
         <location filename="../../src/gui/playlist/playlistwidget.cpp" line="1496"/>
         <source>Discard local column changes and restore the assigned preset’s saved layout</source>
-        <translation type="unfinished"></translation>
+        <translation>Kasta lokala kolumnändringar och återställ den tilldelade förinställningens sparade layout</translation>
     </message>
     <message>
         <location filename="../../src/gui/playlist/playlistwidget.cpp" line="1504"/>
@@ -18626,7 +18635,7 @@ Högre värden förbättrar stabilitet men ökar latens och må göra visualiser
     <message>
         <location filename="../../src/gui/playlist/playlistwidget.cpp" line="1506"/>
         <source>Use the current preset and columns for playlists without their own layout</source>
-        <translation type="unfinished"></translation>
+        <translation>Använd den aktuella förinställningen och kolumner för spellistor utan egen layout</translation>
     </message>
     <message>
         <location filename="../../src/gui/playlist/playlistwidget.cpp" line="1514"/>
@@ -18636,7 +18645,7 @@ Högre värden förbättrar stabilitet men ökar latens och må göra visualiser
     <message>
         <location filename="../../src/gui/playlist/playlistwidget.cpp" line="1516"/>
         <source>Clear this playlist’s preset assignment and local columns, then use the shared default</source>
-        <translation type="unfinished"></translation>
+        <translation>Rensa den här spellistans förinställningstilldelning och lokala kolumner, använd sedan den delade defaulten</translation>
     </message>
     <message>
         <location filename="../../src/gui/playlist/playlistwidget.cpp" line="1531"/>
@@ -19858,7 +19867,7 @@ Högre värden förbättrar stabilitet men ökar latens och må göra visualiser
     <message>
         <location filename="../../src/gui/queueviewer/queueviewer.cpp" line="538"/>
         <source>Move the selected tracks to play next</source>
-        <translation type="unfinished"></translation>
+        <translation>Flytta de valda spåren till nästa spelning</translation>
     </message>
     <message>
         <location filename="../../src/gui/queueviewer/queueviewer.cpp" line="542"/>
@@ -19911,12 +19920,12 @@ Högre värden förbättrar stabilitet men ökar latens och må göra visualiser
     <message>
         <location filename="../../src/gui/queueviewer/queueviewerconfigwidget.cpp" line="42"/>
         <source>Queue view</source>
-        <translation type="unfinished"></translation>
+        <translation>Kö-vy</translation>
     </message>
     <message>
         <location filename="../../src/gui/queueviewer/queueviewerconfigwidget.cpp" line="43"/>
         <source>Playing Tracks</source>
-        <translation type="unfinished"></translation>
+        <translation>Spelande spår</translation>
     </message>
     <message>
         <location filename="../../src/gui/queueviewer/queueviewerconfigwidget.cpp" line="44"/>
@@ -20014,7 +20023,7 @@ Högre värden förbättrar stabilitet men ökar latens och må göra visualiser
     <message>
         <location filename="../../src/gui/queueviewer/queueviewermodel.cpp" line="208"/>
         <source>Playing Tracks</source>
-        <translation type="unfinished"></translation>
+        <translation>Spelande spår</translation>
     </message>
     <message>
         <location filename="../../src/gui/queueviewer/queueviewermodel.cpp" line="211"/>
@@ -25597,7 +25606,7 @@ Högre värden ökar detalj och minnesanvändning.</translation>
     <message>
         <location filename="../../src/gui/settings/widgets/statuswidgetpage.cpp" line="90"/>
         <source>None</source>
-        <translation type="unfinished"></translation>
+        <translation>Inget</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/widgets/statuswidgetpage.cpp" line="91"/>
@@ -26299,7 +26308,7 @@ Detta stödjer inte fullständig skriptning.</translation>
     <message>
         <location filename="../../src/core/database/trackdatabase.cpp" line="249"/>
         <source>Could not start the scan database transaction.</source>
-        <translation type="unfinished"></translation>
+        <translation>Kunde inte starta skanna-databas-transaktionen.</translation>
     </message>
     <message>
         <location filename="../../src/core/database/trackdatabase.cpp" line="256"/>
@@ -26628,7 +26637,7 @@ Detta stödjer inte fullständig skriptning.</translation>
     <message>
         <location filename="../../src/gui/verification/verificationcontroller.cpp" line="80"/>
         <source>Failed</source>
-        <translation type="unfinished"></translation>
+        <translation>Misslyckat</translation>
     </message>
     <message>
         <location filename="../../src/gui/verification/verificationcontroller.cpp" line="82"/>
@@ -26638,7 +26647,7 @@ Detta stödjer inte fullständig skriptning.</translation>
     <message>
         <location filename="../../src/gui/verification/verificationcontroller.cpp" line="91"/>
         <source>Accurately ripped</source>
-        <translation type="unfinished"></translation>
+        <translation>Korrekt rippat</translation>
     </message>
     <message>
         <location filename="../../src/gui/verification/verificationcontroller.cpp" line="93"/>
@@ -26653,13 +26662,13 @@ Detta stödjer inte fullständig skriptning.</translation>
     <message>
         <location filename="../../src/gui/verification/verificationcontroller.cpp" line="97"/>
         <source>Unsupported format</source>
-        <translation>Ostödd format</translation>
+        <translation>Ostött format</translation>
     </message>
     <message>
         <location filename="../../src/gui/verification/verificationcontroller.cpp" line="169"/>
         <location filename="../../src/gui/verification/verificationcontroller.cpp" line="292"/>
         <source>Generated: %1</source>
-        <translation type="unfinished"></translation>
+        <translation>Genererad: %1</translation>
     </message>
     <message>
         <location filename="../../src/gui/verification/verificationcontroller.cpp" line="174"/>
@@ -26739,7 +26748,7 @@ Detta stödjer inte fullständig skriptning.</translation>
     <message>
         <location filename="../../src/gui/verification/verificationcontroller.cpp" line="281"/>
         <source>Accurately ripped: %1 | No match: %2 | Incomplete: %3 | Unsupported: %4</source>
-        <translation type="unfinished"></translation>
+        <translation>Korrekt rippade: %1 | Ingen matchning: %2 | Ofullständiga: %3 | Ostödda: %4</translation>
     </message>
     <message>
         <location filename="../../src/gui/verification/verificationcontroller.cpp" line="314"/>
@@ -26784,7 +26793,7 @@ Detta stödjer inte fullständig skriptning.</translation>
     <message>
         <location filename="../../src/gui/verification/verificationcontroller.cpp" line="335"/>
         <source>Matched database CRC: %1</source>
-        <translation type="unfinished"></translation>
+        <translation>Matchad databas-CRC: %1</translation>
     </message>
     <message>
         <location filename="../../src/gui/verification/verificationcontroller.cpp" line="344"/>
@@ -26800,7 +26809,7 @@ Detta stödjer inte fullständig skriptning.</translation>
     <message>
         <location filename="../../src/gui/verification/verificationcontroller.cpp" line="351"/>
         <source>Accurately ripped: %1</source>
-        <translation type="unfinished"></translation>
+        <translation>Korrekt rippade: %1</translation>
     </message>
     <message>
         <location filename="../../src/gui/verification/verificationcontroller.cpp" line="352"/>
@@ -26810,12 +26819,12 @@ Detta stödjer inte fullständig skriptning.</translation>
     <message>
         <location filename="../../src/gui/verification/verificationcontroller.cpp" line="353"/>
         <source>Incomplete: %1</source>
-        <translation type="unfinished"></translation>
+        <translation>Ofullständiga: %1</translation>
     </message>
     <message>
         <location filename="../../src/gui/verification/verificationcontroller.cpp" line="354"/>
         <source>Unsupported: %1</source>
-        <translation type="unfinished"></translation>
+        <translation>Ostödda: %1</translation>
     </message>
     <message>
         <location filename="../../src/gui/verification/verificationcontroller.cpp" line="361"/>
@@ -27932,7 +27941,7 @@ Högre supersamplingsvärden fungerar bäst med högre antal samplar.</translati
 Hold %2 to split a widget, or %3 to replace it.</source>
         <extracomment>%1 is a widget name; %2 and %3 are native modifier key names or symbols.</extracomment>
         <translation>Dra för att lägga till %1.
-Håll i %2 för att splitta en widget, eller %3 för att byta ut den.</translation>
+Håll i %2 för att splitta en widget, eller %3 för att ersätta den.</translation>
     </message>
     <message>
         <location filename="../../src/gui/layout/widgetpalette.cpp" line="138"/>
@@ -28137,7 +28146,7 @@ Håll i %2 för att splitta en widget, eller %3 för att byta ut den.</translati
     <message>
         <location filename="../../src/gui/widgets.cpp" line="447"/>
         <source>Track Viewer</source>
-        <translation type="unfinished"></translation>
+        <translation>Spårvisare</translation>
     </message>
     <message>
         <location filename="../../src/gui/widgets.cpp" line="455"/>
@@ -28452,7 +28461,9 @@ Changes take effect after restarting fooyin.</source>
         <source>Semicolon-separated extra tag names that bypass the size threshold when compression is enabled.
 Values are compressed only when this saves space.
 Changes take effect after restarting fooyin.</source>
-        <translation type="unfinished"></translation>
+        <translation>Semikolonseparerade extrataggnamn som kringgår storleksgränsen när komprimering är på.
+Värden komprimeras endast när det här sparar utrymme.
+Ändringar träder i kraft efter att ha startat om fooyin.</translation>
     </message>
     <message>
         <location filename="../../src/gui/widgets.cpp" line="851"/>
@@ -28464,7 +28475,9 @@ Changes take effect after restarting fooyin.</source>
         <source>Semicolon-separated extra tag names to keep uncompressed.
 This takes precedence over the size threshold and other field overrides.
 Changes take effect after restarting fooyin.</source>
-        <translation type="unfinished"></translation>
+        <translation>Semikolonseparerade extrataggnamn att inte komprimera.
+Det här har företräde före storleksgränsen och andra fältöverskuggningar.
+Ändringar träder i kraft efter att ha startat om fooyin.</translation>
     </message>
     <message>
         <location filename="../../src/gui/widgets.cpp" line="860"/>
@@ -29008,12 +29021,12 @@ Changes apply to newly opened streams.</source>
     <message>
         <location filename="../../src/app/commandline.cpp" line="300"/>
         <source>Set shuffle: off, tracks, albums, or random</source>
-        <translation type="unfinished"></translation>
+        <translation>Sätt blanda: av, spår, album eller slumpmässigt</translation>
     </message>
     <message>
         <location filename="../../src/app/commandline.cpp" line="301"/>
         <source>Stop after current track: on, off, or toggle</source>
-        <translation type="unfinished"></translation>
+        <translation>Stoppa efter aktuellt spår: på, av eller tåggla</translation>
     </message>
     <message>
         <location filename="../../src/app/commandline.cpp" line="302"/>
@@ -29038,7 +29051,7 @@ Changes apply to newly opened streams.</source>
     <message>
         <location filename="../../src/app/commandline.cpp" line="414"/>
         <source>The repeat option can only be specified once.</source>
-        <translation type="unfinished"></translation>
+        <translation>Upprepningsalternativet kan endast specificeras en gång.</translation>
     </message>
     <message>
         <location filename="../../src/app/commandline.cpp" line="420"/>
@@ -29048,12 +29061,12 @@ Changes apply to newly opened streams.</source>
     <message>
         <location filename="../../src/app/commandline.cpp" line="428"/>
         <source>The shuffle option can only be specified once.</source>
-        <translation type="unfinished"></translation>
+        <translation>Blandningsalternativet kan endast specificeras en gång.</translation>
     </message>
     <message>
         <location filename="../../src/app/commandline.cpp" line="434"/>
         <source>Invalid shuffle mode: %1</source>
-        <translation type="unfinished"></translation>
+        <translation>Ogiltigt blandningsläge: %1</translation>
     </message>
     <message>
         <location filename="../../src/app/commandline.cpp" line="442"/>
@@ -29063,7 +29076,7 @@ Changes apply to newly opened streams.</source>
     <message>
         <location filename="../../src/app/commandline.cpp" line="448"/>
         <source>Invalid stop-after-current mode: %1</source>
-        <translation type="unfinished"></translation>
+        <translation>Ogiltigt stoppa-efter-nuvarande-läge: %1</translation>
     </message>
     <message>
         <location filename="../../src/app/commandline.cpp" line="455"/>
