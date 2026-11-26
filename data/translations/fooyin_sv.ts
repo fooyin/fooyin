@@ -1253,7 +1253,7 @@
     <message>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="737"/>
         <source>Splits text into multiple values, or returns one split segment when given a 1-based index</source>
-        <translation type="unfinished"></translation>
+        <translation>Splittar text in i flera värden, eller returnerar ett splitsegment när given ett 1-baserat index</translation>
     </message>
     <message>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="741"/>
@@ -3976,9 +3976,9 @@ Paranoid: utför de noggrannaste tillgängliga kontroller och additionella åter
     <message numerus="yes">
         <location filename="../../src/plugins/cdda/drive/libcdiodrivebackend.cpp" line="468"/>
         <source>CD extraction corrected %Ln read inconsistency event(s)</source>
-        <translation type="unfinished">
-            <numerusform></numerusform>
-            <numerusform></numerusform>
+        <translation>
+            <numerusform>CD-extrahering korrigerade %Ln läsoförenlighetshändelse</numerusform>
+            <numerusform>CD-extrahering korrigerade %Ln läsoförenlighetshändelser</numerusform>
         </translation>
     </message>
     <message numerus="yes">
@@ -3992,9 +3992,9 @@ Paranoid: utför de noggrannaste tillgängliga kontroller och additionella åter
     <message numerus="yes">
         <location filename="../../src/plugins/cdda/drive/libcdiodrivebackend.cpp" line="474"/>
         <source>CD extraction exhausted retries and concealed %Ln unreadable sector event(s)</source>
-        <translation type="unfinished">
-            <numerusform></numerusform>
-            <numerusform></numerusform>
+        <translation>
+            <numerusform>CD-extrahering utmattade återförsök och döljde %Ln oläsbar sektorhändelse</numerusform>
+            <numerusform>CD-extrahering utmattade återförsök och döljde %Ln oläsbara sektorhändelser</numerusform>
         </translation>
     </message>
     <message>
@@ -8770,7 +8770,7 @@ Högre värden gör sidokonstverken svagare.</translation>
     <message>
         <location filename="../../src/gui/filters/expansionconfigwidget.cpp" line="199"/>
         <source>Display</source>
-        <translation type="unfinished"></translation>
+        <translation>Visning</translation>
     </message>
     <message>
         <location filename="../../src/gui/filters/expansionconfigwidget.cpp" line="212"/>
@@ -9466,7 +9466,7 @@ Ctrl&#x202f;+&#x202f;Skroll ändrar antal kolumner.</translation>
         <location filename="../../src/gui/filters/filtermanager.cpp" line="233"/>
         <location filename="../../src/gui/filters/filtermanager.cpp" line="366"/>
         <source>Viewer</source>
-        <translation type="unfinished"></translation>
+        <translation>Visare</translation>
     </message>
     <message>
         <location filename="../../src/gui/filters/filtermanager.cpp" line="428"/>
@@ -28186,7 +28186,7 @@ Håll i %2 för att splitta en widget, eller %3 för att ersätta den.</translat
     <message>
         <location filename="../../src/gui/widgets.cpp" line="598"/>
         <source>Preset combo box mode</source>
-        <translation type="unfinished"></translation>
+        <translation>Förinställnings-kombofält-läge</translation>
     </message>
     <message>
         <location filename="../../src/gui/widgets.cpp" line="599"/>
