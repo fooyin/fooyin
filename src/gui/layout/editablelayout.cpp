@@ -1310,10 +1310,6 @@ bool EditableLayout::loadLayout(const FyLayout& layout)
 
     const auto json = layout.json();
 
-    if(layout.appliesWindowSize()) {
-        layout.loadWindowSize();
-    }
-
     if(!json.contains("Widgets"_L1)) {
         return false;
     }
@@ -1386,6 +1382,16 @@ bool EditableLayout::loadLayout(const FyLayout& layout)
     if(p->m_toolbarManager) {
         const auto toolbarState = QByteArray::fromBase64(json.value("ToolbarState"_L1).toString().toUtf8());
         p->m_toolbarManager->loadLayout(json.value("Toolbars"_L1).toArray(), toolbarState);
+    }
+
+    if(layout.appliesWindowSize()) {
+        // Refresh constraints from the content upwards before restoring a smaller window size
+        for(const QWidget* widget = p->m_root; widget; widget = widget->parentWidget()) {
+            if(auto* widgetLayout = widget->layout()) {
+                widgetLayout->activate();
+            }
+        }
+        layout.loadWindowSize();
     }
 
     return true;
