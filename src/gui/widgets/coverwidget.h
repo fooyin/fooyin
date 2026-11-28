@@ -54,7 +54,7 @@ class CoverWidget : public FyWidget
     Q_OBJECT
 
 public:
-    static constexpr int MaxSpinSpeedRpm       = 60;
+    static constexpr int MaxSpinSpeedRpm       = 300;
     static constexpr int MaxSpinRampDurationMs = 10000;
 
     struct ConfigData
