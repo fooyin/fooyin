@@ -6545,7 +6545,9 @@ void ExpandedTreeView::paintEvent(QPaintEvent* event)
 
     QStylePainter painter{viewport()};
 
+    painter.save();
     p->m_view->drawView(&painter, event->region());
+    painter.restore();
 
     if(p->m_expansionAnimationHeight >= 0 && p->m_expansionRect.isValid()) {
         const QRect rect = p->m_expansionRect.translated(0, -verticalScrollBar()->value());
