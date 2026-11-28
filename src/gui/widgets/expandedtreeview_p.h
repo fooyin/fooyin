@@ -210,6 +210,7 @@ public:
     QPoint m_pressedPos;
     std::optional<QPoint> m_selectionOrigin;
     QPoint m_selectionEnd;
+    QItemSelectionModel::SelectionFlags m_selectionToggleCommand{QItemSelectionModel::NoUpdate};
     bool m_selectionRubberBandEnabled{false};
     bool m_selectionRubberBandActive{false};
     QPersistentModelIndex m_pressedIndex;

@@ -6010,6 +6010,7 @@ QPoint ExpandedTreeViewPrivate::offset() const
 void ExpandedTreeViewPrivate::clearSelectionRubberBand()
 {
     m_selectionRubberBandActive = false;
+    m_selectionToggleCommand    = QItemSelectionModel::NoUpdate;
     if(m_selectionOrigin) {
         m_selectionOrigin.reset();
         m_self->viewport()->update();
@@ -6359,6 +6360,12 @@ void ExpandedTreeView::mousePressEvent(QMouseEvent* event)
         // Keep the origin in content coordinates and the pointer end in viewport coordinates
         p->m_selectionOrigin = pos + p->offset();
         p->m_selectionEnd    = pos;
+
+        if(selectionModel() && index.isValid() && index.flags().testFlag(Qt::ItemIsEnabled)
+           && selectionCommand(index, event).testFlag(QItemSelectionModel::Toggle)) {
+            p->m_selectionToggleCommand
+                = selectionModel()->isSelected(index) ? QItemSelectionModel::Deselect : QItemSelectionModel::Select;
+        }
     }
 
     if(p->m_viewMode == ViewMode::CoverFlow || (p->m_viewMode == ViewMode::Icon && p->m_expansionWidget)) {
@@ -6367,7 +6374,7 @@ void ExpandedTreeView::mousePressEvent(QMouseEvent* event)
 
     if(!index.isValid()) {
         QAbstractItemView::mousePressEvent(event);
-        if(p->m_viewMode != ViewMode::CoverFlow) {
+        if(p->m_viewMode != ViewMode::CoverFlow && (!p->m_selectionOrigin || event->modifiers() == Qt::NoModifier)) {
             clearSelection();
         }
         return;
@@ -6406,6 +6413,10 @@ void ExpandedTreeView::mousePressEvent(QMouseEvent* event)
 
 void ExpandedTreeView::mouseMoveEvent(QMouseEvent* event)
 {
+    if(p->m_selectionOrigin && (event->buttons() & Qt::LeftButton)) {
+        p->m_selectionEnd = event->position().toPoint();
+    }
+
     if(p->m_canStartDrag) {
         QAbstractItemView::mouseMoveEvent(event);
     }
@@ -6418,13 +6429,24 @@ void ExpandedTreeView::mouseMoveEvent(QMouseEvent* event)
 
     if(isEnabled() && (state() == NoState || state() == DragSelectingState) && p->m_selectionOrigin
        && (event->buttons() & Qt::LeftButton) && selectionMode() != SingleSelection && selectionMode() != NoSelection) {
-        p->m_selectionEnd = event->position().toPoint();
         if(state() == DragSelectingState
            || (p->m_selectionEnd + p->offset() - *p->m_selectionOrigin).manhattanLength()
                   >= QApplication::startDragDistance()) {
             p->m_selectionRubberBandActive = true;
         }
         if(p->m_selectionRubberBandActive) {
+            const QModelIndex hovered = indexAt(p->m_selectionEnd);
+            if(p->m_viewMode != ViewMode::CoverFlow && selectionModel()
+               && (!hovered.isValid() || !hovered.flags().testFlag(Qt::ItemIsSelectable))) {
+                setState(DragSelectingState);
+                auto command = selectionCommand(hovered, event);
+                if(command.testFlag(QItemSelectionModel::Toggle)
+                   && p->m_selectionToggleCommand != QItemSelectionModel::NoUpdate) {
+                    command.setFlag(QItemSelectionModel::Toggle, false);
+                    command |= p->m_selectionToggleCommand;
+                }
+                setSelection(QRect{*p->m_selectionOrigin - p->offset(), p->m_selectionEnd}, command);
+            }
             viewport()->update();
         }
     }
@@ -6910,13 +6932,7 @@ int ExpandedTreeView::verticalOffset() const
         }
 
         p->layoutItems();
-
-        int offset{0};
-        const int count = std::min(itemCount(), verticalScrollBar()->value());
-        for(int i{0}; i < count; ++i) {
-            offset += p->m_view->itemHeight(i);
-        }
-        return offset;
+        return -p->m_view->coordinateForItem(0).y();
     }
 
     return verticalScrollBar()->value();
@@ -6944,12 +6960,39 @@ void ExpandedTreeView::setSelection(const QRect& rect, QItemSelectionModel::Sele
 
     p->layoutItems();
 
-    if(state() == DragSelectingState && p->m_selectionOrigin
-       && (p->m_viewMode == ViewMode::Icon || p->m_viewMode == ViewMode::Flow)) {
-        const QRect selectionRect = rect.normalized().translated(p->offset());
+    if(state() == DragSelectingState && p->m_selectionOrigin && p->m_viewMode != ViewMode::CoverFlow) {
+        const QRect selectionRect = QRect{*p->m_selectionOrigin - p->offset(), p->m_selectionEnd}.normalized();
         QItemSelection selection;
-        for(const auto& item : p->m_viewItems) {
-            if(!item.rect().intersects(selectionRect) || (p->m_selectIgnoreParents && item.hasChildren)) {
+
+        const bool treeMode = p->m_viewMode == ViewMode::Tree;
+
+        int first{0};
+        if(treeMode && p->itemCount() > 0) {
+            first = p->m_view->itemAtCoordinate(selectionRect.topLeft(), false);
+            if(first < 0) {
+                first = selectionRect.top() < p->m_view->coordinateForItem(0).y() ? 0 : p->itemCount();
+            }
+        }
+        for(int i{first}; i < p->itemCount(); ++i) {
+            const auto& item     = p->m_viewItems.at(i);
+            const QRect itemRect = treeMode ? p->m_view->visualRect(item.index, RectRule::FullRow, false)
+                                            : item.rect().translated(-p->offset());
+            if(treeMode && itemRect.top() > selectionRect.bottom()) {
+                break;
+            }
+            if(!itemRect.intersects(selectionRect) || (p->m_selectIgnoreParents && item.hasChildren)) {
+                continue;
+            }
+
+            if(treeMode && !command.testFlag(QItemSelectionModel::Rows)) {
+                for(int column{0}; column < p->m_header->count(); ++column) {
+                    const QModelIndex index = item.index.siblingAtColumn(column);
+                    const auto flags        = index.flags();
+                    if(!isSpanning(column) && flags.testFlag(Qt::ItemIsEnabled) && flags.testFlag(Qt::ItemIsSelectable)
+                       && p->m_view->visualRect(index, RectRule::SingleSection, false).intersects(selectionRect)) {
+                        selection.select(index, index);
+                    }
+                }
                 continue;
             }
 
