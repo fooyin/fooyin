@@ -378,59 +378,7 @@ void TrackSlider::paintEvent(QPaintEvent* event)
 
 void TrackSlider::updateSeekPosition(const QPointF& pos)
 {
-    m_seekPos        = pos.toPoint();
-    QPoint seekPoint = pos.toPoint();
-
-    if(m_toolTip) {
-        if(orientation() == Qt::Horizontal) {
-            const int yPosToWindow  = mapToGlobal(QPoint{0, 0}).y();
-            const bool displayAbove = (yPosToWindow - (height() + m_toolTip->height())) > 0;
-
-            seekPoint.setX(seekPoint.x() - (m_toolTip->width() / 2));
-            seekPoint.setX(std::clamp(seekPoint.x(), 0, width() - m_toolTip->width()));
-
-            if(displayAbove) {
-                seekPoint.setY(rect().y() - (m_toolTip->height() / 4));
-            }
-            else {
-                seekPoint.setY(rect().bottom() + (height() + m_toolTip->height()));
-            }
-        }
-        else {
-            QStyleOptionSlider opt;
-            initStyleOption(&opt);
-
-            const QRect handle = style()->subControlRect(QStyle::CC_Slider, &opt, QStyle::SC_SliderHandle, this);
-            const QRect windowHandle{mapTo(window(), handle.topLeft()), handle.size()};
-            const QRect windowRect = window()->rect();
-
-            static constexpr auto gap = 10;
-
-            const int tooltipY = std::clamp(windowHandle.center().y() + (m_toolTip->height() / 2), m_toolTip->height(),
-                                            windowRect.height());
-
-            const bool canPlaceRight = windowHandle.right() + gap + m_toolTip->width() <= windowRect.right();
-            const bool canPlaceLeft  = windowHandle.left() - gap - m_toolTip->width() >= windowRect.left();
-            const bool placeRight
-                = canPlaceRight
-               || (!canPlaceLeft
-                   && windowRect.right() - windowHandle.right() >= windowHandle.left() - windowRect.left());
-
-            if(placeRight) {
-                seekPoint = {windowHandle.right() + gap, tooltipY};
-                m_toolTip->setPosition(seekPoint, Qt::AlignLeft);
-            }
-            else {
-                seekPoint = {windowHandle.left() - gap, tooltipY};
-                m_toolTip->setPosition(seekPoint, Qt::AlignRight);
-            }
-        }
-
-        if(orientation() == Qt::Horizontal) {
-            m_toolTip->setPosition(mapTo(window(), seekPoint));
-        }
-    }
-
+    m_seekPos = pos.toPoint();
     updateToolTip();
 }
 
@@ -439,24 +387,64 @@ void TrackSlider::updateToolTip()
     if(!m_toolTip) {
         m_toolTip = new ToolTip(window());
         m_toolTip->raise();
-        m_toolTip->show();
     }
 
     const auto seekPos = valueFromPosition(orientation() == Qt::Horizontal ? m_seekPos.x() : m_seekPos.y());
 
     const uint64_t seekDelta = std::max(m_currentPos, seekPos) - std::min(m_currentPos, seekPos);
+    const QString deltaText  = (seekPos > m_currentPos ? u"+"_s : u"-"_s) + Utils::msToString(seekDelta);
 
-    QString deltaText;
+    m_toolTip->setContent(Utils::msToString(seekPos), deltaText);
 
-    if(seekPos > m_currentPos) {
-        deltaText = u"+"_s + Utils::msToString(seekDelta);
+    QPoint seekPoint{m_seekPos};
+    if(orientation() == Qt::Horizontal) {
+        const int yPosToWindow  = mapTo(window(), QPoint{}).y();
+        const bool displayAbove = yPosToWindow >= m_toolTip->height() + (m_toolTip->height() / 4);
+
+        seekPoint.setX(seekPoint.x() - (m_toolTip->width() / 2));
+        seekPoint.setX(std::clamp(seekPoint.x(), 0, std::max(0, width() - m_toolTip->width())));
+
+        if(displayAbove) {
+            seekPoint.setY(rect().y() - (m_toolTip->height() / 4));
+        }
+        else {
+            seekPoint.setY(rect().bottom() + (height() + m_toolTip->height()));
+        }
     }
     else {
-        deltaText = u"-"_s + Utils::msToString(seekDelta);
+        QStyleOptionSlider opt;
+        initStyleOption(&opt);
+
+        const QRect handle = style()->subControlRect(QStyle::CC_Slider, &opt, QStyle::SC_SliderHandle, this);
+        const QRect windowHandle{mapTo(window(), handle.topLeft()), handle.size()};
+        const QRect windowRect = window()->rect();
+
+        static constexpr auto gap = 10;
+
+        const int tooltipY = std::clamp(windowHandle.center().y() + (m_toolTip->height() / 2), m_toolTip->height(),
+                                        windowRect.height());
+
+        const bool canPlaceRight = windowHandle.right() + gap + m_toolTip->width() <= windowRect.right();
+        const bool canPlaceLeft  = windowHandle.left() - gap - m_toolTip->width() >= windowRect.left();
+        const bool placeRight
+            = canPlaceRight
+           || (!canPlaceLeft && windowRect.right() - windowHandle.right() >= windowHandle.left() - windowRect.left());
+
+        if(placeRight) {
+            seekPoint = {windowHandle.right() + gap, tooltipY};
+            m_toolTip->setPosition(seekPoint, Qt::AlignLeft);
+        }
+        else {
+            seekPoint = {windowHandle.left() - gap, tooltipY};
+            m_toolTip->setPosition(seekPoint, Qt::AlignRight);
+        }
     }
 
-    m_toolTip->setText(Utils::msToString(seekPos));
-    m_toolTip->setSubtext(deltaText);
+    if(orientation() == Qt::Horizontal) {
+        m_toolTip->setPosition(mapTo(window(), seekPoint));
+    }
+
+    m_toolTip->show();
 }
 
 SeekBar::SeekBar(ActionManager* actionManager, PlayerController* playerController, SettingsManager* settings,

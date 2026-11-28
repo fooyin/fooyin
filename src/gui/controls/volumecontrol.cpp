@@ -361,7 +361,6 @@ void VolumeControlPrivate::updateToolTip(int value)
     if(!m_toolTip) {
         m_toolTip = new ToolTip(m_self->window());
     }
-    m_toolTip->show();
 
     const double volume = volumeAtPosition(value);
     if(volume > 0.0) {
@@ -373,16 +372,16 @@ void VolumeControlPrivate::updateToolTip(int value)
     }
 
     QPoint toolTipPos        = m_volumeSlider->mapFromGlobal(QCursor::pos());
-    const QPoint posToWindow = m_volumeSlider->mapToGlobal(QPoint{0, 0});
+    const QPoint posToWindow = m_volumeSlider->mapTo(m_self->window(), QPoint{});
     Qt::Alignment alignment{Qt::AlignLeft};
 
     const auto* window = m_self->window();
 
     if(m_volumeSlider->orientation() == Qt::Horizontal) {
-        const bool displayAbove = (posToWindow.y() - (m_volumeSlider->height() + m_toolTip->height())) > 0;
+        const bool displayAbove = posToWindow.y() >= m_toolTip->height() + (m_toolTip->height() / 4);
 
         toolTipPos.rx() -= m_toolTip->width() / 2;
-        toolTipPos.rx() = std::clamp(toolTipPos.x(), 0, m_self->width() - m_toolTip->width());
+        toolTipPos.rx() = std::clamp(toolTipPos.x(), 0, std::max(0, m_self->width() - m_toolTip->width()));
 
         if(displayAbove) {
             toolTipPos.setY(m_volumeSlider->rect().top() - (m_toolTip->height() / 4));
@@ -392,8 +391,7 @@ void VolumeControlPrivate::updateToolTip(int value)
         }
     }
     else {
-        const QPoint sliderTopLeft = window->mapFromGlobal(posToWindow);
-        const QRect sliderRect{sliderTopLeft, m_volumeSlider->size()};
+        const QRect sliderRect{posToWindow, m_volumeSlider->size()};
         const QPoint cursorPos = window->mapFromGlobal(QCursor::pos());
 
         static constexpr auto gap = 10;
@@ -417,11 +415,13 @@ void VolumeControlPrivate::updateToolTip(int value)
         }
 
         m_toolTip->setPosition(toolTipPos, alignment);
+        m_toolTip->show();
         return;
     }
 
-    const QPoint tooltipWindowPos = window->mapFromGlobal(m_volumeSlider->mapToGlobal(toolTipPos));
+    const QPoint tooltipWindowPos = m_volumeSlider->mapTo(m_self->window(), toolTipPos);
     m_toolTip->setPosition(tooltipWindowPos, alignment);
+    m_toolTip->show();
 }
 
 VolumeControl::VolumeControl(ActionManager* actionManager, SettingsManager* settings, QWidget* parent)
