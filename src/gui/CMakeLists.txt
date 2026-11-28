@@ -840,6 +840,16 @@ set(SOURCES
     widgets/elidedlabel.cpp
     widgets/expandableinputbox.cpp
     widgets/expandedtreeview.cpp
+    widgets/expandedtreeview/baseview.cpp
+    widgets/expandedtreeview/baseview.h
+    widgets/expandedtreeview/coverflowview.cpp
+    widgets/expandedtreeview/coverflowview.h
+    widgets/expandedtreeview/flowview.cpp
+    widgets/expandedtreeview/flowview.h
+    widgets/expandedtreeview/iconview.cpp
+    widgets/expandedtreeview/iconview.h
+    widgets/expandedtreeview/treeview.cpp
+    widgets/expandedtreeview/treeview.h
     widgets/expandedtreeview_p.h
     widgets/expandingcombobox.cpp
     widgets/extendabletableview.cpp

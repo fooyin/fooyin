@@ -1,0 +1,1224 @@
+/*
+ * Fooyin
+ * Copyright © 2024, Luke Taylor <luket@pm.me>
+ *
+ * Fooyin is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * Fooyin is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with Fooyin.  If not, see <http://www.gnu.org/licenses/>.
+ *
+ */
+
+#include "treeview.h"
+
+#include "widgets/expandedtreeview_p.h"
+
+#include <gui/widgets/widgetbackground.h>
+
+#include <QAbstractItemDelegate>
+#include <QHeaderView>
+#include <QPainter>
+#include <QScrollBar>
+
+#include <ranges>
+#include <set>
+
+namespace Fooyin {
+void TreeView::invalidate()
+{
+    m_uniformRowHeight = 0;
+    m_p->m_uniformRoleHeights.clear();
+    m_p->m_itemOffsetsDirty = true;
+}
+
+void TreeView::doItemLayout()
+{
+    invalidate();
+    layout(-1);
+    recalculatePadding();
+}
+
+void TreeView::drawView(QPainter* painter, const QRegion& region) const
+{
+    QStyleOptionViewItem opt;
+    m_view->initViewItemOption(&opt);
+
+    if(empty() || header()->count() == 0) {
+        return;
+    }
+
+    int firstVisibleOffset{0};
+    const int firstVisible = firstVisibleItem(&firstVisibleOffset);
+    if(firstVisible < 0) {
+        return;
+    }
+
+    if(!m_p->m_spans.empty()) {
+        drawAndClipSpans(painter, opt, firstVisible, firstVisibleOffset);
+    }
+
+    const int count          = itemCount();
+    const int viewportWidth  = viewport()->width();
+    const bool multipleRects = (region.rectCount() > 1);
+    std::set<int> drawn;
+
+    for(const QRect& regionArea : region) {
+        const QRect area = multipleRects ? QRect{0, regionArea.y(), viewportWidth, regionArea.height()} : regionArea;
+        m_leftAndRight   = startAndEndColumns(area);
+
+        int i{firstVisible};
+        int y{firstVisibleOffset};
+
+        for(; i < count; ++i) {
+            const int height = itemHeight(i) + itemPadding(i);
+            if(y + height > area.top()) {
+                break;
+            }
+            y += height;
+        }
+
+        for(; i < count && y <= area.bottom(); ++i) {
+            const auto& item         = viewItem(i);
+            const QModelIndex& index = item.index;
+
+            opt.rect = visualRect(index, RectRule::FullRow, false);
+            opt.rect.setY(y);
+            opt.rect.setHeight(indexRowSizeHint(index));
+            opt.state |= QStyle::State_Open | (item.hasMoreSiblings ? QStyle::State_Sibling : QStyle::State_None);
+
+            if(item.hasChildren) {
+                opt.state |= QStyle::State_Children;
+            }
+            else {
+                opt.state &= ~QStyle::State_Children;
+            }
+
+            if(!multipleRects || !drawn.contains(i)) {
+                drawRow(painter, opt, item.index);
+
+                if(multipleRects) {
+                    drawn.emplace(i);
+                }
+            }
+
+            y += itemHeight(i) + item.padding;
+        }
+    }
+}
+
+QRect TreeView::visualRect(const QModelIndex& index, RectRule rule, bool includePadding) const
+{
+    if(!isIndexValid(index)) {
+        return {};
+    }
+
+    if(m_view->isIndexHidden(index) && rule != RectRule::FullRow) {
+        return {};
+    }
+
+    m_p->layoutItems();
+
+    const int viewIndex = m_p->viewIndex(index);
+    if(viewIndex < 0) {
+        return {};
+    }
+
+    const int column = index.column();
+    int x{0};
+    const int y = coordinateForItem(viewIndex).y();
+    int width   = header()->sectionSize(column);
+    int height{0};
+
+    if(rule == RectRule::FullRow) {
+        x      = 0;
+        width  = header()->length();
+        height = indexRowSizeHint(index);
+    }
+    else {
+        x      = header()->sectionViewportPosition(column);
+        height = indexSizeHint(index);
+    }
+
+    if(includePadding) {
+        height += itemPadding(viewIndex);
+    }
+
+    return {x, y, width, height};
+}
+
+ExpandedTreeViewItem TreeView::indexToViewItem(const QModelIndex& index) const
+{
+    if(index.isValid() && index.row() < itemCount()) {
+        return viewItem(index.row());
+    }
+
+    return {};
+}
+
+QModelIndex TreeView::findIndexAt(const QPoint& point, bool includeSpans, bool includePadding) const
+{
+    const int visualIndex = itemAtCoordinate(point, includePadding);
+    QModelIndex index     = m_p->modelIndex(visualIndex);
+    if(!index.isValid()) {
+        return {};
+    }
+
+    const int column = header()->logicalIndexAt(point.x());
+
+    if(!includeSpans && !model()->hasChildren(index) && m_view->isSpanning(column)) {
+        return {};
+    }
+
+    if(column == index.column()) {
+        return index;
+    }
+
+    if(column < 0) {
+        return {};
+    }
+
+    return index.sibling(index.row(), column);
+}
+
+QModelIndexList TreeView::visibleIndexes(int margin) const
+{
+    QModelIndexList indexes;
+
+    int offset{0};
+    const int firstVisible = firstVisibleItem(&offset);
+    if(firstVisible < 0) {
+        return indexes;
+    }
+
+    const int marginRows  = margin <= 0 ? 0 : std::max(1, margin / std::max(1, itemHeight(firstVisible)));
+    const int lastVisible = lastVisibleItem(firstVisible, offset - margin);
+    const int firstItem   = std::max(0, firstVisible - marginRows);
+    for(int item = firstItem; item <= lastVisible && item < itemCount(); ++item) {
+        indexes.push_back(viewItem(item).index);
+    }
+
+    return indexes;
+}
+
+void TreeView::dataChanged(const QModelIndex& topLeft, const QModelIndex& bottomRight, const QList<int>& /*roles*/)
+{
+    bool sizeChanged{false};
+    const int topViewIndex = m_p->viewIndex(topLeft);
+
+    if(topViewIndex == 0) {
+        const int defaultHeight  = indexRowSizeHint(topLeft);
+        sizeChanged              = m_p->m_defaultItemHeight != defaultHeight;
+        m_p->m_defaultItemHeight = defaultHeight;
+    }
+
+    if(topViewIndex != -1) {
+        // Single row
+        if(topLeft.row() == bottomRight.row()) {
+            const int oldHeight = itemHeight(topViewIndex);
+            m_p->invalidateHeightCache(topViewIndex);
+            sizeChanged |= (oldHeight != itemHeight(topViewIndex));
+            if(topLeft.column() == 0) {
+                viewItem(topViewIndex).hasChildren = m_p->hasVisibleChildren(topLeft);
+            }
+        }
+        else {
+            const int bottomViewIndex = m_p->viewIndex(bottomRight);
+            for(int i = topViewIndex; i <= bottomViewIndex; ++i) {
+                const int oldHeight = itemHeight(i);
+                m_p->invalidateHeightCache(i);
+                sizeChanged |= (oldHeight != itemHeight(i));
+                if(topLeft.column() == 0) {
+                    viewItem(i).hasChildren = m_p->hasVisibleChildren(viewItem(i).index);
+                }
+            }
+        }
+    }
+
+    if(sizeChanged) {
+        m_p->m_itemOffsetsDirty = true;
+        updateScrollBars();
+        viewport()->update();
+    }
+}
+
+int TreeView::sizeHintForColumn(int column) const
+{
+    QStyleOptionViewItem option;
+    m_view->initViewItemOption(&option);
+
+    const int count = itemCount();
+
+    const int maximumProcessRows = header()->resizeContentsPrecision();
+
+    int offset{0};
+    int start = firstVisibleItem(&offset);
+    int end   = lastVisibleItem(start, offset);
+    if(start < 0 || end < 0 || end == count - 1) {
+        end = count - 1;
+        if(maximumProcessRows < 0) {
+            start = 0;
+        }
+        else if(maximumProcessRows == 0) {
+            start               = std::max(0, end - 1);
+            int remainingHeight = viewport()->height();
+            while(start > 0 && remainingHeight > 0) {
+                remainingHeight -= itemHeight(start);
+                --start;
+            }
+        }
+        else {
+            start = std::max(0, end - maximumProcessRows);
+        }
+    }
+
+    int width{0};
+    int rowsProcessed{0};
+
+    for(int i = start; i <= end; ++i) {
+        if(viewItem(i).hasChildren) {
+            continue;
+        }
+        QModelIndex index = viewItem(i).index;
+        index             = index.sibling(index.row(), column);
+        width             = indexWidthHint(index, width, option);
+        ++rowsProcessed;
+        if(rowsProcessed == maximumProcessRows) {
+            break;
+        }
+    }
+
+    --end;
+
+    const int actualBottom = count - 1;
+
+    if(maximumProcessRows == 0) {
+        rowsProcessed = 0;
+    }
+
+    while(rowsProcessed != maximumProcessRows && (start > 0 || end < actualBottom)) {
+        int index{-1};
+
+        if((rowsProcessed % 2 && start > 0) || end == actualBottom) {
+            while(start > 0) {
+                --start;
+                if(viewItem(start).hasChildren) {
+                    continue;
+                }
+                index = start;
+                break;
+            }
+        }
+        else {
+            while(end < actualBottom) {
+                ++end;
+                if(viewItem(end).hasChildren) {
+                    continue;
+                }
+                index = end;
+                break;
+            }
+        }
+        if(index < 0) {
+            continue;
+        }
+
+        QModelIndex viewIndex = viewItem(index).index;
+        viewIndex             = viewIndex.sibling(viewIndex.row(), column);
+        width                 = indexWidthHint(viewIndex, width, option);
+        ++rowsProcessed;
+    }
+
+    return width;
+}
+
+int TreeView::firstVisibleItem(int* offset) const
+{
+    const int value = verticalScrollBar()->value();
+    const int count = itemCount();
+
+    if(m_view->verticalScrollMode() == QAbstractItemView::ScrollPerItem) {
+        if(offset) {
+            *offset = 0;
+        }
+        return (value < 0 || value >= count) ? -1 : value;
+    }
+
+    if(m_p->m_uniformRowHeights) {
+        if(m_uniformRowHeight <= 0) {
+            return -1;
+        }
+
+        if(offset) {
+            *offset = -(value % m_uniformRowHeight);
+        }
+        return value / m_uniformRowHeight;
+    }
+
+    const int item = itemAtOffset(value, false);
+    if(item < 0) {
+        return -1;
+    }
+
+    if(offset) {
+        *offset = itemOffset(item) - value;
+    }
+    return item;
+}
+
+int TreeView::lastVisibleItem(int firstVisual, int offset) const
+{
+    if(firstVisual < 0 || offset < 0) {
+        firstVisual = firstVisibleItem(&offset);
+        if(firstVisual < 0) {
+            return -1;
+        }
+    }
+
+    int y{offset};
+    const int value = viewport()->height();
+
+    const int count = itemCount();
+    for(int i{firstVisual}; i < count; ++i) {
+        if(y >= value) {
+            return std::max(firstVisual, i - 1);
+        }
+
+        y += itemHeight(i) + itemPadding(i);
+        if(y >= value) {
+            return i;
+        }
+    }
+
+    return count - 1;
+}
+
+QPoint TreeView::coordinateForItem(int item) const
+{
+    const int vertScrollValue = verticalScrollBar()->value();
+
+    if(m_view->verticalScrollMode() == QAbstractItemView::ScrollPerPixel) {
+        if(m_p->m_uniformRowHeights) {
+            return {0, (item * m_uniformRowHeight) - vertScrollValue};
+        }
+        return {0, itemOffset(item) - vertScrollValue};
+    }
+
+    const int topViewItemIndex{vertScrollValue};
+    if(m_p->m_uniformRowHeights) {
+        return {0, m_uniformRowHeight * (item - topViewItemIndex)};
+    }
+
+    return {0, itemOffset(item) - itemOffset(topViewItemIndex)};
+}
+
+int TreeView::itemAtCoordinate(QPoint coordinate, bool includePadding) const
+{
+    const int count = itemCount();
+    if(count == 0) {
+        return -1;
+    }
+    if(m_p->m_uniformRowHeights && m_uniformRowHeight <= 0) {
+        return -1;
+    }
+
+    const int vertScrollValue = verticalScrollBar()->value();
+
+    if(m_view->verticalScrollMode() == QAbstractItemView::ScrollPerPixel) {
+        if(m_p->m_uniformRowHeights) {
+            const int viewItemIndex = (coordinate.y() + vertScrollValue) / m_uniformRowHeight;
+            return ((viewItemIndex >= count || viewItemIndex < 0) ? -1 : viewItemIndex);
+        }
+
+        return itemAtOffset(coordinate.y() + vertScrollValue, includePadding);
+    }
+
+    const int topViewItemIndex{vertScrollValue};
+    if(m_p->m_uniformRowHeights) {
+        if(coordinate.y() < 0) {
+            coordinate.ry() -= m_uniformRowHeight - 1;
+        }
+        const int viewItemIndex = topViewItemIndex + (coordinate.y() / m_uniformRowHeight);
+        return ((viewItemIndex >= itemCount() || viewItemIndex < 0) ? -1 : viewItemIndex);
+    }
+
+    return itemAtOffset(itemOffset(topViewItemIndex) + coordinate.y(), includePadding);
+}
+
+int TreeView::itemAbove(int item) const
+{
+    return findValidItem(item, -1);
+}
+
+int TreeView::itemBelow(int item) const
+{
+    return findValidItem(item, 1);
+}
+
+int TreeView::itemLeft(int /*item*/) const
+{
+    return -1;
+}
+
+int TreeView::itemRight(int /*item*/) const
+{
+    return -1;
+}
+
+int TreeView::pageUp(int item) const
+{
+    auto coord = coordinateForItem(item);
+    coord.ry() -= viewport()->height();
+
+    int index = itemAtCoordinate(coord, false);
+
+    while(m_p->isItemDisabled(index) || m_p->itemHasChildren(index)) {
+        index--;
+    }
+
+    if(index == -1) {
+        index = 0;
+    }
+
+    while(m_p->isItemDisabled(index) || m_p->itemHasChildren(index)) {
+        index++;
+    }
+
+    return index >= itemCount() ? 0 : index;
+}
+
+int TreeView::pageDown(int item) const
+{
+    auto coord = coordinateForItem(item);
+    coord.ry() += viewport()->height();
+
+    int index = itemAtCoordinate(coord, false);
+
+    while(m_p->isItemDisabled(index) || m_p->itemHasChildren(index)) {
+        index++;
+    }
+
+    if(index == -1 || index >= itemCount()) {
+        index = itemCount() - 1;
+    }
+
+    while(m_p->isItemDisabled(index) || m_p->itemHasChildren(index)) {
+        index--;
+    }
+
+    return index == -1 ? itemCount() - 1 : index;
+}
+
+void TreeView::renderToPixmap(QPainter* painter, const ItemViewPaintPairs& paintPairs, QRect& rect) const
+{
+    QStyleOptionViewItem opt;
+    m_view->initViewItemOption(&opt);
+
+    opt.state |= QStyle::State_Selected;
+
+    int lastRow{0};
+    bool paintedBg{false};
+    for(const auto& [paintRect, index] : paintPairs) {
+        if(m_view->isSpanning(index.column())) {
+            continue;
+        }
+
+        if(std::exchange(lastRow, index.row()) != lastRow) {
+            paintedBg = false;
+        }
+
+        opt.rect = paintRect.translated(-rect.topLeft());
+        adjustViewOptionsForIndex(&opt, index);
+
+        const int cellHeight = indexSizeHint(index);
+        opt.rect.setHeight(cellHeight);
+
+        if(!paintedBg) {
+            const QRect cellRect{opt.rect};
+            paintedBg = true;
+
+            opt.rect.setRect(0, opt.rect.top(), header()->length(), cellHeight);
+
+            const auto bg = index.data(Qt::BackgroundRole).value<QBrush>();
+            if(bg != Qt::NoBrush) {
+                painter->fillRect(opt.rect, bg);
+            }
+            m_view->style()->drawPrimitive(QStyle::PE_PanelItemViewRow, &opt, painter, m_view);
+            m_view->style()->drawControl(QStyle::CE_ItemViewItem, &opt, painter, m_view);
+
+            opt.rect = cellRect;
+        }
+
+        delegate(index)->paint(painter, opt, index);
+    }
+}
+
+void TreeView::updateScrollBars()
+{
+    QSize viewportSize = m_view->viewport()->size();
+    if(!viewportSize.isValid()) {
+        viewportSize = {0, 0};
+    }
+
+    m_p->layoutItems();
+
+    if(m_p->m_viewItems.empty()) {
+        m_view->doItemsLayout();
+    }
+
+    int itemsInViewport{0};
+    const int count          = itemCount();
+    const int viewportHeight = viewportSize.height();
+
+    bool uniform{false};
+    if(m_p->m_uniformRowHeights) {
+        if(m_uniformRowHeight <= 0) {
+            m_uniformRowHeight = itemHeight(0);
+        }
+        uniform = m_uniformRowHeight > 0;
+    }
+
+    if(uniform) {
+        itemsInViewport = viewportSize.height() / m_uniformRowHeight;
+    }
+    else {
+        for(int height{0}, item = count - 1; item >= 0; --item) {
+            height += itemHeight(item);
+            if(height > viewportHeight) {
+                break;
+            }
+            ++itemsInViewport;
+        }
+    }
+
+    auto* verticalBar = verticalScrollBar();
+
+    if(m_view->verticalScrollMode() == QAbstractItemView::ScrollPerItem) {
+        if(!empty()) {
+            itemsInViewport = std::max(1, itemsInViewport);
+        }
+        verticalBar->setRange(0, count - itemsInViewport);
+        verticalBar->setPageStep(itemsInViewport);
+        verticalBar->setSingleStep(1);
+    }
+    else {
+        const int contentsHeight = itemOffset(count);
+
+        const int vMax = m_view->adjustVerticalScrollMaximum(std::max(0, contentsHeight - viewportHeight));
+        if(verticalBar->isVisible() && vMax <= 0) {
+            m_p->m_hidingScrollbar = 2;
+        }
+
+        verticalBar->setRange(0, vMax);
+        verticalBar->setPageStep(viewportHeight);
+        verticalBar->setSingleStep(std::max(viewportHeight / (itemsInViewport + 1), 2));
+    }
+
+    const int columnCount   = header()->count();
+    const int viewportWidth = viewportSize.width();
+    int columnsInViewport{0};
+
+    for(int width{0}, column = columnCount - 1; column >= 0; --column) {
+        const int logical = header()->logicalIndex(column);
+        width += header()->sectionSize(logical);
+        if(width > viewportWidth) {
+            break;
+        }
+        ++columnsInViewport;
+    }
+
+    if(columnCount > 0) {
+        columnsInViewport = std::max(1, columnsInViewport);
+    }
+
+    auto* horizontalBar = horizontalScrollBar();
+
+    const int horizontalLength = header()->length();
+    const QSize maxSize        = m_view->maximumViewportSize();
+
+    if(maxSize.width() >= horizontalLength && verticalBar->maximum() <= 0) {
+        viewportSize = maxSize;
+    }
+
+    horizontalBar->setPageStep(viewportSize.width());
+    horizontalBar->setRange(0, qMax(horizontalLength - viewportSize.width(), 0));
+    horizontalBar->setSingleStep(std::max(viewportSize.width() / (columnsInViewport + 1), 2));
+}
+
+void TreeView::updateColumns()
+{
+    recalculatePadding();
+}
+
+int TreeView::itemHeight(int item) const
+{
+    if(item < 0 || std::cmp_greater_equal(item, m_p->m_viewItems.size())) {
+        return 0;
+    }
+
+    if(m_p->m_uniformRowHeights && m_uniformRowHeight > 0) {
+        return m_uniformRowHeight;
+    }
+
+    const QModelIndex& index = viewItem(item).index;
+    if(!index.isValid()) {
+        return 0;
+    }
+
+    int height = viewItem(item).height;
+    if(height <= 0) {
+        height                = indexRowSizeHint(index);
+        viewItem(item).height = height;
+    }
+
+    height = std::max(height, 0);
+
+    if(m_p->m_uniformRowHeights) {
+        m_uniformRowHeight = height;
+    }
+
+    return height;
+}
+
+int TreeView::itemPadding(int item) const
+{
+    if(item < 0 || std::cmp_greater_equal(item, m_p->m_viewItems.size())) {
+        return 0;
+    }
+
+    return viewItem(item).padding;
+}
+
+int TreeView::itemIdentation(int item) const
+{
+    if(item < 0 || std::cmp_greater_equal(item, m_p->m_viewItems.size())) {
+        return 0;
+    }
+
+    const int level = viewItem(item).level;
+    return level * m_p->m_indent;
+}
+
+void TreeView::drawRow(QPainter* painter, const QStyleOptionViewItem& option, const QModelIndex& index) const
+{
+    if(!index.isValid()) {
+        return;
+    }
+
+    QStyleOptionViewItem opt{option};
+
+    const QModelIndex hover = m_p->m_hoverIndex;
+    const bool hoverRow     = index.parent() == hover.parent() && index.row() == hover.row();
+    const bool rowFocused   = m_view->hasFocus();
+    const bool isParent     = model()->hasChildren(index);
+
+    opt.state.setFlag(QStyle::State_MouseOver, hoverRow);
+
+    if(isParent) {
+        // Span first column of parents
+        opt.rect.setX(0);
+        opt.rect.setWidth(header()->length());
+
+        const auto bg = index.data(Qt::BackgroundRole).value<QBrush>();
+        if(WidgetBackground::hasTransparentRows(m_view) && !opt.state.testFlag(QStyle::State_Selected)
+           && bg.style() == Qt::NoBrush) {
+            WidgetBackground::makeRowPaletteTransparent(opt.palette);
+        }
+
+        m_view->style()->drawPrimitive(QStyle::PE_PanelItemViewRow, &opt, painter, m_view);
+        m_view->style()->drawControl(QStyle::CE_ItemViewItem, &opt, painter, m_view);
+        delegate(index)->paint(painter, opt, index);
+        return;
+    }
+
+    if(m_view->alternatingRowColors()) {
+        if(index.parent().isValid()) {
+            // For child rows, apply alternating colour starting from index 0
+            opt.features.setFlag(QStyleOptionViewItem::Alternate, (index.row() % 2) == 0);
+        }
+        else if(isParent) {
+            // Ensure parent rows always use the base colour (no alternate)
+            opt.features.setFlag(QStyleOptionViewItem::Alternate, false);
+        }
+        else {
+            opt.features.setFlag(QStyleOptionViewItem::Alternate, index.row() & 1);
+        }
+    }
+
+    const QPoint offset       = m_p->m_scrollDelayOffset;
+    const int y               = opt.rect.y() + offset.y();
+    const int left            = m_leftAndRight.first;
+    const int right           = m_leftAndRight.second;
+    const QModelIndex parent  = index.parent();
+    const QModelIndex current = m_view->currentIndex();
+
+    const auto& item = viewItem(m_p->viewIndex(index));
+
+    QModelIndex modelIndex;
+    std::vector<int> logicalIndices;
+    std::vector<QStyleOptionViewItem::ViewItemPosition> viewItemPosList;
+
+    calcLogicalIndexes(logicalIndices, viewItemPosList, left, right);
+
+    const auto count = static_cast<int>(logicalIndices.size());
+    bool paintedBg{false};
+    bool currentRowHasFocus{false};
+
+    for(int section{0}; section < count; ++section) {
+        const int headerSection = logicalIndices.at(section);
+        const bool spanning     = m_view->isSpanning(headerSection);
+
+        if(spanning) {
+            continue;
+        }
+
+        modelIndex = model()->index(index.row(), headerSection, parent);
+        if(!modelIndex.isValid()) {
+            continue;
+        }
+
+        opt.viewItemPosition = viewItemPosList.at(section);
+
+        if(m_view->selectionModel()->isSelected(modelIndex)) {
+            opt.state |= QStyle::State_Selected;
+            opt.features.setFlag(QStyleOptionViewItem::Alternate, false);
+        }
+        if(rowFocused && (current == modelIndex)) {
+            currentRowHasFocus = true;
+        }
+
+        if(opt.state & QStyle::State_Enabled) {
+            QPalette::ColorGroup cg;
+            if((model()->flags(modelIndex) & Qt::ItemIsEnabled) == 0) {
+                opt.state &= ~QStyle::State_Enabled;
+                cg = QPalette::Disabled;
+            }
+            else if(opt.state & QStyle::State_Active) {
+                cg = QPalette::Active;
+            }
+            else {
+                cg = QPalette::Inactive;
+            }
+            opt.palette.setCurrentColorGroup(cg);
+        }
+
+        const int width    = header()->sectionSize(headerSection);
+        const int position = header()->sectionViewportPosition(headerSection) + offset.x();
+
+        const int cellHeight = indexRowSizeHint(modelIndex);
+        if(cellHeight > 0) {
+            opt.rect = {position, y, width, cellHeight};
+
+            if(section == 0) {
+                const int indent = item.level * m_p->m_indent;
+                opt.rect.adjust(indent, 0, 0, 0);
+            }
+
+            if(!paintedBg) {
+                // Some styles use a gradient for the selection bg which only covers each individual cell
+                // Show this as a single gradient across the entire row
+                paintedBg = true;
+                drawRowBackground(painter, opt, modelIndex, y);
+            }
+
+            delegate(modelIndex)->paint(painter, opt, modelIndex);
+        }
+    }
+
+    if(currentRowHasFocus) {
+        m_view->drawFocus(painter, opt, modelIndex, y);
+    }
+}
+
+void TreeView::drawRowBackground(QPainter* painter, const QStyleOptionViewItem& option, const QModelIndex& index,
+                                 int y) const
+{
+    const auto bg              = index.data(Qt::BackgroundRole).value<QBrush>();
+    const bool transparentBase = WidgetBackground::hasTransparentRows(m_view);
+    const bool selected        = option.state.testFlag(QStyle::State_Selected);
+
+    const auto paintRects = m_p->rectsToPaint(index, option, y);
+    for(const auto& rect : paintRects) {
+        if(rect.width() > 0) {
+            QStyleOptionViewItem opt{option};
+            opt.rect = rect;
+
+            if(transparentBase && !selected) {
+                WidgetBackground::makeRowPaletteTransparent(opt.palette);
+            }
+
+            m_view->style()->drawPrimitive(QStyle::PE_PanelItemViewRow, &opt, painter, m_view);
+            if(bg.style() != Qt::NoBrush) {
+                opt.features.setFlag(QStyleOptionViewItem::Alternate, false);
+            }
+            opt.backgroundBrush  = bg;
+            opt.viewItemPosition = QStyleOptionViewItem::OnlyOne;
+            WidgetBackground::drawItemBackground(painter, opt);
+        }
+    }
+}
+
+int TreeView::indexRowSizeHint(const QModelIndex& index) const
+{
+    if(!isIndexValid(index)) {
+        return 0;
+    }
+
+    if(m_p->m_uniformRowHeights && m_uniformRowHeight > 0) {
+        return m_uniformRowHeight;
+    }
+
+    int uniformData{-1};
+    if(m_p->m_uniformHeightRole >= 0) {
+        uniformData = index.data(m_p->m_uniformHeightRole).toInt();
+        if(m_p->m_uniformRoleHeights.contains(uniformData)) {
+            return m_p->m_uniformRoleHeights.at(uniformData);
+        }
+    }
+
+    int start{-1};
+    int end{-1};
+    const int indexRow       = index.row();
+    const QModelIndex parent = index.parent();
+    int count                = header()->count();
+    const bool headerIsEmpty = (count == 0);
+
+    if(count > 0 && m_view->isVisible()) {
+        start = std::min(header()->visualIndexAt(0), 0);
+    }
+    else {
+        count = model()->columnCount(parent);
+    }
+
+    if(m_view->isRightToLeft()) {
+        start = (start == -1 ? count - 1 : start);
+        end   = 0;
+    }
+    else {
+        start = (start == -1 ? 0 : start);
+        end   = count - 1;
+    }
+
+    if(end < start) {
+        std::swap(end, start);
+    }
+
+    QStyleOptionViewItem opt;
+    m_view->initViewItemOption(&opt);
+
+    opt.rect.setWidth(-1);
+    int height{-1};
+
+    for(int column{start}; column <= end; ++column) {
+        const int logical = headerIsEmpty ? column : header()->logicalIndex(column);
+        if(header()->isSectionHidden(logical)) {
+            continue;
+        }
+
+        const QModelIndex colIndex = model()->index(indexRow, logical, parent);
+        if(colIndex.isValid()) {
+            if(m_p->m_wordWrap) {
+                opt.rect.setSize({header()->sectionSize(logical), opt.fontMetrics.height()});
+            }
+            const int hint = delegate(colIndex)->sizeHint(opt, colIndex).height();
+            height         = std::max(height, hint);
+        }
+    }
+
+    if(m_p->m_uniformRowHeights) {
+        m_uniformRowHeight = height;
+    }
+
+    if(m_p->m_uniformHeightRole >= 0) {
+        if(!m_p->m_uniformRoleHeights.contains(uniformData)) {
+            m_p->m_uniformRoleHeights.emplace(uniformData, height);
+        }
+    }
+
+    return height;
+}
+
+int TreeView::indexSizeHint(const QModelIndex& index, bool span) const
+{
+    if(!isIndexValid(index)) {
+        return 0;
+    }
+
+    int height{0};
+    if(span && m_view->isSpanning(index.column())) {
+        height = m_view->spanHeight(index);
+    }
+
+    if(m_p->m_uniformRowHeights && m_uniformRowHeight > 0) {
+        return std::max(m_uniformRowHeight, height);
+    }
+
+    int uniformData{-1};
+    if(m_p->m_uniformHeightRole >= 0) {
+        uniformData = index.data(m_p->m_uniformHeightRole).toInt();
+        if(m_p->m_uniformRoleHeights.contains(uniformData)) {
+            return std::max(m_p->m_uniformRoleHeights.at(uniformData), height);
+        }
+    }
+
+    QStyleOptionViewItem opt;
+    m_view->initViewItemOption(&opt);
+
+    const int column = index.column();
+    if(header()->isSectionHidden(column)) {
+        return 0;
+    }
+
+    opt.rect.setWidth(header()->sectionSize(column));
+    if(m_p->m_wordWrap) {
+        opt.rect.setHeight(opt.fontMetrics.height());
+    }
+    const int hint = delegate(index)->sizeHint(opt, index).height();
+    height         = std::max(height, hint);
+
+    if(m_p->m_uniformRowHeights) {
+        m_uniformRowHeight = height;
+    }
+
+    return height;
+}
+
+void TreeView::ensureItemOffsetCache() const
+{
+    const int count = itemCount();
+    if(!m_p->m_itemOffsetsDirty && static_cast<int>(m_p->m_itemOffsets.size()) == count + 1) {
+        return;
+    }
+
+    const int first = m_p->m_itemOffsetsDirty ? 0 : static_cast<int>(m_p->m_itemOffsets.size()) - 1;
+    m_p->m_itemOffsets.resize(count + 1);
+    m_p->m_itemOffsets[0] = 0;
+
+    for(int i = std::max(0, first); i < count; ++i) {
+        m_p->m_itemOffsets[i + 1] = m_p->m_itemOffsets[i] + itemHeight(i) + itemPadding(i);
+    }
+
+    m_p->m_itemOffsetsDirty = false;
+}
+
+int TreeView::itemOffset(int item) const
+{
+    if(item <= 0) {
+        return 0;
+    }
+
+    ensureItemOffsetCache();
+    if(std::cmp_greater_equal(item, m_p->m_itemOffsets.size())) {
+        return m_p->m_itemOffsets.empty() ? 0 : m_p->m_itemOffsets.back();
+    }
+
+    return m_p->m_itemOffsets.at(item);
+}
+
+int TreeView::itemAtOffset(int offset, bool includePadding) const
+{
+    if(offset < 0 || itemCount() == 0) {
+        return -1;
+    }
+
+    ensureItemOffsetCache();
+
+    const auto begin = m_p->m_itemOffsets.cbegin();
+    const auto end   = m_p->m_itemOffsets.cend();
+    const auto it    = std::ranges::upper_bound(begin, end, offset);
+    if(it == begin || it == end) {
+        return -1;
+    }
+
+    const int item = static_cast<int>(std::ranges::distance(begin, it)) - 1;
+    if(includePadding && offset >= m_p->m_itemOffsets.at(item) + itemHeight(item)) {
+        return -1;
+    }
+
+    return item;
+}
+
+void TreeView::recalculatePadding()
+{
+    if(empty()) {
+        return;
+    }
+
+    int max{0};
+
+    const int sectionCount = header()->count();
+    for(int section{0}; section < sectionCount; ++section) {
+        const auto columnIndex = model()->index(0, section, {});
+        if(columnIndex.isValid()) {
+            if(m_view->isSpanning(section)) {
+                max = std::max(max, m_view->spanHeight(columnIndex));
+            }
+        }
+    }
+
+    int rowHeight{0};
+    auto& items = viewItems();
+
+    for(auto& item : items) {
+        item.padding = 0;
+
+        if(item.hasChildren) {
+            continue;
+        }
+
+        const QModelIndex parent = m_p->modelIndex(item.parentItem);
+        const int rowCount       = model()->rowCount(parent);
+        const int row            = item.index.row();
+
+        if(row == rowCount - 1) {
+            if(rowHeight == 0) {
+                // Assume all track rows have the same height
+                rowHeight = indexRowSizeHint(item.index);
+            }
+
+            const int sectionHeight = rowCount * rowHeight;
+            item.padding            = (max > sectionHeight) ? max - sectionHeight : 0;
+        }
+    }
+
+    m_p->m_itemOffsetsDirty = true;
+}
+
+void TreeView::drawAndClipSpans(QPainter* painter, const QStyleOptionViewItem& option, int firstVisibleItem,
+                                int firstVisibleItemOffset) const
+{
+    QStyleOptionViewItem opt{option};
+
+    const auto spanTopInset = [this](const QModelIndex& index) {
+        if(!m_view->extendSpansIntoParents() || !index.parent().isValid()) {
+            return 0;
+        }
+
+        QModelIndex topLevelContainer{index.parent()};
+        while(topLevelContainer.parent().isValid()) {
+            topLevelContainer = topLevelContainer.parent();
+        }
+
+        QModelIndex firstLeaf{topLevelContainer};
+        while(model()->hasChildren(firstLeaf)) {
+            firstLeaf = model()->index(0, 0, firstLeaf);
+        }
+
+        if(index.row() != firstLeaf.row() || index.parent() != firstLeaf.parent()) {
+            return 0;
+        }
+
+        int inset{0};
+        for(QModelIndex ancestor = index.parent(); ancestor.parent().isValid(); ancestor = ancestor.parent()) {
+            inset += indexRowSizeHint(ancestor);
+        }
+
+        return inset;
+    };
+
+    const QRect rect = viewport()->rect();
+    QRegion region{rect};
+    const int count = itemCount();
+
+    int i{firstVisibleItem};
+    int y{firstVisibleItemOffset};
+
+    for(; i < count; ++i) {
+        const int height = itemHeight(i) + itemPadding(i);
+        if(y + height > rect.top()) {
+            break;
+        }
+        y += height;
+    }
+
+    for(; i < count && y <= rect.bottom(); ++i) {
+        const auto& item  = viewItem(i);
+        QModelIndex index = item.index;
+
+        if(!index.isValid() || model()->hasChildren(index)) {
+            y += itemHeight(i) + item.padding;
+            continue;
+        }
+
+        if(i == firstVisibleItem && index.row() > 0) {
+            index = index.siblingAtRow(0);
+        }
+
+        if(index.row() > 0) {
+            y += itemHeight(i) + item.padding;
+            continue;
+        }
+
+        y = visualRect(index, RectRule::FullRow, false).y();
+
+        m_leftAndRight           = startAndEndColumns(rect);
+        const int left           = m_leftAndRight.first;
+        const int right          = m_leftAndRight.second;
+        const QModelIndex parent = index.parent();
+
+        int position;
+        QModelIndex modelIndex;
+
+        std::vector<int> logicalIndices;
+        std::vector<QStyleOptionViewItem::ViewItemPosition> viewItemPosList;
+
+        calcLogicalIndexes(logicalIndices, viewItemPosList, left, right);
+
+        const auto sectionCount = static_cast<int>(logicalIndices.size());
+
+        for(int section{0}; section < sectionCount; ++section) {
+            const int headerSection = logicalIndices.at(section);
+            const bool spanning     = m_view->isSpanning(headerSection);
+
+            if(!spanning) {
+                continue;
+            }
+
+            const int width = header()->sectionSize(headerSection);
+            position        = header()->sectionViewportPosition(headerSection);
+
+            modelIndex = model()->index(0, headerSection, parent);
+            if(!modelIndex.isValid()) {
+                continue;
+            }
+
+            const int topInset = spanTopInset(index);
+
+            opt.rect = {position, y - topInset, width, indexSizeHint(modelIndex, true) + topInset};
+            region -= m_view->drawSpan(painter, opt, modelIndex);
+        }
+
+        y += itemHeight(i) + item.padding;
+    }
+
+    painter->setClipRegion(region);
+}
+
+void TreeView::adjustViewOptionsForIndex(QStyleOptionViewItem* option, const QModelIndex& currentIndex) const
+{
+    const int row = m_p->viewIndex(currentIndex);
+    option->state = option->state | QStyle::State_Open
+                  | (viewItem(row).hasChildren ? QStyle::State_Children : QStyle::State_None)
+                  | (viewItem(row).hasMoreSiblings ? QStyle::State_Sibling : QStyle::State_None);
+
+    std::vector<int> logicalIndexes;
+    std::vector<QStyleOptionViewItem::ViewItemPosition> viewItemPosList;
+
+    const bool isSpanning = m_view->isSpanning(currentIndex.column());
+    const int left        = (isSpanning ? header()->visualIndex(0) : 0);
+    const int right       = (isSpanning ? header()->visualIndex(0) : header()->count() - 1);
+
+    calcLogicalIndexes(logicalIndexes, viewItemPosList, left, right);
+
+    const int visualIndex = static_cast<int>(
+        std::ranges::distance(logicalIndexes.cbegin(), std::ranges::find(logicalIndexes, currentIndex.column())));
+    option->viewItemPosition = viewItemPosList.at(visualIndex);
+}
+} // namespace Fooyin
