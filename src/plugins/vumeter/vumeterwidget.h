@@ -31,6 +31,7 @@ class QJsonObject;
 namespace Fooyin {
 class BackgroundImageSource;
 class CoverRepository;
+class EngineController;
 class PlayerController;
 class SettingsManager;
 class TrackSelectionController;
@@ -50,9 +51,9 @@ public:
         Rms
     };
 
-    explicit VuMeterWidget(Type type, PlayerController* playerController, CoverRepository* coverRepository,
-                           TrackSelectionController* selectionController, SettingsManager* settings,
-                           QWidget* parent = nullptr);
+    explicit VuMeterWidget(Type type, EngineController* engine, PlayerController* playerController,
+                           CoverRepository* coverRepository, TrackSelectionController* selectionController,
+                           SettingsManager* settings, QWidget* parent = nullptr);
     ~VuMeterWidget() override;
 
     [[nodiscard]] QString name() const override;
@@ -92,6 +93,7 @@ public:
         int barSpacing{1};
         int barSections{1};
         int sectionSpacing{1};
+        bool clearWhenPaused{false};
         QVariant meterColours;
         BackgroundConfig background;
     };

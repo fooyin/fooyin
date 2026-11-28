@@ -50,6 +50,7 @@ VuMeterConfigDialog::VuMeterConfigDialog(VuMeter::VuMeterWidget* vuMeter, QWidge
     , m_falloff{new QSpinBox(this)}
     , m_peakFalloff{new QSpinBox(this)}
     , m_updateFps{new QComboBox(this)}
+    , m_clearWhenPaused{new QCheckBox(tr("Clear when paused"), this)}
     , m_showTopLabels{new QCheckBox(tr("Top labels"), this)}
     , m_showBottomLabels{new QCheckBox(tr("Bottom labels"), this)}
     , m_showLeftLabels{new QCheckBox(tr("Left labels"), this)}
@@ -90,6 +91,8 @@ VuMeterConfigDialog::VuMeterConfigDialog(VuMeter::VuMeterWidget* vuMeter, QWidge
         m_updateFps->addItem(QString::number(fps), fps);
     }
 
+    m_clearWhenPaused->setToolTip(tr("Clear the meter levels and peaks when playback is paused."));
+
     auto* displayGroup  = new QGroupBox(tr("Display"), this);
     auto* displayLayout = new QGridLayout(displayGroup);
 
@@ -98,6 +101,7 @@ VuMeterConfigDialog::VuMeterConfigDialog(VuMeter::VuMeterWidget* vuMeter, QWidge
     displayLayout->addWidget(m_falloff, row++, 1);
     displayLayout->addWidget(new QLabel(tr("Refresh rate") + ":"_L1, this), row, 0);
     displayLayout->addWidget(m_updateFps, row++, 1);
+    displayLayout->addWidget(m_clearWhenPaused, row++, 0, 1, 2);
     displayLayout->setColumnStretch(2, 1);
 
     auto* axesGroup  = new QGroupBox(tr("Axes"), this);
@@ -218,6 +222,7 @@ VuMeterWidget::ConfigData VuMeterConfigDialog::config() const
         .barSpacing            = m_barSpacing->value(),
         .barSections           = m_barSections->value(),
         .sectionSpacing        = m_sectionSpacing->value(),
+        .clearWhenPaused       = m_clearWhenPaused->isChecked(),
         .meterColours          = QVariant{},
         .background            = m_background->config(),
     };
@@ -270,6 +275,7 @@ void VuMeterConfigDialog::setConfig(const VuMeterWidget::ConfigData& config)
     m_barSpacing->setValue(config.barSpacing);
     m_barSections->setValue(config.barSections);
     m_sectionSpacing->setValue(config.sectionSpacing);
+    m_clearWhenPaused->setChecked(config.clearWhenPaused);
 
     const bool customColours = config.meterColours.isValid() && config.meterColours.canConvert<Colours>()
                             && !config.meterColours.value<Colours>().isEmpty();
@@ -299,6 +305,7 @@ void VuMeterConfigDialog::mergeExternalConfig(const VuMeterWidget::ConfigData& p
                         &VuMeterWidget::ConfigData::updateFps, &VuMeterWidget::ConfigData::channelSpacing,
                         &VuMeterWidget::ConfigData::barSize, &VuMeterWidget::ConfigData::barSpacing,
                         &VuMeterWidget::ConfigData::barSections, &VuMeterWidget::ConfigData::sectionSpacing,
-                        &VuMeterWidget::ConfigData::meterColours, &VuMeterWidget::ConfigData::background);
+                        &VuMeterWidget::ConfigData::clearWhenPaused, &VuMeterWidget::ConfigData::meterColours,
+                        &VuMeterWidget::ConfigData::background);
 }
 } // namespace Fooyin::VuMeter

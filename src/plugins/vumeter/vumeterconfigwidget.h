@@ -52,6 +52,7 @@ private:
     QSpinBox* m_falloff;
     QSpinBox* m_peakFalloff;
     QComboBox* m_updateFps;
+    QCheckBox* m_clearWhenPaused;
     QCheckBox* m_showTopLabels;
     QCheckBox* m_showBottomLabels;
     QCheckBox* m_showLeftLabels;
