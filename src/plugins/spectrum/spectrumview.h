@@ -118,7 +118,7 @@ private:
 
     void invalidateStaticLayer();
     void updateDirtyRegion(QRegion& dirtyRegion);
-    void repaintDirtyRegion(const QRegion& dirtyRegion);
+    void scheduleUpdate(const QRegion& dirtyRegion);
 
     void invalidateBandMap();
     void ensureBandMap(const VisualisationSession::SpectrumWindow& spectrum);

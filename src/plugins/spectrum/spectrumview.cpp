@@ -401,7 +401,7 @@ void SpectrumView::tick()
 
     if(changed) {
         updateDirtyRegion(dirtyRegion);
-        repaintDirtyRegion(dirtyRegion);
+        scheduleUpdate(dirtyRegion);
         refreshToolTip();
     }
 
@@ -924,10 +924,10 @@ void SpectrumView::updateDirtyRegion(QRegion& dirtyRegion)
     }
 }
 
-void SpectrumView::repaintDirtyRegion(const QRegion& dirtyRegion)
+void SpectrumView::scheduleUpdate(const QRegion& dirtyRegion)
 {
     if(!dirtyRegion.isEmpty()) {
-        repaint(dirtyRegion.boundingRect());
+        update(dirtyRegion.boundingRect());
     }
 }
 
