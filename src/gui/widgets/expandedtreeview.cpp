@@ -6419,6 +6419,14 @@ void ExpandedTreeView::mouseMoveEvent(QMouseEvent* event)
     if(isEnabled() && (state() == NoState || state() == DragSelectingState) && p->m_selectionOrigin
        && (event->buttons() & Qt::LeftButton) && selectionMode() != SingleSelection && selectionMode() != NoSelection) {
         p->m_selectionEnd = event->position().toPoint();
+
+        // update rubber-band selection over unselectable space as well
+        if(const QModelIndex hovered = indexAt(p->m_selectionEnd);
+           state() == DragSelectingState && !hovered.flags().testFlag(Qt::ItemIsSelectable)) {
+            setSelection(QRect{*p->m_selectionOrigin - p->offset(), p->m_selectionEnd},
+                         selectionCommand(hovered, event));
+        }
+
         if(state() == DragSelectingState
            || (p->m_selectionEnd + p->offset() - *p->m_selectionOrigin).manhattanLength()
                   >= QApplication::startDragDistance()) {
@@ -6933,6 +6941,42 @@ QItemSelectionModel::SelectionFlags ExpandedTreeView::selectionCommand(const QMo
     if(p->m_viewMode == ViewMode::CoverFlow && !index.isValid() && event && event->isPointerEvent()) {
         return QItemSelectionModel::NoUpdate;
     }
+
+    // if we right click on a group header
+    const QModelIndex clicked = index.siblingAtColumn(0);
+    if(event && event->type() == QEvent::MouseButtonPress
+       && static_cast<const QMouseEvent*>(event)->button() == Qt::RightButton && index.isValid() && selectionModel()
+       && model()->hasChildren(clicked)) {
+        QModelIndex first = clicked;
+        QModelIndex last  = clicked;
+        while(model()->rowCount(first) > 0) {
+            first = model()->index(0, 0, first);
+        }
+        while(model()->rowCount(last) > 0) {
+            last = model()->index(model()->rowCount(last) - 1, 0, last);
+        }
+
+        // find the track just before the group header
+        QModelIndex previous;
+        for(QModelIndex node = clicked; node.isValid(); node = node.parent()) {
+            if(node.row() > 0) {
+                previous = node.siblingAtRow(node.row() - 1);
+                while(model()->rowCount(previous) > 0) {
+                    previous = model()->index(model()->rowCount(previous) - 1, 0, previous);
+                }
+                break;
+            }
+        }
+        // keep the selection either:
+        // - if the group header is in the middle of a selection
+        // - if the group header is at the top of a multi-group selection
+        //   (e.g. shift-click multiple albums and right-click at the top)
+        if(selectionModel()->isSelected(first)
+           && (selectionModel()->isSelected(last) || (previous.isValid() && selectionModel()->isSelected(previous)))) {
+            return QItemSelectionModel::NoUpdate;
+        }
+    }
+
     return QAbstractItemView::selectionCommand(index, event);
 }
 
@@ -6972,6 +7016,14 @@ void ExpandedTreeView::setSelection(const QRect& rect, QItemSelectionModel::Sele
 
     QModelIndex topLeft     = findIndexAt(tl, false);
     QModelIndex bottomRight = findIndexAt(br, false);
+
+    // rubberband selections starting in empty padding space
+    // shouldn't count the row above, which the padding belongs to,
+    // as part of the selection
+    if(const QModelIndex below = indexBelow(topLeft);
+       !iconMode && state() == DragSelectingState && below.isValid() && !findIndexAt(tl, false, true).isValid()) {
+        topLeft = below;
+    }
 
     if(p->m_viewMode == ViewMode::CoverFlow && currentIndex().isValid()) {
         // Keyboard selection can target a cover before it has animated into view
@@ -7067,6 +7119,10 @@ QRegion ExpandedTreeView::visualRegionForSelection(const QItemSelection& selecti
             }
         }
         return selectionRegion;
+    }
+
+    if(p->m_delayedPendingLayout) {
+        return viewportRect;
     }
 
     p->layoutItems();
