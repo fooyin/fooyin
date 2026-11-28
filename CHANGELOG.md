@@ -6,8 +6,13 @@
 
 - **Interface**
   - Add spinning CD and vinyl styles to the Cover widget and Cover Flow
-  - Add Accent and Tonal application colour modes derived from the playing track’s artwork
-- **Library & Metadata:** Add library statistics and listening history with custom breakdowns and stream metadata ([#984](https://github.com/fooyin/fooyin/issues/984))
+  - Add dynamic colour modes derived from the playing track’s artwork
+  - Add a custom fooyin style and component theme editor ([#1910](https://github.com/fooyin/fooyin/issues/1910), [#1938](https://github.com/fooyin/fooyin/pull/1938))
+  - Add a HSV colour picker and colour and gradient editor ([#1499](https://github.com/fooyin/fooyin/issues/1499))
+- **Library & Metadata**
+  - Add library statistics and listening history with custom breakdowns and stream metadata ([#984](https://github.com/fooyin/fooyin/issues/984))
+  - Add track statistics management ([#1909](https://github.com/fooyin/fooyin/pull/1909))
+  - Add library file and folder exclusions ([#356](https://github.com/fooyin/fooyin/issues/356))
 - **Scrobbling:** Add radio scrobbling ([#1899](https://github.com/fooyin/fooyin/issues/1899))
 
 ### Improvements
@@ -15,14 +20,32 @@
 - **Interface**
   - Unify browsing actions and clarify current, playing, and results playlist destinations ([#1893](https://github.com/fooyin/fooyin/issues/1893))
   - Add optional contextual overlays to no-label Filter artwork views
+  - Add optional selection rubber bands
+  - Preserve layout window sizes when constraints change ([#1927](https://github.com/fooyin/fooyin/issues/1927))
   - Make the Log window a dialog with a close button ([#1900](https://github.com/fooyin/fooyin/issues/1900))
 - **Scrobbling:** Improve account isolation, metadata handling, Last.fm responses, rate limits, and retry behaviour
+- **Visualisations**
+  - Add options to preserve Spectrum, VU Meter, and Oscilloscope displays while paused ([#1931](https://github.com/fooyin/fooyin/issues/1931))
+  - Improve Spectrum update scheduling
 
 ### Fixes
 
 - **Audio & Playback:** Fix fades at end of file and while buffering
+- **Filters**
+  - Preserve selected row backgrounds on hover
+  - Fix icon selection when dragging from empty space
+- **Interface**
+  - Improve Log performance for large logs ([#1852](https://github.com/fooyin/fooyin/issues/1852))
+  - Fix Windows 11 hover and selection text colours
+  - Fix GUI thread access during asynchronous artwork loading
+  - Preserve Windows taskbar progress updates while minimised ([#1918](https://github.com/fooyin/fooyin/issues/1918))
+  - Fix slider tooltips clipping at the top of windows ([#1935](https://github.com/fooyin/fooyin/issues/1935))
+  - Fix a crash when right-clicking the menu bar during layout editing ([#1925](https://github.com/fooyin/fooyin/issues/1925))
 - **Metadata:** Preserve MP4 metadata when updating tags ([#1904](https://github.com/fooyin/fooyin/issues/1904))
-- **Playlists:** Prevent following the current track during inline editing
+- **Playlists**
+  - Prevent following the current track during inline editing
+  - Avoid saving temporary playlists ([#1912](https://github.com/fooyin/fooyin/issues/1912))
+  - Fix a save crash with native dialogs on older Qt versions ([#1914](https://github.com/fooyin/fooyin/issues/1914))
 
 ### Dev/API
 
