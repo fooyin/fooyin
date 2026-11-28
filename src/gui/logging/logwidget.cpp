@@ -120,13 +120,15 @@ LogWidget::LogWidget(SettingsManager* settings, QWidget* parent)
 
     m_view->setModel(m_model);
     m_view->setUniformRowHeights(true);
-    m_view->header()->setSectionResizeMode(QHeaderView::ResizeToContents);
+    m_view->header()->setSectionResizeMode(QHeaderView::Interactive);
     m_view->header()->setStretchLastSection(false);
     m_view->setHorizontalScrollMode(QAbstractItemView::ScrollPerPixel);
     m_view->setVerticalScrollMode(QAbstractItemView::ScrollPerItem);
     m_view->setSelectionBehavior(QAbstractItemView::SelectRows);
     m_view->setSelectionMode(QAbstractItemView::ExtendedSelection);
     m_view->setContextMenuPolicy(Qt::CustomContextMenu);
+
+    resetColumnWidths();
 
     auto* copyAction = new QAction(tr("&Copy"), m_view);
     copyAction->setShortcut(QKeySequence::Copy);
@@ -158,18 +160,22 @@ LogWidget::LogWidget(SettingsManager* settings, QWidget* parent)
             }
         }
     });
-    QObject::connect(m_model, &QAbstractItemModel::rowsInserted, this, [this]() {
+    QObject::connect(m_model, &QAbstractItemModel::rowsInserted, this, [this](const QModelIndex&, int first, int last) {
+        updateColumnWidths(first, last);
         if(m_scrollIsAtBottom) {
             m_scrollThrottler->throttle();
         }
     });
+    QObject::connect(m_model, &QAbstractItemModel::modelReset, this, &LogWidget::resetColumnWidths);
 
     QObject::connect(m_wordWrap, &QCheckBox::toggled, this, [this](bool enabled) {
         m_view->setUniformRowHeights(!enabled);
         m_view->header()->setSectionResizeMode(LogModel::Message,
-                                               enabled ? QHeaderView::Stretch : QHeaderView::ResizeToContents);
+                                               enabled ? QHeaderView::Stretch : QHeaderView::Interactive);
         m_view->setWordWrap(enabled);
         m_view->setVerticalScrollMode(enabled ? QAbstractItemView::ScrollPerPixel : QAbstractItemView::ScrollPerItem);
+
+        resetColumnWidths();
     });
     QObject::connect(MessageHandler::instance(), &MessageHandler::showMessage, this, &LogWidget::addEntry,
                      Qt::QueuedConnection);
@@ -204,12 +210,15 @@ void LogWidget::changeEvent(QEvent* event)
     switch(event->type()) {
         case QEvent::ApplicationPaletteChange:
         case QEvent::PaletteChange:
+        case QEvent::FontChange:
         case QEvent::StyleChange:
         case QEvent::ThemeChange:
             m_model->refreshIcons();
-            if(event->type() == QEvent::StyleChange || event->type() == QEvent::ThemeChange) {
+            if(event->type() == QEvent::FontChange || event->type() == QEvent::StyleChange
+               || event->type() == QEvent::ThemeChange) {
                 m_view->doItemsLayout();
             }
+            QMetaObject::invokeMethod(this, &LogWidget::resetColumnWidths, Qt::QueuedConnection);
             m_view->viewport()->update();
             break;
         default:
@@ -239,6 +248,32 @@ void LogWidget::timerEvent(QTimerEvent* event)
     }
 
     QDialog::timerEvent(event);
+}
+
+void LogWidget::updateColumnWidths(int first, int last, bool reset)
+{
+    auto* header = m_view->header();
+    for(int column{0}; column < m_model->columnCount({}); ++column) {
+        if(header->sectionResizeMode(column) == QHeaderView::Stretch) {
+            continue;
+        }
+
+        int width = header->sectionSizeHint(column);
+        if(!reset) {
+            width = std::max(width, header->sectionSize(column));
+        }
+        for(int row{first}; row <= last; ++row) {
+            width = std::max(width, m_view->sizeHintForIndex(m_model->index(row, column)).width());
+        }
+        if(width != header->sectionSize(column)) {
+            header->resizeSection(column, width);
+        }
+    }
+}
+
+void LogWidget::resetColumnWidths()
+{
+    updateColumnWidths(0, m_model->rowCount({}) - 1, true);
 }
 
 void LogWidget::copySelectedRows() const
