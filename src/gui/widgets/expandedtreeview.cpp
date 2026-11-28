@@ -6419,6 +6419,14 @@ void ExpandedTreeView::mouseMoveEvent(QMouseEvent* event)
     if(isEnabled() && (state() == NoState || state() == DragSelectingState) && p->m_selectionOrigin
        && (event->buttons() & Qt::LeftButton) && selectionMode() != SingleSelection && selectionMode() != NoSelection) {
         p->m_selectionEnd = event->position().toPoint();
+
+        // update rubber-band selection over unselectable space as well
+        if(const QModelIndex hovered = indexAt(p->m_selectionEnd);
+           state() == DragSelectingState && !hovered.flags().testFlag(Qt::ItemIsSelectable)) {
+            setSelection(QRect{*p->m_selectionOrigin - p->offset(), p->m_selectionEnd},
+                         selectionCommand(hovered, event));
+        }
+
         if(state() == DragSelectingState
            || (p->m_selectionEnd + p->offset() - *p->m_selectionOrigin).manhattanLength()
                   >= QApplication::startDragDistance()) {
@@ -7008,6 +7016,14 @@ void ExpandedTreeView::setSelection(const QRect& rect, QItemSelectionModel::Sele
 
     QModelIndex topLeft     = findIndexAt(tl, false);
     QModelIndex bottomRight = findIndexAt(br, false);
+
+    // rubberband selections starting in empty padding space
+    // shouldn't count the row above, which the padding belongs to,
+    // as part of the selection
+    if(const QModelIndex below = indexBelow(topLeft);
+       !iconMode && state() == DragSelectingState && below.isValid() && !findIndexAt(tl, false, true).isValid()) {
+        topLeft = below;
+    }
 
     if(p->m_viewMode == ViewMode::CoverFlow && currentIndex().isValid()) {
         // Keyboard selection can target a cover before it has animated into view
