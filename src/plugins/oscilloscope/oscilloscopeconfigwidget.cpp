@@ -44,6 +44,7 @@ OscilloscopeConfigDialog::OscilloscopeConfigDialog(OscilloscopeWidget* oscillosc
     , m_updateFps{new QComboBox(this)}
     , m_downmixMode{new QComboBox(this)}
     , m_showZeroLine{new QCheckBox(tr("Show zero line"), this)}
+    , m_clearWhenPaused{new QCheckBox(tr("Clear when paused"), this)}
     , m_colourGroup{new QGroupBox(tr("Custom colours"), this)}
     , m_backgroundColour{new ColourButton(tr("Background colour") + ":"_L1, true, this)}
     , m_waveformColour{new ColourButton(tr("Waveform colour") + ":"_L1, true, this)}
@@ -83,6 +84,7 @@ OscilloscopeConfigDialog::OscilloscopeConfigDialog(OscilloscopeWidget* oscillosc
     m_downmixMode->addItem(tr("Stereo"), static_cast<int>(OscilloscopeWidget::DownmixMode::Stereo));
     m_downmixMode->addItem(tr("Mono"), static_cast<int>(OscilloscopeWidget::DownmixMode::Mono));
     m_downmixMode->setToolTip(tr("Display separate stereo channels or combine them into mono"));
+    m_clearWhenPaused->setToolTip(tr("Clear the waveform when playback is paused. Disable to keep it visible."));
 
     int row = 0;
     generalLayout->addWidget(new QLabel(tr("Curve duration (ms)") + ":"_L1, this), row, 0);
@@ -94,6 +96,7 @@ OscilloscopeConfigDialog::OscilloscopeConfigDialog(OscilloscopeWidget* oscillosc
     generalLayout->addWidget(new QLabel(tr("Downmix mode") + ":"_L1, this), row, 0);
     generalLayout->addWidget(m_downmixMode, row++, 1);
     generalLayout->addWidget(m_showZeroLine, row++, 0, 1, 2);
+    generalLayout->addWidget(m_clearWhenPaused, row++, 0, 1, 2);
     generalLayout->setColumnStretch(2, 1);
 
     auto* coloursLayout = new QGridLayout(m_colourGroup);
@@ -135,6 +138,7 @@ OscilloscopeWidget::ConfigData OscilloscopeConfigDialog::config() const
         .updateFps       = fpsValid ? Gui::FrameRate::clampFps(fps) : OscilloscopeWidget::DefaultUpdateFps,
         .downmixMode     = static_cast<OscilloscopeWidget::DownmixMode>(m_downmixMode->currentData().toInt()),
         .showZeroLine    = m_showZeroLine->isChecked(),
+        .clearWhenPaused = m_clearWhenPaused->isChecked(),
         .colours         = QVariant{},
         .background      = m_background->config(),
     };
@@ -188,6 +192,7 @@ void OscilloscopeConfigDialog::setConfig(const OscilloscopeWidget::ConfigData& c
     }
     m_downmixMode->setCurrentIndex(downmixIndex);
     m_showZeroLine->setChecked(config.showZeroLine);
+    m_clearWhenPaused->setChecked(config.clearWhenPaused);
 
     const bool customColours = config.colours.isValid() && config.colours.canConvert<Colours>()
                             && !config.colours.value<Colours>().isEmpty();
@@ -207,7 +212,8 @@ void OscilloscopeConfigDialog::mergeExternalConfig(const OscilloscopeWidget::Con
     mergeExternalFields(previous, current, &OscilloscopeWidget::ConfigData::curveDurationMs,
                         &OscilloscopeWidget::ConfigData::zoomPercent, &OscilloscopeWidget::ConfigData::updateFps,
                         &OscilloscopeWidget::ConfigData::downmixMode, &OscilloscopeWidget::ConfigData::showZeroLine,
-                        &OscilloscopeWidget::ConfigData::colours, &OscilloscopeWidget::ConfigData::background);
+                        &OscilloscopeWidget::ConfigData::clearWhenPaused, &OscilloscopeWidget::ConfigData::colours,
+                        &OscilloscopeWidget::ConfigData::background);
 }
 } // namespace Fooyin::Oscilloscope
 

@@ -24,7 +24,6 @@
 #include <core/engine/enginecontroller.h>
 #include <core/engine/visualisationservice.h>
 #include <core/player/playercontroller.h>
-#include <core/player/playerdefs.h>
 #include <gui/configdialog.h>
 #include <gui/coverprovider.h>
 #include <gui/framerate.h>
@@ -45,13 +44,14 @@
 
 using namespace Qt::StringLiterals;
 
-constexpr auto CurveDurationKey = u"Oscilloscope/CurveDurationMs";
-constexpr auto ZoomKey          = u"Oscilloscope/ZoomPercent";
-constexpr auto UpdateFpsKey     = u"Oscilloscope/UpdateFps";
-constexpr auto DownmixModeKey   = u"Oscilloscope/DownmixMode";
-constexpr auto ShowZeroLineKey  = u"Oscilloscope/ShowZeroLine";
-constexpr auto ColoursKey       = u"Oscilloscope/Colours";
-constexpr auto BackgroundKey    = u"Oscilloscope/Background";
+constexpr auto CurveDurationKey   = u"Oscilloscope/CurveDurationMs";
+constexpr auto ZoomKey            = u"Oscilloscope/ZoomPercent";
+constexpr auto UpdateFpsKey       = u"Oscilloscope/UpdateFps";
+constexpr auto DownmixModeKey     = u"Oscilloscope/DownmixMode";
+constexpr auto ShowZeroLineKey    = u"Oscilloscope/ShowZeroLine";
+constexpr auto ClearWhenPausedKey = u"Oscilloscope/ClearWhenPaused";
+constexpr auto ColoursKey         = u"Oscilloscope/Colours";
+constexpr auto BackgroundKey      = u"Oscilloscope/Background";
 
 constexpr auto StereoLaneGapPx  = 4.0F;
 constexpr auto MinLanePaddingPx = 2.0F;
@@ -81,10 +81,10 @@ OscilloscopeWidget::OscilloscopeWidget(EngineController* engine, PlayerControlle
 {
     m_session->requestBacklog(static_cast<uint64_t>(MaxCurveDurationMs));
 
-    handlePlayStateChanged(playerController->playState());
+    handleEngineStateChanged(engine->engineState());
 
-    QObject::connect(playerController, &PlayerController::playStateChanged, this,
-                     &OscilloscopeWidget::handlePlayStateChanged);
+    QObject::connect(engine, &EngineController::engineStateChanged, this,
+                     &OscilloscopeWidget::handleEngineStateChanged);
     QObject::connect(playerController, &PlayerController::positionMoved, this, &OscilloscopeWidget::resetPresentation);
 
     QObject::connect(m_backgroundSource, &BackgroundImageSource::pixmapChanged, m_background,
@@ -221,8 +221,9 @@ OscilloscopeWidget::ConfigData OscilloscopeWidget::defaultConfig() const
     config.updateFps       = m_settings->fileValue(UpdateFpsKey, config.updateFps).toInt();
     config.downmixMode
         = static_cast<DownmixMode>(m_settings->fileValue(DownmixModeKey, static_cast<int>(config.downmixMode)).toInt());
-    config.showZeroLine = m_settings->fileValue(ShowZeroLineKey, config.showZeroLine).toBool();
-    config.colours      = m_settings->fileValue(ColoursKey, config.colours);
+    config.showZeroLine    = m_settings->fileValue(ShowZeroLineKey, config.showZeroLine).toBool();
+    config.clearWhenPaused = m_settings->fileValue(ClearWhenPausedKey, config.clearWhenPaused).toBool();
+    config.colours         = m_settings->fileValue(ColoursKey, config.colours);
     config.background.loadLayout(QJsonObject::fromVariantMap(m_settings->fileValue(BackgroundKey).toMap()));
 
     return config;
@@ -252,6 +253,7 @@ void OscilloscopeWidget::saveDefaults(const ConfigData& config) const
     m_settings->fileSet(UpdateFpsKey, validated.updateFps);
     m_settings->fileSet(DownmixModeKey, static_cast<int>(validated.downmixMode));
     m_settings->fileSet(ShowZeroLineKey, validated.showZeroLine);
+    m_settings->fileSet(ClearWhenPausedKey, validated.clearWhenPaused);
     m_settings->fileSet(ColoursKey, validated.colours);
 
     QJsonObject background;
@@ -266,6 +268,7 @@ void OscilloscopeWidget::clearSavedDefaults() const
     m_settings->fileRemove(UpdateFpsKey);
     m_settings->fileRemove(DownmixModeKey);
     m_settings->fileRemove(ShowZeroLineKey);
+    m_settings->fileRemove(ClearWhenPausedKey);
     m_settings->fileRemove(ColoursKey);
     m_settings->fileRemove(BackgroundKey);
 }
@@ -288,6 +291,9 @@ void OscilloscopeWidget::applyConfig(const ConfigData& config)
     m_background->setConfig(m_config.background);
     m_backgroundSource->setConfig(m_config.background);
     updateSessionConfig();
+    if(m_paused && m_config.clearWhenPaused) {
+        clearWindow();
+    }
     update();
 
     Q_EMIT configChanged();
@@ -302,7 +308,8 @@ OscilloscopeWidget::ConfigData OscilloscopeWidget::configFromLayout(const QJsonO
     config.updateFps       = layout.value("UpdateFps"_L1).toInt(config.updateFps);
     config.downmixMode
         = static_cast<DownmixMode>(layout.value("DownmixMode"_L1).toInt(static_cast<int>(config.downmixMode)));
-    config.showZeroLine = layout.value("ShowZeroLine"_L1).toBool(config.showZeroLine);
+    config.showZeroLine    = layout.value("ShowZeroLine"_L1).toBool(config.showZeroLine);
+    config.clearWhenPaused = layout.value("ClearWhenPaused"_L1).toBool(config.clearWhenPaused);
     config.background.loadLayout(layout.value("Background"_L1).toObject());
 
     if(layout.contains("UseCustomColours"_L1)) {
@@ -343,6 +350,7 @@ void OscilloscopeWidget::saveConfigToLayout(const ConfigData& config, QJsonObjec
     layout["UpdateFps"_L1]       = config.updateFps;
     layout["DownmixMode"_L1]     = static_cast<int>(config.downmixMode);
     layout["ShowZeroLine"_L1]    = config.showZeroLine;
+    layout["ClearWhenPaused"_L1] = config.clearWhenPaused;
 
     QJsonObject background;
     config.background.saveLayout(background);
@@ -435,12 +443,12 @@ void OscilloscopeWidget::updateOrientation()
     setOrientation(automaticOrientation());
 }
 
-void OscilloscopeWidget::handlePlayStateChanged(Player::PlayState state)
+void OscilloscopeWidget::handleEngineStateChanged(Engine::PlaybackState state)
 {
-    m_paused = state == Player::PlayState::Paused;
-    m_active = state != Player::PlayState::Stopped;
+    m_paused = state == Engine::PlaybackState::Paused;
+    m_active = state == Engine::PlaybackState::Playing || m_paused;
 
-    if(state == Player::PlayState::Stopped) {
+    if(!m_active || (m_paused && m_config.clearWhenPaused)) {
         clearWindow();
         return;
     }

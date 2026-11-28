@@ -19,8 +19,8 @@
 
 #pragma once
 
+#include <core/engine/enginedefs.h>
 #include <core/engine/visualisationservice.h>
-#include <core/player/playerdefs.h>
 #include <gui/frametimer.h>
 #include <gui/fywidget.h>
 #include <gui/widgets/backgroundconfig.h>
@@ -75,6 +75,7 @@ public:
         int updateFps{DefaultUpdateFps};
         DownmixMode downmixMode{DownmixMode::Stereo};
         bool showZeroLine{false};
+        bool clearWhenPaused{false};
         QVariant colours;
         BackgroundConfig background;
     };
@@ -116,7 +117,7 @@ private:
     void setOrientation(Qt::Orientation orientation);
     void updateOrientation();
 
-    void handlePlayStateChanged(Player::PlayState state);
+    void handleEngineStateChanged(Engine::PlaybackState state);
 
     void clearWindow();
     void resetPresentation();

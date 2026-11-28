@@ -51,6 +51,7 @@ private:
     QComboBox* m_updateFps;
     QComboBox* m_downmixMode;
     QCheckBox* m_showZeroLine;
+    QCheckBox* m_clearWhenPaused;
     QGroupBox* m_colourGroup;
     ColourButton* m_backgroundColour;
     ColourButton* m_waveformColour;
