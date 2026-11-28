@@ -313,7 +313,7 @@ bool ToolbarManager::eventFilter(QObject* watched, QEvent* event)
             return true;
         }
         if(m_editing && watched == m_window) {
-            showContextMenu(m_menuToolbar, m_window->mapTo(m_menuToolbar, contextMenuEvent->pos()),
+            showContextMenu(m_menuToolbar, m_menuToolbar->mapFrom(m_window, contextMenuEvent->pos()),
                             contextMenuEvent->globalPos(), m_window);
             event->accept();
             return true;
