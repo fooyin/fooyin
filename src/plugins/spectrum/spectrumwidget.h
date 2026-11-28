@@ -84,6 +84,7 @@ public:
         bool showTooltip{false};
         bool fillSpectrum{true};
         bool interpolate{true};
+        bool clearWhenPaused{false};
         QString axisFont;
         QVariant colours;
         BackgroundConfig background;

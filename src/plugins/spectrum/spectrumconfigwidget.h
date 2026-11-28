@@ -85,6 +85,7 @@ private:
     QCheckBox* m_showTooltip;
     QCheckBox* m_fillSpectrum;
     QCheckBox* m_interpolate;
+    QCheckBox* m_clearWhenPaused;
     FontButton* m_axisFont;
     QGroupBox* m_colourGroup;
     QCheckBox* m_barGradientEnabled;

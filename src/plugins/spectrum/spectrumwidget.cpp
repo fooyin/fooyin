@@ -79,6 +79,7 @@ constexpr auto ShowBlackKeysKey       = u"Spectrum/ShowBlackKeys";
 constexpr auto ShowTooltipKey         = u"Spectrum/ShowTooltip";
 constexpr auto FillSpectrumKey        = u"Spectrum/FillSpectrum";
 constexpr auto InterpolateKey         = u"Spectrum/Interpolate";
+constexpr auto ClearWhenPausedKey     = u"Spectrum/ClearWhenPaused";
 constexpr auto AxisFontKey            = u"Spectrum/AxisFont";
 constexpr auto ColoursKey             = u"Spectrum/Colours";
 constexpr auto BackgroundKey          = u"Spectrum/Background";
@@ -413,6 +414,7 @@ SpectrumWidget::ConfigData SpectrumWidget::defaultConfig() const
     config.showTooltip        = m_settings->fileValue(ShowTooltipKey, config.showTooltip).toBool();
     config.fillSpectrum       = m_settings->fileValue(FillSpectrumKey, config.fillSpectrum).toBool();
     config.interpolate        = m_settings->fileValue(InterpolateKey, config.interpolate).toBool();
+    config.clearWhenPaused    = m_settings->fileValue(ClearWhenPausedKey, config.clearWhenPaused).toBool();
     config.axisFont           = m_settings->fileValue(AxisFontKey, config.axisFont).toString();
     config.colours            = m_settings->fileValue(ColoursKey, config.colours);
     config.background.loadLayout(QJsonObject::fromVariantMap(m_settings->fileValue(BackgroundKey).toMap()));
@@ -501,6 +503,7 @@ void SpectrumWidget::saveDefaults(const ConfigData& config) const
     m_settings->fileSet(ShowTooltipKey, validated.showTooltip);
     m_settings->fileSet(FillSpectrumKey, validated.fillSpectrum);
     m_settings->fileSet(InterpolateKey, validated.interpolate);
+    m_settings->fileSet(ClearWhenPausedKey, validated.clearWhenPaused);
     m_settings->fileSet(AxisFontKey, validated.axisFont);
     m_settings->fileSet(ColoursKey, validated.colours);
 
@@ -551,6 +554,7 @@ void SpectrumWidget::clearSavedDefaults() const
     m_settings->fileRemove(ShowTooltipKey);
     m_settings->fileRemove(FillSpectrumKey);
     m_settings->fileRemove(InterpolateKey);
+    m_settings->fileRemove(ClearWhenPausedKey);
     m_settings->fileRemove(AxisFontKey);
     m_settings->fileRemove(ColoursKey);
     m_settings->fileRemove(BackgroundKey);
@@ -651,6 +655,7 @@ SpectrumWidget::ConfigData SpectrumWidget::configFromLayout(const QJsonObject& l
     config.showTooltip        = layout.value("ShowTooltip"_L1).toBool(config.showTooltip);
     config.fillSpectrum       = layout.value("FillSpectrum"_L1).toBool(config.fillSpectrum);
     config.interpolate        = layout.value("Interpolate"_L1).toBool(config.interpolate);
+    config.clearWhenPaused    = layout.value("ClearWhenPaused"_L1).toBool(config.clearWhenPaused);
     config.axisFont           = layout.value("AxisFont"_L1).toString(config.axisFont);
     config.background.loadLayout(layout.value("Background"_L1).toObject());
 
@@ -758,6 +763,7 @@ void SpectrumWidget::saveConfigToLayout(const ConfigData& config, QJsonObject& l
     layout["ShowTooltip"_L1]         = config.showTooltip;
     layout["FillSpectrum"_L1]        = config.fillSpectrum;
     layout["Interpolate"_L1]         = config.interpolate;
+    layout["ClearWhenPaused"_L1]     = config.clearWhenPaused;
     layout["AxisFont"_L1]            = config.axisFont;
 
     QJsonObject background;

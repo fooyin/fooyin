@@ -206,9 +206,7 @@ void SpectrumView::setConfig(const SpectrumWidget::ConfigData& config)
 
     m_session->requestBacklog(1000);
 
-    if(m_updateTimer.isActive()) {
-        startUpdateTimer();
-    }
+    startUpdateTimer();
     if(!m_config.showTooltip) {
         hideToolTip();
     }
@@ -306,6 +304,11 @@ void SpectrumView::engineStateChanged(Engine::PlaybackState state)
 
 void SpectrumView::startUpdateTimer()
 {
+    if(m_paused && !m_stopped && !m_config.clearWhenPaused) {
+        m_updateTimer.stop();
+        return;
+    }
+
     m_elapsedTimer.restart();
     m_updateTimer.start(m_config.updateFps, this);
 }
