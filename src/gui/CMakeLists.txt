@@ -1,5 +1,6 @@
 set(SOURCES
     #[[gersemi: sort]] #
+    ${CMAKE_SOURCE_DIR}/include/gui/artworkcolours.h
     ${CMAKE_SOURCE_DIR}/include/gui/brushsource.h
     ${CMAKE_SOURCE_DIR}/include/gui/coloursource.h
     ${CMAKE_SOURCE_DIR}/include/gui/configdialog.h
@@ -129,6 +130,7 @@ set(SOURCES
     artwork/sources/musicbrainzartwork.h
     artwork/sources/theaudiodbartwork.cpp
     artwork/sources/theaudiodbartwork.h
+    artworkcolours.cpp
     autoplaylist/autoplaylistdialog.cpp
     autoplaylist/autoplaylistdialog.h
     autoplaylist/autoplaylistfieldcombobox.cpp

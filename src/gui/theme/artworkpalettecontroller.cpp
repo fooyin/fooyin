@@ -20,6 +20,7 @@
 #include "artworkpalettecontroller.h"
 
 #include <core/player/playercontroller.h>
+#include <gui/artworkcolours.h>
 #include <gui/coverrepository.h>
 #include <gui/guiutils.h>
 #include <gui/internalguisettings.h>
@@ -38,10 +39,7 @@
 #include <array>
 #include <cmath>
 #include <initializer_list>
-#include <limits>
 #include <numbers>
-#include <numeric>
-#include <random>
 #include <vector>
 
 using namespace Qt::StringLiterals;
@@ -62,145 +60,14 @@ ArtworkColourMode colourMode(int value)
     }
 }
 
-struct OklabColour
-{
-    double lightness{0.0};
-    double a{0.0};
-    double b{0.0};
-};
-
-struct ColourCluster
-{
-    OklabColour colour;
-    size_t count{0};
-};
-
 double linearSrgb(double channel)
 {
     return channel <= 0.04045 ? channel / 12.92 : std::pow((channel + 0.055) / 1.055, 2.4);
 }
 
-// OKLAB transforms: https://bottosson.github.io/posts/oklab/
-OklabColour toOklab(QRgb pixel)
-{
-    const double red   = linearSrgb(qRed(pixel) / 255.0);
-    const double green = linearSrgb(qGreen(pixel) / 255.0);
-    const double blue  = linearSrgb(qBlue(pixel) / 255.0);
-
-    const double l = std::cbrt((0.4122214708 * red) + (0.5363325363 * green) + (0.0514459929 * blue));
-    const double m = std::cbrt((0.2119034982 * red) + (0.6806995451 * green) + (0.1073969566 * blue));
-    const double s = std::cbrt((0.0883024619 * red) + (0.2817188376 * green) + (0.6299787005 * blue));
-
-    return {.lightness = (0.2104542553 * l) + (0.7936177850 * m) - (0.0040720468 * s),
-            .a         = (1.9779984951 * l) - (2.4285922050 * m) + (0.4505937099 * s),
-            .b         = (0.0259040371 * l) + (0.7827717662 * m) - (0.8086757660 * s)};
-}
-
-QColor fromOklab(const OklabColour& colour)
-{
-    const auto cube = [](double value) {
-        return value * value * value;
-    };
-
-    const double l = cube(colour.lightness + (0.3963377774 * colour.a) + (0.2158037573 * colour.b));
-    const double m = cube(colour.lightness - (0.1055613458 * colour.a) - (0.0638541728 * colour.b));
-    const double s = cube(colour.lightness - (0.0894841775 * colour.a) - (1.2914855480 * colour.b));
-
-    const auto toSrgb = [](double channel) {
-        channel = std::clamp(channel, 0.0, 1.0);
-        return channel <= 0.0031308 ? channel * 12.92 : (1.055 * std::pow(channel, 1.0 / 2.4)) - 0.055;
-    };
-
-    return QColor::fromRgbF(toSrgb((4.0767416621 * l) - (3.3077115913 * m) + (0.2309699292 * s)),
-                            toSrgb((-1.2684380046 * l) + (2.6097574011 * m) - (0.3413193965 * s)),
-                            toSrgb((-0.0041960863 * l) - (0.7034186147 * m) + (1.7076147010 * s)));
-}
-
-double colourDistanceSquared(const OklabColour& first, const OklabColour& second)
-{
-    const double lightness = first.lightness - second.lightness;
-    const double a         = first.a - second.a;
-    const double b         = first.b - second.b;
-    return (lightness * lightness) + (a * a) + (b * b);
-}
-
-std::vector<ColourCluster> artworkPalette(const std::vector<OklabColour>& samples)
-{
-    if(samples.empty()) {
-        return {};
-    }
-
-    static constexpr size_t MaxColours = 14;
-
-    // A fixed seed keeps the extracted colours stable when the same artwork is loaded again
-    std::mt19937 random{0};
-    const auto first = std::uniform_int_distribution<size_t>{0, samples.size() - 1}(random);
-    std::vector<ColourCluster> clusters{{.colour = samples[first]}};
-    std::vector distances(samples.size(), std::numeric_limits<double>::max());
-
-    while(clusters.size() < MaxColours) {
-        double totalDistance{0.0};
-        for(size_t i{0}; i < samples.size(); ++i) {
-            distances[i] = std::min(distances[i], colourDistanceSquared(samples[i], clusters.back().colour));
-            totalDistance += distances[i];
-        }
-        if(totalDistance <= 1e-12) {
-            break;
-        }
-
-        const auto next = std::discrete_distribution<size_t>{distances.begin(), distances.end()}(random);
-        clusters.push_back({.colour = samples[next]});
-    }
-
-    std::vector assignments(samples.size(), clusters.size());
-    for(int iteration{0}; iteration < 64; ++iteration) {
-        std::array<ColourCluster, MaxColours> sums{};
-        bool changed{false};
-
-        for(size_t i{0}; i < samples.size(); ++i) {
-            const auto& sample = samples[i];
-
-            size_t nearest{0};
-            double distance = colourDistanceSquared(sample, clusters.front().colour);
-            for(size_t j{1}; j < clusters.size(); ++j) {
-                if(const double candidate = colourDistanceSquared(sample, clusters[j].colour); candidate < distance) {
-                    nearest  = j;
-                    distance = candidate;
-                }
-            }
-
-            changed        = changed || assignments[i] != nearest;
-            assignments[i] = nearest;
-
-            auto& [colour, count] = sums[nearest];
-            colour.lightness += sample.lightness;
-            colour.a += sample.a;
-            colour.b += sample.b;
-
-            ++count;
-        }
-
-        for(size_t i{0}; i < clusters.size(); ++i) {
-            const auto& [colour, count] = sums[i];
-            clusters[i].count           = count;
-            if(count > 0) {
-                const auto c       = static_cast<double>(count);
-                clusters[i].colour = {.lightness = colour.lightness / c, .a = colour.a / c, .b = colour.b / c};
-            }
-        }
-        if(!changed) {
-            break;
-        }
-    }
-
-    return clusters;
-}
-
 ArtworkColours artworkColours(const QImage& image)
 {
-    std::vector<OklabColour> samples;
-    samples.reserve(static_cast<size_t>(image.width()) * image.height());
-
+    size_t sampleCount{0};
     double lightness{0.0};
     for(int y{0}; y < image.height(); ++y) {
         const auto* pixels = reinterpret_cast<const QRgb*>(image.constScanLine(y));
@@ -215,22 +82,24 @@ ArtworkColours artworkColours(const QImage& image)
             const int blue  = qBlue(pixel);
 
             lightness += (std::max({red, green, blue}) + std::min({red, green, blue})) / (2.0 * 255.0);
-            samples.push_back(toOklab(pixel));
+            ++sampleCount;
         }
     }
 
     QColor result;
     double bestScore{-1.0};
-    for(const auto& cluster : artworkPalette(samples)) {
-        if(cluster.count < std::max(size_t{1}, samples.size() / 100)) {
+    const auto scheme = Gui::artworkColourScheme(image);
+    for(const auto& entry : scheme) {
+        const auto count = static_cast<size_t>(std::llround(entry.frequency * static_cast<double>(sampleCount)));
+        if(count < std::max(size_t{1}, sampleCount / 100)) {
             continue;
         }
 
-        const QColor colour = fromOklab(cluster.colour);
+        const auto& colour  = entry.colour;
         const double chroma = std::max({colour.redF(), colour.greenF(), colour.blueF()})
                             - std::min({colour.redF(), colour.greenF(), colour.blueF()});
         const double tone   = 0.5 + (0.5 * std::sin(std::numbers::pi * colour.lightnessF()));
-        const double score  = std::sqrt(static_cast<double>(cluster.count)) * (0.15 + chroma) * tone;
+        const double score  = std::sqrt(static_cast<double>(count)) * (0.15 + chroma) * tone;
         if(score > bestScore) {
             bestScore = score;
             result    = colour;
@@ -238,7 +107,7 @@ ArtworkColours artworkColours(const QImage& image)
     }
 
     return {.accent    = result,
-            .lightness = !samples.empty() ? static_cast<float>(lightness / static_cast<double>(samples.size())) : 0.0F};
+            .lightness = sampleCount > 0 ? static_cast<float>(lightness / static_cast<double>(sampleCount)) : 0.0F};
 }
 
 double luminance(const QColor& colour)
