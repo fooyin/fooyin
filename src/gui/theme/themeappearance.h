@@ -29,6 +29,7 @@
 #include "menuappearance.h"
 #include "progressbarappearance.h"
 #include "pushbuttonappearance.h"
+#include "rubberbandappearance.h"
 #include "scrollbarappearance.h"
 #include "sliderappearance.h"
 #include "splitterappearance.h"
@@ -72,6 +73,7 @@ struct ThemeAppearance
     ItemViewAppearance itemView{};
     ToolTipAppearance toolTip{};
     SplitterAppearance splitter{};
+    RubberBandAppearance rubberBand{};
     Layout layout{};
 
     int transitionDuration{120};

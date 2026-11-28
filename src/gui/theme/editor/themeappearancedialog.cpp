@@ -31,6 +31,7 @@
 #include "menuappearanceeditor.h"
 #include "progressbarappearanceeditor.h"
 #include "pushbuttonappearanceeditor.h"
+#include "rubberbandappearanceeditor.h"
 #include "scrollbarappearanceeditor.h"
 #include "sliderappearanceeditor.h"
 #include "splitterappearanceeditor.h"
@@ -213,6 +214,7 @@ ThemeAppearanceDialog::ThemeAppearanceDialog(QJsonObject appearance, const QPale
     addComponent(std::make_unique<MenuAppearanceEditor>(m_propertyModel), palette, font);
     addComponent(std::make_unique<PushButtonAppearanceEditor>(m_propertyModel), palette, font);
     addComponent(std::make_unique<ProgressBarAppearanceEditor>(m_propertyModel), palette, font);
+    addComponent(std::make_unique<RubberBandAppearanceEditor>(m_propertyModel), palette, font);
     addComponent(std::make_unique<ScrollBarAppearanceEditor>(m_propertyModel), palette, font);
     addComponent(std::make_unique<SliderAppearanceEditor>(m_propertyModel), palette, font);
     addComponent(std::make_unique<SplitterAppearanceEditor>(m_propertyModel), palette, font);

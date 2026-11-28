@@ -310,7 +310,7 @@ void FooyinStyle::drawControl(ControlElement element, const QStyleOption* option
     switch(element) {
         case CE_RubberBand:
             if(const auto* band = qstyleoption_cast<const QStyleOptionRubberBand*>(option)) {
-                Style::Frame::drawRubberBand(*band, *painter);
+                Style::Frame::drawRubberBand(*band, *painter, m_appearance.rubberBand);
                 return;
             }
             break;

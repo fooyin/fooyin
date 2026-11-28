@@ -736,6 +736,8 @@ set(SOURCES
     theme/editor/progressbarappearanceeditor.h
     theme/editor/pushbuttonappearanceeditor.cpp
     theme/editor/pushbuttonappearanceeditor.h
+    theme/editor/rubberbandappearanceeditor.cpp
+    theme/editor/rubberbandappearanceeditor.h
     theme/editor/scrollbarappearanceeditor.cpp
     theme/editor/scrollbarappearanceeditor.h
     theme/editor/sliderappearanceeditor.cpp
@@ -770,6 +772,8 @@ set(SOURCES
     theme/progressbarappearance.h
     theme/pushbuttonappearance.cpp
     theme/pushbuttonappearance.h
+    theme/rubberbandappearance.cpp
+    theme/rubberbandappearance.h
     theme/scrollbarappearance.cpp
     theme/scrollbarappearance.h
     theme/sliderappearance.cpp

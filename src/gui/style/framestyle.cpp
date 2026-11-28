@@ -21,6 +21,7 @@
 
 #include "styleutils.h"
 #include "theme/groupboxappearance.h"
+#include "theme/rubberbandappearance.h"
 
 #include <QApplication>
 #include <QFrame>
@@ -138,20 +139,20 @@ void drawFocus(const QStyleOption& option, QPainter& painter)
     painter.restore();
 }
 
-void drawRubberBand(const QStyleOptionRubberBand& option, QPainter& painter)
+void drawRubberBand(const QStyleOptionRubberBand& option, QPainter& painter, const RubberBandAppearance& appearance)
 {
     if(option.rect.isEmpty()) {
         return;
     }
 
-    const auto accent = option.palette.color(colourGroup(option), QPalette::Highlight);
+    const auto group = colourGroup(option);
 
     painter.save();
     painter.setClipRect(option.rect, Qt::IntersectClip);
     painter.setRenderHint(QPainter::Antialiasing);
 
     if(option.shape == QRubberBand::Line) {
-        auto fill{accent};
+        auto fill = option.palette.color(group, QPalette::Highlight);
         fill.setAlphaF(fill.alphaF() * 0.8F);
         painter.setPen(Qt::NoPen);
         painter.setBrush(fill);
@@ -159,11 +160,22 @@ void drawRubberBand(const QStyleOptionRubberBand& option, QPainter& painter)
         painter.drawRoundedRect(QRectF{option.rect}, radius, radius);
     }
     else {
-        auto fill{accent};
-        fill.setAlphaF(fill.alphaF() * 0.2F);
-        painter.setPen(QPen{accent, 1.0});
-        painter.setBrush(fill);
-        painter.drawRoundedRect(QRectF{option.rect}.adjusted(0.5, 0.5, -0.5, -0.5), 3.0, 3.0);
+        const double inset = appearance.borderWidth / 2.0;
+        const QRectF rect  = QRectF{option.rect}.adjusted(inset, inset, -inset, -inset);
+        if(!rect.isEmpty()) {
+            const double opacity = painter.opacity();
+            painter.setOpacity(opacity * appearance.backgroundOpacity / 100.0);
+
+            QPainterPath path;
+            path.addRoundedRect(rect, appearance.radius, appearance.radius);
+            painter.fillPath(path, resolveBrush(appearance.backgroundColour, option.palette, group));
+
+            if(appearance.borderWidth > 0) {
+                painter.setOpacity(opacity * appearance.borderOpacity / 100.0);
+                painter.strokePath(
+                    path, QPen{resolveBrush(appearance.borderColour, option.palette, group), appearance.borderWidth});
+            }
+        }
     }
 
     painter.restore();

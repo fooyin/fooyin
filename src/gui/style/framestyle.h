@@ -29,11 +29,12 @@ class QStyleOptionRubberBand;
 
 namespace Fooyin {
 struct GroupBoxAppearance;
+struct RubberBandAppearance;
 
 namespace Style::Frame {
 void draw(const QStyleOptionFrame& option, QPainter& painter, const FrameAppearance& appearance);
 void drawFocus(const QStyleOption& option, QPainter& painter);
-void drawRubberBand(const QStyleOptionRubberBand& option, QPainter& painter);
+void drawRubberBand(const QStyleOptionRubberBand& option, QPainter& painter, const RubberBandAppearance& appearance);
 void drawSeparator(const QStyleOptionFrame& option, QPainter& painter, const FrameAppearance::Separator& appearance);
 void drawGroupFrame(const QStyleOptionFrame& option, QPainter& painter, const GroupBoxAppearance& appearance);
 void drawGroupBox(const QStyle& style, const QStyleOptionGroupBox& option, QPainter& painter, const QWidget* widget,

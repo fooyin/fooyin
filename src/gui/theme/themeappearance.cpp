@@ -63,7 +63,7 @@ std::expected<ThemeAppearance, QString> resolveThemeAppearance(const QJsonObject
          "dockWidget"_L1, "checkBox"_L1,    "radioButton"_L1, "lineEdit"_L1,   "comboBox"_L1,
          "spinBox"_L1,    "progressBar"_L1, "groupBox"_L1,    "tab"_L1,        "menu"_L1,
          "header"_L1,     "itemView"_L1,    "toolTip"_L1,     "splitter"_L1,   "transitionDuration"_L1,
-         "layout"_L1,     "frame"_L1});
+         "layout"_L1,     "frame"_L1,       "rubberBand"_L1});
     if(!controls) {
         return std::unexpected{controls.error()};
     }
@@ -179,6 +179,11 @@ std::expected<ThemeAppearance, QString> resolveThemeAppearance(const QJsonObject
         return std::unexpected{splitter.error()};
     }
 
+    const auto rubberBand = resolveRubberBandAppearance(*controls);
+    if(!rubberBand) {
+        return std::unexpected{rubberBand.error()};
+    }
+
     return ThemeAppearance{.slider             = *slider,
                            .scrollBar          = *scrollBar,
                            .pushButton         = *pushButton,
@@ -199,6 +204,7 @@ std::expected<ThemeAppearance, QString> resolveThemeAppearance(const QJsonObject
                            .itemView           = *itemView,
                            .toolTip            = *toolTip,
                            .splitter           = *splitter,
+                           .rubberBand         = *rubberBand,
                            .layout             = *layout,
                            .transitionDuration = *transitionDuration};
 }
