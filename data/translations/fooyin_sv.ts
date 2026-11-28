@@ -3775,8 +3775,8 @@ Paranoid: använder den noggrannaste kontrollen och gör ytterligare läsförsö
         <source>Found correction: %1 (%Ln submission(s), %2% agreement).</source>
         <extracomment>Correction = CD Drive read offset correction</extracomment>
         <translation>
-            <numerusform>Hittad korrigering: %1 (%Ln inrapporterat värde, %2 % överensstämmelse).</numerusform>
-            <numerusform>Hittad korrigering: %1 (%Ln inrapporterade värden, %2 % överensstämmelse).</numerusform>
+            <numerusform>Hittad korrigering: %1 (%Ln inrapporterat värde, %2&#xa0;% överensstämmelse).</numerusform>
+            <numerusform>Hittad korrigering: %1 (%Ln inrapporterade värden, %2&#xa0;% överensstämmelse).</numerusform>
         </translation>
     </message>
 </context>
@@ -26689,7 +26689,7 @@ Fullständig skriptsyntax stöds inte.</translation>
     <message>
         <location filename="../../src/gui/verification/verificationcontroller.cpp" line="178"/>
         <source>Decoded audio CRC32: %1</source>
-        <translation>CRC32 för avkodat ljud: %1</translation>
+        <translation>CRC-32 för avkodat ljud: %1</translation>
     </message>
     <message>
         <location filename="../../src/gui/verification/verificationcontroller.cpp" line="181"/>
