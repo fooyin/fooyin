@@ -752,12 +752,12 @@
     <message>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="904"/>
         <source>Looks up a raw tag field. Multiple values are joined with ‘, ’ or selected by the optional zero-based index.</source>
-        <translation>Läser ett taggfält direkt. Flera värden sammanfogas med ”, ”. Ange ett index räknat från 0 för att välja ett enskilt värde.</translation>
+        <translation>Söker upp ett rått taggfält. Flera värden sätts ihop med ”, ” eller väljs av det valfria nollbaserade indexet.</translation>
     </message>
     <message>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="908"/>
         <source>Looks up a raw tag field. Multiple values are joined with sep, using lastsep between the final two values when supplied.</source>
-        <translation>Läser ett taggfält direkt. Flera värden sammanfogas med sep. Om lastsep anges används det mellan de två sista värdena.</translation>
+        <translation>Söker upp ett rått taggfält. Flera värden sätts ihop med sep, med lastsep mellan de sista två värdena när givna.</translation>
     </message>
     <message>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="604"/>
@@ -8865,7 +8865,7 @@ Högre värden gör sidokonstverken svagare.</translation>
     <message>
         <location filename="../../src/gui/filters/expansionconfigwidget.cpp" line="251"/>
         <source>Set to 0 for unlimited columns.</source>
-        <translation>Ange 0 för obegränsat antal kolumner.</translation>
+        <translation>Sätt till 0 för oändliga kolumner.</translation>
     </message>
     <message>
         <location filename="../../src/gui/filters/expansionconfigwidget.cpp" line="255"/>
@@ -9288,7 +9288,7 @@ Håll ned Ctrl och rulla för att ändra antalet kolumner.</translation>
     <message>
         <location filename="../../src/gui/filters/filterconfigwidget.cpp" line="224"/>
         <source>Set the space around the entire artwork grid.</source>
-        <translation>Ange mellanrummet runt hela rutnätet med omslagsbilder.</translation>
+        <translation>Sätt mellanrummet runt hela konstverksrutnätet.</translation>
     </message>
     <message>
         <location filename="../../src/gui/filters/filterconfigwidget.cpp" line="226"/>
@@ -13439,7 +13439,7 @@ Detta förbättrar kompatibilitet med andra spelare men lagrar endast hela stjä
     <message>
         <location filename="../../src/gui/librarytree/librarytreegroupeditordialog.cpp" line="97"/>
         <source>Enter a display script</source>
-        <translation>Ange ett visningsskript</translation>
+        <translation>Skriv in en displayskript</translation>
     </message>
     <message>
         <location filename="../../src/gui/librarytree/librarytreegroupeditordialog.cpp" line="98"/>
@@ -13484,7 +13484,7 @@ Detta förbättrar kompatibilitet med andra spelare men lagrar endast hela stjä
     <message>
         <location filename="../../src/gui/librarytree/librarytreegroupeditordialog.cpp" line="130"/>
         <source>Sets the order within each level. Leave a level empty to use its grouping script.</source>
-        <translation>Anger ordningen på varje nivå. Lämna en nivå tom för att använda dess grupperingsskript.</translation>
+        <translation>Sätter ordningen inom varje nivå. Lämna en nivå tom för att använda dess grupperingsskript.</translation>
     </message>
 </context>
 <context>
@@ -13527,7 +13527,7 @@ Detta förbättrar kompatibilitet med andra spelare men lagrar endast hela stjä
     <message>
         <location filename="../../src/gui/settings/librarytree/librarytreegroupmodel.cpp" line="247"/>
         <source>Enter display script</source>
-        <translation>Ange visningsskript</translation>
+        <translation>Skriv in displayskript</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/librarytree/librarytreegroupmodel.cpp" line="251"/>
@@ -28431,8 +28431,8 @@ Sätt till 0 för att automatiskt välja från fjärr-buffert-längden.</transla
         <location filename="../../src/gui/widgets.cpp" line="806"/>
         <source>Compress extra tags whose combined UTF-16 value size reaches this threshold.
 Set to 0 to disable compression. Changes take effect after restarting fooyin.</source>
-        <translation>Komprimera extrataggar när deras sammanlagda värden i UTF-16 når den här storleken.
-Ange 0 för att stänga av komprimeringen. Ändringarna gäller när du har startat om fooyin.</translation>
+        <translation>Komprimera extrataggar vars sammanlagda UTF-16-värdestorlek når denna gräns.
+Sätt till 0 för att stänga av komprimering. Ändringar träder i kraft efter att ha startat om fooyin.</translation>
     </message>
     <message>
         <location filename="../../src/gui/widgets.cpp" line="811"/>
@@ -28461,9 +28461,9 @@ Changes take effect after restarting fooyin.</source>
         <source>Semicolon-separated extra tag names that bypass the size threshold when compression is enabled.
 Values are compressed only when this saves space.
 Changes take effect after restarting fooyin.</source>
-        <translation>Ange extra taggnamn åtskilda med semikolon om de ska undantas från storleksgränsen vid komprimering.
-Värdena komprimeras bara om det sparar utrymme.
-Ändringarna gäller när du har startat om fooyin.</translation>
+        <translation>Semikolonseparerade extrataggnamn som kringgår storleksgränsen när komprimering är på.
+Värden komprimeras endast när det här sparar utrymme.
+Ändringar träder i kraft efter att ha startat om fooyin.</translation>
     </message>
     <message>
         <location filename="../../src/gui/widgets.cpp" line="851"/>
@@ -28475,9 +28475,9 @@ Värdena komprimeras bara om det sparar utrymme.
         <source>Semicolon-separated extra tag names to keep uncompressed.
 This takes precedence over the size threshold and other field overrides.
 Changes take effect after restarting fooyin.</source>
-        <translation>Ange vilka extrataggar som ska förbli okomprimerade, åtskilda med semikolon.
-Det här valet har företräde framför storleksgränsen och andra undantag för enskilda fält.
-Ändringarna gäller när du har startat om fooyin.</translation>
+        <translation>Semikolonseparerade extrataggnamn att inte komprimera.
+Det här har företräde före storleksgränsen och andra fältöverskuggningar.
+Ändringar träder i kraft efter att ha startat om fooyin.</translation>
     </message>
     <message>
         <location filename="../../src/gui/widgets.cpp" line="860"/>
