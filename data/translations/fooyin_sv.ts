@@ -1952,12 +1952,12 @@
     <message>
         <location filename="../../src/gui/settings/artwork/artworkgeneralpage.cpp" line="112"/>
         <source>Maximum memory used for scaled artwork and reflections in each cover flow widget</source>
-        <translation>Högsta minnesanvändning för skalade bilder och speglingar per widget för omslagsflöde</translation>
+        <translation>Max minne som används för skalad konstverk och reflektioner i varje omslagsflödeswidget</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/artwork/artworkgeneralpage.cpp" line="114"/>
         <source>Cover flow cache size</source>
-        <translation>Cachestorlek för omslagsflödet</translation>
+        <translation>Cachestorlek för omslagsflöde</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/artwork/artworkgeneralpage.cpp" line="121"/>
@@ -2230,7 +2230,7 @@
     <message>
         <location filename="../../src/gui/settings/artwork/artworksourcespage.cpp" line="123"/>
         <source>Path to an image file to use when artwork of this type is missing; leave empty to use the default icon</source>
-        <translation>Sökväg till en bildfil att använda när konstverk av denna typ saknas; lämna tomt för att använda default-ikonen</translation>
+        <translation>Sökväg till en bildfil att använda när konstverk av denna typ saknas; lämna tomt för att använda defaultikonen</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/artwork/artworksourcespage.cpp" line="127"/>
@@ -8353,12 +8353,12 @@ Effekter här bearbetar den slutgiltiga kombinerade utgången.</translation>
     <message>
         <location filename="../../src/gui/filters/coverflowconfigwidget.cpp" line="107"/>
         <source>Fit artwork to available space</source>
-        <translation>Anpassa omslagsbilderna till tillgängligt utrymme</translation>
+        <translation>Passa konstverk till tillgängligt utrymme</translation>
     </message>
     <message>
         <location filename="../../src/gui/filters/coverflowconfigwidget.cpp" line="108"/>
         <source>Automatically size artwork to fit the widget.</source>
-        <translation>Anpassa omslagsbildernas storlek automatiskt efter widgeten.</translation>
+        <translation>Passa automatiskt konstverkets storlek till widgeten.</translation>
     </message>
     <message>
         <location filename="../../src/gui/filters/coverflowconfigwidget.cpp" line="109"/>
@@ -8369,13 +8369,13 @@ Effekter här bearbetar den slutgiltiga kombinerade utgången.</translation>
         <location filename="../../src/gui/filters/coverflowconfigwidget.cpp" line="110"/>
         <source>Tilt the artwork on either side of the current item.
 Negative values reverse the tilt; 0° keeps artwork flat.</source>
-        <translation>Luta omslagsbilderna på båda sidor om den aktuella bilden.
-Negativa värden vänder lutningen. Vid 0° är bilderna plana.</translation>
+        <translation>Luta konstverken på båda sidor av det aktuella föremålet.
+Negativa värden vänder lutningen; 0° håller konstverk platt.</translation>
     </message>
     <message>
         <location filename="../../src/gui/filters/coverflowconfigwidget.cpp" line="112"/>
         <source>Centre spacing</source>
-        <translation>Avstånd från mittenbilden</translation>
+        <translation>Mittenmellanrum</translation>
     </message>
     <message>
         <location filename="../../src/gui/filters/coverflowconfigwidget.cpp" line="113"/>
@@ -8416,8 +8416,8 @@ Negativa värden vänder lutningen. Vid 0° är bilderna plana.</translation>
         <location filename="../../src/gui/filters/coverflowconfigwidget.cpp" line="125"/>
         <source>Set each image’s size relative to the previous image, moving away from the centre.
 At 100%, all artwork stays the same size.</source>
-        <translation>Ange varje bilds storlek i förhållande till föregående bild, räknat från mitten och utåt.
-Vid 100 % är alla omslagsbilder lika stora.</translation>
+        <translation>Sätt varje bilds relativa storlek mot den föregående bilden, bort från mitten.
+Vid 100&#xa0;% stannar konstverken vid samma storlek.</translation>
     </message>
     <message>
         <location filename="../../src/gui/filters/coverflowconfigwidget.cpp" line="127"/>
@@ -8442,14 +8442,14 @@ Vid 100 % är alla omslagsbilder lika stora.</translation>
     <message>
         <location filename="../../src/gui/filters/coverflowconfigwidget.cpp" line="131"/>
         <source>Side artwork fading</source>
-        <translation>Toning av sidobilder</translation>
+        <translation>Sidokonstverkstoning</translation>
     </message>
     <message>
         <location filename="../../src/gui/filters/coverflowconfigwidget.cpp" line="132"/>
         <source>Artwork fades progressively with distance from the centre.
 Higher values make side artwork fainter.</source>
-        <translation>Omslagsbilderna tonas ut gradvis ju längre från mitten de ligger.
-Högre värden gör sidobilderna svagare.</translation>
+        <translation>Konstverk tonas gradvist med avstånd från mitten.
+Högre värden gör sidokonstverken svagare.</translation>
     </message>
     <message>
         <location filename="../../src/gui/filters/coverflowconfigwidget.cpp" line="138"/>
@@ -8504,7 +8504,7 @@ Högre värden gör sidobilderna svagare.</translation>
     <message>
         <location filename="../../src/gui/filters/coverflowconfigwidget.cpp" line="148"/>
         <source>Position of the current item’s labels relative to its artwork</source>
-        <translation>Etiketternas placering i förhållande till den aktuella omslagsbilden</translation>
+        <translation>Position på det aktuella föremålets etiketter relativt mot dess konstverk</translation>
     </message>
     <message>
         <location filename="../../src/gui/filters/coverflowconfigwidget.cpp" line="152"/>
@@ -8519,7 +8519,7 @@ Högre värden gör sidobilderna svagare.</translation>
     <message>
         <location filename="../../src/gui/filters/coverflowconfigwidget.cpp" line="154"/>
         <source>Show text from the displayed filter columns for the current item</source>
-        <translation>Visa text från de synliga filterkolumnerna för det aktuella objektet</translation>
+        <translation>Visa text från de visade filterkolumnerna för det aktuella föremålet</translation>
     </message>
     <message>
         <location filename="../../src/gui/filters/coverflowconfigwidget.cpp" line="155"/>
