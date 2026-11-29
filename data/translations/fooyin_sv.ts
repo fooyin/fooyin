@@ -22740,7 +22740,7 @@ Håll ned Ctrl och rulla för att ändra antalet kolumner. Automatiskt avstånd 
     <message>
         <location filename="../../src/gui/scriptdisplay/scriptdisplay.cpp" line="418"/>
         <source>Horizontal</source>
-        <translation>Horisontellt</translation>
+        <translation>Horisontell</translation>
     </message>
     <message>
         <location filename="../../src/gui/scriptdisplay/scriptdisplay.cpp" line="420"/>
@@ -22761,7 +22761,7 @@ Håll ned Ctrl och rulla för att ändra antalet kolumner. Automatiskt avstånd 
     <message>
         <location filename="../../src/gui/scriptdisplay/scriptdisplay.cpp" line="426"/>
         <source>Vertical</source>
-        <translation>Vertikalt</translation>
+        <translation>Vertikal</translation>
     </message>
     <message>
         <location filename="../../src/gui/scriptdisplay/scriptdisplay.cpp" line="428"/>
