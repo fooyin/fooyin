@@ -11,17 +11,17 @@
     <message>
         <location filename="../../src/gui/contextmenuids.h" line="299"/>
         <source>Add to current playlist</source>
-        <translation>Lägg till i den aktuella spellistan</translation>
+        <translation>Lägg till i aktuell spellista</translation>
     </message>
     <message>
         <location filename="../../src/gui/contextmenuids.h" line="302"/>
         <source>Add to active playlist</source>
-        <translation>Lägg till i den aktiva spellistan</translation>
+        <translation>Lägg till i aktiv spellista</translation>
     </message>
     <message>
         <location filename="../../src/gui/contextmenuids.h" line="305"/>
         <source>Replace current playlist</source>
-        <translation>Ersätt den aktuella spellistan</translation>
+        <translation>Ersätt aktuell spellista</translation>
     </message>
     <message>
         <location filename="../../src/gui/contextmenuids.h" line="308"/>
@@ -36,22 +36,22 @@
     <message>
         <location filename="../../src/gui/contextmenuids.h" line="315"/>
         <source>Add to playback queue</source>
-        <translation>Lägg till i uppspelningskön</translation>
+        <translation>Lägg till i uppspelningskö</translation>
     </message>
     <message>
         <location filename="../../src/gui/contextmenuids.h" line="318"/>
         <source>Queue to play next</source>
-        <translation>Spela härnäst</translation>
+        <translation>Köa till nästa spelning</translation>
     </message>
     <message>
         <location filename="../../src/gui/contextmenuids.h" line="321"/>
         <source>Replace playback queue</source>
-        <translation>Ersätt uppspelningskön</translation>
+        <translation>Ersätt uppspelningskö</translation>
     </message>
     <message>
         <location filename="../../src/gui/contextmenuids.h" line="325"/>
         <source>Set as root</source>
-        <translation>Använd som rotmapp</translation>
+        <translation>Sätt som rot</translation>
     </message>
     <message>
         <location filename="../../src/gui/contextmenuids.h" line="328"/>
@@ -71,7 +71,7 @@
     <message>
         <location filename="../../src/gui/widgets.cpp" line="507"/>
         <source>Unchecked items will be hidden from the directory browser context menu.</source>
-        <translation>Endast markerade alternativ visas i mappbläddrarens snabbmeny.</translation>
+        <translation>Obockade saker kommer vara dolda från mappbläddrarens snabbmeny.</translation>
     </message>
 </context>
 <context>
@@ -79,7 +79,7 @@
     <message>
         <location filename="../../src/gui/contextmenuids.h" line="55"/>
         <source>Widget actions</source>
-        <translation>Widgetåtgärder</translation>
+        <translation>Widgethandlingar</translation>
     </message>
     <message>
         <location filename="../../src/gui/contextmenuids.h" line="59"/>
@@ -89,12 +89,12 @@
     <message>
         <location filename="../../src/gui/contextmenuids.h" line="62"/>
         <source>Split</source>
-        <translation>Dela</translation>
+        <translation>Splitta</translation>
     </message>
     <message>
         <location filename="../../src/gui/contextmenuids.h" line="65"/>
         <source>Remove split</source>
-        <translation>Ta bort delning</translation>
+        <translation>Ta bort split</translation>
     </message>
     <message>
         <location filename="../../src/gui/contextmenuids.h" line="69"/>
@@ -129,7 +129,7 @@
     <message>
         <location filename="../../src/gui/widgets.cpp" line="529"/>
         <source>Unchecked items will be hidden from the layout editing context menu.</source>
-        <translation>Endast markerade alternativ visas i snabbmenyn för layoutredigering.</translation>
+        <translation>Obockade saker kommer vara dolda från layoutredigeringens snabbmeny.</translation>
     </message>
 </context>
 <context>
@@ -137,17 +137,17 @@
     <message>
         <location filename="../../src/gui/filters/filtercontextmenu.h" line="48"/>
         <source>Add to current playlist</source>
-        <translation>Lägg till i den aktuella spellistan</translation>
+        <translation>Lägg till i aktuell spellista</translation>
     </message>
     <message>
         <location filename="../../src/gui/filters/filtercontextmenu.h" line="51"/>
         <source>Add to active playlist</source>
-        <translation>Lägg till i den aktiva spellistan</translation>
+        <translation>Lägg till i aktiv spellista</translation>
     </message>
     <message>
         <location filename="../../src/gui/filters/filtercontextmenu.h" line="54"/>
         <source>Replace current playlist</source>
-        <translation>Ersätt den aktuella spellistan</translation>
+        <translation>Ersätt aktuell spellista</translation>
     </message>
     <message>
         <location filename="../../src/gui/filters/filtercontextmenu.h" line="57"/>
@@ -162,17 +162,17 @@
     <message>
         <location filename="../../src/gui/filters/filtercontextmenu.h" line="64"/>
         <source>Add to playback queue</source>
-        <translation>Lägg till i uppspelningskön</translation>
+        <translation>Lägg till i uppspelningskö</translation>
     </message>
     <message>
         <location filename="../../src/gui/filters/filtercontextmenu.h" line="67"/>
         <source>Queue to play next</source>
-        <translation>Spela härnäst</translation>
+        <translation>Köa till nästa spelning</translation>
     </message>
     <message>
         <location filename="../../src/gui/filters/filtercontextmenu.h" line="71"/>
         <source>Remove from playback queue</source>
-        <translation>Ta bort från uppspelningskön</translation>
+        <translation>Ta bort från uppspelningskö</translation>
     </message>
     <message>
         <location filename="../../src/gui/filters/filtercontextmenu.h" line="75"/>
@@ -197,7 +197,7 @@
     <message>
         <location filename="../../src/gui/widgets.cpp" line="540"/>
         <source>Unchecked items will be hidden from the library filter context menu.</source>
-        <translation>Endast markerade alternativ visas i biblioteksfiltrets snabbmeny.</translation>
+        <translation>Obockade saker kommer vara dolda från biblioteksfiltrets snabbmeny.</translation>
     </message>
 </context>
 <context>
@@ -272,7 +272,7 @@
     <message>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="389"/>
         <source>Primary artist</source>
-        <translation>Huvudartist</translation>
+        <translation>Primär artist</translation>
     </message>
     <message>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="395"/>
@@ -292,7 +292,7 @@
     <message>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="403"/>
         <source>Total tracks on the release</source>
-        <translation>Totalt antal spår på utgåvan</translation>
+        <translation>Totalt antal spår på utsläppet</translation>
     </message>
     <message>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="406"/>
@@ -302,7 +302,7 @@
     <message>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="408"/>
         <source>Total discs on the release</source>
-        <translation>Totalt antal skivor på utgåvan</translation>
+        <translation>Totalt antal skivor på utsläppet</translation>
     </message>
     <message>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="411"/>
@@ -317,7 +317,7 @@
     <message>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="415"/>
         <source>Performers</source>
-        <translation>Medverkande musiker</translation>
+        <translation>Uppträdande</translation>
     </message>
     <message>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="418"/>
@@ -342,12 +342,12 @@
     <message>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="427"/>
         <source>Release date</source>
-        <translation>Utgivningsdatum</translation>
+        <translation>Utsläppsdatum</translation>
     </message>
     <message>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="429"/>
         <source>Release year</source>
-        <translation>Utgivningsår</translation>
+        <translation>Utsläppsår</translation>
     </message>
     <message>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="431"/>
@@ -357,12 +357,12 @@
     <message>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="433"/>
         <source>Human readable file size</source>
-        <translation>Filstorlek i lättläst format</translation>
+        <translation>Mänskligt läsbar filstorlek</translation>
     </message>
     <message>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="435"/>
         <source>Track bitrate</source>
-        <translation>Spårets bithastighet</translation>
+        <translation>Spårets bittakt</translation>
     </message>
     <message>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="437"/>
@@ -377,12 +377,12 @@
     <message>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="441"/>
         <source>First played timestamp</source>
-        <translation>Tidpunkt för första uppspelningen</translation>
+        <translation>Först spelad-tidsstämpel</translation>
     </message>
     <message>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="443"/>
         <source>Last played timestamp</source>
-        <translation>Tidpunkt för senaste uppspelningen</translation>
+        <translation>Senast spelad-tidsstämpel</translation>
     </message>
     <message>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="445"/>
@@ -402,7 +402,7 @@
     <message>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="459"/>
         <source>Rating editor representation</source>
-        <translation>Betyget i redigerbart format</translation>
+        <translation>Betygsredigerar-representation</translation>
     </message>
     <message>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="461"/>
@@ -413,12 +413,12 @@
     <message>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="462"/>
         <source>Love flag: 1 when loved, empty otherwise</source>
-        <translation>Favoritmarkering: 1 för favoriter, annars tomt</translation>
+        <translation>Älskflagga: 1 när älskad, tomt annars</translation>
     </message>
     <message>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="465"/>
         <source>Interactive heart editor for the Love flag</source>
-        <translation>Klickbart hjärta för att ändra favoritmarkeringen</translation>
+        <translation>Interaktiv hjärtredigerare för älskflaggan</translation>
     </message>
     <message>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="467"/>
@@ -438,7 +438,7 @@
     <message>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="473"/>
         <source>Tag type list</source>
-        <translation>Lista över taggtyper</translation>
+        <translation>Taggtypslista</translation>
     </message>
     <message>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="475"/>
@@ -453,17 +453,17 @@
     <message>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="481"/>
         <source>Library added timestamp</source>
-        <translation>Tidpunkt då spåret lades till i biblioteket</translation>
+        <translation>Bibliotek tillagt-tidsstämpel</translation>
     </message>
     <message>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="483"/>
         <source>Last modified timestamp</source>
-        <translation>Tidpunkt för senaste ändring</translation>
+        <translation>Senast modifierad-tidsstämpel</translation>
     </message>
     <message>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="485"/>
         <source>Full file path</source>
-        <translation>Fullständig filsökväg</translation>
+        <translation>Hel filsökväg</translation>
     </message>
     <message>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="487"/>
@@ -488,7 +488,7 @@
     <message>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="496"/>
         <source>Filename without extension</source>
-        <translation>Filnamn utan filändelse</translation>
+        <translation>Filnamn utan ändelse</translation>
     </message>
     <message>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="498"/>
@@ -498,52 +498,52 @@
     <message>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="500"/>
         <source>Filename including extension</source>
-        <translation>Filnamn inklusive filändelse</translation>
+        <translation>Filnamn med ändelse</translation>
     </message>
     <message>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="502"/>
         <source>Containing directory name</source>
-        <translation>Namn på mappen som innehåller filen</translation>
+        <translation>Innehållande mappnamn</translation>
     </message>
     <message>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="504"/>
         <source>Containing directory path</source>
-        <translation>Sökväg till mappen som innehåller filen</translation>
+        <translation>Innehållande mappsökväg</translation>
     </message>
     <message>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="506"/>
         <source>Subsong index</source>
-        <translation>Delspårets index</translation>
+        <translation>Sublåts-index</translation>
     </message>
     <message>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="508"/>
         <source>ReplayGain track gain</source>
-        <translation>ReplayGain-förstärkning för spåret</translation>
+        <translation>ReplayGain spårförstärkning</translation>
     </message>
     <message>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="510"/>
         <source>ReplayGain track peak</source>
-        <translation>Toppnivå för spåret enligt ReplayGain</translation>
+        <translation>ReplayGain spår-peak</translation>
     </message>
     <message>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="512"/>
         <source>ReplayGain track peak in dB</source>
-        <translation>Toppnivå för spåret i dB enligt ReplayGain</translation>
+        <translation>ReplayGain spår-peak i dB</translation>
     </message>
     <message>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="514"/>
         <source>ReplayGain album gain</source>
-        <translation>ReplayGain-förstärkning för albumet</translation>
+        <translation>ReplayGain albumförstärkning</translation>
     </message>
     <message>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="516"/>
         <source>ReplayGain album peak</source>
-        <translation>Toppnivå för albumet enligt ReplayGain</translation>
+        <translation>ReplayGain album-peak</translation>
     </message>
     <message>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="518"/>
         <source>ReplayGain album peak in dB</source>
-        <translation>Toppnivå för albumet i dB enligt ReplayGain</translation>
+        <translation>ReplayGain album-peak i dB</translation>
     </message>
     <message>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="519"/>
@@ -567,17 +567,17 @@
     <message>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="522"/>
         <source>Combined duration of the track list</source>
-        <translation>Spårlistans sammanlagda speltid</translation>
+        <translation>Kombinerad längd av spårlistan</translation>
     </message>
     <message>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="524"/>
         <source>Duration-weighted average bitrate of the track list in kbps</source>
-        <translation>Spårlistans genomsnittliga bithastighet i kbit/s, viktad efter speltid</translation>
+        <translation>Speltidsviktad medelbittakt av spårlistan i kb/s</translation>
     </message>
     <message>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="530"/>
         <source>Alias for total playlist duration</source>
-        <translation>Alias för spellistans sammanlagda speltid</translation>
+        <translation>Alias för total spellistslängd</translation>
     </message>
     <message>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="531"/>
@@ -610,7 +610,7 @@
     <message>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="532"/>
         <source>Elapsed time within the active playlist</source>
-        <translation>Förfluten speltid i den aktiva spellistan</translation>
+        <translation>Förfluten tid under den aktiva spellistan</translation>
     </message>
     <message>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="534"/>
@@ -630,44 +630,44 @@
     <message>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="607"/>
         <source>Playback queue mode: playlist or queue</source>
-        <translation>Uppspelningsköns läge: playlist eller queue</translation>
+        <translation>Uppspelningsköläge: spellista eller kö</translation>
     </message>
     <message>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="622"/>
         <source>One-based index of the evaluated playlist row</source>
-        <translation>Index för den aktuella raden i spellistan, räknat från 1</translation>
+        <translation>Ett-baserat index av den utvärderade spellistsraden</translation>
     </message>
     <message>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="625"/>
         <source>Grouping depth of the evaluated playlist row</source>
-        <translation>Grupperingsdjup för den aktuella raden i spellistan</translation>
+        <translation>Grupperingsdjup av den utvärderade spellistsraden</translation>
     </message>
     <message>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="628"/>
         <source>Playback icon marker in supported views</source>
-        <translation>Markör för uppspelningsikonen i vyer som stöder den</translation>
+        <translation>Uppspelnings-ikon-markör i stödda vyer</translation>
     </message>
     <message>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="630"/>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="633"/>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="636"/>
         <source>Artwork</source>
-        <translation>Omslagsbilder</translation>
+        <translation>Konstverk</translation>
     </message>
     <message>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="631"/>
         <source>Front cover marker in supported views</source>
-        <translation>Markör för omslagets framsida i vyer som stöder den</translation>
+        <translation>Framsidsomslagsmarkör i stödda vyer</translation>
     </message>
     <message>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="634"/>
         <source>Back cover marker in supported views</source>
-        <translation>Markör för omslagets baksida i vyer som stöder den</translation>
+        <translation>Baksidsomslagsmarkör i stödda vyer</translation>
     </message>
     <message>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="637"/>
         <source>Artist picture marker in supported views</source>
-        <translation>Markör för artistbilden i vyer som stöder den</translation>
+        <translation>Artistbildsmarkör i stödda vyer</translation>
     </message>
     <message>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="684"/>
@@ -677,27 +677,27 @@
     <message>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="725"/>
         <source>Finds the first substring position (1-based)</source>
-        <translation>Söker efter delsträngens första förekomst (positioner räknas från 1)</translation>
+        <translation>Hittar den första substrängspositionen (1-baserad)</translation>
     </message>
     <message>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="728"/>
         <source>Finds the first substring position ignoring case (1-based)</source>
-        <translation>Söker efter delsträngens första förekomst utan att skilja på stora och små bokstäver (positioner räknas från 1)</translation>
+        <translation>Hittar den första substrängspositionen utan åtanke på stora och små bokstäver (1-baserad)</translation>
     </message>
     <message>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="731"/>
         <source>Finds the last substring position (1-based)</source>
-        <translation>Söker efter delsträngens sista förekomst (positioner räknas från 1)</translation>
+        <translation>Hittar den sista substrängspositionen (1-baserad)</translation>
     </message>
     <message>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="734"/>
         <source>Finds the last substring position ignoring case (1-based)</source>
-        <translation>Söker efter delsträngens sista förekomst utan att skilja på stora och små bokstäver (positioner räknas från 1)</translation>
+        <translation>Hittar den sista substrängspositionen utan åtanke på stora och små bokstäver (1-baserad)</translation>
     </message>
     <message>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="749"/>
         <source>Returns the first shortest string</source>
-        <translation>Returnerar den första av de kortaste strängarna</translation>
+        <translation>Returnerar den första kortaste strängen</translation>
     </message>
     <message>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="752"/>
@@ -717,7 +717,7 @@
     <message>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="769"/>
         <source>Returns the platform path separator</source>
-        <translation>Returnerar plattformens sökvägsavgränsare</translation>
+        <translation>Returnerar plattform-sökvägs-separatorn</translation>
     </message>
     <message>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="801"/>
@@ -732,7 +732,7 @@
     <message>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="835"/>
         <source>Builds a clickable link that launches an application</source>
-        <translation>Skapar en klickbar länk som startar ett program</translation>
+        <translation>Bygger en klickbar länk som öppnar en applikation</translation>
     </message>
     <message>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="841"/>
@@ -742,12 +742,12 @@
     <message>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="896"/>
         <source>Returns the value at the one-based index</source>
-        <translation>Returnerar värdet vid angivet index, räknat från 1</translation>
+        <translation>Returnerar värdet vid det ett-baserade indexet</translation>
     </message>
     <message>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="902"/>
         <source>Checks whether two numeric values are equal</source>
-        <translation>Kontrollerar om två numeriska värden är lika</translation>
+        <translation>Kollar om två numeriska värden är lika</translation>
     </message>
     <message>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="904"/>
@@ -762,12 +762,12 @@
     <message>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="604"/>
         <source>First playback queue index for the specified item</source>
-        <translation>Första positionen i uppspelningskön för det angivna objektet</translation>
+        <translation>Första uppspelningskö-index för det specificerade föremålet</translation>
     </message>
     <message>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="392"/>
         <source>Track artists not present in album artists</source>
-        <translation>Spårartister som inte är albumartister</translation>
+        <translation>Spårartister inte närvarande i albumartister</translation>
     </message>
     <message>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="448"/>
@@ -783,7 +783,7 @@
     <message>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="479"/>
         <source>File created timestamp</source>
-        <translation>Tidpunkt då filen skapades</translation>
+        <translation>Fil skapad-tidsstämpel</translation>
     </message>
     <message>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="526"/>
@@ -793,7 +793,7 @@
     <message>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="528"/>
         <source>Combined file size of the track list</source>
-        <translation>Sammanlagd filstorlek för spåren i listan</translation>
+        <translation>Kombinerad filstorlek på spårlistan</translation>
     </message>
     <message>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="591"/>
@@ -809,12 +809,12 @@
     <message>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="610"/>
         <source>Playback queue indexes for the specified item</source>
-        <translation>Positioner i uppspelningskön för det angivna objektet</translation>
+        <translation>Uppspelningskö-index för det specificerade föremålet</translation>
     </message>
     <message>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="613"/>
         <source>Total amount of tracks in the playback queue for queued items</source>
-        <translation>Totalt antal spår i uppspelningskön för köade objekt</translation>
+        <translation>Totalt antal spår i uppspelningskön för köade saker</translation>
     </message>
     <message>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="536"/>
@@ -829,7 +829,7 @@
     <message>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="541"/>
         <source>Remaining playback time formatted as time</source>
-        <translation>Återstående speltid i tidsformat</translation>
+        <translation>Återstående uppspelningstid formaterat som tid</translation>
     </message>
     <message>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="544"/>
@@ -864,7 +864,7 @@
     <message>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="557"/>
         <source>Active output device</source>
-        <translation>Aktiv ljudutgångsenhet</translation>
+        <translation>Aktiv utmatningsenhet</translation>
     </message>
     <message>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="559"/>
@@ -976,13 +976,13 @@
     <message>
         <location filename="../../src/gui/scripting/scriptreferenceentries.cpp" line="55"/>
         <source>Draws a separator in supported views</source>
-        <translation>Ritar en avgränsare i vyer som stöder det</translation>
+        <translation>Ritar en separator i stödda vyer</translation>
     </message>
     <message>
         <location filename="../../src/gui/scripting/scriptreferenceentries.cpp" line="56"/>
         <location filename="../../src/gui/scripting/scriptreferenceentries.cpp" line="58"/>
         <source>Alignment</source>
-        <translation>Justering</translation>
+        <translation>Position</translation>
     </message>
     <message>
         <location filename="../../src/gui/scripting/scriptreferenceentries.cpp" line="57"/>
@@ -1029,12 +1029,12 @@
     <message>
         <location filename="../../src/gui/scripting/scriptreferenceentries.cpp" line="69"/>
         <source>Sets the font family for the enclosed text</source>
-        <translation>Anger teckensnittsfamilj för den omslutna texten</translation>
+        <translation>Sätter teckenfamiljen för den inneslutna texten</translation>
     </message>
     <message>
         <location filename="../../src/gui/scripting/scriptreferenceentries.cpp" line="71"/>
         <source>Sets the font weight from 1 to 1000</source>
-        <translation>Anger teckensnittets vikt från 1 till 1000</translation>
+        <translation>Sätter typsnittsvikten från 1 till 1000</translation>
     </message>
     <message>
         <location filename="../../src/gui/scripting/scriptreferenceentries.cpp" line="73"/>
@@ -1044,7 +1044,7 @@
     <message>
         <location filename="../../src/gui/scripting/scriptreferenceentries.cpp" line="75"/>
         <source>Adjusts the current font size by a positive or negative delta</source>
-        <translation>Ökar eller minskar teckenstorleken med det angivna värdet</translation>
+        <translation>Justerar den aktuella typsnittsstorleken med en positiv eller negativ delta</translation>
     </message>
     <message>
         <location filename="../../src/gui/scripting/scriptreferenceentries.cpp" line="77"/>
@@ -1062,17 +1062,17 @@
     <message>
         <location filename="../../src/gui/scripting/scriptreferenceentries.cpp" line="80"/>
         <source>Sets the text colour from red, green and blue components</source>
-        <translation>Anger textfärgen med röda, gröna och blå färgkomponenter</translation>
+        <translation>Sätter färgtexten från röda, gröna och blåa komponenter</translation>
     </message>
     <message>
         <location filename="../../src/gui/scripting/scriptreferenceentries.cpp" line="82"/>
         <source>Sets the text colour from red, green, blue, and alpha components</source>
-        <translation>Anger textfärgen med röda, gröna och blå färgkomponenter samt en alfakanal</translation>
+        <translation>Sätter färgtexten från röda, gröna, blåa och alfakomponenter</translation>
     </message>
     <message>
         <location filename="../../src/gui/scripting/scriptreferenceentries.cpp" line="85"/>
         <source>Sets the text colour from a named colour or hex code</source>
-        <translation>Anger textfärgen med ett färgnamn eller en hexkod</translation>
+        <translation>Sätter färgtexten från en döpt färg eller hexkod</translation>
     </message>
     <message>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="663"/>
@@ -1093,12 +1093,12 @@
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="688"/>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="852"/>
         <source>Numeric</source>
-        <translation>Tal</translation>
+        <translation>Numerisk</translation>
     </message>
     <message>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="665"/>
         <source>Subtracts later values from the first</source>
-        <translation>Subtraherar de efterföljande värdena från det första</translation>
+        <translation>Subtraherar senare värden från den första</translation>
     </message>
     <message>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="667"/>
@@ -1108,7 +1108,7 @@
     <message>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="669"/>
         <source>Divides the first value by the second</source>
-        <translation>Dividerar det första värdet med det andra</translation>
+        <translation>Dividerar det första värdet med sekunden</translation>
     </message>
     <message>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="671"/>
@@ -1128,22 +1128,22 @@
     <message>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="679"/>
         <source>Returns a random number in range</source>
-        <translation>Returnerar ett slumptal inom intervallet</translation>
+        <translation>Returnerar en slumpmässig siffra inom intervall</translation>
     </message>
     <message>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="682"/>
         <source>Rounds a numeric value</source>
-        <translation>Avrundar ett numeriskt värde</translation>
+        <translation>Avrunda ett numeriskt värde</translation>
     </message>
     <message>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="687"/>
         <source>Formats a number with leading zeroes</source>
-        <translation>Formaterar ett tal med inledande nollor</translation>
+        <translation>Formatera ett nummer med inledande nollor</translation>
     </message>
     <message>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="689"/>
         <source>Formats a number in hexadecimal with leading zeroes</source>
-        <translation>Formaterar ett hexadecimalt tal med inledande nollor</translation>
+        <translation>Formaterar ett nummer i hexadecimal med inledande nollor</translation>
     </message>
     <message>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="692"/>
@@ -1203,12 +1203,12 @@
     <message>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="696"/>
         <source>Returns the first match or capture; group 0 is the full match</source>
-        <translation>Returnerar den första träffen eller fångstgruppens innehåll. Grupp 0 är hela träffen.</translation>
+        <translation>Returnerar första matchningen eller fångsten; grupp 0 är den fulla matchningen</translation>
     </message>
     <message>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="700"/>
         <source>Returns all matches or captures; group 0 is the full match</source>
-        <translation>Returnerar alla träffar eller fångstgruppernas innehåll. Grupp 0 är hela träffen.</translation>
+        <translation>Returnerar alla matchningar eller fångster; grupp 0 är den fulla matchningen</translation>
     </message>
     <message>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="704"/>
@@ -1223,22 +1223,22 @@
     <message>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="709"/>
         <source>Returns a slice of text</source>
-        <translation>Returnerar ett utsnitt av texten</translation>
+        <translation>Returnerar en skiva text</translation>
     </message>
     <message>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="711"/>
         <source>Removes characters from the end</source>
-        <translation>Tar bort tecken från slutet</translation>
+        <translation>Tar bort karaktärer på slutet</translation>
     </message>
     <message>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="714"/>
         <source>Returns characters from the left</source>
-        <translation>Returnerar tecken från vänster</translation>
+        <translation>Returnerar karaktärer från vänster</translation>
     </message>
     <message>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="717"/>
         <source>Returns characters from the right</source>
-        <translation>Returnerar tecken från höger</translation>
+        <translation>Returnerar karaktärer från höger</translation>
     </message>
     <message>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="720"/>
@@ -1248,17 +1248,17 @@
     <message>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="723"/>
         <source>Returns a substring</source>
-        <translation>Returnerar en delsträng</translation>
+        <translation>Returnerar en substräng</translation>
     </message>
     <message>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="737"/>
         <source>Splits text into multiple values, or returns one split segment when given a 1-based index</source>
-        <translation>Delar upp texten i flera värden. Om ett index anges returneras motsvarande del, räknat från 1.</translation>
+        <translation>Splittar text in i flera värden, eller returnerar ett splitsegment när given ett 1-baserat index</translation>
     </message>
     <message>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="741"/>
         <source>Joins non-empty values with a separator</source>
-        <translation>Sammanfogar värden som inte är tomma med en avgränsare</translation>
+        <translation>Lägger samman icke-tomma värden med en separator</translation>
     </message>
     <message>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="744"/>
@@ -1278,7 +1278,7 @@
     <message>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="760"/>
         <source>Compares two strings ignoring case</source>
-        <translation>Jämför två strängar utan att skilja på stora och små bokstäver</translation>
+        <translation>Jämför två strängar utan åtanke på stora och små bokstäver</translation>
     </message>
     <message>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="763"/>
@@ -1293,27 +1293,27 @@
     <message>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="774"/>
         <source>Returns a tab character</source>
-        <translation>Returnerar ett tabbtecken</translation>
+        <translation>Returnerar ett tabbskrivtecken</translation>
     </message>
     <message>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="776"/>
         <source>Moves leading articles to the end</source>
-        <translation>Flyttar inledande artiklar till slutet</translation>
+        <translation>Flyttar ledande artiklar till slutet</translation>
     </message>
     <message>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="779"/>
         <source>Removes leading articles</source>
-        <translation>Tar bort inledande artiklar</translation>
+        <translation>Tar bort ledande artiklar</translation>
     </message>
     <message>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="782"/>
         <source>Pads text on the left</source>
-        <translation>Fyller ut texten på vänster sida</translation>
+        <translation>Fyller ut text från vänster</translation>
     </message>
     <message>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="784"/>
         <source>Pads text on the right</source>
-        <translation>Fyller ut texten på höger sida</translation>
+        <translation>Fyller ut text från höger</translation>
     </message>
     <message>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="786"/>
@@ -1323,7 +1323,7 @@
     <message>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="788"/>
         <source>Trims surrounding whitespace</source>
-        <translation>Tar bort inledande och avslutande blanktecken</translation>
+        <translation>Trimmar omringande blankt utrymme</translation>
     </message>
     <message>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="791"/>
@@ -1338,12 +1338,12 @@
     <message>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="797"/>
         <source>Builds an abbreviation</source>
-        <translation>Skapar en förkortning</translation>
+        <translation>Bygger en förkortning</translation>
     </message>
     <message>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="799"/>
         <source>Capitalises words</source>
-        <translation>Gör första bokstaven i varje ord versal</translation>
+        <translation>Versaliserar ord</translation>
     </message>
     <message>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="800"/>
@@ -1356,12 +1356,12 @@
     <message>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="811"/>
         <source>Elides text at the end</source>
-        <translation>Förkortar texten i slutet med en uteslutningsmarkering</translation>
+        <translation>Utelämnar text i slutet</translation>
     </message>
     <message>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="814"/>
         <source>Elides text in the middle</source>
-        <translation>Förkortar texten i mitten med en uteslutningsmarkering</translation>
+        <translation>Utelämnar text i mitten</translation>
     </message>
     <message>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="817"/>
@@ -1376,7 +1376,7 @@
     <message>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="822"/>
         <source>Builds a text progress bar</source>
-        <translation>Skapar en textbaserad förloppsindikator</translation>
+        <translation>Bygger en textförloppsindikator</translation>
     </message>
     <message>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="821"/>
@@ -1385,17 +1385,17 @@
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="830"/>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="834"/>
         <source>Utility</source>
-        <translation>Verktyg</translation>
+        <translation>Utilitet</translation>
     </message>
     <message>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="825"/>
         <source>Builds an alternate text progress bar</source>
-        <translation>Skapar en alternativ textbaserad förloppsindikator</translation>
+        <translation>Bygger en alternativ textförloppsindikator</translation>
     </message>
     <message>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="828"/>
         <source>Builds a clickable document or web link</source>
-        <translation>Bygger en klickbar dokument- eller webblänk</translation>
+        <translation>Bygger ett klickbart dokument- eller webblänk</translation>
     </message>
     <message>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="831"/>
@@ -1410,17 +1410,17 @@
     <message>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="844"/>
         <source>Checks if text contains only alphabetic characters</source>
-        <translation>Kontrollerar om texten bara innehåller bokstäver</translation>
+        <translation>Kollar om text innehåller endast alfabetiska karaktärer</translation>
     </message>
     <message>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="847"/>
         <source>Checks if text contains only alphanumeric characters</source>
-        <translation>Kontrollerar om texten bara innehåller bokstäver och siffror</translation>
+        <translation>Kollar om text innehåller endast alfanumeriska karaktärer</translation>
     </message>
     <message>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="850"/>
         <source>Checks if text contains only numeric characters</source>
-        <translation>Kontrollerar om texten bara innehåller siffror</translation>
+        <translation>Kollar om text innehåller endast numeriska karaktärer</translation>
     </message>
     <message>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="853"/>
@@ -1449,7 +1449,7 @@
     <message>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="862"/>
         <source>Returns the two-digit day of month from a date</source>
-        <translation>Returnerar dagen i månaden med två siffror</translation>
+        <translation>Returnerar den tvåsiffriga dagen eller månaden från ett datum</translation>
     </message>
     <message>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="865"/>
@@ -1491,12 +1491,12 @@
     <message>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="880"/>
         <source>Returns the opposite truth value</source>
-        <translation>Returnerar det motsatta sanningsvärdet</translation>
+        <translation>Returnerar det motsatta sant-värdet</translation>
     </message>
     <message>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="883"/>
         <source>Returns true when at least one expression is true</source>
-        <translation>Returnerar sant när minst ett uttryck är sant</translation>
+        <translation>Returnerar sant när mint ett uttryck är sant</translation>
     </message>
     <message>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="886"/>
@@ -1506,7 +1506,7 @@
     <message>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="889"/>
         <source>Returns then when condition is true</source>
-        <translation>Returnerar then om condition är sant</translation>
+        <translation>Returnerar då när villkoret är sant</translation>
     </message>
     <message>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="683"/>
@@ -1522,7 +1522,7 @@
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="899"/>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="901"/>
         <source>Conditional</source>
-        <translation>Villkor</translation>
+        <translation>Villkorlighet</translation>
     </message>
     <message>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="891"/>
@@ -1532,7 +1532,7 @@
     <message>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="893"/>
         <source>Returns the first true value from a list, or else when none match</source>
-        <translation>Returnerar det första sanna värdet i listan, eller else om inget matchar</translation>
+        <translation>Returnerar det första sanna värdet från en lista, annars när inga matchar</translation>
     </message>
     <message>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="898"/>
@@ -1551,7 +1551,7 @@
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="914"/>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="917"/>
         <source>Lookup</source>
-        <translation>Uppslagning</translation>
+        <translation>Uppsökning</translation>
     </message>
     <message>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="912"/>
@@ -1571,22 +1571,22 @@
     <message>
         <location filename="../../src/core/engine/input/ratingtagpolicy.cpp" line="35"/>
         <source>Automatic detection</source>
-        <translation>Automatisk identifiering</translation>
+        <translation>Automatisk detektion</translation>
     </message>
     <message>
         <location filename="../../src/core/engine/input/ratingtagpolicy.cpp" line="66"/>
         <source>Default</source>
-        <translation>Standard</translation>
+        <translation>Default</translation>
     </message>
     <message>
         <location filename="../../src/core/engine/input/ratingtagpolicy.cpp" line="68"/>
         <source>Five star compatibility</source>
-        <translation>Kompatibilitet med femstjärniga betyg</translation>
+        <translation>Femstjärns-kompatibilitet</translation>
     </message>
     <message>
         <location filename="../../src/core/engine/input/ratingtagpolicy.cpp" line="70"/>
         <source>Raw 0–255 byte scale</source>
-        <translation>Rå byte-skala (0–255)</translation>
+        <translation>Rå 0–255 byte-skala</translation>
     </message>
     <message>
         <location filename="../../src/gui/filters/filterscripting.cpp" line="63"/>
@@ -1596,7 +1596,7 @@
     <message>
         <location filename="../../src/gui/filters/filterscripting.cpp" line="64"/>
         <source>Filter column value at a one-based index; empty outside the current range</source>
-        <translation>Filterkolumnens värde vid angivet index, räknat från 1. Tomt om indexet ligger utanför det aktuella intervallet.</translation>
+        <translation type="unfinished">Filtrerkolumnvärde vid ett ett-baserat index; tomt utanför det aktuella intervallet</translation>
     </message>
 </context>
 <context>
@@ -1604,7 +1604,7 @@
     <message>
         <location filename="../../src/gui/widgets/abrepeatcontrols.cpp" line="336"/>
         <source>A–B repeat</source>
-        <translation>A–B-upprepning</translation>
+        <translation>A–B-uppepning</translation>
     </message>
     <message>
         <location filename="../../src/gui/widgets/abrepeatcontrols.cpp" line="353"/>
@@ -1620,7 +1620,7 @@
     <message>
         <location filename="../../src/gui/widgets/abrepeatcontrols.cpp" line="361"/>
         <source>Set A</source>
-        <translation>Ange A</translation>
+        <translation>Sätt A</translation>
     </message>
     <message>
         <location filename="../../src/gui/widgets/abrepeatcontrols.cpp" line="361"/>
@@ -1635,7 +1635,7 @@
     <message>
         <location filename="../../src/gui/widgets/abrepeatcontrols.cpp" line="370"/>
         <source>Set B</source>
-        <translation>Ange B</translation>
+        <translation>Sätt B</translation>
     </message>
 </context>
 <context>
@@ -1651,7 +1651,7 @@
     <message>
         <location filename="../../src/core/engine/verification/accuraterip.cpp" line="496"/>
         <source>The selected tracks do not form a correct gapless CD rip.</source>
-        <translation>De valda spåren bildar inte en korrekt rippning av en CD med sömlösa spårövergångar.</translation>
+        <translation>De valda spåren formar inte en korrekt oavbruten CD-rippning.</translation>
     </message>
 </context>
 <context>
@@ -1659,12 +1659,12 @@
     <message>
         <location filename="../../src/gui/menubar/mainmenubar.cpp" line="52"/>
         <source>&amp;File</source>
-        <translation>&amp;Arkiv</translation>
+        <translation>Ar&amp;kiv</translation>
     </message>
     <message>
         <location filename="../../src/gui/menubar/mainmenubar.cpp" line="56"/>
         <source>&amp;Edit</source>
-        <translation>&amp;Redigera</translation>
+        <translation>R&amp;edigera</translation>
     </message>
     <message>
         <location filename="../../src/gui/menubar/mainmenubar.cpp" line="60"/>
@@ -1674,7 +1674,7 @@
     <message>
         <location filename="../../src/gui/menubar/mainmenubar.cpp" line="63"/>
         <source>&amp;Visualisations</source>
-        <translation>Vis&amp;ualiseringar</translation>
+        <translation>&amp;Visualiseringar</translation>
     </message>
     <message>
         <location filename="../../src/gui/menubar/mainmenubar.cpp" line="85"/>
@@ -1747,7 +1747,7 @@
     <message>
         <location filename="../../src/gui/artwork/artworkdialog.cpp" line="68"/>
         <source>Artwork Finder</source>
-        <translation>Bildsökning</translation>
+        <translation>Konstverkshittare</translation>
     </message>
     <message>
         <location filename="../../src/gui/artwork/artworkdialog.cpp" line="70"/>
@@ -1765,7 +1765,7 @@
     <message>
         <location filename="../../src/gui/artwork/artworkdialog.cpp" line="109"/>
         <source>Front</source>
-        <translation>Framsida</translation>
+        <translation>Fram</translation>
     </message>
     <message>
         <location filename="../../src/gui/artwork/artworkdialog.cpp" line="109"/>
@@ -1780,7 +1780,7 @@
     <message>
         <location filename="../../src/gui/artwork/artworkdialog.cpp" line="224"/>
         <source>No artwork sources enabled</source>
-        <translation>Inga bildkällor är aktiverade</translation>
+        <translation>Inga konstverkskällor påsatta</translation>
     </message>
     <message>
         <location filename="../../src/gui/artwork/artworkdialog.cpp" line="236"/>
@@ -1790,7 +1790,7 @@
     <message>
         <location filename="../../src/gui/artwork/artworkdialog.cpp" line="243"/>
         <source>No artwork found</source>
-        <translation>Ingen bild hittades</translation>
+        <translation>Inget omslag hittades</translation>
     </message>
 </context>
 <context>
@@ -1808,7 +1808,7 @@
     <message>
         <location filename="../../src/gui/settings/artwork/artworkdownloadpage.cpp" line="251"/>
         <source>Artwork</source>
-        <translation>Omslagsbilder</translation>
+        <translation>Omslag</translation>
     </message>
 </context>
 <context>
@@ -1816,12 +1816,12 @@
     <message>
         <location filename="../../src/gui/settings/artwork/artworkdownloadpage.cpp" line="79"/>
         <source>Embed in file</source>
-        <translation>Bädda in i filen</translation>
+        <translation>Inbädda i fil</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/artwork/artworkdownloadpage.cpp" line="80"/>
         <source>Save to directory</source>
-        <translation>Spara i mapp</translation>
+        <translation>Spara till mapp</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/artwork/artworkdownloadpage.cpp" line="84"/>
@@ -1831,12 +1831,12 @@
     <message>
         <location filename="../../src/gui/settings/artwork/artworkdownloadpage.cpp" line="100"/>
         <source>Front Cover</source>
-        <translation>Omslagets framsida</translation>
+        <translation>Framsidsomslag</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/artwork/artworkdownloadpage.cpp" line="101"/>
         <source>Back Cover</source>
-        <translation>Omslagets baksida</translation>
+        <translation>Baksidsomslag</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/artwork/artworkdownloadpage.cpp" line="102"/>
@@ -1904,7 +1904,7 @@
     <message>
         <location filename="../../src/gui/settings/artwork/artworkgeneralpage.cpp" line="191"/>
         <source>Artwork</source>
-        <translation>Omslagsbilder</translation>
+        <translation>Konstverk</translation>
     </message>
 </context>
 <context>
@@ -1912,12 +1912,12 @@
     <message>
         <location filename="../../src/gui/settings/artwork/artworkgeneralpage.cpp" line="73"/>
         <source>Prefer directory artwork</source>
-        <translation>Föredra bilder från mappen</translation>
+        <translation>Föredra konstverk från mapp</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/artwork/artworkgeneralpage.cpp" line="74"/>
         <source>Prefer embedded artwork</source>
-        <translation>Föredra inbäddade bilder</translation>
+        <translation>Föredra inbäddat konstverk</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/artwork/artworkgeneralpage.cpp" line="80"/>
@@ -1927,7 +1927,7 @@
     <message>
         <location filename="../../src/gui/settings/artwork/artworkgeneralpage.cpp" line="90"/>
         <source>Thumbnails</source>
-        <translation>Miniatyrbilder</translation>
+        <translation>Minibilder</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/artwork/artworkgeneralpage.cpp" line="93"/>
@@ -1937,7 +1937,7 @@
     <message>
         <location filename="../../src/gui/settings/artwork/artworkgeneralpage.cpp" line="94"/>
         <source>Groups artwork thumbnails that should share the same cached image</source>
-        <translation>Grupperar miniatyrbilder som ska använda samma cachade bild</translation>
+        <translation>Grupperar konstverksminibilder som borde dela samma cachade bild</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/artwork/artworkgeneralpage.cpp" line="102"/>
@@ -1947,7 +1947,7 @@
     <message>
         <location filename="../../src/gui/settings/artwork/artworkgeneralpage.cpp" line="105"/>
         <source>Pixmap cache size</source>
-        <translation>Cachestorlek för pixelbilder</translation>
+        <translation>Pixmap-cachestorlek</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/artwork/artworkgeneralpage.cpp" line="112"/>
@@ -1962,12 +1962,12 @@
     <message>
         <location filename="../../src/gui/settings/artwork/artworkgeneralpage.cpp" line="121"/>
         <source>Clear Cache</source>
-        <translation>Töm cachen</translation>
+        <translation>Rensa cache</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/artwork/artworkgeneralpage.cpp" line="183"/>
         <source>Disk cache usage</source>
-        <translation>Använt utrymme i diskcachen</translation>
+        <translation>Diskcacheanvändning</translation>
     </message>
 </context>
 <context>
@@ -1975,12 +1975,12 @@
     <message>
         <location filename="../../src/gui/artwork/artworkproperties.cpp" line="76"/>
         <source>Front Cover</source>
-        <translation>Omslagets framsida</translation>
+        <translation>Framsidsomslag</translation>
     </message>
     <message>
         <location filename="../../src/gui/artwork/artworkproperties.cpp" line="77"/>
         <source>Back Cover</source>
-        <translation>Omslagets baksida</translation>
+        <translation>Baksidsomslag</translation>
     </message>
     <message>
         <location filename="../../src/gui/artwork/artworkproperties.cpp" line="78"/>
@@ -1990,43 +1990,43 @@
     <message>
         <location filename="../../src/gui/artwork/artworkproperties.cpp" line="339"/>
         <source>No embedded artwork found to export</source>
-        <translation>Inga inbäddade bilder att exportera hittades</translation>
+        <translation>Inget inbäddat konstverk för exportering hittades</translation>
     </message>
     <message numerus="yes">
         <location filename="../../src/gui/artwork/artworkproperties.cpp" line="345"/>
         <source>Exported artwork to %Ln file(s)</source>
         <translation>
-            <numerusform>Bilder exporterades till %Ln fil</numerusform>
-            <numerusform>Bilder exporterades till %Ln filer</numerusform>
+            <numerusform>Exporterade konstverk till %Ln fil</numerusform>
+            <numerusform>Exporterade konstverk till %Ln filer</numerusform>
         </translation>
     </message>
     <message numerus="yes">
         <location filename="../../src/gui/artwork/artworkproperties.cpp" line="353"/>
         <source>Exported artwork to %Ln file(s); some exports failed</source>
         <translation>
-            <numerusform>Bilder exporterades till %Ln fil. Vissa bilder kunde inte exporteras.</numerusform>
-            <numerusform>Bilder exporterades till %Ln filer. Vissa bilder kunde inte exporteras.</numerusform>
+            <numerusform>Exporterade konstverk till %Ln fil; vissa exporter misslyckades</numerusform>
+            <numerusform>Exporterade konstverk till %Ln filer; vissa exporter misslyckades</numerusform>
         </translation>
     </message>
     <message>
         <location filename="../../src/gui/artwork/artworkproperties.cpp" line="349"/>
         <source>Failed to export artwork</source>
-        <translation>Det gick inte att exportera bilderna</translation>
+        <translation>Misslyckades att exportera konstverk</translation>
     </message>
     <message>
         <location filename="../../src/gui/artwork/artworkproperties.cpp" line="115"/>
         <source>Exported artwork to %1</source>
-        <translation>Bilden exporterades till %1</translation>
+        <translation>Exporterade konstverk till %1</translation>
     </message>
     <message>
         <location filename="../../src/gui/artwork/artworkproperties.cpp" line="319"/>
         <source>Loading artwork…</source>
-        <translation>Läser in bilder…</translation>
+        <translation>Läser in konstverk…</translation>
     </message>
     <message>
         <location filename="../../src/gui/artwork/artworkproperties.cpp" line="323"/>
         <source>Saving artwork to files…</source>
-        <translation>Sparar bilder i filer…</translation>
+        <translation>Sparar konstverk till filer…</translation>
     </message>
 </context>
 <context>
@@ -2047,7 +2047,7 @@
         <location filename="../../src/gui/artwork/artworkrow.cpp" line="121"/>
         <location filename="../../src/gui/artwork/artworkrow.cpp" line="209"/>
         <source>No artwork present</source>
-        <translation>Inga bilder tillgängliga</translation>
+        <translation>Inget konstverk närvarande</translation>
     </message>
     <message>
         <location filename="../../src/gui/artwork/artworkrow.cpp" line="95"/>
@@ -2068,8 +2068,8 @@
         <location filename="../../src/gui/artwork/artworkrow.cpp" line="197"/>
         <source>Artwork found in %Ln file(s)</source>
         <translation>
-            <numerusform>Bilder hittades i %Ln fil</numerusform>
-            <numerusform>Bilder hittades i %Ln filer</numerusform>
+            <numerusform>Konstverk hittat i %Ln fil</numerusform>
+            <numerusform>Konstverk hittade i %Ln filer</numerusform>
         </translation>
     </message>
     <message numerus="yes">
@@ -2093,12 +2093,12 @@
     <message>
         <location filename="../../src/gui/artwork/artworkrow.cpp" line="300"/>
         <source>View full size</source>
-        <translation>Visa i full storlek</translation>
+        <translation>Visa full storlek</translation>
     </message>
     <message>
         <location filename="../../src/gui/artwork/artworkrow.cpp" line="301"/>
         <source>Auto-export to file</source>
-        <translation>Exportera automatiskt till fil</translation>
+        <translation>Autoexportera till fil</translation>
     </message>
     <message>
         <location filename="../../src/gui/artwork/artworkrow.cpp" line="302"/>
@@ -2108,17 +2108,17 @@
     <message>
         <location filename="../../src/gui/artwork/artworkrow.cpp" line="305"/>
         <source>Export this embedded artwork to a file in the track directory without prompting</source>
-        <translation>Exportera den inbäddade bilden till en fil i spårets mapp utan att fråga</translation>
+        <translation>Exportera detta inbäddade konstverk till en fil i spårmappen utan att fråga</translation>
     </message>
     <message>
         <location filename="../../src/gui/artwork/artworkrow.cpp" line="306"/>
         <source>Choose where to export this embedded artwork</source>
-        <translation>Välj var den inbäddade bilden ska exporteras</translation>
+        <translation>Välj var detta inbäddade konstverk ska exporteras</translation>
     </message>
     <message>
         <location filename="../../src/gui/artwork/artworkrow.cpp" line="319"/>
         <source>Remove this artwork</source>
-        <translation>Ta bort den här bilden</translation>
+        <translation>Ta bort detta konstverk</translation>
     </message>
 </context>
 <context>
@@ -2136,7 +2136,7 @@
     <message>
         <location filename="../../src/gui/settings/artwork/artworksearchingpage.cpp" line="141"/>
         <source>Artwork</source>
-        <translation>Omslagsbilder</translation>
+        <translation>Konstverk</translation>
     </message>
 </context>
 <context>
@@ -2144,12 +2144,12 @@
     <message>
         <location filename="../../src/gui/settings/artwork/artworksearchingpage.cpp" line="63"/>
         <source>Automatically search for missing artwork on starting playback</source>
-        <translation>Sök automatiskt efter bilder som saknas när uppspelningen startar</translation>
+        <translation>Sök automatiskt efter saknade konstverk vid start av uppspelning</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/artwork/artworksearchingpage.cpp" line="67"/>
         <source>Minimum match threshold</source>
-        <translation>Lägsta godtagbara matchningsgrad</translation>
+        <translation>Minimal matchgräns</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/artwork/artworksearchingpage.cpp" line="70"/>
@@ -2174,12 +2174,12 @@
     <message>
         <location filename="../../src/gui/settings/artwork/artworksearchingpage.cpp" line="84"/>
         <source>Finder thumbnail size</source>
-        <translation>Miniatyrstorlek i bildsökningen</translation>
+        <translation>Hittar-minibild-storlek</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/artwork/artworksearchingpage.cpp" line="90"/>
         <source>Size of thumbnails in Artwork Finder when searching for artwork</source>
-        <translation>Storlek på miniatyrbilder som visas vid bildsökning</translation>
+        <translation>Storlek på minibilder i konstverkshittaren vid sökning efter konstverk</translation>
     </message>
 </context>
 <context>
@@ -2197,7 +2197,7 @@
     <message>
         <location filename="../../src/gui/settings/artwork/artworksourcespage.cpp" line="265"/>
         <source>Artwork</source>
-        <translation>Omslagsbilder</translation>
+        <translation>Konstverk</translation>
     </message>
 </context>
 <context>
@@ -2205,17 +2205,17 @@
     <message>
         <location filename="../../src/gui/settings/artwork/artworksourcespage.cpp" line="101"/>
         <source>Use front cover before placeholder</source>
-        <translation>Visa omslagets framsida före platshållaren</translation>
+        <translation>Använd framsidsomslag före platshållare</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/artwork/artworksourcespage.cpp" line="115"/>
         <source>Front Cover</source>
-        <translation>Omslagets framsida</translation>
+        <translation>Framsidsomslag</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/artwork/artworksourcespage.cpp" line="116"/>
         <source>Back Cover</source>
-        <translation>Omslagets baksida</translation>
+        <translation>Baksidsomslag</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/artwork/artworksourcespage.cpp" line="117"/>
@@ -2230,7 +2230,7 @@
     <message>
         <location filename="../../src/gui/settings/artwork/artworksourcespage.cpp" line="123"/>
         <source>Path to an image file to use when artwork of this type is missing; leave empty to use the default icon</source>
-        <translation>Sökväg till en bildfil som visas när en bild av den här typen saknas. Lämna tomt för att använda standardikonen.</translation>
+        <translation>Sökväg till en bildfil att använda när konstverk av denna typ saknas; lämna tomt för att använda default-ikonen</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/artwork/artworksourcespage.cpp" line="127"/>
@@ -2240,12 +2240,12 @@
     <message>
         <location filename="../../src/gui/settings/artwork/artworksourcespage.cpp" line="132"/>
         <source>Use built-in icon theme placeholder</source>
-        <translation>Använd ikontemats inbyggda platshållare</translation>
+        <translation>Använd inbyggd ikon-tema-platshållare</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/artwork/artworksourcespage.cpp" line="135"/>
         <source>Use the track’s front cover when artist artwork is unavailable</source>
-        <translation>Använd omslagets framsida när artistbilden saknas</translation>
+        <translation>Använder spårets framsidsomslag när artistkonstverk är otillgängligt</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/artwork/artworksourcespage.cpp" line="139"/>
@@ -2265,7 +2265,7 @@
     <message>
         <location filename="../../src/gui/settings/artwork/artworksourcespage.cpp" line="152"/>
         <source>Artwork will be searched for in the above order.</source>
-        <translation>Bilder söks i den ordning som anges ovan.</translation>
+        <translation>Konstverk kommer sökas efter ordningen ovan.</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/artwork/artworksourcespage.cpp" line="239"/>
@@ -2283,7 +2283,7 @@
     <message>
         <location filename="../../src/gui/artwork/artworkviewerdialog.cpp" line="232"/>
         <source>Fit to window</source>
-        <translation>Anpassa till fönstret</translation>
+        <translation>Passa till fönstret</translation>
     </message>
     <message>
         <location filename="../../src/gui/artwork/artworkviewerdialog.cpp" line="233"/>
@@ -2304,7 +2304,7 @@
         <location filename="../../src/gui/artwork/artworkviewerdialog.cpp" line="238"/>
         <location filename="../../src/gui/artwork/artworkviewerdialog.cpp" line="238"/>
         <source>Artwork</source>
-        <translation>Omslagsbilder</translation>
+        <translation>Konstverk</translation>
     </message>
 </context>
 <context>
@@ -2312,7 +2312,7 @@
     <message>
         <location filename="../../src/gui/widgets/autoheaderview.cpp" line="538"/>
         <source>Auto-size sections</source>
-        <translation>Anpassa kolumnbredder automatiskt</translation>
+        <translation>Autojustera sektioner</translation>
     </message>
     <message>
         <location filename="../../src/gui/widgets/autoheaderview.cpp" line="549"/>
@@ -2370,7 +2370,7 @@
     <message>
         <location filename="../../src/gui/autoplaylist/autoplaylistdialog.cpp" line="103"/>
         <source>Keep playlist sorted</source>
-        <translation>Håll spellistan sorterad</translation>
+        <translation>Håll spellistor sorterade</translation>
     </message>
     <message>
         <location filename="../../src/gui/autoplaylist/autoplaylistdialog.cpp" line="105"/>
@@ -2381,7 +2381,7 @@
     <message>
         <location filename="../../src/gui/autoplaylist/autoplaylistdialog.cpp" line="107"/>
         <source>&amp;Restore Defaults</source>
-        <translation>Åte&amp;rställ standardinställningarna</translation>
+        <translation>Åte&amp;rställ defaulter</translation>
     </message>
     <message>
         <location filename="../../src/gui/autoplaylist/autoplaylistdialog.cpp" line="108"/>
@@ -2407,8 +2407,8 @@
         <location filename="../../src/gui/autoplaylist/autoplaylistdialog.cpp" line="137"/>
         <source>When enabled, the autoplaylist is fully reordered by its sort pattern whenever it regenerates.
 When disabled, existing track order is preserved and only newly added matching tracks are sorted and then appended.</source>
-        <translation>När alternativet är aktiverat sorteras hela den automatiska spellistan efter sorteringsmönstret varje gång listan uppdateras.
-När alternativet är avstängt behålls den befintliga ordningen. Endast nya matchande spår sorteras och läggs till sist.</translation>
+        <translation>När på: Autospellistan ordnas om efter dess sorteringsmönster när det regenereras.
+När av: Existerande spårordning bevaras och endast nyligen tillagda matchande spår är sorterade och sedan tillagda.</translation>
     </message>
     <message>
         <location filename="../../src/gui/autoplaylist/autoplaylistdialog.cpp" line="142"/>
@@ -2473,7 +2473,7 @@ När alternativet är avstängt behålls den befintliga ordningen. Endast nya ma
     <message>
         <location filename="../../src/gui/autoplaylist/autoplaylistdialog.cpp" line="540"/>
         <source>This query cannot be represented as rules. Continue editing it in Script mode.</source>
-        <translation>Frågan kan inte visas som regler. Fortsätt redigera den i skriptläge.</translation>
+        <translation>Den här regeln kan inte representeras som regler. Fortsätt redigera den i skriptläge.</translation>
     </message>
     <message>
         <location filename="../../src/gui/autoplaylist/autoplaylistdialog.cpp" line="565"/>
@@ -2483,17 +2483,17 @@ När alternativet är avstängt behålls den befintliga ordningen. Endast nya ma
     <message>
         <location filename="../../src/gui/autoplaylist/autoplaylistdialog.cpp" line="565"/>
         <source>Preset name:</source>
-        <translation>Namn på förinställningen:</translation>
+        <translation>Förinställningsnamn:</translation>
     </message>
     <message>
         <location filename="../../src/gui/autoplaylist/autoplaylistdialog.cpp" line="581"/>
         <source>Preset already exists</source>
-        <translation>Förinställningen finns redan</translation>
+        <translation>Förinställning existerar redan</translation>
     </message>
     <message>
         <location filename="../../src/gui/autoplaylist/autoplaylistdialog.cpp" line="582"/>
         <source>A preset named ‘%1’ already exists. Overwrite it?</source>
-        <translation>Det finns redan en förinställning med namnet ”%1”. Vill du skriva över den?</translation>
+        <translation>En förinställning med namnet ”%1” existerar redan. Överskriv den?</translation>
     </message>
     <message>
         <location filename="../../src/gui/autoplaylist/autoplaylistdialog.cpp" line="687"/>
@@ -2503,7 +2503,7 @@ När alternativet är avstängt behålls den befintliga ordningen. Endast nya ma
     <message>
         <location filename="../../src/gui/autoplaylist/autoplaylistdialog.cpp" line="690"/>
         <source>Loved</source>
-        <translation>Favoritmarkerade</translation>
+        <translation>Älskad</translation>
     </message>
     <message>
         <location filename="../../src/gui/autoplaylist/autoplaylistdialog.cpp" line="691"/>
@@ -2513,7 +2513,7 @@ När alternativet är avstängt behålls den befintliga ordningen. Endast nya ma
     <message>
         <location filename="../../src/gui/autoplaylist/autoplaylistdialog.cpp" line="692"/>
         <source>Unplayed</source>
-        <translation>Ospelade</translation>
+        <translation>Ospelad</translation>
     </message>
     <message>
         <location filename="../../src/gui/autoplaylist/autoplaylistdialog.cpp" line="693"/>
@@ -2523,7 +2523,7 @@ När alternativet är avstängt behålls den befintliga ordningen. Endast nya ma
     <message>
         <location filename="../../src/gui/autoplaylist/autoplaylistdialog.cpp" line="685"/>
         <source>Most Played</source>
-        <translation>Mest spelade</translation>
+        <translation>Mest spelat</translation>
     </message>
     <message>
         <location filename="../../src/gui/autoplaylist/autoplaylistdialog.cpp" line="686"/>
@@ -2541,7 +2541,7 @@ När alternativet är avstängt behålls den befintliga ordningen. Endast nya ma
     <message>
         <location filename="../../src/gui/autoplaylist/autoplaylistfieldcombobox.cpp" line="57"/>
         <source>Metadata tag…</source>
-        <translation>Metadatatagg…</translation>
+        <translation>Metadata-tagg…</translation>
     </message>
     <message>
         <location filename="../../src/gui/autoplaylist/autoplaylistfieldcombobox.cpp" line="63"/>
@@ -2552,8 +2552,8 @@ När alternativet är avstängt behålls den befintliga ordningen. Endast nya ma
         <location filename="../../src/gui/autoplaylist/autoplaylistfieldcombobox.cpp" line="87"/>
         <source>Choose a preset or enter a sorting script. Use ‘Metadata tag…’ to read a tag directly.
 Clear to disable sorting.</source>
-        <translation>Välj en förinställning eller ange ett sorteringsskript. Använd ”Metadatatagg…” för att läsa en tagg direkt.
-Lämna fältet tomt för att stänga av sorteringen.</translation>
+        <translation>Välj en förinställning eller skriv in en sorteringsskript. Använd ”Metadata-tagg…” för att läsa en tagg direkt.
+Rensa för att stänga av sortering.</translation>
     </message>
     <message>
         <location filename="../../src/gui/autoplaylist/autoplaylistfieldcombobox.cpp" line="93"/>
@@ -2564,12 +2564,12 @@ Lämna fältet tomt för att stänga av sorteringen.</translation>
     <message>
         <location filename="../../src/gui/autoplaylist/autoplaylistfieldcombobox.cpp" line="94"/>
         <source>Choose a field or enter a tag name. Use ‘Metadata tag…’ to read a tag directly.</source>
-        <translation>Välj ett fält eller ange ett taggnamn. Använd ”Metadatatagg…” för att läsa en tagg direkt.</translation>
+        <translation>Välj ett fält eller skriv in ett taggnamn. Använd ”Metadata-tagg…” för att läsa en tagg direkt.</translation>
     </message>
     <message>
         <location filename="../../src/gui/autoplaylist/autoplaylistfieldcombobox.cpp" line="138"/>
         <source>Metadata tag</source>
-        <translation>Metadatatagg</translation>
+        <translation>Metadata-tagg</translation>
     </message>
     <message>
         <location filename="../../src/gui/autoplaylist/autoplaylistfieldcombobox.cpp" line="189"/>
@@ -2614,7 +2614,7 @@ Lämna fältet tomt för att stänga av sorteringen.</translation>
     <message>
         <location filename="../../src/gui/autoplaylist/autoplaylistquery.cpp" line="517"/>
         <source>Performer</source>
-        <translation>Utövare</translation>
+        <translation>Uppträdande</translation>
     </message>
     <message>
         <location filename="../../src/gui/autoplaylist/autoplaylistquery.cpp" line="518"/>
@@ -2649,7 +2649,7 @@ Lämna fältet tomt för att stänga av sorteringen.</translation>
     <message>
         <location filename="../../src/gui/autoplaylist/autoplaylistquery.cpp" line="524"/>
         <source>Loved</source>
-        <translation>Favoritmarkerat</translation>
+        <translation>Älskad</translation>
     </message>
     <message>
         <location filename="../../src/gui/autoplaylist/autoplaylistquery.cpp" line="525"/>
@@ -2659,17 +2659,17 @@ Lämna fältet tomt för att stänga av sorteringen.</translation>
     <message>
         <location filename="../../src/gui/autoplaylist/autoplaylistquery.cpp" line="526"/>
         <source>Date added</source>
-        <translation>Datum då spåret lades till</translation>
+        <translation>Datum tillagt</translation>
     </message>
     <message>
         <location filename="../../src/gui/autoplaylist/autoplaylistquery.cpp" line="527"/>
         <source>First played</source>
-        <translation>Första uppspelning</translation>
+        <translation>Först spelat</translation>
     </message>
     <message>
         <location filename="../../src/gui/autoplaylist/autoplaylistquery.cpp" line="528"/>
         <source>Last played</source>
-        <translation>Senaste uppspelning</translation>
+        <translation>Senast spelat</translation>
     </message>
     <message>
         <location filename="../../src/gui/autoplaylist/autoplaylistquery.cpp" line="529"/>
@@ -2679,7 +2679,7 @@ Lämna fältet tomt för att stänga av sorteringen.</translation>
     <message>
         <location filename="../../src/gui/autoplaylist/autoplaylistquery.cpp" line="530"/>
         <source>Bitrate (kbps)</source>
-        <translation>Bithastighet (kbit/s)</translation>
+        <translation>Bittakt (kb/s)</translation>
     </message>
     <message>
         <location filename="../../src/gui/autoplaylist/autoplaylistquery.cpp" line="532"/>
@@ -2704,7 +2704,7 @@ Lämna fältet tomt för att stänga av sorteringen.</translation>
     <message>
         <location filename="../../src/gui/autoplaylist/autoplaylistquery.cpp" line="537"/>
         <source>Last modified</source>
-        <translation>Senast ändrad</translation>
+        <translation>Senast modifierad</translation>
     </message>
     <message>
         <location filename="../../src/gui/autoplaylist/autoplaylistquery.cpp" line="538"/>
@@ -2729,7 +2729,7 @@ Lämna fältet tomt för att stänga av sorteringen.</translation>
     <message>
         <location filename="../../src/gui/autoplaylist/autoplaylistquery.cpp" line="982"/>
         <source>The query contains an incomplete or invalid expression.</source>
-        <translation>Frågan innehåller ett ofullständigt eller ogiltigt uttryck.</translation>
+        <translation>Frågan innehåller ett inkomplett eller ogiltigt uttryck.</translation>
     </message>
 </context>
 <context>
@@ -2742,7 +2742,7 @@ Lämna fältet tomt för att stänga av sorteringen.</translation>
     <message>
         <location filename="../../src/gui/autoplaylist/autoplaylistrulegroupwidget.cpp" line="48"/>
         <source>Match any rule</source>
-        <translation>Matcha minst en regel</translation>
+        <translation>Matcha vilken regel som helst</translation>
     </message>
     <message>
         <location filename="../../src/gui/autoplaylist/autoplaylistrulegroupwidget.cpp" line="49"/>
@@ -2788,12 +2788,12 @@ Lämna fältet tomt för att stänga av sorteringen.</translation>
         <location filename="../../src/gui/autoplaylist/autoplaylistrulegroupwidget.cpp" line="78"/>
         <location filename="../../src/gui/autoplaylist/autoplaylistrulegroupwidget.cpp" line="82"/>
         <source>Collapse group</source>
-        <translation>Fäll ihop gruppen</translation>
+        <translation>Kollapsa grupp</translation>
     </message>
     <message>
         <location filename="../../src/gui/autoplaylist/autoplaylistrulegroupwidget.cpp" line="82"/>
         <source>Expand group</source>
-        <translation>Fäll ut gruppen</translation>
+        <translation>Expandera grupp</translation>
     </message>
     <message>
         <location filename="../../src/gui/autoplaylist/autoplaylistrulegroupwidget.cpp" line="95"/>
@@ -2809,7 +2809,7 @@ Lämna fältet tomt för att stänga av sorteringen.</translation>
         <location filename="../../src/gui/autoplaylist/autoplaylistrulegroupwidget.cpp" line="182"/>
         <source>Add a rule or group to group %1.</source>
         <extracomment>%1 is a group number, including its parent groups, e.g. 2.1.</extracomment>
-        <translation>Lägg till en regel eller en grupp i grupp %1.</translation>
+        <translation>Lägg till regel eller grupp till grupp %1.</translation>
     </message>
     <message>
         <location filename="../../src/gui/autoplaylist/autoplaylistrulegroupwidget.cpp" line="197"/>
@@ -2839,7 +2839,7 @@ Lämna fältet tomt för att stänga av sorteringen.</translation>
         <location filename="../../src/gui/autoplaylist/autoplaylistrulegroupwidget.cpp" line="226"/>
         <source>Enter a number for rule %1.</source>
         <extracomment>%1 is a rule number, including its parent groups, e.g. 2.1.</extracomment>
-        <translation>Ange ett tal för regel %1.</translation>
+        <translation>Skriv in en siffra för regel %1.</translation>
     </message>
 </context>
 <context>
@@ -2905,22 +2905,22 @@ Lämna fältet tomt för att stänga av sorteringen.</translation>
     <message>
         <location filename="../../src/gui/autoplaylist/autoplaylistrulerowwidget.cpp" line="451"/>
         <source>Values are durations in seconds. Empty lines are ignored.</source>
-        <translation>Ange varaktigheten i sekunder. Tomma rader ignoreras.</translation>
+        <translation>Värden är tidslängder i sekunder. Tomma rader ignoreras.</translation>
     </message>
     <message>
         <location filename="../../src/gui/autoplaylist/autoplaylistrulerowwidget.cpp" line="452"/>
         <source>Enter whole numbers. Empty lines are ignored.</source>
-        <translation>Ange heltal. Tomma rader ignoreras.</translation>
+        <translation>Skriv in hela tal. Tomma rader ignoreras.</translation>
     </message>
     <message>
         <location filename="../../src/gui/autoplaylist/autoplaylistrulerowwidget.cpp" line="454"/>
         <source>Enter whole numbers of seconds, from 0 to %1.</source>
-        <translation>Ange antalet sekunder som ett heltal från 0 till %1.</translation>
+        <translation>Skriv in sekunder i heltal, från 0 till %1.</translation>
     </message>
     <message>
         <location filename="../../src/gui/autoplaylist/autoplaylistrulerowwidget.cpp" line="455"/>
         <source>Enter whole numbers from 0 to %1.</source>
-        <translation>Ange heltal från 0 till %1.</translation>
+        <translation>Skriv in hela tal från 0 till %1.</translation>
     </message>
     <message>
         <location filename="../../src/gui/autoplaylist/autoplaylistrulerowwidget.cpp" line="458"/>
@@ -2930,7 +2930,7 @@ Lämna fältet tomt för att stänga av sorteringen.</translation>
     <message>
         <location filename="../../src/gui/autoplaylist/autoplaylistrulerowwidget.cpp" line="459"/>
         <source>Enter ratings from 0 to 5 in half-star steps.</source>
-        <translation>Ange betyg från 0 till 5 i steg om en halv stjärna.</translation>
+        <translation>Skriv in betyg från 0 till 5 i halvstjärnssteg.</translation>
     </message>
     <message>
         <location filename="../../src/gui/autoplaylist/autoplaylistrulerowwidget.cpp" line="476"/>
@@ -3095,7 +3095,7 @@ Lämna fältet tomt för att stänga av sorteringen.</translation>
     <message>
         <location filename="../../src/gui/autoplaylist/autoplaylistruleswidget.cpp" line="57"/>
         <source>Randomise matching tracks before applying the track limit.</source>
-        <translation>Slumpa ordningen på matchande spår innan antalet begränsas.</translation>
+        <translation>Slumpa matchande spår innan tillämpning av spårgränsen.</translation>
     </message>
     <message>
         <location filename="../../src/gui/autoplaylist/autoplaylistruleswidget.cpp" line="74"/>
@@ -3130,13 +3130,13 @@ Lämna fältet tomt för att stänga av sorteringen.</translation>
         <location filename="../../src/gui/autoplaylist/autoplaylistruleswidget.cpp" line="166"/>
         <source>does not contain word</source>
         <extracomment>Independent rule comparison label.</extracomment>
-        <translation>innehåller inte ordet</translation>
+        <translation>innehåller inte ord</translation>
     </message>
     <message>
         <location filename="../../src/gui/autoplaylist/autoplaylistruleswidget.cpp" line="168"/>
         <source>contains word</source>
         <extracomment>Independent rule comparison label.</extracomment>
-        <translation>innehåller ordet</translation>
+        <translation>innehåller ord</translation>
     </message>
     <message>
         <location filename="../../src/gui/autoplaylist/autoplaylistruleswidget.cpp" line="171"/>
@@ -3196,7 +3196,7 @@ Lämna fältet tomt för att stänga av sorteringen.</translation>
         <location filename="../../src/gui/autoplaylist/autoplaylistruleswidget.cpp" line="194"/>
         <source>is at least</source>
         <extracomment>Independent rule comparison label.</extracomment>
-        <translation>är minst</translation>
+        <translation>än som minst</translation>
     </message>
     <message>
         <location filename="../../src/gui/autoplaylist/autoplaylistruleswidget.cpp" line="197"/>
@@ -3208,13 +3208,13 @@ Lämna fältet tomt för att stänga av sorteringen.</translation>
         <location filename="../../src/gui/autoplaylist/autoplaylistruleswidget.cpp" line="200"/>
         <source>is at most</source>
         <extracomment>Independent rule comparison label.</extracomment>
-        <translation>är högst</translation>
+        <translation>är som mest</translation>
     </message>
     <message>
         <location filename="../../src/gui/autoplaylist/autoplaylistruleswidget.cpp" line="203"/>
         <source>is present</source>
         <extracomment>Independent rule comparison label.</extracomment>
-        <translation>finns</translation>
+        <translation>är närvarande</translation>
     </message>
     <message>
         <location filename="../../src/gui/autoplaylist/autoplaylistruleswidget.cpp" line="206"/>
@@ -3250,37 +3250,37 @@ Lämna fältet tomt för att stänga av sorteringen.</translation>
         <location filename="../../src/gui/autoplaylist/autoplaylistruleswidget.cpp" line="219"/>
         <source>is not on or after</source>
         <extracomment>Independent rule comparison label.</extracomment>
-        <translation>infaller före</translation>
+        <translation>är inte på eller efter</translation>
     </message>
     <message>
         <location filename="../../src/gui/autoplaylist/autoplaylistruleswidget.cpp" line="221"/>
         <source>is on or after</source>
         <extracomment>Independent rule comparison label.</extracomment>
-        <translation>infaller tidigast</translation>
+        <translation>är på eller efter</translation>
     </message>
     <message>
         <location filename="../../src/gui/autoplaylist/autoplaylistruleswidget.cpp" line="225"/>
         <source>is not in the last</source>
         <extracomment>Independent rule comparison label.</extracomment>
-        <translation>ligger inte inom de senaste</translation>
+        <translation>är inte i sista</translation>
     </message>
     <message>
         <location filename="../../src/gui/autoplaylist/autoplaylistruleswidget.cpp" line="227"/>
         <source>is in the last</source>
         <extracomment>Independent rule comparison label.</extracomment>
-        <translation>ligger inom de senaste</translation>
+        <translation>är i sista</translation>
     </message>
     <message>
         <location filename="../../src/gui/autoplaylist/autoplaylistruleswidget.cpp" line="230"/>
         <source>is not on</source>
         <extracomment>Independent rule comparison label.</extracomment>
-        <translation>infaller inte den</translation>
+        <translation>är inte på</translation>
     </message>
     <message>
         <location filename="../../src/gui/autoplaylist/autoplaylistruleswidget.cpp" line="232"/>
         <source>is on</source>
         <extracomment>Independent rule comparison label.</extracomment>
-        <translation>infaller den</translation>
+        <translation>är på</translation>
     </message>
     <message>
         <location filename="../../src/gui/autoplaylist/autoplaylistruleswidget.cpp" line="235"/>
@@ -3300,7 +3300,7 @@ Lämna fältet tomt för att stänga av sorteringen.</translation>
     <message>
         <location filename="../../src/gui/widgets/backgroundconfigwidget.cpp" line="65"/>
         <source>Artwork type</source>
-        <translation>Bildtyp</translation>
+        <translation>Konstverkstyp</translation>
     </message>
     <message>
         <location filename="../../src/gui/widgets/backgroundconfigwidget.cpp" line="67"/>
@@ -3315,7 +3315,7 @@ Lämna fältet tomt för att stänga av sorteringen.</translation>
     <message>
         <location filename="../../src/gui/widgets/backgroundconfigwidget.cpp" line="74"/>
         <source>Blur</source>
-        <translation>Oskärpa</translation>
+        <translation>Suddighet</translation>
     </message>
     <message>
         <location filename="../../src/gui/widgets/backgroundconfigwidget.cpp" line="75"/>
@@ -3325,7 +3325,7 @@ Lämna fältet tomt för att stänga av sorteringen.</translation>
     <message>
         <location filename="../../src/gui/widgets/backgroundconfigwidget.cpp" line="76"/>
         <source>Fade length</source>
-        <translation>Toningstid</translation>
+        <translation>Toningslängd</translation>
     </message>
     <message>
         <location filename="../../src/gui/widgets/backgroundconfigwidget.cpp" line="84"/>
@@ -3340,7 +3340,7 @@ Lämna fältet tomt för att stänga av sorteringen.</translation>
     <message>
         <location filename="../../src/gui/widgets/backgroundconfigwidget.cpp" line="149"/>
         <source>Choose a custom background image file</source>
-        <translation>Välj en egen bakgrundsbild</translation>
+        <translation>Välj en egen bakgrundsbildfil</translation>
     </message>
     <message>
         <location filename="../../src/gui/widgets/backgroundconfigwidget.cpp" line="154"/>
@@ -3350,7 +3350,7 @@ Lämna fältet tomt för att stänga av sorteringen.</translation>
     <message>
         <location filename="../../src/gui/widgets/backgroundconfigwidget.cpp" line="155"/>
         <source>Track artwork</source>
-        <translation>Spårets bild</translation>
+        <translation>Spårkonstverk</translation>
     </message>
     <message>
         <location filename="../../src/gui/widgets/backgroundconfigwidget.cpp" line="62"/>
@@ -3360,7 +3360,7 @@ Lämna fältet tomt för att stänga av sorteringen.</translation>
     <message>
         <location filename="../../src/gui/widgets/backgroundconfigwidget.cpp" line="156"/>
         <source>Use track artwork as the background</source>
-        <translation>Använd spårets bild som bakgrund</translation>
+        <translation>Använder spårkonstverk som bakgrunden</translation>
     </message>
     <message>
         <location filename="../../src/gui/widgets/backgroundconfigwidget.cpp" line="157"/>
@@ -3370,7 +3370,7 @@ Lämna fältet tomt för att stänga av sorteringen.</translation>
     <message>
         <location filename="../../src/gui/widgets/backgroundconfigwidget.cpp" line="158"/>
         <source>Use the selected image file as the background</source>
-        <translation>Använd den valda bildfilen som bakgrund</translation>
+        <translation>Använder den valda bildfilen som bakgrunden</translation>
     </message>
     <message>
         <location filename="../../src/gui/widgets/backgroundconfigwidget.cpp" line="159"/>
@@ -3382,17 +3382,17 @@ Lämna fältet tomt för att stänga av sorteringen.</translation>
         <location filename="../../src/gui/widgets/backgroundconfigwidget.cpp" line="160"/>
         <location filename="../../src/gui/widgets/backgroundconfigwidget.cpp" line="332"/>
         <source>Use the shared main window background</source>
-        <translation>Använd huvudfönstrets gemensamma bakgrund</translation>
+        <translation>Använder huvudfönstersbakgrunden</translation>
     </message>
     <message>
         <location filename="../../src/gui/widgets/backgroundconfigwidget.cpp" line="162"/>
         <source>Front</source>
-        <translation>Framsida</translation>
+        <translation>Fram</translation>
     </message>
     <message>
         <location filename="../../src/gui/widgets/backgroundconfigwidget.cpp" line="163"/>
         <source>Use the front cover for current track artwork</source>
-        <translation>Använd omslagets framsida som bild för det aktuella spåret</translation>
+        <translation>Används framsidsomslaget för det aktuella spårets konstverk</translation>
     </message>
     <message>
         <location filename="../../src/gui/widgets/backgroundconfigwidget.cpp" line="164"/>
@@ -3402,7 +3402,7 @@ Lämna fältet tomt för att stänga av sorteringen.</translation>
     <message>
         <location filename="../../src/gui/widgets/backgroundconfigwidget.cpp" line="165"/>
         <source>Use the back cover for current track artwork</source>
-        <translation>Använd omslagets baksida som bild för det aktuella spåret</translation>
+        <translation>Används baksidsomslaget för det aktuella spårets konstverk</translation>
     </message>
     <message>
         <location filename="../../src/gui/widgets/backgroundconfigwidget.cpp" line="166"/>
@@ -3412,12 +3412,12 @@ Lämna fältet tomt för att stänga av sorteringen.</translation>
     <message>
         <location filename="../../src/gui/widgets/backgroundconfigwidget.cpp" line="167"/>
         <source>Use the artist picture for current track artwork</source>
-        <translation>Använd artistbilden som bild för det aktuella spåret</translation>
+        <translation>Använd artistbilden för det aktuella spårets konstverk</translation>
     </message>
     <message>
         <location filename="../../src/gui/widgets/backgroundconfigwidget.cpp" line="169"/>
         <source>Playing track</source>
-        <translation>Spåret som spelas</translation>
+        <translation>Spelande spår</translation>
     </message>
     <message>
         <location filename="../../src/gui/widgets/backgroundconfigwidget.cpp" line="171"/>
@@ -3427,27 +3427,27 @@ Lämna fältet tomt för att stänga av sorteringen.</translation>
     <message>
         <location filename="../../src/gui/widgets/backgroundconfigwidget.cpp" line="173"/>
         <source>Playing (or selected when stopped)</source>
-        <translation>Spåret som spelas (det markerade spåret när uppspelningen har stoppats)</translation>
+        <translation>Spelande (eller valt när stoppad)</translation>
     </message>
     <message>
         <location filename="../../src/gui/widgets/backgroundconfigwidget.cpp" line="175"/>
         <source>Playing (blank at startup)</source>
-        <translation>Spåret som spelas (tomt vid start)</translation>
+        <translation>Spelande (blank vid uppstart)</translation>
     </message>
     <message>
         <location filename="../../src/gui/widgets/backgroundconfigwidget.cpp" line="177"/>
         <source>Playing (blank when stopped)</source>
-        <translation>Spåret som spelas (tomt när uppspelningen har stoppats)</translation>
+        <translation>Spelande (blank när stoppad)</translation>
     </message>
     <message>
         <location filename="../../src/gui/widgets/backgroundconfigwidget.cpp" line="180"/>
         <source>Scaled and cropped</source>
-        <translation>Skalad och beskuren</translation>
+        <translation>Skalad och skärd</translation>
     </message>
     <message>
         <location filename="../../src/gui/widgets/backgroundconfigwidget.cpp" line="182"/>
         <source>Fill the panel area while preserving proportions; edges may be cropped</source>
-        <translation>Fyll panelen och behåll bildens proportioner. Kanterna kan beskäras.</translation>
+        <translation>Fyll panelytan medan proportioner behålls; kanter kan bli skärda</translation>
     </message>
     <message>
         <location filename="../../src/gui/widgets/backgroundconfigwidget.cpp" line="183"/>
@@ -3457,7 +3457,7 @@ Lämna fältet tomt för att stänga av sorteringen.</translation>
     <message>
         <location filename="../../src/gui/widgets/backgroundconfigwidget.cpp" line="184"/>
         <source>Stretch the image to fill the panel area; proportions may change</source>
-        <translation>Sträck ut bilden så att den fyller panelen. Proportionerna kan ändras.</translation>
+        <translation>Stretcha bilden för att fylla panelytan; proportioner kan ändras</translation>
     </message>
     <message>
         <location filename="../../src/gui/widgets/backgroundconfigwidget.cpp" line="185"/>
@@ -3472,27 +3472,27 @@ Lämna fältet tomt för att stänga av sorteringen.</translation>
     <message>
         <location filename="../../src/gui/widgets/backgroundconfigwidget.cpp" line="188"/>
         <source>Original size</source>
-        <translation>Originalstorlek</translation>
+        <translation>Originell storlek</translation>
     </message>
     <message>
         <location filename="../../src/gui/widgets/backgroundconfigwidget.cpp" line="189"/>
         <source>Draw the image at its original size, optionally limited by maximum size</source>
-        <translation>Visa bilden i originalstorlek, med möjlighet att ange en maxstorlek</translation>
+        <translation>Rita bilden i dess originalstorlek, möjligt begränsad av maxstorlek</translation>
     </message>
     <message>
         <location filename="../../src/gui/widgets/backgroundconfigwidget.cpp" line="191"/>
         <source>Top left</source>
-        <translation>Överst till vänster</translation>
+        <translation>Vänster topp</translation>
     </message>
     <message>
         <location filename="../../src/gui/widgets/backgroundconfigwidget.cpp" line="192"/>
         <source>Top</source>
-        <translation>Överst</translation>
+        <translation>Topp</translation>
     </message>
     <message>
         <location filename="../../src/gui/widgets/backgroundconfigwidget.cpp" line="193"/>
         <source>Top right</source>
-        <translation>Överst till höger</translation>
+        <translation>Höger topp</translation>
     </message>
     <message>
         <location filename="../../src/gui/widgets/backgroundconfigwidget.cpp" line="194"/>
@@ -3512,17 +3512,17 @@ Lämna fältet tomt för att stänga av sorteringen.</translation>
     <message>
         <location filename="../../src/gui/widgets/backgroundconfigwidget.cpp" line="197"/>
         <source>Bottom left</source>
-        <translation>Nederst till vänster</translation>
+        <translation>Vänster botten</translation>
     </message>
     <message>
         <location filename="../../src/gui/widgets/backgroundconfigwidget.cpp" line="198"/>
         <source>Bottom</source>
-        <translation>Nederst</translation>
+        <translation>Botten</translation>
     </message>
     <message>
         <location filename="../../src/gui/widgets/backgroundconfigwidget.cpp" line="199"/>
         <source>Bottom right</source>
-        <translation>Nederst till höger</translation>
+        <translation>Höger botten</translation>
     </message>
     <message>
         <location filename="../../src/gui/widgets/backgroundconfigwidget.cpp" line="203"/>
@@ -3538,17 +3538,17 @@ Lämna fältet tomt för att stänga av sorteringen.</translation>
     <message>
         <location filename="../../src/gui/widgets/backgroundconfigwidget.cpp" line="214"/>
         <source>Select which image source to use for the background</source>
-        <translation>Välj bildkälla för bakgrunden</translation>
+        <translation>Välj vilken bildkälla att använda till bakgrunden</translation>
     </message>
     <message>
         <location filename="../../src/gui/widgets/backgroundconfigwidget.cpp" line="215"/>
         <source>Select which artwork type to use for current track artwork</source>
-        <translation>Välj vilken typ av bild som ska hämtas från det aktuella spåret</translation>
+        <translation>Välj vilken konstverkstyp att använda för aktuellt spårkonstverk</translation>
     </message>
     <message>
         <location filename="../../src/gui/widgets/backgroundconfigwidget.cpp" line="216"/>
         <source>Select which track supplies the background artwork</source>
-        <translation>Välj vilket spår bakgrundsbilden ska hämtas från</translation>
+        <translation>Välj vilka spår som tillför bakgrundskonstverket</translation>
     </message>
     <message>
         <location filename="../../src/gui/widgets/backgroundconfigwidget.cpp" line="217"/>
@@ -3558,27 +3558,27 @@ Lämna fältet tomt för att stänga av sorteringen.</translation>
     <message>
         <location filename="../../src/gui/widgets/backgroundconfigwidget.cpp" line="218"/>
         <source>Alignment for original-size background images</source>
-        <translation>Position för bakgrundsbilder i originalstorlek</translation>
+        <translation>Positionering av original-storleks-bakgrunds-bilder</translation>
     </message>
     <message>
         <location filename="../../src/gui/widgets/backgroundconfigwidget.cpp" line="219"/>
         <source>Maximum width or height for original-size background images</source>
-        <translation>Maxbredd eller maxhöjd för bakgrundsbilder i originalstorlek</translation>
+        <translation>Maximal bredd eller höjd för original-storleks-bakgrunds-bilder</translation>
     </message>
     <message>
         <location filename="../../src/gui/widgets/backgroundconfigwidget.cpp" line="220"/>
         <source>Applies blur to the background image</source>
-        <translation>Gör bakgrundsbilden suddig</translation>
+        <translation>Applicerar suddighet på bakgrundsbilden</translation>
     </message>
     <message>
         <location filename="../../src/gui/widgets/backgroundconfigwidget.cpp" line="221"/>
         <source>Controls how strongly the background image is shown</source>
-        <translation>Styr hur tydligt bakgrundsbilden syns</translation>
+        <translation>Kontrollerar hur starkt bakgrundsbilden visas</translation>
     </message>
     <message>
         <location filename="../../src/gui/widgets/backgroundconfigwidget.cpp" line="222"/>
         <source>Duration for fading between background images; set to 0 to disable</source>
-        <translation>Tiden för övertoningen mellan bakgrundsbilder. Ange 0 för att stänga av den.</translation>
+        <translation>Tidslängd för toning mellan bakgrundsbilder; sätt till 0 för att stänga av</translation>
     </message>
     <message>
         <location filename="../../src/gui/widgets/backgroundconfigwidget.cpp" line="242"/>
@@ -3603,7 +3603,7 @@ Lämna fältet tomt för att stänga av sorteringen.</translation>
     <message>
         <location filename="../../src/gui/widgets/backgroundconfigwidget.cpp" line="256"/>
         <source>Alignment</source>
-        <translation>Justering</translation>
+        <translation>Position</translation>
     </message>
     <message>
         <location filename="../../src/gui/widgets/backgroundconfigwidget.cpp" line="258"/>
@@ -3629,30 +3629,30 @@ Lämna fältet tomt för att stänga av sorteringen.</translation>
     <message>
         <location filename="../../src/plugins/cdda/cddadrivemanager.cpp" line="62"/>
         <source>The CD drive is already in use</source>
-        <translation>CD-enheten används redan</translation>
+        <translation>CD-enheten är redan i användning</translation>
     </message>
     <message>
         <location filename="../../src/plugins/cdda/cddadrivemanager.cpp" line="356"/>
         <source>Audio CD identity is unavailable</source>
-        <translation>Det gick inte att fastställa ljud-CD:ns identitet</translation>
+        <translation>Ljud-CD-identitet är otillgänglig</translation>
     </message>
     <message>
         <location filename="../../src/plugins/cdda/cddadrivemanager.cpp" line="375"/>
         <location filename="../../src/plugins/cdda/cddadrivemanager.cpp" line="587"/>
         <source>The disc in the CD drive has changed</source>
-        <translation>Skivan i CD-enheten har bytts ut</translation>
+        <translation>Skivan i CD-enheten har ändrats</translation>
     </message>
     <message>
         <location filename="../../src/plugins/cdda/cddadrivemanager.cpp" line="467"/>
         <location filename="../../src/plugins/cdda/cddadrivemanager.cpp" line="522"/>
         <source>Invalid CD disc identity</source>
-        <translation>Ogiltigt skiv-ID</translation>
+        <translation>Ogiltig CD-skivsidentitet</translation>
     </message>
     <message>
         <location filename="../../src/plugins/cdda/cddadrivemanager.cpp" line="499"/>
         <location filename="../../src/plugins/cdda/cddadrivemanager.cpp" line="610"/>
         <source>The requested audio CD is not inserted</source>
-        <translation>Den begärda ljud-CD:n sitter inte i enheten</translation>
+        <translation>Den begärda ljud-CD:n är inte i</translation>
     </message>
 </context>
 <context>
@@ -3660,12 +3660,12 @@ Lämna fältet tomt för att stänga av sorteringen.</translation>
     <message>
         <location filename="../../src/plugins/cdda/drive/cddrivebackend.cpp" line="41"/>
         <source>Secure CD extraction is unavailable for this drive backend</source>
-        <translation>Den här drivrutinen stöder inte säker CD-rippning</translation>
+        <translation>Säker CD-extrahering är otillgänglig för denna enhets-backend</translation>
     </message>
     <message>
         <location filename="../../src/plugins/cdda/drive/cddrivebackend.cpp" line="48"/>
         <source>CD read speed control is unavailable for this drive backend</source>
-        <translation>Den här drivrutinen kan inte styra CD-enhetens läshastighet</translation>
+        <translation>CD-läshastighets-kontroll är otillgänglig för denna enhets-backend</translation>
     </message>
 </context>
 <context>
@@ -3673,7 +3673,7 @@ Lämna fältet tomt för att stänga av sorteringen.</translation>
     <message>
         <location filename="../../src/plugins/cdda/cddadrivesettingsdialog.cpp" line="49"/>
         <source>Lookup with AccurateRip</source>
-        <translation>Slå upp i AccurateRip</translation>
+        <translation>Kolla med AccurateRip</translation>
     </message>
     <message>
         <location filename="../../src/plugins/cdda/cddadrivesettingsdialog.cpp" line="53"/>
@@ -3685,9 +3685,9 @@ Lämna fältet tomt för att stänga av sorteringen.</translation>
         <source>Compensates for a drive that reads slightly before or after the requested CD position.
 Positive values read later; negative values read earlier.
 Use AccurateRip to look up the correction for this drive model, or enter a known value manually.</source>
-        <translation>Kompenserar när enheten läser strax före eller efter den begärda positionen på skivan.
-Positiva värden flyttar läsningen framåt och negativa värden flyttar den bakåt.
-Slå upp korrigeringsvärdet för enhetsmodellen i AccurateRip eller ange ett känt värde.</translation>
+        <translation>Kompenserar för en enhet som läser lite före eller efter den begärda CD-positionen.
+Positiva värden läser senare; negativa värden läser tidigare.
+Använd AccurateRip för att se korrigeringen för denna enhetsmodell, eller skriv in ett känt värde manuellt.</translation>
     </message>
     <message>
         <location filename="../../src/plugins/cdda/cddadrivesettingsdialog.cpp" line="62"/>
@@ -3710,55 +3710,55 @@ Slå upp korrigeringsvärdet för enhetsmodellen i AccurateRip eller ange ett k�
 Disabled: direct reads with no verification (fastest).
 Standard: verifies overlapping reads and retries inconsistencies (slower).
 Paranoid: performs the most thorough available checking and additional retries (slowest).</source>
-        <translation>Styr hur läsfel upptäcks och rättas vid rippning. Vanlig uppspelning påverkas inte.
-Av: läser direkt utan verifiering (snabbast).
-Standard: jämför överlappande läsningar och försöker igen om resultaten skiljer sig (långsammare).
-Paranoid: använder den noggrannaste kontrollen och gör ytterligare läsförsök (långsammast).</translation>
+        <translation>Kontrollerar feldetektion och korrigering under rippning; uppspelning är opåverkad.
+Av: direktläser utan verifiering (snabbast).
+Standard: verifierar överlappande läsningar och återförsöker oförenligheter (saktare).
+Paranoid: utför de noggrannaste tillgängliga kontroller och additionella återförsök (saktast).</translation>
     </message>
     <message>
         <location filename="../../src/plugins/cdda/cddadrivesettingsdialog.cpp" line="71"/>
         <source>Maximum</source>
-        <translation>Maximal</translation>
+        <translation>Maximum</translation>
     </message>
     <message>
         <location filename="../../src/plugins/cdda/cddadrivesettingsdialog.cpp" line="77"/>
         <source>Limits the drive’s read speed while ripping; playback is unaffected.</source>
-        <translation>Begränsar enhetens läshastighet vid rippning. Vanlig uppspelning påverkas inte.</translation>
+        <translation>Begränsa enhetens läshastighet under rippning; uppspelning är opåverkad.</translation>
     </message>
     <message>
         <location filename="../../src/plugins/cdda/cddadrivesettingsdialog.cpp" line="78"/>
         <source>This drive doesn’t support read-speed control.</source>
-        <translation>Den här enheten kan inte styra läshastigheten.</translation>
+        <translation>Denna enhet stödjer inte läshastighetskontroll.</translation>
     </message>
     <message>
         <location filename="../../src/plugins/cdda/cddadrivesettingsdialog.cpp" line="88"/>
         <source>Read offset correction</source>
-        <translation>Korrigering av läsförskjutning</translation>
+        <translation>Läsförskjutningskorrigering</translation>
     </message>
     <message>
         <location filename="../../src/plugins/cdda/cddadrivesettingsdialog.cpp" line="91"/>
         <source>Ripping security</source>
-        <translation>Felkontroll vid rippning</translation>
+        <translation>Rippningssäkerhet</translation>
     </message>
     <message>
         <location filename="../../src/plugins/cdda/cddadrivesettingsdialog.cpp" line="93"/>
         <source>Drive speed limit</source>
-        <translation>Maximal läshastighet</translation>
+        <translation>Enhetshastighetsgräns</translation>
     </message>
     <message>
         <location filename="../../src/plugins/cdda/cddadrivesettingsdialog.cpp" line="119"/>
         <source>Looking up drive…</source>
-        <translation>Söker efter enheten…</translation>
+        <translation>Söker upp enhet…</translation>
     </message>
     <message>
         <location filename="../../src/plugins/cdda/cddadrivesettingsdialog.cpp" line="129"/>
         <source>Lookup failed: %1</source>
-        <translation>Uppslagningen misslyckades: %1</translation>
+        <translation>Uppsökning misslyckades: %1</translation>
     </message>
     <message>
         <location filename="../../src/plugins/cdda/cddadrivesettingsdialog.cpp" line="135"/>
         <source>AccurateRip returned an unexpectedly large drive list.</source>
-        <translation>AccurateRip skickade en oväntat stor lista över enheter.</translation>
+        <translation>AccurateRip returnerade en oväntad stor enhetslista.</translation>
     </message>
     <message>
         <location filename="../../src/plugins/cdda/cddadrivesettingsdialog.cpp" line="142"/>
@@ -3775,8 +3775,8 @@ Paranoid: använder den noggrannaste kontrollen och gör ytterligare läsförsö
         <source>Found correction: %1 (%Ln submission(s), %2% agreement).</source>
         <extracomment>Correction = CD Drive read offset correction</extracomment>
         <translation>
-            <numerusform>Hittad korrigering: %1 (%Ln inrapporterat värde, %2&#xa0;% överensstämmelse).</numerusform>
-            <numerusform>Hittad korrigering: %1 (%Ln inrapporterade värden, %2&#xa0;% överensstämmelse).</numerusform>
+            <numerusform>Hittade korrigering: %1 (%Ln insändning, %2&#xa0;% enighet).</numerusform>
+            <numerusform>Hittade korrigering: %1 (%Ln insändningar, %2&#xa0;% enighet).</numerusform>
         </translation>
     </message>
 </context>
@@ -3785,7 +3785,7 @@ Paranoid: använder den noggrannaste kontrollen och gör ytterligare läsförsö
     <message>
         <location filename="../../src/plugins/cdda/cddatoc.cpp" line="43"/>
         <source>CD sector conversion overflow</source>
-        <translation>Talet blev för stort vid omräkning av CD-sektorer</translation>
+        <translation>CD-sektor-konversions-överfyllning</translation>
     </message>
     <message>
         <location filename="../../src/plugins/cdda/cddatoc.cpp" line="89"/>
@@ -3798,33 +3798,33 @@ Paranoid: använder den noggrannaste kontrollen och gör ytterligare läsförsö
     <message>
         <location filename="../../src/plugins/cdda/cddadecoder.cpp" line="181"/>
         <source>Audio CD decoder is not initialised</source>
-        <translation>Avkodaren för ljud-CD har inte initierats</translation>
+        <translation>Ljud-CD-avkodare är inte initierad</translation>
     </message>
     <message>
         <location filename="../../src/plugins/cdda/cddadecoder.cpp" line="188"/>
         <location filename="../../src/plugins/cdda/cddadecoder.cpp" line="322"/>
         <source>Audio CD read was cancelled</source>
-        <translation>Läsningen av ljud-CD:n avbröts</translation>
+        <translation>Ljud-CD-läsning blev avbruten</translation>
     </message>
     <message>
         <location filename="../../src/plugins/cdda/cddadecoder.cpp" line="269"/>
         <source>CD drive returned no audio data</source>
-        <translation>CD-enheten returnerade inga ljuddata</translation>
+        <translation>CD-enhet returnerade ingen ljuddata</translation>
     </message>
     <message>
         <location filename="../../src/plugins/cdda/cddadecoder.cpp" line="336"/>
         <source>The disc in the CD drive has changed</source>
-        <translation>Skivan i CD-enheten har bytts ut</translation>
+        <translation>Skivan i CD-enheten har ändrats</translation>
     </message>
     <message>
         <location filename="../../src/plugins/cdda/cddadecoder.cpp" line="351"/>
         <source>Could not limit CD read speed: %1</source>
-        <translation>Det gick inte att begränsa CD-enhetens läshastighet: %1</translation>
+        <translation>Kunde inte begränsa CD-läshastighet: %1</translation>
     </message>
     <message>
         <location filename="../../src/plugins/cdda/cddadecoder.cpp" line="363"/>
         <source>The selected CD drive became unavailable; extraction settings for %1 are being used</source>
-        <translation>Den valda CD-enheten är inte längre tillgänglig. Rippningsinställningarna för %1 används.</translation>
+        <translation>Den valda CD-enheten blev otillgänglig; extraheringsinställningar för %1 används</translation>
     </message>
 </context>
 <context>
@@ -3854,17 +3854,17 @@ Paranoid: använder den noggrannaste kontrollen och gör ytterligare läsförsö
     <message>
         <location filename="../../src/plugins/cdda/cddaplugin.cpp" line="199"/>
         <source>This disc is not present in AccurateRip.</source>
-        <translation>Skivan finns inte i AccurateRip.</translation>
+        <translation>Den här skivan är inte närvarande i AccurateRip.</translation>
     </message>
     <message>
         <location filename="../../src/plugins/cdda/cddaplugin.cpp" line="200"/>
         <source>AccurateRip lookup failed: %1</source>
-        <translation>Sökningen i AccurateRip misslyckades: %1</translation>
+        <translation>AccurateRip-uppsökning misslyckades: %1</translation>
     </message>
     <message>
         <location filename="../../src/plugins/cdda/cddaplugin.cpp" line="207"/>
         <source>AccurateRip returned an unexpectedly large disc record.</source>
-        <translation>AccurateRip skickade oväntat mycket information om skivan.</translation>
+        <translation>AccurateRip returnerade en oväntad stor skivuppgift.</translation>
     </message>
 </context>
 <context>
@@ -3882,7 +3882,7 @@ Paranoid: använder den noggrannaste kontrollen och gör ytterligare läsförsö
     <message>
         <location filename="../../src/plugins/cdda/cddareader.cpp" line="115"/>
         <source>Invalid audio CD identity</source>
-        <translation>Ogiltigt skiv-ID</translation>
+        <translation>Ogiltig ljud-CD-identitet</translation>
     </message>
 </context>
 <context>
@@ -3891,22 +3891,22 @@ Paranoid: använder den noggrannaste kontrollen och gör ytterligare läsförsö
         <location filename="../../src/plugins/cdda/cddasectorreader.cpp" line="130"/>
         <source>CD read offset correction padded %Ln frame(s) with silence before the readable audio range</source>
         <translation>
-            <numerusform>Korrigeringen av läsförskjutningen lade till %Ln tyst ljudram före det läsbara området.</numerusform>
-            <numerusform>Korrigeringen av läsförskjutningen lade till %Ln tysta ljudramar före det läsbara området.</numerusform>
+            <numerusform>CD-läsförskjutningskorrigering fyllde ut %Ln ljudbild med tystnad innan det läsbara ljudintervallet</numerusform>
+            <numerusform>CD-läsförskjutningskorrigering fyllde ut %Ln ljudbilder med tystnad innan det läsbara ljudintervallet</numerusform>
         </translation>
     </message>
     <message numerus="yes">
         <location filename="../../src/plugins/cdda/cddasectorreader.cpp" line="170"/>
         <source>CD read offset correction padded %Ln frame(s) with silence after the readable audio range</source>
         <translation>
-            <numerusform>Korrigeringen av läsförskjutningen lade till %Ln tyst ljudram efter det läsbara området.</numerusform>
-            <numerusform>Korrigeringen av läsförskjutningen lade till %Ln tysta ljudramar efter det läsbara området.</numerusform>
+            <numerusform>CD-läsförskjutningskorrigering fyllde ut %Ln ljudbild med tystnad efter det läsbara ljudintervallet</numerusform>
+            <numerusform>CD-läsförskjutningskorrigering fyllde ut %Ln ljudbilder med tystnad efter det läsbara ljudintervallet</numerusform>
         </translation>
     </message>
     <message>
         <location filename="../../src/plugins/cdda/cddasectorreader.cpp" line="234"/>
         <source>CD extraction was cancelled</source>
-        <translation>CD-rippningen avbröts</translation>
+        <translation>CD-extrahering blev avbruten</translation>
     </message>
 </context>
 <context>
@@ -3914,12 +3914,12 @@ Paranoid: använder den noggrannaste kontrollen och gör ytterligare läsförsö
     <message>
         <location filename="../../src/plugins/cdda/drive/libcdiodrivebackend.cpp" line="262"/>
         <source>The selected optical drive is unavailable</source>
-        <translation>Den valda optiska enheten är inte tillgänglig</translation>
+        <translation>Den valda optiska enheten är otillgänglig</translation>
     </message>
     <message>
         <location filename="../../src/plugins/cdda/drive/libcdiodrivebackend.cpp" line="270"/>
         <source>The selected optical drive is unavailable: %1</source>
-        <translation>Den valda optiska enheten är inte tillgänglig: %1</translation>
+        <translation>Den valda optiska enheten är otillgänglig: %1</translation>
     </message>
 </context>
 <context>
@@ -3932,36 +3932,36 @@ Paranoid: använder den noggrannaste kontrollen och gör ytterligare läsförsö
     <message>
         <location filename="../../src/plugins/cdda/drive/libcdiodrivebackend.cpp" line="105"/>
         <source>Check the disk drive device permissions.</source>
-        <translation>Kontrollera åtkomstbehörigheterna för skivenheten.</translation>
+        <translation type="unfinished">Kontrollera skivenhetens enhetsrättigheter.</translation>
     </message>
     <message>
         <location filename="../../src/plugins/cdda/drive/libcdiodrivebackend.cpp" line="307"/>
         <location filename="../../src/plugins/cdda/drive/libcdiodrivebackend.cpp" line="385"/>
         <location filename="../../src/plugins/cdda/drive/libcdiodrivebackend.cpp" line="524"/>
         <source>Failed to access audio CD drive %1</source>
-        <translation>Det gick inte att komma åt CD-enheten %1</translation>
+        <translation>Misslyckades att komma åt ljud-CD-enhet %1</translation>
     </message>
     <message>
         <location filename="../../src/plugins/cdda/drive/libcdiodrivebackend.cpp" line="317"/>
         <source>Failed to read the CD TOC from %1</source>
-        <translation>Det gick inte att läsa skivans innehållsförteckning från %1</translation>
+        <translation>Misslyckades att läsa CD:ns innehållsförteckning från %1</translation>
     </message>
     <message>
         <location filename="../../src/plugins/cdda/drive/libcdiodrivebackend.cpp" line="330"/>
         <source>Failed to read a CD track boundary from %1</source>
-        <translation>Det gick inte att läsa en spårgräns från CD-enheten %1</translation>
+        <translation>Misslyckades att läsa en CD-spårgräns från %1</translation>
     </message>
     <message>
         <location filename="../../src/plugins/cdda/drive/libcdiodrivebackend.cpp" line="393"/>
         <source>Failed to read CD audio sectors from %1</source>
-        <translation>Det gick inte att läsa ljudsektorer från CD-enheten %1</translation>
+        <translation>Misslyckades att läsa CD-ljudsektorer från %1</translation>
     </message>
     <message>
         <location filename="../../src/plugins/cdda/drive/libcdiodrivebackend.cpp" line="422"/>
         <location filename="../../src/plugins/cdda/drive/libcdiodrivebackend.cpp" line="535"/>
         <location filename="../../src/plugins/cdda/drive/libcdiodrivebackend.cpp" line="546"/>
         <source>Failed to initialise secure CD extraction for %1</source>
-        <translation>Det gick inte att starta säker CD-rippning för %1</translation>
+        <translation>Misslyckades att initiera säker CD-extrahering för %1</translation>
     </message>
     <message>
         <location filename="../../src/plugins/cdda/drive/libcdiodrivebackend.cpp" line="437"/>
@@ -3971,47 +3971,47 @@ Paranoid: använder den noggrannaste kontrollen och gör ytterligare läsförsö
     <message>
         <location filename="../../src/plugins/cdda/drive/libcdiodrivebackend.cpp" line="457"/>
         <source>Failed to read securely from audio CD drive %1</source>
-        <translation>Det gick inte att läsa från CD-enheten %1 med säker läsning</translation>
+        <translation>Misslyckades att läsa säkert från ljud-CD-enhet %1</translation>
     </message>
     <message numerus="yes">
         <location filename="../../src/plugins/cdda/drive/libcdiodrivebackend.cpp" line="468"/>
         <source>CD extraction corrected %Ln read inconsistency event(s)</source>
         <translation>
-            <numerusform>Vid rippningen rättades %Ln avvikelse mellan läsningar.</numerusform>
-            <numerusform>Vid rippningen rättades %Ln avvikelser mellan läsningar.</numerusform>
+            <numerusform>CD-extrahering korrigerade %Ln läsoförenlighetshändelse</numerusform>
+            <numerusform>CD-extrahering korrigerade %Ln läsoförenlighetshändelser</numerusform>
         </translation>
     </message>
     <message numerus="yes">
         <location filename="../../src/plugins/cdda/drive/libcdiodrivebackend.cpp" line="471"/>
         <source>CD extraction encountered %Ln read error event(s)</source>
         <translation>
-            <numerusform>Vid rippningen uppstod %Ln läsfel.</numerusform>
-            <numerusform>Vid rippningen uppstod %Ln läsfel.</numerusform>
+            <numerusform>CD-extrahering stötte på %Ln läsfelhändelse</numerusform>
+            <numerusform>CD-extrahering stötte på %Ln läsfelhändelser</numerusform>
         </translation>
     </message>
     <message numerus="yes">
         <location filename="../../src/plugins/cdda/drive/libcdiodrivebackend.cpp" line="474"/>
         <source>CD extraction exhausted retries and concealed %Ln unreadable sector event(s)</source>
         <translation>
-            <numerusform>Efter upprepade läsförsök maskerade rippningen en oläsbar sektor vid %Ln tillfälle.</numerusform>
-            <numerusform>Efter upprepade läsförsök maskerade rippningen oläsbara sektorer vid %Ln tillfällen.</numerusform>
+            <numerusform>CD-extrahering utmattade återförsök och döljde %Ln oläsbar sektorhändelse</numerusform>
+            <numerusform>CD-extrahering utmattade återförsök och döljde %Ln oläsbara sektorhändelser</numerusform>
         </translation>
     </message>
     <message>
         <location filename="../../src/plugins/cdda/drive/libcdiodrivebackend.cpp" line="485"/>
         <source>The requested CD read-speed limit is invalid</source>
-        <translation>Den angivna gränsen för CD-enhetens läshastighet är ogiltig</translation>
+        <translation>Den begärda CD-läshastigheten är ogiltig</translation>
     </message>
     <message>
         <location filename="../../src/plugins/cdda/drive/libcdiodrivebackend.cpp" line="492"/>
         <location filename="../../src/plugins/cdda/drive/libcdiodrivebackend.cpp" line="497"/>
         <source>Failed to limit the CD read speed for %1</source>
-        <translation>Det gick inte att begränsa CD-enhetens läshastighet för %1</translation>
+        <translation>Misslyckades att begränsa CD-läshastigheten för %1</translation>
     </message>
     <message>
         <location filename="../../src/plugins/cdda/drive/libcdiodrivebackend.cpp" line="555"/>
         <source>CD operation was cancelled</source>
-        <translation>CD-åtgärden avbröts</translation>
+        <translation>CD-åtgärd blev avbruten</translation>
     </message>
 </context>
 <context>
@@ -4034,7 +4034,7 @@ Paranoid: använder den noggrannaste kontrollen och gör ytterligare läsförsö
     <message>
         <location filename="../../src/plugins/cdda/openaudiocddialog.cpp" line="71"/>
         <source>Read CD-Text</source>
-        <translation>Läs CD-Text</translation>
+        <translation>läs CD-Text</translation>
     </message>
     <message>
         <location filename="../../src/plugins/cdda/openaudiocddialog.cpp" line="72"/>
@@ -4044,7 +4044,7 @@ Paranoid: använder den noggrannaste kontrollen och gör ytterligare läsförsö
     <message>
         <location filename="../../src/plugins/cdda/openaudiocddialog.cpp" line="73"/>
         <source>Lookup metadata…</source>
-        <translation>Sök efter metadata…</translation>
+        <translation>Sök upp metadata…</translation>
     </message>
     <message>
         <location filename="../../src/plugins/cdda/openaudiocddialog.cpp" line="74"/>
@@ -4089,12 +4089,12 @@ Paranoid: använder den noggrannaste kontrollen och gör ytterligare läsförsö
     <message>
         <location filename="../../src/plugins/cdda/openaudiocddialog.cpp" line="143"/>
         <source>Check all</source>
-        <translation>Markera alla</translation>
+        <translation>Bocka alla</translation>
     </message>
     <message>
         <location filename="../../src/plugins/cdda/openaudiocddialog.cpp" line="144"/>
         <source>Uncheck all</source>
-        <translation>Avmarkera alla</translation>
+        <translation>Obocka alla</translation>
     </message>
     <message>
         <location filename="../../src/plugins/cdda/openaudiocddialog.cpp" line="179"/>
@@ -4109,12 +4109,12 @@ Paranoid: använder den noggrannaste kontrollen och gör ytterligare läsförsö
     <message>
         <location filename="../../src/plugins/cdda/openaudiocddialog.cpp" line="262"/>
         <source>No CD drives found.</source>
-        <translation>Inga CD-enheter hittades.</translation>
+        <translation>Inga CD-enheter hittade.</translation>
     </message>
     <message>
         <location filename="../../src/plugins/cdda/openaudiocddialog.cpp" line="287"/>
         <source>No audio CD is available in this drive.</source>
-        <translation>Det finns ingen tillgänglig ljud-CD i den här enheten.</translation>
+        <translation>Ingen ljud-CD är tillgänglig i den här enheten.</translation>
     </message>
     <message numerus="yes">
         <location filename="../../src/plugins/cdda/openaudiocddialog.cpp" line="305"/>
@@ -4132,60 +4132,60 @@ Paranoid: använder den noggrannaste kontrollen och gör ytterligare läsförsö
     <message>
         <location filename="../../src/plugins/cdda/openaudiocddialog.cpp" line="360"/>
         <source>Failed to read CD-Text: %1</source>
-        <translation>Det gick inte att läsa CD-Text: %1</translation>
+        <translation>Misslyckades att läsa CD-Text: %1</translation>
     </message>
     <message>
         <location filename="../../src/plugins/cdda/openaudiocddialog.cpp" line="374"/>
         <source>No CD-Text found.</source>
-        <translation>Ingen CD-Text hittades.</translation>
+        <translation>Ingen CD-Text hittad.</translation>
     </message>
     <message>
         <location filename="../../src/plugins/cdda/openaudiocddialog.cpp" line="384"/>
         <source>CD-Text was read; existing metadata was kept.</source>
-        <translation>CD-Text lästes in. Befintliga metadata behölls.</translation>
+        <translation>CD-Text lästes; existerande metadata behölls.</translation>
     </message>
     <message numerus="yes">
         <location filename="../../src/plugins/cdda/openaudiocddialog.cpp" line="392"/>
         <source>Applied CD-Text to %Ln audio track(s).</source>
         <translation>
-            <numerusform>CD-Text användes för %Ln ljudspår.</numerusform>
-            <numerusform>CD-Text användes för %Ln ljudspår.</numerusform>
+            <numerusform>Applicerade CD-Text på %Ln ljudspår.</numerusform>
+            <numerusform>Applicerade CD-Text på %Ln ljudspår.</numerusform>
         </translation>
     </message>
     <message>
         <location filename="../../src/plugins/cdda/openaudiocddialog.cpp" line="461"/>
         <source>Automatic metadata lookup needs review.</source>
-        <translation>Resultatet av den automatiska metadatasökningen behöver granskas.</translation>
+        <translation>Automatisk metadatauppsökning behöver granskas.</translation>
     </message>
     <message>
         <location filename="../../src/plugins/cdda/openaudiocddialog.cpp" line="471"/>
         <source>Automatic metadata lookup failed: %1</source>
-        <translation>Den automatiska metadatasökningen misslyckades: %1</translation>
+        <translation>Automatisk metadatauppsökning misslyckades: %1</translation>
     </message>
     <message>
         <location filename="../../src/plugins/cdda/openaudiocddialog.cpp" line="476"/>
         <source>Looking up audio CD metadata…</source>
-        <translation>Söker efter metadata för ljud-CD:n…</translation>
+        <translation>Söker upp ljud-CD-metadata…</translation>
     </message>
     <message numerus="yes">
         <location filename="../../src/plugins/cdda/openaudiocddialog.cpp" line="500"/>
         <source>Applied automatic metadata to %Ln audio track(s).</source>
         <translation>
-            <numerusform>Automatiskt hämtade metadata användes för %Ln ljudspår.</numerusform>
-            <numerusform>Automatiskt hämtade metadata användes för %Ln ljudspår.</numerusform>
+            <numerusform>Applicerade automatisk metadata på %Ln ljudspår.</numerusform>
+            <numerusform>Applicerade automatisk metadata på %Ln ljudspår.</numerusform>
         </translation>
     </message>
     <message>
         <location filename="../../src/plugins/cdda/openaudiocddialog.cpp" line="504"/>
         <source>No automatic metadata match found.</source>
-        <translation>Den automatiska sökningen hittade inga matchande metadata.</translation>
+        <translation>Ingen automatisk metadatamatching hittad.</translation>
     </message>
     <message numerus="yes">
         <location filename="../../src/plugins/cdda/openaudiocddialog.cpp" line="549"/>
         <source>Applied metadata to %Ln audio track(s).</source>
         <translation>
-            <numerusform>Metadata användes för %Ln ljudspår.</numerusform>
-            <numerusform>Metadata användes för %Ln ljudspår.</numerusform>
+            <numerusform>Applicerade metadata på %Ln ljudspår.</numerusform>
+            <numerusform>Applicerade metadata på %Ln ljudspår.</numerusform>
         </translation>
     </message>
 </context>
@@ -4209,7 +4209,7 @@ Paranoid: använder den noggrannaste kontrollen och gör ytterligare läsförsö
     <message>
         <location filename="../../src/plugins/cdda/ripaudiocddialog.cpp" line="82"/>
         <source>Unsupported format</source>
-        <translation>Formatet stöds inte</translation>
+        <translation>Ostödd format</translation>
     </message>
     <message>
         <location filename="../../src/plugins/cdda/ripaudiocddialog.cpp" line="93"/>
@@ -4245,22 +4245,22 @@ Paranoid: använder den noggrannaste kontrollen och gör ytterligare läsförsö
     <message>
         <location filename="../../src/plugins/cdda/ripaudiocddialog.cpp" line="117"/>
         <source>Confidence</source>
-        <translation>Tillförlitlighet</translation>
+        <translation>Säkerhet</translation>
     </message>
     <message>
         <location filename="../../src/plugins/cdda/ripaudiocddialog.cpp" line="118"/>
         <source>AR v1 CRC</source>
-        <translation>CRC för AR v1</translation>
+        <translation>AR v1-CRC</translation>
     </message>
     <message>
         <location filename="../../src/plugins/cdda/ripaudiocddialog.cpp" line="118"/>
         <source>AR v2 CRC</source>
-        <translation>CRC för AR v2</translation>
+        <translation>AR v2-CRC</translation>
     </message>
     <message>
         <location filename="../../src/plugins/cdda/ripaudiocddialog.cpp" line="119"/>
         <source>Database CRCs</source>
-        <translation>CRC-värden i databasen</translation>
+        <translation>Databas-CRC:n</translation>
     </message>
     <message>
         <location filename="../../src/plugins/cdda/ripaudiocddialog.cpp" line="172"/>
@@ -4270,12 +4270,12 @@ Paranoid: använder den noggrannaste kontrollen och gör ytterligare läsförsö
     <message>
         <location filename="../../src/plugins/cdda/ripaudiocddialog.cpp" line="174"/>
         <source>Lookup metadata…</source>
-        <translation>Sök efter metadata…</translation>
+        <translation>Sök upp metadata…</translation>
     </message>
     <message>
         <location filename="../../src/plugins/cdda/ripaudiocddialog.cpp" line="175"/>
         <source>Converter Setup…</source>
-        <translation>Konverteringsinställningar…</translation>
+        <translation>Konverterar-setup…</translation>
     </message>
     <message>
         <location filename="../../src/plugins/cdda/ripaudiocddialog.cpp" line="176"/>
@@ -4340,22 +4340,22 @@ Paranoid: använder den noggrannaste kontrollen och gör ytterligare läsförsö
     <message>
         <location filename="../../src/plugins/cdda/ripaudiocddialog.cpp" line="276"/>
         <source>Check all</source>
-        <translation>Markera alla</translation>
+        <translation>Bocka alla</translation>
     </message>
     <message>
         <location filename="../../src/plugins/cdda/ripaudiocddialog.cpp" line="277"/>
         <source>Uncheck all</source>
-        <translation>Avmarkera alla</translation>
+        <translation>Obocka alla</translation>
     </message>
     <message>
         <location filename="../../src/plugins/cdda/ripaudiocddialog.cpp" line="305"/>
         <source>Drive offset has not been configured. Check Drive settings before ripping.</source>
-        <translation>Enhetens läsförskjutning har inte angetts. Kontrollera enhetsinställningarna innan du rippar skivan.</translation>
+        <translation>Enhetsförskjutning har inte konfigurerats. Kontrollera enhetsinställningar innan rippning.</translation>
     </message>
     <message>
         <location filename="../../src/plugins/cdda/ripaudiocddialog.cpp" line="420"/>
         <source>Looking up disc in AccurateRip…</source>
-        <translation>Söker efter skivan i AccurateRip…</translation>
+        <translation>Söker upp skiva i AccurateRip…</translation>
     </message>
 </context>
 <context>
@@ -4371,12 +4371,12 @@ Paranoid: använder den noggrannaste kontrollen och gör ytterligare läsförsö
     <message>
         <location filename="../../src/gui/controls/commandbutton.cpp" line="80"/>
         <source>Open properties for the currently playing track</source>
-        <translation>Öppna egenskaperna för spåret som spelas</translation>
+        <translation>Öppna egenskaper för det spelande spåret</translation>
     </message>
     <message>
         <location filename="../../src/gui/controls/commandbutton.cpp" line="82"/>
         <source>Open the folder of the currently playing track</source>
-        <translation>Öppna mappen för spåret som spelas</translation>
+        <translation>Öppna mappen för det aktuellt spelande spåret</translation>
     </message>
     <message>
         <location filename="../../src/gui/controls/commandbutton.cpp" line="173"/>
@@ -4403,7 +4403,7 @@ Paranoid: använder den noggrannaste kontrollen och gör ytterligare läsförsö
     <message>
         <location filename="../../src/gui/controls/commandbutton.cpp" line="497"/>
         <source>Custom icon missing; using fallback icon.</source>
-        <translation>Den egna ikonen saknas. Reservikonen används.</translation>
+        <translation>Egen ikon saknas; använder reservikon.</translation>
     </message>
 </context>
 <context>
@@ -4411,7 +4411,7 @@ Paranoid: använder den noggrannaste kontrollen och gör ytterligare läsförsö
     <message>
         <location filename="../../src/gui/controls/commandbuttonconfigdialog.cpp" line="41"/>
         <source>Command Button Settings</source>
-        <translation>Inställningar för kommandoknappen</translation>
+        <translation>Kommandoknapp-inställningar</translation>
     </message>
     <message>
         <location filename="../../src/gui/controls/commandbuttonconfigdialog.cpp" line="57"/>
@@ -4457,7 +4457,7 @@ Paranoid: använder den noggrannaste kontrollen och gör ytterligare läsförsö
     <message>
         <location filename="../../src/gui/controls/commandbuttonconfigdialog.cpp" line="66"/>
         <source>Focused widget</source>
-        <translation>Widgeten som har fokus</translation>
+        <translation>Fokuserad widget</translation>
     </message>
     <message>
         <location filename="../../src/gui/controls/commandbuttonconfigdialog.cpp" line="67"/>
@@ -4467,12 +4467,12 @@ Paranoid: använder den noggrannaste kontrollen och gör ytterligare läsförsö
     <message>
         <location filename="../../src/gui/controls/commandbuttonconfigdialog.cpp" line="68"/>
         <source>Now playing track</source>
-        <translation>Spåret som spelas</translation>
+        <translation>Spelande spår</translation>
     </message>
     <message>
         <location filename="../../src/gui/controls/commandbuttonconfigdialog.cpp" line="69"/>
         <source>Use the currently playing track for selection-based commands</source>
-        <translation>Använd spåret som spelas för kommandon som gäller markerade spår</translation>
+        <translation>Använd det spelande spåret för selektionsbaserade kommandon</translation>
     </message>
     <message>
         <location filename="../../src/gui/controls/commandbuttonconfigdialog.cpp" line="70"/>
@@ -4487,7 +4487,7 @@ Paranoid: använder den noggrannaste kontrollen och gör ytterligare läsförsö
     <message>
         <location filename="../../src/gui/controls/commandbuttonconfigdialog.cpp" line="72"/>
         <source>Current playlist selection</source>
-        <translation>Markering i den aktuella spellistan</translation>
+        <translation>Aktuell spellistsselektion</translation>
     </message>
     <message>
         <location filename="../../src/gui/controls/commandbuttonconfigdialog.cpp" line="73"/>
@@ -4497,12 +4497,12 @@ Paranoid: använder den noggrannaste kontrollen och gör ytterligare läsförsö
     <message>
         <location filename="../../src/gui/controls/commandbuttonconfigdialog.cpp" line="74"/>
         <source>Active selection</source>
-        <translation>Aktiv markering</translation>
+        <translation>Aktiv selektion</translation>
     </message>
     <message>
         <location filename="../../src/gui/controls/commandbuttonconfigdialog.cpp" line="75"/>
         <source>Use the most recently active track selection, even after focus moves elsewhere.</source>
-        <translation>Använd den senaste spårmarkeringen, även om fokus har flyttats.</translation>
+        <translation>Använd den senaste aktiva spårselektionen, även efter att fokus flyttats vidare.</translation>
     </message>
     <message>
         <location filename="../../src/gui/controls/commandbuttonconfigdialog.cpp" line="86"/>
@@ -4512,7 +4512,7 @@ Paranoid: använder den noggrannaste kontrollen och gör ytterligare läsförsö
     <message>
         <location filename="../../src/gui/controls/commandbuttonconfigdialog.cpp" line="94"/>
         <source>Select a command, or enter a raw `$cmdlink` id or alias.</source>
-        <translation>Välj ett kommando eller ange ett ID eller alias för `$cmdlink` direkt.</translation>
+        <translation>Välj ett kommando, eller skriv in ett rått `$cmdlink`-id eller -alias.</translation>
     </message>
     <message>
         <location filename="../../src/gui/controls/commandbuttonconfigdialog.cpp" line="98"/>
@@ -4547,12 +4547,12 @@ Paranoid: använder den noggrannaste kontrollen och gör ytterligare läsförsö
     <message>
         <location filename="../../src/gui/controls/commandbuttonconfigdialog.cpp" line="115"/>
         <source>Choose a built-in icon or custom image. If none is set, the button uses the command’s default icon.</source>
-        <translation>Välj en inbyggd ikon eller en egen bild. Om inget väljs används kommandots standardikon.</translation>
+        <translation>Välj en inbyggd ikon eller en egen bild. Om inget är valt kommer knappen använda kommandots standardikon.</translation>
     </message>
     <message>
         <location filename="../../src/gui/controls/commandbuttonconfigdialog.cpp" line="122"/>
         <source>Selection</source>
-        <translation>Markering</translation>
+        <translation>Selektion</translation>
     </message>
     <message>
         <location filename="../../src/gui/controls/commandbuttonconfigdialog.cpp" line="136"/>
@@ -4580,7 +4580,7 @@ Paranoid: använder den noggrannaste kontrollen och gör ytterligare läsförsö
     <message>
         <location filename="../../src/gui/dialog/commandpickerdialog.cpp" line="142"/>
         <source>Enter a raw `$cmdlink` id or alias</source>
-        <translation>Ange ett ID eller alias för `$cmdlink` direkt</translation>
+        <translation>Skriv in ett rått `$cmdlink`-id eller -alias</translation>
     </message>
     <message>
         <location filename="../../src/gui/dialog/commandpickerdialog.cpp" line="145"/>
@@ -4613,27 +4613,27 @@ Paranoid: använder den noggrannaste kontrollen och gör ytterligare läsförsö
     <message>
         <location filename="../../src/gui/dialog/configdialog.cpp" line="97"/>
         <source>Defaults</source>
-        <translation>Standardinställningar</translation>
+        <translation>Defaulter</translation>
     </message>
     <message>
         <location filename="../../src/gui/dialog/configdialog.cpp" line="100"/>
         <source>Save as default</source>
-        <translation>Spara som standard</translation>
+        <translation>Spara som default</translation>
     </message>
     <message>
         <location filename="../../src/gui/dialog/configdialog.cpp" line="101"/>
         <source>Restore saved defaults</source>
-        <translation>Återställ sparade standardinställningar</translation>
+        <translation>Återställ sparade defaulter</translation>
     </message>
     <message>
         <location filename="../../src/gui/dialog/configdialog.cpp" line="102"/>
         <source>Restore factory defaults</source>
-        <translation>Återställ fabriksinställningarna</translation>
+        <translation>Återställ fabriksdefaulter</translation>
     </message>
     <message>
         <location filename="../../src/gui/dialog/configdialog.cpp" line="103"/>
         <source>Reset saved defaults to factory</source>
-        <translation>Återställ de sparade standardinställningarna till fabriksinställningarna</translation>
+        <translation>Återställ sparade defaulter till fabrik</translation>
     </message>
     <message>
         <location filename="../../src/gui/dialog/configdialog.cpp" line="151"/>
@@ -4648,7 +4648,7 @@ Paranoid: använder den noggrannaste kontrollen och gör ytterligare läsförsö
     <message>
         <location filename="../../src/gui/dialog/configdialog.cpp" line="157"/>
         <source>Restore preset</source>
-        <translation>Återställ förinställning</translation>
+        <translation>Återhämta förinställning</translation>
     </message>
     <message>
         <location filename="../../src/gui/dialog/configdialog.cpp" line="158"/>
@@ -4664,7 +4664,7 @@ Paranoid: använder den noggrannaste kontrollen och gör ytterligare läsförsö
     <message>
         <location filename="../../src/gui/dialog/configdialog.cpp" line="163"/>
         <source>Preset name</source>
-        <translation>Namn på förinställningen</translation>
+        <translation>Förinställningsnamn</translation>
     </message>
     <message>
         <location filename="../../src/gui/dialog/configdialog.cpp" line="171"/>
@@ -4703,22 +4703,22 @@ Paranoid: använder den noggrannaste kontrollen och gör ytterligare läsförsö
     <message>
         <location filename="../../src/gui/settings/context/configurablecontextmenupage.cpp" line="79"/>
         <source>Insert separator before</source>
-        <translation>Infoga avgränsare före</translation>
+        <translation>Infoga separator innan</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/context/configurablecontextmenupage.cpp" line="83"/>
         <source>Insert separator after</source>
-        <translation>Infoga avgränsare efter</translation>
+        <translation>Infoga separator efter</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/context/configurablecontextmenupage.cpp" line="89"/>
         <source>Add separator</source>
-        <translation>Lägg till avgränsare</translation>
+        <translation>Lägg till separator</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/context/configurablecontextmenupage.cpp" line="94"/>
         <source>Remove separator</source>
-        <translation>Ta bort avgränsare</translation>
+        <translation>Ta bort separator</translation>
     </message>
 </context>
 <context>
@@ -4751,7 +4751,7 @@ Paranoid: använder den noggrannaste kontrollen och gör ytterligare läsförsö
     <message>
         <location filename="../../src/gui/conversion/conversioncontroller.cpp" line="113"/>
         <source>Audio Conversion Results</source>
-        <translation>Resultat av ljudkonvertering</translation>
+        <translation>Ljudkonverteringsresultat</translation>
     </message>
     <message>
         <location filename="../../src/gui/conversion/conversioncontroller.cpp" line="121"/>
@@ -4766,7 +4766,7 @@ Paranoid: använder den noggrannaste kontrollen och gör ytterligare läsförsö
     <message>
         <location filename="../../src/gui/conversion/conversioncontroller.cpp" line="122"/>
         <source>Output</source>
-        <translation>Utfil</translation>
+        <translation>Utmatning</translation>
     </message>
     <message>
         <location filename="../../src/gui/conversion/conversioncontroller.cpp" line="124"/>
@@ -4776,7 +4776,7 @@ Paranoid: använder den noggrannaste kontrollen och gör ytterligare läsförsö
     <message>
         <location filename="../../src/gui/conversion/conversioncontroller.cpp" line="158"/>
         <source>Converted: %1 | Skipped: %2 | Failed: %3 | Cancelled: %4</source>
-        <translation>Konverterade: %1 | Överhoppade: %2 | Misslyckade: %3 | Avbrutna: %4</translation>
+        <translation>Konverterade: %1 | Skippade: %2 | Misslyckade: %3 | Avbrutna: %4</translation>
     </message>
     <message>
         <location filename="../../src/gui/conversion/conversioncontroller.cpp" line="504"/>
@@ -4789,12 +4789,12 @@ Paranoid: använder den noggrannaste kontrollen och gör ytterligare läsförsö
     <message>
         <location filename="../../src/core/engine/conversion/conversionpathresolver.cpp" line="158"/>
         <source>Duplicate output path</source>
-        <translation>Flera filer har samma målsökväg</translation>
+        <translation>Duplicera utgångssökväg</translation>
     </message>
     <message>
         <location filename="../../src/core/engine/conversion/conversionpathresolver.cpp" line="170"/>
         <source>Could not resolve output path</source>
-        <translation>Det gick inte att fastställa målsökvägen</translation>
+        <translation>Kunde inte upplösa utgångssökväg</translation>
     </message>
 </context>
 <context>
@@ -4832,19 +4832,19 @@ Paranoid: använder den noggrannaste kontrollen och gör ytterligare läsförsö
     <message>
         <location filename="../../src/gui/conversion/conversioncontroller.cpp" line="322"/>
         <source>File already exists</source>
-        <translation>Filen finns redan</translation>
+        <translation>Fil existerar redan</translation>
     </message>
     <message>
         <location filename="../../src/gui/conversion/conversioncontroller.cpp" line="323"/>
         <source>The file already exists:
 %1</source>
-        <translation>Filen finns redan:
+        <translation>Filen existerar redan:
 %1</translation>
     </message>
     <message>
         <location filename="../../src/gui/conversion/conversioncontroller.cpp" line="327"/>
         <source>Overwrite</source>
-        <translation>Skriv över</translation>
+        <translation>Överskriv</translation>
     </message>
     <message>
         <location filename="../../src/gui/conversion/conversioncontroller.cpp" line="328"/>
@@ -4883,7 +4883,7 @@ Paranoid: använder den noggrannaste kontrollen och gör ytterligare läsförsö
     <message>
         <location filename="../../src/gui/conversion/convertersetupdialog.cpp" line="91"/>
         <source>Edit</source>
-        <translation>Redigera</translation>
+        <translation>Ändra</translation>
     </message>
     <message>
         <location filename="../../src/gui/conversion/convertersetupdialog.cpp" line="98"/>
@@ -4933,18 +4933,18 @@ Paranoid: använder den noggrannaste kontrollen och gör ytterligare läsförsö
     <message>
         <location filename="../../src/gui/conversion/convertersetupdialog.cpp" line="122"/>
         <source>Show converted files when finished</source>
-        <translation>Visa de konverterade filerna när konverteringen är klar</translation>
+        <translation>Visa konverterade filer när klart</translation>
     </message>
     <message>
         <location filename="../../src/gui/conversion/convertersetupdialog.cpp" line="124"/>
         <source>Verify converted output</source>
-        <translation>Verifiera de konverterade filerna</translation>
+        <translation>Verifiera konverterad utmatning</translation>
     </message>
     <message>
         <location filename="../../src/gui/conversion/convertersetupdialog.cpp" line="131"/>
         <location filename="../../src/gui/conversion/convertersetupdialog.cpp" line="241"/>
         <source>Converter Setup</source>
-        <translation>Konverteringsinställningar</translation>
+        <translation>Konverterar-setup</translation>
     </message>
     <message>
         <location filename="../../src/gui/conversion/convertersetupdialog.cpp" line="135"/>
@@ -4978,7 +4978,7 @@ Paranoid: använder den noggrannaste kontrollen och gör ytterligare läsförsö
     <message>
         <location filename="../../src/gui/conversion/convertersetupdialog.cpp" line="241"/>
         <source>No output encoder is available.</source>
-        <translation>Ingen kodare för utdata är tillgänglig.</translation>
+        <translation>Ingen utmatningskodare är tillgänglig.</translation>
     </message>
     <message>
         <location filename="../../src/gui/conversion/convertersetupdialog.cpp" line="246"/>
@@ -5024,7 +5024,7 @@ Paranoid: använder den noggrannaste kontrollen och gör ytterligare läsförsö
     <message>
         <location filename="../../src/gui/conversion/convertersetupdialog.cpp" line="331"/>
         <source>Automatic (when reducing bit depth)</source>
-        <translation>Automatiskt (när bitdjupet minskas)</translation>
+        <translation>Automatisk (när bitdjup reduceras)</translation>
     </message>
     <message>
         <location filename="../../src/gui/conversion/convertersetupdialog.cpp" line="332"/>
@@ -5034,7 +5034,7 @@ Paranoid: använder den noggrannaste kontrollen och gör ytterligare läsförsö
     <message>
         <location filename="../../src/gui/conversion/convertersetupdialog.cpp" line="333"/>
         <source>Lossy sources only</source>
-        <translation>Endast källor med förlustkomprimering</translation>
+        <translation>Endast icke-förlustsfria källor</translation>
     </message>
     <message>
         <location filename="../../src/gui/conversion/convertersetupdialog.cpp" line="334"/>
@@ -5044,7 +5044,7 @@ Paranoid: använder den noggrannaste kontrollen och gör ytterligare läsförsö
     <message>
         <location filename="../../src/gui/conversion/convertersetupdialog.cpp" line="92"/>
         <source>Output sample format</source>
-        <translation>Samplingsformat för utdata</translation>
+        <translation>Utgångsbitdjup</translation>
     </message>
     <message>
         <location filename="../../src/gui/conversion/convertersetupdialog.cpp" line="94"/>
@@ -5071,7 +5071,7 @@ Paranoid: använder den noggrannaste kontrollen och gör ytterligare läsförsö
     <message>
         <location filename="../../src/gui/conversion/convertersetupdialog.cpp" line="376"/>
         <source>Specified folder</source>
-        <translation>Angiven mapp</translation>
+        <translation>Specificerad mapp</translation>
     </message>
     <message>
         <location filename="../../src/gui/conversion/convertersetupdialog.cpp" line="377"/>
@@ -5086,27 +5086,27 @@ Paranoid: använder den noggrannaste kontrollen och gör ytterligare läsförsö
     <message>
         <location filename="../../src/gui/conversion/convertersetupdialog.cpp" line="379"/>
         <source>Overwrite</source>
-        <translation>Skriv över</translation>
+        <translation>Överskriv</translation>
     </message>
     <message>
         <location filename="../../src/gui/conversion/convertersetupdialog.cpp" line="380"/>
         <source>Convert each track to an individual file</source>
-        <translation>Konvertera varje spår till en separat fil</translation>
+        <translation>Konvertera varje spår till en individuell fil</translation>
     </message>
     <message>
         <location filename="../../src/gui/conversion/convertersetupdialog.cpp" line="382"/>
         <source>Generate one multi-track file per name group</source>
-        <translation>Skapa en fil med flera spår per namngrupp</translation>
+        <translation>Generera en multispårfil per namngrupp</translation>
     </message>
     <message>
         <location filename="../../src/gui/conversion/convertersetupdialog.cpp" line="384"/>
         <source>Merge all tracks into one output file</source>
-        <translation>Slå ihop alla spår till en fil</translation>
+        <translation>Slå ihop alla spår till en utgångsfil</translation>
     </message>
     <message>
         <location filename="../../src/gui/conversion/convertersetupdialog.cpp" line="394"/>
         <source>Output path</source>
-        <translation>Målsökväg</translation>
+        <translation>Utmatningssökväg</translation>
     </message>
     <message>
         <location filename="../../src/gui/conversion/convertersetupdialog.cpp" line="396"/>
@@ -5116,7 +5116,7 @@ Paranoid: använder den noggrannaste kontrollen och gör ytterligare läsförsö
     <message>
         <location filename="../../src/gui/conversion/convertersetupdialog.cpp" line="398"/>
         <source>Output style</source>
-        <translation>Indelning i filer</translation>
+        <translation>Utmatningsstil</translation>
     </message>
     <message>
         <location filename="../../src/gui/conversion/convertersetupdialog.cpp" line="400"/>
@@ -5126,7 +5126,7 @@ Paranoid: använder den noggrannaste kontrollen och gör ytterligare läsförsö
     <message>
         <location filename="../../src/gui/conversion/convertersetupdialog.cpp" line="402"/>
         <source>If file already exists</source>
-        <translation>Om filen redan finns</translation>
+        <translation>Om fil redan existerar</translation>
     </message>
     <message>
         <location filename="../../src/gui/conversion/convertersetupdialog.cpp" line="408"/>
@@ -5178,7 +5178,7 @@ Paranoid: använder den noggrannaste kontrollen och gör ytterligare läsförsö
     <message>
         <location filename="../../src/gui/conversion/convertersetupdialog.cpp" line="449"/>
         <source>ReplayGain is applied permanently to the converted audio.</source>
-        <translation>ReplayGain ändrar ljudnivån permanent i de konverterade filerna.</translation>
+        <translation>ReplayGain verkställs permanent på det konverterade ljudet.</translation>
     </message>
     <message>
         <location filename="../../src/gui/conversion/convertersetupdialog.cpp" line="480"/>
@@ -5188,12 +5188,12 @@ Paranoid: använder den noggrannaste kontrollen och gör ytterligare läsförsö
     <message>
         <location filename="../../src/gui/conversion/convertersetupdialog.cpp" line="482"/>
         <source>Active DSPs</source>
-        <translation>Aktiva DSP-moduler</translation>
+        <translation>Aktiva DSP:n</translation>
     </message>
     <message>
         <location filename="../../src/gui/conversion/convertersetupdialog.cpp" line="485"/>
         <source>Available DSPs</source>
-        <translation>Tillgängliga DSP-moduler</translation>
+        <translation>Tillgängliga DSP:n</translation>
     </message>
     <message>
         <location filename="../../src/gui/conversion/convertersetupdialog.cpp" line="494"/>
@@ -5203,7 +5203,7 @@ Paranoid: använder den noggrannaste kontrollen och gör ytterligare läsförsö
     <message>
         <location filename="../../src/gui/conversion/convertersetupdialog.cpp" line="551"/>
         <source>Preview generation</source>
-        <translation>Skapa förhandslyssningar</translation>
+        <translation>Förhandsgranska generering</translation>
     </message>
     <message>
         <location filename="../../src/gui/conversion/convertersetupdialog.cpp" line="556"/>
@@ -5220,8 +5220,8 @@ Paranoid: använder den noggrannaste kontrollen och gör ytterligare läsförsö
         <location filename="../../src/gui/conversion/convertersetupdialog.cpp" line="563"/>
         <source>Maximum number of files to convert at the same time.
 Automatic uses the available processor threads.</source>
-        <translation>Högsta antal filer som kan konverteras samtidigt.
-I automatiskt läge används de tillgängliga processortrådarna.</translation>
+        <translation>Max antal filer att konvertera samtidigt.
+Automatisk använder de tillgängliga processortrådarna.</translation>
     </message>
     <message>
         <location filename="../../src/gui/conversion/convertersetupdialog.cpp" line="566"/>
@@ -5231,12 +5231,12 @@ I automatiskt läge används de tillgängliga processortrådarna.</translation>
     <message>
         <location filename="../../src/gui/conversion/convertersetupdialog.cpp" line="570"/>
         <source>Maximum simultaneous conversions</source>
-        <translation>Högsta antal samtidiga konverteringar</translation>
+        <translation>Maximala samtidiga konverteringar</translation>
     </message>
     <message>
         <location filename="../../src/gui/conversion/convertersetupdialog.cpp" line="574"/>
         <source>When done</source>
-        <translation>När konverteringen är klar</translation>
+        <translation>När klart</translation>
     </message>
     <message>
         <location filename="../../src/gui/conversion/convertersetupdialog.cpp" line="580"/>
@@ -5257,12 +5257,12 @@ I automatiskt läge används de tillgängliga processortrådarna.</translation>
     <message>
         <location filename="../../src/gui/conversion/convertersetupdialog.cpp" line="781"/>
         <source>Unable to open settings for DSP ‘%1’.</source>
-        <translation>Det gick inte att öppna inställningarna för DSP-modulen ”%1”.</translation>
+        <translation>Kan inte öppna inställningar för DSP ”%1”.</translation>
     </message>
     <message>
         <location filename="../../src/gui/conversion/convertersetupdialog.cpp" line="834"/>
         <source>Default settings</source>
-        <translation>Standardinställningar</translation>
+        <translation>Default-inställningar</translation>
     </message>
     <message>
         <location filename="../../src/gui/conversion/convertersetupdialog.cpp" line="863"/>
@@ -5301,7 +5301,7 @@ I automatiskt läge används de tillgängliga processortrådarna.</translation>
     <message>
         <location filename="../../src/gui/conversion/convertersetupdialog.cpp" line="943"/>
         <source>Encoder is unavailable for preset: %1</source>
-        <translation>Kodaren är inte tillgänglig för förinställningen %1</translation>
+        <translation>Kodare är otillgänglig för förinställning: %1</translation>
     </message>
     <message>
         <location filename="../../src/gui/conversion/convertersetupdialog.cpp" line="989"/>
@@ -5332,12 +5332,12 @@ I automatiskt läge används de tillgängliga processortrådarna.</translation>
     <message>
         <location filename="../../src/gui/conversion/convertersetupdialog.cpp" line="1281"/>
         <source>No folder specified</source>
-        <translation>Ingen mapp angiven</translation>
+        <translation>Ingen mapp specificerad</translation>
     </message>
     <message>
         <location filename="../../src/gui/conversion/convertersetupdialog.cpp" line="1289"/>
         <source>group tracks by output name</source>
-        <translation>gruppera spår efter målfilens namn</translation>
+        <translation>Gruppera spår efter utmatningsnamn</translation>
     </message>
     <message>
         <location filename="../../src/gui/conversion/convertersetupdialog.cpp" line="1292"/>
@@ -5383,8 +5383,8 @@ I automatiskt läge används de tillgängliga processortrådarna.</translation>
         <location filename="../../src/gui/conversion/convertersetupdialog.cpp" line="1327"/>
         <source>%Ln DSP(s)</source>
         <translation>
-            <numerusform>%Ln DSP-modul</numerusform>
-            <numerusform>%Ln DSP-moduler</numerusform>
+            <numerusform>%Ln DSP</numerusform>
+            <numerusform>%Ln DSP:n</numerusform>
         </translation>
     </message>
     <message>
@@ -5395,7 +5395,7 @@ I automatiskt läge används de tillgängliga processortrådarna.</translation>
     <message>
         <location filename="../../src/gui/conversion/convertersetupdialog.cpp" line="1338"/>
         <source>%1% previews</source>
-        <translation>Förhandslyssning på %1 %</translation>
+        <translation>%1% förhandsvisningar</translation>
     </message>
     <message>
         <location filename="../../src/gui/conversion/convertersetupdialog.cpp" line="1341"/>
@@ -5415,7 +5415,7 @@ I automatiskt läge används de tillgängliga processortrådarna.</translation>
     <message>
         <location filename="../../src/gui/conversion/convertersetupdialog.cpp" line="1350"/>
         <source>Verify output</source>
-        <translation>Verifiera utfiler</translation>
+        <translation>Verifiera utmatning</translation>
     </message>
 </context>
 <context>
@@ -5423,7 +5423,7 @@ I automatiskt läge används de tillgängliga processortrådarna.</translation>
     <message>
         <location filename="../../src/gui/widgets/coverwidget.cpp" line="334"/>
         <source>Artwork Panel</source>
-        <translation>Bildpanel</translation>
+        <translation>Konstverkspanel</translation>
     </message>
     <message>
         <location filename="../../src/gui/widgets/coverwidget.cpp" line="364"/>
@@ -5448,12 +5448,12 @@ I automatiskt läge används de tillgängliga processortrådarna.</translation>
     <message>
         <location filename="../../src/gui/widgets/coverwidget.cpp" line="401"/>
         <source>Front cover</source>
-        <translation>Omslagets framsida</translation>
+        <translation>Framsidsomslag</translation>
     </message>
     <message>
         <location filename="../../src/gui/widgets/coverwidget.cpp" line="402"/>
         <source>Back cover</source>
-        <translation>Omslagets baksida</translation>
+        <translation>Baksidsomslag</translation>
     </message>
     <message>
         <location filename="../../src/gui/widgets/coverwidget.cpp" line="403"/>
@@ -5463,27 +5463,27 @@ I automatiskt läge används de tillgängliga processortrådarna.</translation>
     <message>
         <location filename="../../src/gui/widgets/coverwidget.cpp" line="434"/>
         <source>Artwork settings…</source>
-        <translation>Inställningar för omslagsbilder…</translation>
+        <translation>Konstverksinställningar…</translation>
     </message>
     <message>
         <location filename="../../src/gui/widgets/coverwidget.cpp" line="445"/>
         <source>View full size</source>
-        <translation>Visa i full storlek</translation>
+        <translation>Visa full storlek</translation>
     </message>
     <message>
         <location filename="../../src/gui/widgets/coverwidget.cpp" line="458"/>
         <source>Search for artwork…</source>
-        <translation>Sök efter bilder…</translation>
+        <translation>Sök efter konstverk…</translation>
     </message>
     <message>
         <location filename="../../src/gui/widgets/coverwidget.cpp" line="459"/>
         <source>Quicksearch for artwork</source>
-        <translation>Snabbsök efter bilder</translation>
+        <translation>Snabbsök efter konstverk</translation>
     </message>
     <message>
         <location filename="../../src/gui/widgets/coverwidget.cpp" line="460"/>
         <source>Auto-extract to file</source>
-        <translation>Extrahera automatiskt till fil</translation>
+        <translation>Autoextrahera till fil</translation>
     </message>
     <message>
         <location filename="../../src/gui/widgets/coverwidget.cpp" line="461"/>
@@ -5493,37 +5493,37 @@ I automatiskt läge används de tillgängliga processortrådarna.</translation>
     <message>
         <location filename="../../src/gui/widgets/coverwidget.cpp" line="462"/>
         <source>Remove artwork</source>
-        <translation>Ta bort bilden</translation>
+        <translation>Ta bort konstverk</translation>
     </message>
     <message>
         <location filename="../../src/gui/widgets/coverwidget.cpp" line="467"/>
         <source>Search for artwork for this cover type</source>
-        <translation>Sök efter bilder av den här typen</translation>
+        <translation>Sök efter konstverk för denna omslagstyp</translation>
     </message>
     <message>
         <location filename="../../src/gui/widgets/coverwidget.cpp" line="468"/>
         <source>Search for artwork and automatically choose the best match for this cover type</source>
-        <translation>Sök efter bilder av den här typen och välj den bästa träffen automatiskt</translation>
+        <translation>Sök efter konstverk och välj automatiskt den bästa matchningen för denna omslagstyp</translation>
     </message>
     <message>
         <location filename="../../src/gui/widgets/coverwidget.cpp" line="470"/>
         <source>Extract this embedded artwork to a file in the track directory without prompting</source>
-        <translation>Spara den inbäddade bilden i en fil i spårets mapp utan att fråga</translation>
+        <translation>Extrahera detta inbäddade konstverk till en fil i spårmappen utan att fråga</translation>
     </message>
     <message>
         <location filename="../../src/gui/widgets/coverwidget.cpp" line="471"/>
         <source>Choose where to extract this embedded artwork</source>
-        <translation>Välj var den inbäddade bilden ska sparas</translation>
+        <translation>Välj var detta inbäddade konstverk ska extraheras</translation>
     </message>
     <message>
         <location filename="../../src/gui/widgets/coverwidget.cpp" line="472"/>
         <source>Remove this artwork</source>
-        <translation>Ta bort den här bilden</translation>
+        <translation>Ta bort detta konstverk</translation>
     </message>
     <message>
         <location filename="../../src/gui/widgets/coverwidget.cpp" line="506"/>
         <source>Extracted artwork to %1</source>
-        <translation>Bilden sparades i %1</translation>
+        <translation>Extraherade konstverk till %1</translation>
     </message>
 </context>
 <context>
@@ -5531,7 +5531,7 @@ I automatiskt läge används de tillgängliga processortrådarna.</translation>
     <message>
         <location filename="../../src/gui/widgets/coverwidgetconfigwidget.cpp" line="38"/>
         <source>Cover Widget Settings</source>
-        <translation>Inställningar för omslagswidgeten</translation>
+        <translation>Omslagswidget-inställningar</translation>
     </message>
     <message>
         <location filename="../../src/gui/widgets/coverwidgetconfigwidget.cpp" line="42"/>
@@ -5541,12 +5541,12 @@ I automatiskt läge används de tillgängliga processortrådarna.</translation>
     <message>
         <location filename="../../src/gui/widgets/coverwidgetconfigwidget.cpp" line="43"/>
         <source>Fade cover changes</source>
-        <translation>Tona mellan omslagsbilder</translation>
+        <translation>Tona omslagsbyten</translation>
     </message>
     <message>
         <location filename="../../src/gui/widgets/coverwidgetconfigwidget.cpp" line="44"/>
         <source>Fade length</source>
-        <translation>Toningstid</translation>
+        <translation>Toningslängd</translation>
     </message>
     <message>
         <location filename="../../src/gui/widgets/coverwidgetconfigwidget.cpp" line="48"/>
@@ -5561,12 +5561,12 @@ I automatiskt läge används de tillgängliga processortrådarna.</translation>
     <message>
         <location filename="../../src/gui/widgets/coverwidgetconfigwidget.cpp" line="53"/>
         <source>Front</source>
-        <translation>Framsida</translation>
+        <translation>Fram</translation>
     </message>
     <message>
         <location filename="../../src/gui/widgets/coverwidgetconfigwidget.cpp" line="54"/>
         <source>Back</source>
-        <translation>Baksida</translation>
+        <translation>Bak</translation>
     </message>
     <message>
         <location filename="../../src/gui/widgets/coverwidgetconfigwidget.cpp" line="55"/>
@@ -5576,7 +5576,7 @@ I automatiskt läge används de tillgängliga processortrådarna.</translation>
     <message>
         <location filename="../../src/gui/widgets/coverwidgetconfigwidget.cpp" line="67"/>
         <source>Alignment</source>
-        <translation>Justering</translation>
+        <translation>Position</translation>
     </message>
     <message>
         <location filename="../../src/gui/widgets/coverwidgetconfigwidget.cpp" line="69"/>
@@ -5596,7 +5596,7 @@ I automatiskt läge används de tillgängliga processortrådarna.</translation>
     <message>
         <location filename="../../src/gui/widgets/coverwidgetconfigwidget.cpp" line="83"/>
         <source>Playing track</source>
-        <translation>Spåret som spelas</translation>
+        <translation>Spelande spår</translation>
     </message>
     <message>
         <location filename="../../src/gui/widgets/coverwidgetconfigwidget.cpp" line="84"/>
@@ -5606,17 +5606,17 @@ I automatiskt läge används de tillgängliga processortrådarna.</translation>
     <message>
         <location filename="../../src/gui/widgets/coverwidgetconfigwidget.cpp" line="85"/>
         <source>Playing (or selected when stopped)</source>
-        <translation>Spåret som spelas (det markerade spåret när uppspelningen har stoppats)</translation>
+        <translation>Spelande (eller valt när stoppad)</translation>
     </message>
     <message>
         <location filename="../../src/gui/widgets/coverwidgetconfigwidget.cpp" line="87"/>
         <source>Playing (no track at startup)</source>
-        <translation>Spåret som spelas (inget spår vid start)</translation>
+        <translation>Spelande (inget spår vid uppstart)</translation>
     </message>
     <message>
         <location filename="../../src/gui/widgets/coverwidgetconfigwidget.cpp" line="89"/>
         <source>Playing (no track when stopped)</source>
-        <translation>Spåret som spelas (inget spår när uppspelningen har stoppats)</translation>
+        <translation>Spelande (inget spår när stoppad)</translation>
     </message>
     <message>
         <location filename="../../src/gui/widgets/coverwidgetconfigwidget.cpp" line="93"/>
@@ -5641,12 +5641,12 @@ I automatiskt läge används de tillgängliga processortrådarna.</translation>
     <message>
         <location filename="../../src/gui/widgets/coverwidgetconfigwidget.cpp" line="122"/>
         <source>View full size</source>
-        <translation>Visa i full storlek</translation>
+        <translation>Visa full storlek</translation>
     </message>
     <message>
         <location filename="../../src/gui/widgets/coverwidgetconfigwidget.cpp" line="123"/>
         <source>Next available artwork type</source>
-        <translation>Nästa tillgängliga bildtyp</translation>
+        <translation>Nästa tillgängliga konstverkstyp</translation>
     </message>
     <message>
         <location filename="../../src/gui/widgets/coverwidgetconfigwidget.cpp" line="124"/>
@@ -5656,7 +5656,7 @@ I automatiskt läge används de tillgängliga processortrådarna.</translation>
     <message>
         <location filename="../../src/gui/widgets/coverwidgetconfigwidget.cpp" line="125"/>
         <source>Open containing folder</source>
-        <translation>Öppna mappen som innehåller filen</translation>
+        <translation>Öppna innehållande mapp</translation>
     </message>
     <message>
         <location filename="../../src/gui/widgets/coverwidgetconfigwidget.cpp" line="126"/>
@@ -5709,7 +5709,7 @@ I automatiskt läge används de tillgängliga processortrådarna.</translation>
     <message>
         <location filename="../../src/gui/settings/playback/decodermodel.cpp" line="150"/>
         <source>Supported extensions</source>
-        <translation>Filändelser som stöds</translation>
+        <translation>Stödda ändelser</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/playback/decodermodel.cpp" line="151"/>
@@ -5777,7 +5777,7 @@ I automatiskt läge används de tillgängliga processortrådarna.</translation>
     <message>
         <location filename="../../src/gui/settings/playback/devicepage.cpp" line="106"/>
         <source>Only checked devices will appear in the output device selector widget.</source>
-        <translation>Endast markerade enheter visas i widgeten för val av ljudutgång.</translation>
+        <translation>Endast bockade enheter kommer visas i utgångsenhets-selektionswidgeten.</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/playback/devicepage.cpp" line="112"/>
@@ -5787,12 +5787,12 @@ I automatiskt läge används de tillgängliga processortrådarna.</translation>
     <message>
         <location filename="../../src/gui/settings/playback/devicepage.cpp" line="282"/>
         <source>Select all</source>
-        <translation>Markera alla</translation>
+        <translation>Välj alla</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/playback/devicepage.cpp" line="287"/>
         <source>Select none</source>
-        <translation>Avmarkera alla</translation>
+        <translation>Välj ingen</translation>
     </message>
 </context>
 <context>
@@ -5815,27 +5815,27 @@ I automatiskt läge används de tillgängliga processortrådarna.</translation>
     <message>
         <location filename="../../src/gui/dirbrowser/dirbrowser.cpp" line="217"/>
         <source>Add to playback &amp;queue</source>
-        <translation>Lägg till i &amp;uppspelningskön</translation>
+        <translation>Lägg till i &amp;uppspelningskö</translation>
     </message>
     <message>
         <location filename="../../src/gui/dirbrowser/dirbrowser.cpp" line="218"/>
         <source>Queue to play next</source>
-        <translation>Spela härnäst</translation>
+        <translation>Köa till nästa spelning</translation>
     </message>
     <message>
         <location filename="../../src/gui/dirbrowser/dirbrowser.cpp" line="261"/>
         <source>Go up to the parent directory</source>
-        <translation>Gå till överordnad mapp</translation>
+        <translation>Gå upp till föräldramappen</translation>
     </message>
     <message>
         <location filename="../../src/gui/dirbrowser/dirbrowser.cpp" line="266"/>
         <source>Return to the previous directory</source>
-        <translation>Gå tillbaka till föregående mapp</translation>
+        <translation>Återvänd till förra mappen</translation>
     </message>
     <message>
         <location filename="../../src/gui/dirbrowser/dirbrowser.cpp" line="275"/>
         <source>Undo a Go-&gt;Back action</source>
-        <translation>Ångra Gå → Tillbaka</translation>
+        <translation>Ångra en Gå→Tillbaka-handling</translation>
     </message>
     <message>
         <location filename="../../src/gui/dirbrowser/dirbrowser.cpp" line="285"/>
@@ -5856,17 +5856,17 @@ I automatiskt läge används de tillgängliga processortrådarna.</translation>
     <message>
         <location filename="../../src/gui/dirbrowser/dirbrowser.cpp" line="298"/>
         <source>Append selected tracks to the active playlist</source>
-        <translation>Lägg till de markerade spåren sist i den aktiva spellistan</translation>
+        <translation>Lägg till valda spår i slutet i den aktiva spellistan</translation>
     </message>
     <message>
         <location filename="../../src/gui/dirbrowser/dirbrowser.cpp" line="305"/>
         <source>Replace contents of the current playlist with the selected tracks</source>
-        <translation>Ersätt innehållet i den aktuella spellistan med de markerade spåren</translation>
+        <translation>Ersätt inehållet av aktuell spellistan med de valda spåren</translation>
     </message>
     <message>
         <location filename="../../src/gui/dirbrowser/dirbrowser.cpp" line="312"/>
         <source>Create a new playlist containing the selected tracks</source>
-        <translation>Skapa en ny spellista med de markerade spåren</translation>
+        <translation>Skapa ny spellista som innehåller de valda spåren</translation>
     </message>
     <message>
         <location filename="../../src/gui/dirbrowser/dirbrowser.cpp" line="318"/>
@@ -5936,7 +5936,7 @@ I automatiskt läge används de tillgängliga processortrådarna.</translation>
     <message>
         <location filename="../../src/gui/dirbrowser/dirbrowser.cpp" line="219"/>
         <source>Replace playback q&amp;ueue</source>
-        <translation>Ersätt uppspelnings&amp;kön</translation>
+        <translation>Ersätt &amp;uppspelningskö</translation>
     </message>
     <message>
         <location filename="../../src/gui/dirbrowser/dirbrowser.cpp" line="288"/>
@@ -5952,7 +5952,7 @@ I automatiskt läge används de tillgängliga processortrådarna.</translation>
     <message>
         <location filename="../../src/gui/dirbrowser/dirbrowser.cpp" line="712"/>
         <source>Set as root</source>
-        <translation>Använd som rotmapp</translation>
+        <translation>Sätt som rot</translation>
     </message>
 </context>
 <context>
@@ -5960,7 +5960,7 @@ I automatiskt läge används de tillgängliga processortrådarna.</translation>
     <message>
         <location filename="../../src/gui/dirbrowser/dirbrowserconfigwidget.cpp" line="42"/>
         <source>Directory Browser Settings</source>
-        <translation>Inställningar för mappbläddraren</translation>
+        <translation>Mappbläddrar-inställningar</translation>
     </message>
     <message>
         <location filename="../../src/gui/dirbrowser/dirbrowserconfigwidget.cpp" line="43"/>
@@ -5990,7 +5990,7 @@ I automatiskt läge används de tillgängliga processortrådarna.</translation>
     <message>
         <location filename="../../src/gui/dirbrowser/dirbrowserconfigwidget.cpp" line="48"/>
         <source>Remember sort column</source>
-        <translation>Kom ihåg sorteringskolumnen</translation>
+        <translation>Kom ihåg kolumnsortering</translation>
     </message>
     <message>
         <location filename="../../src/gui/dirbrowser/dirbrowserconfigwidget.cpp" line="50"/>
@@ -6005,7 +6005,7 @@ I automatiskt läge används de tillgängliga processortrådarna.</translation>
     <message>
         <location filename="../../src/gui/dirbrowser/dirbrowserconfigwidget.cpp" line="52"/>
         <source>Show symlinks</source>
-        <translation>Visa symboliska länkar</translation>
+        <translation>Visa symlänkar</translation>
     </message>
     <message>
         <location filename="../../src/gui/dirbrowser/dirbrowserconfigwidget.cpp" line="53"/>
@@ -6035,7 +6035,7 @@ I automatiskt läge används de tillgängliga processortrådarna.</translation>
     <message>
         <location filename="../../src/gui/dirbrowser/dirbrowserconfigwidget.cpp" line="63"/>
         <source>Restore the sort column on startup and when changing directories.</source>
-        <translation>Återställ sorteringskolumnen vid start och när du byter mapp.</translation>
+        <translation>Återhämtar kolumnsorteringen vid uppstart och vid bläddring av mappar.</translation>
     </message>
     <message>
         <location filename="../../src/gui/dirbrowser/dirbrowserconfigwidget.cpp" line="66"/>
@@ -6065,12 +6065,12 @@ I automatiskt läge används de tillgängliga processortrådarna.</translation>
     <message>
         <location filename="../../src/gui/dirbrowser/dirbrowserconfigwidget.cpp" line="87"/>
         <source>Top</source>
-        <translation>Överst</translation>
+        <translation>Topp</translation>
     </message>
     <message>
         <location filename="../../src/gui/dirbrowser/dirbrowserconfigwidget.cpp" line="88"/>
         <source>Bottom</source>
-        <translation>Nederst</translation>
+        <translation>Botten</translation>
     </message>
     <message>
         <location filename="../../src/gui/dirbrowser/dirbrowserconfigwidget.cpp" line="90"/>
@@ -6080,17 +6080,17 @@ I automatiskt läge används de tillgängliga processortrådarna.</translation>
     <message>
         <location filename="../../src/gui/dirbrowser/dirbrowserconfigwidget.cpp" line="98"/>
         <source>Path and controls position</source>
-        <translation>Placering av sökväg och kontroller</translation>
+        <translation>Sökvägs och kontrollers position</translation>
     </message>
     <message>
         <location filename="../../src/gui/dirbrowser/dirbrowserconfigwidget.cpp" line="108"/>
         <source>Use a custom background colour for the currently playing row; transparency is supported</source>
-        <translation>Använd en egen bakgrundsfärg för raden med det spår som spelas. Genomskinlighet stöds.</translation>
+        <translation>Använd en egen bakgrundsfärg för den aktuella spelande raden; genomskinlighet stöds</translation>
     </message>
     <message>
         <location filename="../../src/gui/dirbrowser/dirbrowserconfigwidget.cpp" line="109"/>
         <source>Use a custom font for the currently playing row</source>
-        <translation>Använd ett eget typsnitt för raden med det spår som spelas</translation>
+        <translation>Använd ett eget typsnitt för den aktuella spelande raden</translation>
     </message>
     <message>
         <location filename="../../src/gui/dirbrowser/dirbrowserconfigwidget.cpp" line="111"/>
@@ -6110,12 +6110,12 @@ I automatiskt läge används de tillgängliga processortrådarna.</translation>
     <message>
         <location filename="../../src/gui/dirbrowser/dirbrowserconfigwidget.cpp" line="133"/>
         <source>Expand/collapse</source>
-        <translation>Fäll ut eller ihop</translation>
+        <translation>Expandera/Kollapsa</translation>
     </message>
     <message>
         <location filename="../../src/gui/dirbrowser/dirbrowserconfigwidget.cpp" line="134"/>
         <source>Expand/collapse or play now</source>
-        <translation>Fäll ut eller ihop, eller spela upp nu</translation>
+        <translation>Expandera/Kollapsa eller spela nu</translation>
     </message>
     <message>
         <location filename="../../src/gui/dirbrowser/dirbrowserconfigwidget.cpp" line="137"/>
@@ -6138,7 +6138,7 @@ I automatiskt läge används de tillgängliga processortrådarna.</translation>
     <message>
         <location filename="../../src/gui/dirbrowser/dirtree.cpp" line="228"/>
         <source>Auto-size sections</source>
-        <translation>Anpassa kolumnbredder automatiskt</translation>
+        <translation>Autojustera sektioner</translation>
     </message>
 </context>
 <context>
@@ -6156,7 +6156,7 @@ I automatiskt läge används de tillgängliga processortrådarna.</translation>
     <message>
         <location filename="../../src/plugins/discord/settings/discordpage.cpp" line="237"/>
         <source>Integrations</source>
-        <translation>Integrationer</translation>
+        <translation>Integreringar</translation>
     </message>
 </context>
 <context>
@@ -6164,7 +6164,7 @@ I automatiskt läge används de tillgängliga processortrådarna.</translation>
     <message>
         <location filename="../../src/plugins/discord/settings/discordpage.cpp" line="75"/>
         <source>Enable</source>
-        <translation>Aktivera</translation>
+        <translation>Sätt på</translation>
     </message>
     <message>
         <location filename="../../src/plugins/discord/settings/discordpage.cpp" line="76"/>
@@ -6194,7 +6194,7 @@ I automatiskt läge används de tillgängliga processortrådarna.</translation>
     <message>
         <location filename="../../src/plugins/discord/settings/discordpage.cpp" line="86"/>
         <source>Show artwork</source>
-        <translation>Visa omslagsbild</translation>
+        <translation>Visa konstverk</translation>
     </message>
     <message>
         <location filename="../../src/plugins/discord/settings/discordpage.cpp" line="87"/>
@@ -6214,12 +6214,12 @@ I automatiskt läge används de tillgängliga processortrådarna.</translation>
     <message>
         <location filename="../../src/plugins/discord/settings/discordpage.cpp" line="101"/>
         <source>Rich Presence</source>
-        <translation>Rich Presence</translation>
+        <translation>Rik närvaro</translation>
     </message>
     <message>
         <location filename="../../src/plugins/discord/settings/discordpage.cpp" line="115"/>
         <source>Artwork</source>
-        <translation>Omslagsbilder</translation>
+        <translation>Konstverk</translation>
     </message>
     <message>
         <location filename="../../src/plugins/discord/settings/discordpage.cpp" line="118"/>
@@ -6244,22 +6244,22 @@ I automatiskt läge används de tillgängliga processortrådarna.</translation>
     <message>
         <location filename="../../src/plugins/discord/settings/discordpage.cpp" line="125"/>
         <source>Search for artwork via MusicBrainz ID only</source>
-        <translation>Sök efter bilder enbart med MusicBrainz-ID</translation>
+        <translation>Sök efter konstverk endast via MusicBrainz-ID</translation>
     </message>
     <message>
         <location filename="../../src/plugins/discord/settings/discordpage.cpp" line="126"/>
         <source>Search via MusicBrainz ID, or upload if not found</source>
-        <translation>Sök med MusicBrainz-ID och ladda upp bilden om den inte hittas</translation>
+        <translation>Sök via MusicBrainz-ID eller ladda upp om inte hittad</translation>
     </message>
     <message>
         <location filename="../../src/plugins/discord/settings/discordpage.cpp" line="128"/>
         <source>Upload artwork only</source>
-        <translation>Ladda bara upp bilder</translation>
+        <translation>Ladda endast upp konstverk</translation>
     </message>
     <message>
         <location filename="../../src/plugins/discord/settings/discordpage.cpp" line="129"/>
         <source>Upload artwork, or search via MusicBrainz ID if not found</source>
-        <translation>Ladda upp bilden, eller sök med MusicBrainz-ID om ingen bild hittas</translation>
+        <translation>Ladda upp konstverk eller sök via MusicBrainz-ID om inte hittad</translation>
     </message>
     <message>
         <location filename="../../src/plugins/discord/settings/discordpage.cpp" line="142"/>
@@ -6331,7 +6331,7 @@ I automatiskt läge används de tillgängliga processortrådarna.</translation>
     <message>
         <location filename="../../src/gui/dsp/dsplayouteditor.cpp" line="42"/>
         <source>Restore Defaults</source>
-        <translation>Återställ standardinställningarna</translation>
+        <translation>Återställ defaulter</translation>
     </message>
 </context>
 <context>
@@ -6381,36 +6381,36 @@ I automatiskt läge används de tillgängliga processortrådarna.</translation>
     <message>
         <location filename="../../src/gui/settings/playback/dspmanagerpage.cpp" line="415"/>
         <source>Per-Track DSPs</source>
-        <translation>DSP-moduler per spår</translation>
+        <translation>Per-spår-DSP:n</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/playback/dspmanagerpage.cpp" line="416"/>
         <source>Master DSPs</source>
-        <translation>DSP-moduler för slutmixen</translation>
+        <translation>Mästar-DPS:n</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/playback/dspmanagerpage.cpp" line="418"/>
         <source>Per-track DSPs are applied to each stream separately before tracks are mixed.
 During crossfades, each track is processed independently.</source>
-        <translation>Varje spår bearbetas separat av sina DSP-moduler innan spåren mixas.
-Vid korstoning bearbetas varje spår för sig.</translation>
+        <translation>Per-spår-DSP:n tllämpas på varje ström separat innan spår är mixade.
+Under korstoningar bearbetas varje spår för sig självt.</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/playback/dspmanagerpage.cpp" line="420"/>
         <source>Master DSPs are applied after all active tracks are mixed into one signal.
 Effects here process the final combined output.</source>
-        <translation>Dessa DSP-moduler används efter att alla aktiva spår har mixats till en signal.
-Effekterna bearbetar den färdiga mixen.</translation>
+        <translation>Mästar-DSP:n tillämpas efter alla aktiva spår är mixade in i en signal.
+Effekter här bearbetar den slutgiltiga kombinerade utgången.</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/playback/dspmanagerpage.cpp" line="423"/>
         <source>Available DSPs</source>
-        <translation>Tillgängliga DSP-moduler</translation>
+        <translation>Tillgängliga DSP:n</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/playback/dspmanagerpage.cpp" line="442"/>
         <source>DSP chain presets</source>
-        <translation>Förinställningar för DSP-kedjor</translation>
+        <translation>DSP-kedjeförinställningar</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/playback/dspmanagerpage.cpp" line="466"/>
@@ -6431,7 +6431,7 @@ Effekterna bearbetar den färdiga mixen.</translation>
     <message>
         <location filename="../../src/gui/settings/playback/dspmanagerpage.cpp" line="725"/>
         <source>Unable to open settings for DSP ‘%1’.</source>
-        <translation>Det gick inte att öppna inställningarna för DSP-modulen ”%1”.</translation>
+        <translation>Kan inte öppna inställningar för DSP ”%1”.</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/playback/dspmanagerpage.cpp" line="1034"/>
@@ -6456,7 +6456,7 @@ Effekterna bearbetar den färdiga mixen.</translation>
     <message>
         <location filename="../../src/gui/settings/playback/dspmanagerpage.cpp" line="1057"/>
         <source>Enable</source>
-        <translation>Aktivera</translation>
+        <translation>­Sätt på</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/playback/dspmanagerpage.cpp" line="1065"/>
@@ -6466,12 +6466,12 @@ Effekterna bearbetar den färdiga mixen.</translation>
     <message>
         <location filename="../../src/gui/settings/playback/dspmanagerpage.cpp" line="1083"/>
         <source>Add to Per-Track</source>
-        <translation>Lägg till för enskilda spår</translation>
+        <translation>Lägg till i per spår</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/playback/dspmanagerpage.cpp" line="1084"/>
         <source>Add to Master</source>
-        <translation>Lägg till för slutmixen</translation>
+        <translation>Lägg till i mästar</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/playback/dspmanagerpage.cpp" line="1240"/>
@@ -6481,17 +6481,17 @@ Effekterna bearbetar den färdiga mixen.</translation>
     <message>
         <location filename="../../src/gui/settings/playback/dspmanagerpage.cpp" line="1240"/>
         <source>Preset name:</source>
-        <translation>Namn på förinställningen:</translation>
+        <translation>Förinställningsnamn:</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/playback/dspmanagerpage.cpp" line="1258"/>
         <source>Preset already exists</source>
-        <translation>Förinställningen finns redan</translation>
+        <translation>Förinställning existerar redan</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/playback/dspmanagerpage.cpp" line="1259"/>
         <source>Preset ‘%1’ already exists. Overwrite?</source>
-        <translation>Det finns redan en förinställning med namnet ”%1”. Vill du skriva över den?</translation>
+        <translation>Förinställning ”%1” existerar redan. Överskriv?</translation>
     </message>
 </context>
 <context>
@@ -6500,7 +6500,7 @@ Effekterna bearbetar den färdiga mixen.</translation>
         <location filename="../../src/gui/settings/playback/outputdevicesdelegate.cpp" line="67"/>
         <location filename="../../src/gui/settings/playback/outputdevicesdelegate.cpp" line="84"/>
         <source>&lt;not set&gt;</source>
-        <translation>&lt;ej angivet&gt;</translation>
+        <translation>&lt;ej satt&gt;</translation>
     </message>
 </context>
 <context>
@@ -6514,7 +6514,7 @@ Effekterna bearbetar den färdiga mixen.</translation>
     <message>
         <location filename="../../src/gui/dsp/dspsettingscontroller.cpp" line="62"/>
         <source>Master</source>
-        <translation>Slutmix</translation>
+        <translation>Mästar</translation>
     </message>
     <message>
         <location filename="../../src/gui/dsp/dspsettingscontroller.cpp" line="63"/>
@@ -6530,12 +6530,12 @@ Effekterna bearbetar den färdiga mixen.</translation>
     <message>
         <location filename="../../src/gui/dsp/dspsettingscontroller.cpp" line="468"/>
         <source>Unable to open settings for DSP ‘%1’.</source>
-        <translation>Det gick inte att öppna inställningarna för DSP-modulen ”%1”.</translation>
+        <translation>Kan inte öppna inställningar för DSP ”%1”.</translation>
     </message>
     <message>
         <location filename="../../src/gui/dsp/dspsettingscontroller.cpp" line="478"/>
         <source>Unable to find DSP ‘%1’.</source>
-        <translation>Det gick inte att hitta DSP-modulen ”%1”.</translation>
+        <translation>Kan inte hitta DSP ”%1”.</translation>
     </message>
     <message>
         <location filename="../../src/gui/dsp/dspsettingscontroller.cpp" line="523"/>
@@ -6564,12 +6564,12 @@ Effekterna bearbetar den färdiga mixen.</translation>
     <message>
         <location filename="../../src/gui/widgets/dummy.cpp" line="118"/>
         <source>Right-click to add a new widget</source>
-        <translation>Högerklicka för att lägga till en ny widget</translation>
+        <translation>Högerklicka för att lägga till ny widget</translation>
     </message>
     <message>
         <location filename="../../src/gui/widgets/dummy.cpp" line="121"/>
         <source>Enter layout editing mode to edit</source>
-        <translation>Aktivera layoutredigering för att göra ändringar</translation>
+        <translation>Gå in i layoutredigeringsläge för att redigera</translation>
     </message>
 </context>
 <context>
@@ -6582,7 +6582,7 @@ Effekterna bearbetar den färdiga mixen.</translation>
     <message>
         <location filename="../../src/gui/menubar/editmenu.cpp" line="45"/>
         <source>Reverse</source>
-        <translation>Vänd ordningen</translation>
+        <translation>Omvänd</translation>
     </message>
     <message>
         <location filename="../../src/gui/menubar/editmenu.cpp" line="49"/>
@@ -6654,7 +6654,7 @@ Effekterna bearbetar den färdiga mixen.</translation>
     <message>
         <location filename="../../src/gui/layout/editablelayout.cpp" line="536"/>
         <source>Add and arrange widgets to customise your layout.</source>
-        <translation>Lägg till och ordna widgetar för att anpassa layouten.</translation>
+        <translation>Lägg till och arrangera widgetar för att anpassa din layout.</translation>
     </message>
     <message>
         <location filename="../../src/gui/layout/editablelayout.cpp" line="541"/>
@@ -6666,13 +6666,13 @@ Effekterna bearbetar den färdiga mixen.</translation>
 
 • Right-click any widget to split, replace, or remove it using the context menu.</source>
         <extracomment>%1 and %2 are native names or symbols for the split and replace modifier keys.</extracomment>
-        <translation>• Widgetarna finns i paletten till höger. Om den är dold för du pekaren till högerkanten.
+        <translation>• Hitta widgetar i panelen till höger (hovra vid högra kanten om den är gömd).
 
-• Dra en widget från paletten för att lägga till den. Flytta en befintlig widget genom att dra den. Håll ned %1 för att dela målwidgeten eller %2 för att ersätta den.
+• Dra widgetar från panelen för att lägga till dem, eller dra existerande för att flytta dem. Håll i %1 för att splitta målwidgeten, eller %2 för att ersätta den.
 
-• Markera en widget för att se dess överordnade behållare i sökvägsfältet. Markera en behållare för att flytta hela avsnittet.
+• Välj en widget för att se dess föräldracontainrar i brödsmulsfältet. Välj en förälder för att flytta en hel sektion.
 
-• Högerklicka på en widget för att dela, ersätta eller ta bort den via snabbmenyn.</translation>
+• Högerklicka valfri widget för att splitta, ersätta eller ta bort den med snabbmenyn.</translation>
     </message>
     <message>
         <location filename="../../src/gui/layout/editablelayout.cpp" line="550"/>
@@ -6712,27 +6712,27 @@ Effekterna bearbetar den färdiga mixen.</translation>
     <message>
         <location filename="../../src/gui/layout/editablelayout.cpp" line="732"/>
         <source>Far Lef&amp;t</source>
-        <translation>Längst till &amp;vänster</translation>
+        <translation>Långt vänste&amp;r</translation>
     </message>
     <message>
         <location filename="../../src/gui/layout/editablelayout.cpp" line="732"/>
         <source>&amp;Top</source>
-        <translation>Ö&amp;verst</translation>
+        <translation>&amp;Topp</translation>
     </message>
     <message>
         <location filename="../../src/gui/layout/editablelayout.cpp" line="740"/>
         <source>Far Rig&amp;ht</source>
-        <translation>Längst till &amp;höger</translation>
+        <translation>Långt hög&amp;er</translation>
     </message>
     <message>
         <location filename="../../src/gui/layout/editablelayout.cpp" line="740"/>
         <source>&amp;Bottom</source>
-        <translation>&amp;Nederst</translation>
+        <translation>&amp;Botten</translation>
     </message>
     <message>
         <location filename="../../src/gui/layout/editablelayout.cpp" line="762"/>
         <source>Remove spli&amp;t</source>
-        <translation>&amp;Ta bort delning</translation>
+        <translation>&amp;Ta bort split</translation>
     </message>
     <message>
         <location filename="../../src/gui/layout/editablelayout.cpp" line="776"/>
@@ -6752,7 +6752,7 @@ Effekterna bearbetar den färdiga mixen.</translation>
     <message>
         <location filename="../../src/gui/layout/editablelayout.cpp" line="835"/>
         <source>Top</source>
-        <translation>Överst</translation>
+        <translation>Topp</translation>
     </message>
     <message>
         <location filename="../../src/gui/layout/editablelayout.cpp" line="835"/>
@@ -6762,12 +6762,12 @@ Effekterna bearbetar den färdiga mixen.</translation>
     <message>
         <location filename="../../src/gui/layout/editablelayout.cpp" line="836"/>
         <source>Bottom</source>
-        <translation>Nederst</translation>
+        <translation>Botten</translation>
     </message>
     <message>
         <location filename="../../src/gui/layout/editablelayout.cpp" line="846"/>
         <source>Restore defaults</source>
-        <translation>Återställ standardinställningarna</translation>
+        <translation>Återställ defaulter</translation>
     </message>
     <message>
         <location filename="../../src/gui/layout/editablelayout.cpp" line="882"/>
@@ -6777,7 +6777,7 @@ Effekterna bearbetar den färdiga mixen.</translation>
     <message>
         <location filename="../../src/gui/layout/editablelayout.cpp" line="913"/>
         <source>Parent: %1</source>
-        <translation>Överordnad: %1</translation>
+        <translation>Förälder: %1</translation>
     </message>
     <message>
         <location filename="../../src/gui/layout/editablelayout.cpp" line="937"/>
@@ -6792,12 +6792,12 @@ Effekterna bearbetar den färdiga mixen.</translation>
     <message>
         <location filename="../../src/gui/layout/editablelayout.cpp" line="940"/>
         <source>Keep the width unchanged during automatic resizing; splitter handles can still resize it</source>
-        <translation>Behåll bredden vid automatisk storleksändring. Du kan fortfarande ändra den genom att dra i avdelaren.</translation>
+        <translation>Håll bredden oförändrad under automatisk ändring av storlek; splittrarhandtag kan fortfarande ändra dess storlek</translation>
     </message>
     <message>
         <location filename="../../src/gui/layout/editablelayout.cpp" line="942"/>
         <source>Keep the height unchanged during automatic resizing; splitter handles can still resize it</source>
-        <translation>Behåll höjden vid automatisk storleksändring. Du kan fortfarande ändra den genom att dra i avdelaren.</translation>
+        <translation>Håll höjden oförändrad under automatisk ändring av storlek; splittrarhandtag kan fortfarande ändra dess storlek</translation>
     </message>
     <message>
         <location filename="../../src/gui/layout/editablelayout.cpp" line="961"/>
@@ -6807,7 +6807,7 @@ Effekterna bearbetar den färdiga mixen.</translation>
     <message>
         <location filename="../../src/gui/layout/editablelayout.cpp" line="969"/>
         <source>&amp;Split</source>
-        <translation>&amp;Dela</translation>
+        <translation>&amp;Splitta</translation>
     </message>
     <message>
         <location filename="../../src/gui/layout/editablelayout.cpp" line="983"/>
@@ -6865,7 +6865,7 @@ Effekterna bearbetar den färdiga mixen.</translation>
     <message>
         <location filename="../../src/gui/widgets/editabletabbar.cpp" line="72"/>
         <source>Rename Tab</source>
-        <translation>Byt namn på fliken</translation>
+        <translation>Döp om flik</translation>
     </message>
     <message>
         <location filename="../../src/gui/widgets/editabletabbar.cpp" line="72"/>
@@ -6883,13 +6883,13 @@ Effekterna bearbetar den färdiga mixen.</translation>
     <message>
         <location filename="../../src/gui/widgets/elapsedprogressdialog.cpp" line="180"/>
         <source>Calculating…</source>
-        <translation>Beräknar…</translation>
+        <translation>Kalkylerar…</translation>
     </message>
     <message>
         <location filename="../../src/gui/widgets/elapsedprogressdialog.cpp" line="180"/>
         <location filename="../../src/gui/widgets/elapsedprogressdialog.cpp" line="191"/>
         <source>Estimated: %1</source>
-        <translation>Uppskattad tid: %1</translation>
+        <translation>Förväntad: %1</translation>
     </message>
 </context>
 <context>
@@ -6897,17 +6897,17 @@ Effekterna bearbetar den färdiga mixen.</translation>
     <message>
         <location filename="../../src/gui/conversion/encoderprofiledialog.cpp" line="45"/>
         <source>Default</source>
-        <translation>Standard</translation>
+        <translation>Default</translation>
     </message>
     <message>
         <location filename="../../src/gui/conversion/encoderprofiledialog.cpp" line="47"/>
         <source>Variable bitrate (VBR)</source>
-        <translation>Variabel bithastighet (VBR)</translation>
+        <translation>Variabel bittakt (VBR)</translation>
     </message>
     <message>
         <location filename="../../src/gui/conversion/encoderprofiledialog.cpp" line="49"/>
         <source>Constrained variable bitrate</source>
-        <translation>Begränsad variabel bithastighet</translation>
+        <translation>Begränsad variabel bittakt</translation>
     </message>
     <message>
         <location filename="../../src/gui/conversion/encoderprofiledialog.cpp" line="51"/>
@@ -6917,12 +6917,12 @@ Effekterna bearbetar den färdiga mixen.</translation>
     <message>
         <location filename="../../src/gui/conversion/encoderprofiledialog.cpp" line="53"/>
         <source>Average bitrate (ABR)</source>
-        <translation>Genomsnittlig bithastighet (ABR)</translation>
+        <translation>Genomsnittlig bittakt (ABR)</translation>
     </message>
     <message>
         <location filename="../../src/gui/conversion/encoderprofiledialog.cpp" line="55"/>
         <source>Constant bitrate (CBR)</source>
-        <translation>Konstant bithastighet (CBR)</translation>
+        <translation>Konstant bittakt (CBR)</translation>
     </message>
     <message>
         <location filename="../../src/gui/conversion/encoderprofiledialog.cpp" line="57"/>
@@ -6952,12 +6952,12 @@ Effekterna bearbetar den färdiga mixen.</translation>
     <message>
         <location filename="../../src/gui/conversion/encoderprofiledialog.cpp" line="75"/>
         <source>Estimated bitrate</source>
-        <translation>Uppskattad bithastighet</translation>
+        <translation>Uppskattad bittakt</translation>
     </message>
     <message>
         <location filename="../../src/gui/conversion/encoderprofiledialog.cpp" line="77"/>
         <source>Bitrate</source>
-        <translation>Bithastighet</translation>
+        <translation>Bittakt</translation>
     </message>
     <message>
         <location filename="../../src/gui/conversion/encoderprofiledialog.cpp" line="78"/>
@@ -6992,7 +6992,7 @@ Effekterna bearbetar den färdiga mixen.</translation>
     <message>
         <location filename="../../src/gui/conversion/encoderprofiledialog.cpp" line="282"/>
         <source>Encoding effort</source>
-        <translation>Kodningsinsats</translation>
+        <translation>Kodarinsatts</translation>
     </message>
 </context>
 <context>
@@ -7010,7 +7010,7 @@ Effekterna bearbetar den färdiga mixen.</translation>
     <message>
         <location filename="../../src/gui/conversion/encoderprofiletablemodel.cpp" line="47"/>
         <source>VBR quality %1</source>
-        <translation>VBR-kvalitet %1</translation>
+        <translation>VBR kvalitet %1</translation>
     </message>
     <message>
         <location filename="../../src/gui/conversion/encoderprofiletablemodel.cpp" line="49"/>
@@ -7030,12 +7030,12 @@ Effekterna bearbetar den färdiga mixen.</translation>
     <message>
         <location filename="../../src/gui/conversion/encoderprofiletablemodel.cpp" line="88"/>
         <source>%1 kbps</source>
-        <translation>%1&#xa0;kbit/s</translation>
+        <translation>%1&#xa0;kb/s</translation>
     </message>
     <message>
         <location filename="../../src/gui/conversion/encoderprofiletablemodel.cpp" line="91"/>
         <source>~%1 kbps</source>
-        <translation>Cirka %1 kbit/s</translation>
+        <translation>Ungefär %1&#xa0;kb/s</translation>
     </message>
     <message>
         <location filename="../../src/gui/conversion/encoderprofiletablemodel.cpp" line="114"/>
@@ -7045,7 +7045,7 @@ Effekterna bearbetar den färdiga mixen.</translation>
     <message>
         <location filename="../../src/gui/conversion/encoderprofiletablemodel.cpp" line="116"/>
         <source>Bitrate</source>
-        <translation>Bithastighet</translation>
+        <translation>Bittakt</translation>
     </message>
     <message>
         <location filename="../../src/gui/conversion/encoderprofiletablemodel.cpp" line="118"/>
@@ -7121,17 +7121,17 @@ Effekterna bearbetar den färdiga mixen.</translation>
     <message>
         <location filename="../../src/plugins/equaliser/equalisersettingswidget.cpp" line="644"/>
         <source>Preset name:</source>
-        <translation>Namn på förinställningen:</translation>
+        <translation>Förinställningsnamn:</translation>
     </message>
     <message>
         <location filename="../../src/plugins/equaliser/equalisersettingswidget.cpp" line="656"/>
         <source>Preset already exists</source>
-        <translation>Förinställningen finns redan</translation>
+        <translation>Förinställning existerar redan</translation>
     </message>
     <message>
         <location filename="../../src/plugins/equaliser/equalisersettingswidget.cpp" line="657"/>
         <source>Preset ‘%1’ already exists. Overwrite?</source>
-        <translation>Det finns redan en förinställning med namnet ”%1”. Vill du skriva över den?</translation>
+        <translation>Förinställning ”%1” existerar redan. Överskriv?</translation>
     </message>
 </context>
 <context>
@@ -7139,12 +7139,12 @@ Effekterna bearbetar den färdiga mixen.</translation>
     <message>
         <location filename="../../src/plugins/equaliser/equaliserpresetstore.cpp" line="125"/>
         <source>Bass boost</source>
-        <translation>Bashöjning</translation>
+        <translation>Basboost</translation>
     </message>
     <message>
         <location filename="../../src/plugins/equaliser/equaliserpresetstore.cpp" line="127"/>
         <source>Bass reduction</source>
-        <translation>Bassänkning</translation>
+        <translation>Basreduktion</translation>
     </message>
     <message>
         <location filename="../../src/plugins/equaliser/equaliserpresetstore.cpp" line="129"/>
@@ -7164,28 +7164,28 @@ Effekterna bearbetar den färdiga mixen.</translation>
     <message>
         <location filename="../../src/plugins/equaliser/equaliserpresetstore.cpp" line="135"/>
         <source>Treble boost</source>
-        <translation>Diskanthöjning</translation>
+        <translation>Diskantboost</translation>
     </message>
     <message>
         <location filename="../../src/plugins/equaliser/equaliserpresetstore.cpp" line="137"/>
         <source>Treble reduction</source>
-        <translation>Diskantsänkning</translation>
+        <translation>Diskantreduktion</translation>
     </message>
     <message>
         <location filename="../../src/plugins/equaliser/equaliserpresetstore.cpp" line="139"/>
         <source>Vocal presence</source>
-        <translation>Framhäv sång</translation>
+        <translation>Vokalnärvaro</translation>
     </message>
     <message>
         <location filename="../../src/plugins/equaliser/equalisersettingswidget.cpp" line="93"/>
         <location filename="../../src/plugins/equaliser/equalisersettingswidget.cpp" line="96"/>
         <source>Restore Built-in Presets</source>
-        <translation>Återställ inbyggda förinställningar</translation>
+        <translation>Återhämta inbyggda förinställningar</translation>
     </message>
     <message>
         <location filename="../../src/plugins/equaliser/equalisersettingswidget.cpp" line="97"/>
         <source>Restore the original built-in presets? This will replace any changes to them and restore deleted built-in presets. User-created presets will be kept.</source>
-        <translation>Vill du återställa de inbyggda förinställningarna? Egna ändringar av dem försvinner och borttagna inbyggda förinställningar återställs. Dina egna förinställningar behålls.</translation>
+        <translation>Återhämta de originella inbyggda förinställningarna? Detta kommer ersätta alla ändringar på dem och återhämta raderade inbyggda förinställningar. Användarskapade förinställningar behålls.</translation>
     </message>
 </context>
 <context>
@@ -7199,7 +7199,7 @@ Effekterna bearbetar den färdiga mixen.</translation>
     <message>
         <location filename="../../src/plugins/equaliser/equalisersettingswidget.cpp" line="1240"/>
         <source>Open Equaliser settings</source>
-        <translation>Öppna equalizerinställningarna</translation>
+        <translation>Öppna equalizer-inställningar</translation>
     </message>
 </context>
 <context>
@@ -7233,12 +7233,12 @@ Effekterna bearbetar den färdiga mixen.</translation>
     <message>
         <location filename="../../src/plugins/equaliser/equalisersettingswidget.cpp" line="700"/>
         <source>Equaliser Settings</source>
-        <translation>Equalizerinställningar</translation>
+        <translation>Equalizer-inställningar</translation>
     </message>
     <message>
         <location filename="../../src/plugins/equaliser/equalisersettingswidget.cpp" line="741"/>
         <source>Preamp</source>
-        <translation>Förförstärkning</translation>
+        <translation>Förförstärkare</translation>
     </message>
     <message>
         <location filename="../../src/plugins/equaliser/equalisersettingswidget.cpp" line="796"/>
@@ -7288,17 +7288,17 @@ Effekterna bearbetar den färdiga mixen.</translation>
     <message>
         <location filename="../../src/plugins/equaliser/equalisersettingswidget.cpp" line="1001"/>
         <source>Preset name:</source>
-        <translation>Namn på förinställningen:</translation>
+        <translation>Förinställningsnamn:</translation>
     </message>
     <message>
         <location filename="../../src/plugins/equaliser/equalisersettingswidget.cpp" line="1013"/>
         <source>Preset already exists</source>
-        <translation>Förinställningen finns redan</translation>
+        <translation>Förinställning existerar redan</translation>
     </message>
     <message>
         <location filename="../../src/plugins/equaliser/equalisersettingswidget.cpp" line="1014"/>
         <source>Preset ‘%1’ already exists. Overwrite?</source>
-        <translation>Det finns redan en förinställning med namnet ”%1”. Vill du skriva över den?</translation>
+        <translation>Förinställning ”%1” existerar redan. Överskriv?</translation>
     </message>
     <message>
         <location filename="../../src/plugins/equaliser/equalisersettingswidget.cpp" line="1050"/>
@@ -7306,13 +7306,13 @@ Effekterna bearbetar den färdiga mixen.</translation>
         <location filename="../../src/plugins/equaliser/equalisersettingswidget.cpp" line="1079"/>
         <location filename="../../src/plugins/equaliser/equalisersettingswidget.cpp" line="1091"/>
         <source>Import Equaliser Preset</source>
-        <translation>Importera förinställning för equalizern</translation>
+        <translation>Importera equalizer-förinställning</translation>
     </message>
     <message>
         <location filename="../../src/plugins/equaliser/equalisersettingswidget.cpp" line="1051"/>
         <location filename="../../src/plugins/equaliser/equalisersettingswidget.cpp" line="1112"/>
         <source>Equaliser Preset (*.feq)</source>
-        <translation>Förinställning för equalizern (*.feq)</translation>
+        <translation>Equalizer-förinställning (*.feq)</translation>
     </message>
     <message>
         <location filename="../../src/plugins/equaliser/equalisersettingswidget.cpp" line="1058"/>
@@ -7328,8 +7328,8 @@ Effekterna bearbetar den färdiga mixen.</translation>
         <location filename="../../src/plugins/equaliser/equalisersettingswidget.cpp" line="1081"/>
         <source>The first %Ln non-empty line(s) must contain integer values.</source>
         <translation>
-            <numerusform>Kravet på heltal gäller %Ln rad i början. Tomma rader räknas inte.</numerusform>
-            <numerusform>De första %Ln raderna som inte är tomma måste innehålla heltal.</numerusform>
+            <numerusform>Den första icke-tomma raden måste innehålla heltal.</numerusform>
+            <numerusform>De %Ln första icke-tomma raderna måste innehålla heltal.</numerusform>
         </translation>
     </message>
     <message numerus="yes">
@@ -7353,17 +7353,17 @@ Effekterna bearbetar den färdiga mixen.</translation>
         <location filename="../../src/plugins/equaliser/equalisersettingswidget.cpp" line="1137"/>
         <location filename="../../src/plugins/equaliser/equalisersettingswidget.cpp" line="1148"/>
         <source>Export Equaliser Preset</source>
-        <translation>Exportera förinställning för equalizern</translation>
+        <translation>Exportera equalizer-förinställning</translation>
     </message>
     <message>
         <location filename="../../src/plugins/equaliser/equalisersettingswidget.cpp" line="1137"/>
         <source>Unable to open ‘%1’ for writing.</source>
-        <translation>Det gick inte att öppna ”%1” för skrivning.</translation>
+        <translation>Kan inte öpnna ”%1” för skrivning.</translation>
     </message>
     <message>
         <location filename="../../src/plugins/equaliser/equalisersettingswidget.cpp" line="1149"/>
         <source>An error occurred while writing ‘%1’.</source>
-        <translation>Ett fel uppstod vid skrivning till ”%1”.</translation>
+        <translation>Ett fel inträffade medan ”%1” skrevs.</translation>
     </message>
 </context>
 <context>
@@ -7371,7 +7371,7 @@ Effekterna bearbetar den färdiga mixen.</translation>
     <message>
         <location filename="../../src/gui/settings/playlist/playlistpresetspage.cpp" line="64"/>
         <source>Override height</source>
-        <translation>Ange egen höjd</translation>
+        <translation>Överskugga höjd</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/playlist/playlistpresetspage.cpp" line="77"/>
@@ -7381,12 +7381,12 @@ Effekterna bearbetar den färdiga mixen.</translation>
     <message>
         <location filename="../../src/gui/settings/playlist/playlistpresetspage.cpp" line="82"/>
         <source>Leave empty to group by the display script</source>
-        <translation>Lämna tomt för att gruppera efter visningsskriptet</translation>
+        <translation>Lämna tomt för att sortera efter displayskripten</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/playlist/playlistpresetspage.cpp" line="93"/>
         <source>Display script</source>
-        <translation>Visningsskript</translation>
+        <translation>Displayskript</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/playlist/playlistpresetspage.cpp" line="91"/>
@@ -7439,12 +7439,12 @@ Effekterna bearbetar den färdiga mixen.</translation>
     <message>
         <location filename="../../src/gui/dialog/exportlayoutdialog.cpp" line="111"/>
         <source>Failed to save the current layout</source>
-        <translation>Det gick inte att spara den aktuella layouten</translation>
+        <translation>Misslyckades att spara den aktuella layouten</translation>
     </message>
     <message>
         <location filename="../../src/gui/dialog/exportlayoutdialog.cpp" line="157"/>
         <source>Failed to export layout</source>
-        <translation>Det gick inte att exportera layouten</translation>
+        <translation>Misslyckades att exportera layout</translation>
     </message>
     <message>
         <location filename="../../src/gui/dialog/exportlayoutdialog.cpp" line="163"/>
@@ -7485,7 +7485,7 @@ Effekterna bearbetar den färdiga mixen.</translation>
     <message>
         <location filename="../../src/gui/settings/playback/ffmpegsettings.cpp" line="39"/>
         <source>Enable all supported formats</source>
-        <translation>Aktivera alla format som stöds</translation>
+        <translation>Sätt på alla stödda format</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/playback/ffmpegsettings.cpp" line="41"/>
@@ -7541,7 +7541,7 @@ Effekterna bearbetar den färdiga mixen.</translation>
     <message>
         <location filename="../../src/gui/settings/playback/fadingpage.cpp" line="104"/>
         <source>Seek</source>
-        <translation>Sökning i spår</translation>
+        <translation>Spola</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/playback/fadingpage.cpp" line="105"/>
@@ -7556,17 +7556,17 @@ Effekterna bearbetar den färdiga mixen.</translation>
     <message>
         <location filename="../../src/gui/settings/playback/fadingpage.cpp" line="111"/>
         <source>Auto switch policy</source>
-        <translation>Regel för automatiska spårbyten</translation>
+        <translation>Autobytespolicy</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/playback/fadingpage.cpp" line="113"/>
         <source>Don’t crossfade within the same album</source>
-        <translation>Ingen korstoning mellan spår på samma album</translation>
+        <translation>Korstona inte inom samma album</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/playback/fadingpage.cpp" line="114"/>
         <source>Album matching pattern</source>
-        <translation>Mönster för albummatchning</translation>
+        <translation>Album-matchnings-mönster</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/playback/fadingpage.cpp" line="150"/>
@@ -7576,22 +7576,22 @@ Effekterna bearbetar den färdiga mixen.</translation>
     <message>
         <location filename="../../src/gui/settings/playback/fadingpage.cpp" line="151"/>
         <source>Ease Out (Sine)</source>
-        <translation>Avtagande hastighet (sinus)</translation>
+        <translation>Mjukna ut (sinus)</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/playback/fadingpage.cpp" line="152"/>
         <source>Ease In (Cosine)</source>
-        <translation>Tilltagande hastighet (cosinus)</translation>
+        <translation>Mjukna in (cosinus)</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/playback/fadingpage.cpp" line="153"/>
         <source>Ease Out (Exponential)</source>
-        <translation>Avtagande hastighet (exponentiell)</translation>
+        <translation>Mjukna ut (exponentiell)</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/playback/fadingpage.cpp" line="154"/>
         <source>Ease In (Exponential)</source>
-        <translation>Tilltagande hastighet (exponentiell)</translation>
+        <translation>Mjukna in (exponentiell)</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/playback/fadingpage.cpp" line="155"/>
@@ -7601,17 +7601,17 @@ Effekterna bearbetar den färdiga mixen.</translation>
     <message>
         <location filename="../../src/gui/settings/playback/fadingpage.cpp" line="184"/>
         <source>Pause, stop, and between-tracks fades without overlap. Between-tracks fades are used instead of auto track-change crossfades.</source>
-        <translation>Toningar vid paus, stopp och mellan spår överlappar inte. Toningar mellan spår ersätter korstoningen vid automatiska spårbyten.</translation>
+        <translation>Paus-, stopp- och mellanspårtoningar sker utan överlapp. Mellanspårtoningar används istället för automatiska spårbytes-korstoningar.</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/playback/fadingpage.cpp" line="241"/>
         <source>Overlapping fades for seek and track changes. Auto track change uses overlap; use Between tracks above for non-overlapping fades.</source>
-        <translation>Överlappande toningar vid spolning och spårbyten. Vid automatiska spårbyten överlappar toningarna. Välj ”Mellan spår” ovan om du vill tona utan överlappning.</translation>
+        <translation>Överlappande toningar för spolning och spårbyten. Autospårbyten använder överlapp; använd ”Mellan spår” ovan för icke-överlappande toningar.</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/playback/fadingpage.cpp" line="267"/>
         <source>Tracks with the same non-empty result are treated as part of the same album</source>
-        <translation>Spår som ger samma resultat räknas till samma album, förutsatt att resultatet inte är tomt</translation>
+        <translation>Spår med samma icke-tomma resultat behandlas som del av samma album</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/playback/fadingpage.cpp" line="195"/>
@@ -7633,22 +7633,22 @@ Effekterna bearbetar den färdiga mixen.</translation>
     <message>
         <location filename="../../src/gui/settings/playback/fadingpage.cpp" line="232"/>
         <source>Overlap start</source>
-        <translation>Överlappningens början</translation>
+        <translation>Överlappsstart</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/playback/fadingpage.cpp" line="234"/>
         <source>Overlap midpoint</source>
-        <translation>Överlappningens mitt</translation>
+        <translation>Överlappsmittpunkt</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/playback/fadingpage.cpp" line="236"/>
         <source>End of track</source>
-        <translation>Spårets slut</translation>
+        <translation>Slutet av spår</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/playback/fadingpage.cpp" line="238"/>
         <source>Controls when the UI switches tracks during automatic crossfade transitions</source>
-        <translation>Styr när gränssnittet börjar visa nästa spår under en automatisk korstoning</translation>
+        <translation>Kontrollerar när UI:n byter spår under automatiska korstoningsövergångar</translation>
     </message>
 </context>
 <context>
@@ -7661,7 +7661,7 @@ Effekterna bearbetar den färdiga mixen.</translation>
     <message>
         <location filename="../../src/gui/menubar/filemenu.cpp" line="45"/>
         <source>Add the specified files to the current playlist</source>
-        <translation>Lägg till de angivna filerna i den aktuella spellistan</translation>
+        <translation>Lägg till specificerade filer i den aktuella spellistan</translation>
     </message>
     <message>
         <location filename="../../src/gui/menubar/filemenu.cpp" line="51"/>
@@ -7671,17 +7671,17 @@ Effekterna bearbetar den färdiga mixen.</translation>
     <message>
         <location filename="../../src/gui/menubar/filemenu.cpp" line="52"/>
         <source>Add the contents of the specified directory to the current playlist</source>
-        <translation>Lägg till innehållet i den angivna mappen i den aktuella spellistan</translation>
+        <translation>Lägg till innehållet av den specificerade mappen i den aktuella spellistan</translation>
     </message>
     <message>
         <location filename="../../src/gui/menubar/filemenu.cpp" line="58"/>
         <source>Add stream &amp;URL…</source>
-        <translation>Lägg till ström via &amp;URL…</translation>
+        <translation>Lägg till ström-&amp;URL…</translation>
     </message>
     <message>
         <location filename="../../src/gui/menubar/filemenu.cpp" line="59"/>
         <source>Add the specified stream URL to the current playlist</source>
-        <translation>Lägg till strömmen med den angivna adressen i den aktuella spellistan</translation>
+        <translation>Lägg till den specificerade ström-URL:n i den aktuella spellistan</translation>
     </message>
     <message>
         <location filename="../../src/gui/menubar/filemenu.cpp" line="67"/>
@@ -7726,7 +7726,7 @@ Effekterna bearbetar den färdiga mixen.</translation>
     <message>
         <location filename="../../src/gui/menubar/filemenu.cpp" line="84"/>
         <source>Load the playlist from the specified file</source>
-        <translation>Läs in spellistan från den angivna filen</translation>
+        <translation>Läs in spellistan från den specificerade filen</translation>
     </message>
     <message>
         <location filename="../../src/gui/menubar/filemenu.cpp" line="42"/>
@@ -7736,7 +7736,7 @@ Effekterna bearbetar den färdiga mixen.</translation>
     <message>
         <location filename="../../src/gui/menubar/filemenu.cpp" line="91"/>
         <source>Save the current playlist to the specified file</source>
-        <translation>Spara den aktuella spellistan i den angivna filen</translation>
+        <translation>Spara den aktuella spellistan till den specificerade filen</translation>
     </message>
     <message>
         <location filename="../../src/gui/menubar/filemenu.cpp" line="97"/>
@@ -7746,7 +7746,7 @@ Effekterna bearbetar den färdiga mixen.</translation>
     <message>
         <location filename="../../src/gui/menubar/filemenu.cpp" line="98"/>
         <source>Save all playlists to the specified location</source>
-        <translation>Spara alla spellistor på den angivna platsen</translation>
+        <translation>Spara alla spellistor till den specificerade platsen</translation>
     </message>
 </context>
 <context>
@@ -7759,27 +7759,27 @@ Effekterna bearbetar den färdiga mixen.</translation>
     <message>
         <location filename="../../src/plugins/fileops/fileopsdeletedialog.cpp" line="48"/>
         <source>Are you sure you want to permanently delete ‘%1’?</source>
-        <translation>Vill du radera ”%1” permanent?</translation>
+        <translation>Är du säker på att du permanent vill radera ”%1”?</translation>
     </message>
     <message>
         <location filename="../../src/plugins/fileops/fileopsdeletedialog.cpp" line="49"/>
         <source>Are you sure you want to delete ‘%1’?</source>
-        <translation>Vill du radera ”%1”?</translation>
+        <translation>Är du säker att du vill radera ”%1”?</translation>
     </message>
     <message numerus="yes">
         <location filename="../../src/plugins/fileops/fileopsdeletedialog.cpp" line="51"/>
         <source>Are you sure you want to permanently delete %Ln track(s)?</source>
         <translation>
-            <numerusform>Vill du radera %Ln spår permanent?</numerusform>
-            <numerusform>Vill du radera %Ln spår permanent?</numerusform>
+            <numerusform>Är du säker att du vill permanent radera %Ln spår?</numerusform>
+            <numerusform>Är du säker att du vill permanent radera %Ln spår?</numerusform>
         </translation>
     </message>
     <message numerus="yes">
         <location filename="../../src/plugins/fileops/fileopsdeletedialog.cpp" line="52"/>
         <source>Are you sure you want to delete %Ln track(s)?</source>
         <translation>
-            <numerusform>Vill du radera %Ln spår?</numerusform>
-            <numerusform>Vill du radera %Ln spår?</numerusform>
+            <numerusform>Är du säker att du vill radera %Ln spår?</numerusform>
+            <numerusform>Är du säker att du vill radera %Ln spår?</numerusform>
         </translation>
     </message>
     <message>
@@ -7808,7 +7808,7 @@ Effekterna bearbetar den färdiga mixen.</translation>
     <message>
         <location filename="../../src/plugins/fileops/fileopsdialog.cpp" line="147"/>
         <source>Rename</source>
-        <translation>Byt namn</translation>
+        <translation>Döp om</translation>
     </message>
     <message>
         <location filename="../../src/plugins/fileops/fileopsdialog.cpp" line="148"/>
@@ -7823,7 +7823,7 @@ Effekterna bearbetar den färdiga mixen.</translation>
     <message>
         <location filename="../../src/plugins/fileops/fileopsdialog.cpp" line="153"/>
         <source>Delete archive after extraction</source>
-        <translation>Radera arkivet efter uppackning</translation>
+        <translation>Radera arkiv efter extrahering</translation>
     </message>
     <message>
         <location filename="../../src/plugins/fileops/fileopsdialog.cpp" line="155"/>
@@ -7849,7 +7849,7 @@ Effekterna bearbetar den färdiga mixen.</translation>
     <message>
         <location filename="../../src/plugins/fileops/fileopsdialog.cpp" line="524"/>
         <source>Determining operations…</source>
-        <translation>Beräknar vilka åtgärder som behövs…</translation>
+        <translation>Bestämmer åtgärder…</translation>
     </message>
     <message>
         <location filename="../../src/plugins/fileops/fileopsdialog.cpp" line="584"/>
@@ -7865,8 +7865,8 @@ Effekterna bearbetar den färdiga mixen.</translation>
         <location filename="../../src/plugins/fileops/fileopsdialog.cpp" line="622"/>
         <source>Stopped: %Ln operation(s) not run</source>
         <translation>
-            <numerusform>Stoppat: %Ln åtgärd kördes inte</numerusform>
-            <numerusform>Stoppat: %Ln åtgärder kördes inte</numerusform>
+            <numerusform>Stoppade: %Ln åtgärd kördes inte</numerusform>
+            <numerusform>Stoppade: %Ln åtgärder kördes inte</numerusform>
         </translation>
     </message>
     <message numerus="yes">
@@ -7906,16 +7906,16 @@ Effekterna bearbetar den färdiga mixen.</translation>
         <location filename="../../src/plugins/fileops/fileopsdialog.cpp" line="641"/>
         <source>%Ln skipped</source>
         <translation>
-            <numerusform>%Ln hoppades över</numerusform>
-            <numerusform>%Ln hoppades över</numerusform>
+            <numerusform>%Ln skippat</numerusform>
+            <numerusform>%Ln skippade</numerusform>
         </translation>
     </message>
     <message numerus="yes">
         <location filename="../../src/plugins/fileops/fileopsdialog.cpp" line="644"/>
         <source>%Ln cancelled</source>
         <translation>
-            <numerusform>%Ln avbröts</numerusform>
-            <numerusform>%Ln avbröts</numerusform>
+            <numerusform>%Ln avbrutet</numerusform>
+            <numerusform>%Ln avbrutna</numerusform>
         </translation>
     </message>
     <message numerus="yes">
@@ -7970,17 +7970,17 @@ Effekterna bearbetar den färdiga mixen.</translation>
     <message>
         <location filename="../../src/plugins/fileops/fileopsdialog.cpp" line="323"/>
         <source>Copy entire source folder contents</source>
-        <translation>Kopiera hela innehållet i källmappen</translation>
+        <translation>Kopiera hela källmappsinehållen</translation>
     </message>
     <message>
         <location filename="../../src/plugins/fileops/fileopsdialog.cpp" line="326"/>
         <source>Move entire source folder contents</source>
-        <translation>Flytta hela innehållet i källmappen</translation>
+        <translation>Flytta hela källmappsinnehållen</translation>
     </message>
     <message>
         <location filename="../../src/plugins/fileops/fileopsdialog.cpp" line="329"/>
         <source>Extract entire source archive contents</source>
-        <translation>Packa upp hela källarkivet</translation>
+        <translation>Extrahera hela källarkivinnehåll</translation>
     </message>
     <message>
         <location filename="../../src/plugins/fileops/fileopsdialog.cpp" line="377"/>
@@ -7990,27 +7990,27 @@ Effekterna bearbetar den färdiga mixen.</translation>
     <message>
         <location filename="../../src/plugins/fileops/fileopsdialog.cpp" line="377"/>
         <source>Preset name:</source>
-        <translation>Namn på förinställningen:</translation>
+        <translation>Förinställningsnamn:</translation>
     </message>
     <message>
         <location filename="../../src/plugins/fileops/fileopsdialog.cpp" line="392"/>
         <source>Preset already exists</source>
-        <translation>Förinställningen finns redan</translation>
+        <translation>Förinställning existerar redan</translation>
     </message>
     <message>
         <location filename="../../src/plugins/fileops/fileopsdialog.cpp" line="393"/>
         <source>A preset named ‘%1’ already exists. Overwrite it?</source>
-        <translation>Det finns redan en förinställning som heter ”%1”. Vill du skriva över den?</translation>
+        <translation>En förinställning med namnet ”%1” existerar redan. Överskriv den?</translation>
     </message>
     <message>
         <location filename="../../src/plugins/fileops/fileopsdialog.cpp" line="543"/>
         <source>Source archive files will be permanently deleted after every file from each archive has been extracted. Continue?</source>
-        <translation>Varje källarkiv raderas permanent när alla filer i det har packats upp. Vill du fortsätta?</translation>
+        <translation>Källarkivsfiler kommer raderas permanent efter att varje fil från varje arkiv har extraherats. Fortsätt?</translation>
     </message>
     <message>
         <location filename="../../src/plugins/fileops/fileopsdialog.cpp" line="548"/>
         <source>Delete source archive after extraction?</source>
-        <translation>Radera källarkivet efter uppackning?</translation>
+        <translation>Radera källarkiv efter extrahering?</translation>
     </message>
     <message>
         <location filename="../../src/plugins/fileops/fileopsdialog.cpp" line="564"/>
@@ -8020,7 +8020,7 @@ Effekterna bearbetar den färdiga mixen.</translation>
     <message>
         <location filename="../../src/plugins/fileops/fileopsdialog.cpp" line="545"/>
         <source>Source archive files will be moved to the trash after every file from each archive has been extracted. Continue?</source>
-        <translation>Varje källarkiv flyttas till papperskorgen när alla filer i det har packats upp. Vill du fortsätta?</translation>
+        <translation>Källarkivsfiler kommer flyttas till papperskorgen efter att varje fil från varje arkiv har extraherats. Fortsätt?</translation>
     </message>
     <message>
         <location filename="../../src/plugins/fileops/fileopsdialog.cpp" line="551"/>
@@ -8068,7 +8068,7 @@ Effekterna bearbetar den färdiga mixen.</translation>
     <message>
         <location filename="../../src/plugins/fileops/fileopsmodel.cpp" line="253"/>
         <source>Rename</source>
-        <translation>Byt namn</translation>
+        <translation>Döp om</translation>
     </message>
     <message>
         <location filename="../../src/plugins/fileops/fileopsmodel.cpp" line="255"/>
@@ -8104,12 +8104,12 @@ Effekterna bearbetar den färdiga mixen.</translation>
     <message>
         <location filename="../../src/plugins/fileops/fileopsmodel.cpp" line="274"/>
         <source>Failed: %1</source>
-        <translation>Misslyckades: %1</translation>
+        <translation>Misslyckade: %1</translation>
     </message>
     <message>
         <location filename="../../src/plugins/fileops/fileopsmodel.cpp" line="276"/>
         <source>Skipped: %1</source>
-        <translation>Hoppades över: %1</translation>
+        <translation>Skippade: %1</translation>
     </message>
     <message>
         <location filename="../../src/plugins/fileops/fileopsmodel.cpp" line="278"/>
@@ -8135,27 +8135,27 @@ Effekterna bearbetar den färdiga mixen.</translation>
     <message>
         <location filename="../../src/plugins/fileops/fileopsplugin.cpp" line="97"/>
         <source>Confirm before deleting tracks</source>
-        <translation>Be om bekräftelse innan spår raderas</translation>
+        <translation>Bekräftelse innan radering av spår</translation>
     </message>
     <message>
         <location filename="../../src/plugins/fileops/fileopsplugin.cpp" line="110"/>
         <source>Confirm before deleting source archives after extraction</source>
-        <translation>Be om bekräftelse innan källarkiv raderas efter uppackning</translation>
+        <translation>Bekräfta innan radering av källarkiver efter extrahering</translation>
     </message>
     <message>
         <location filename="../../src/plugins/fileops/fileopsplugin.cpp" line="131"/>
         <source>Immediately delete tracks (bypass trash)</source>
-        <translation>Radera spår direkt utan att flytta dem till papperskorgen</translation>
+        <translation>Radera spår omedelbart (kringgår papperskorg)</translation>
     </message>
     <message>
         <location filename="../../src/plugins/fileops/fileopsplugin.cpp" line="144"/>
         <source>Remove empty parent folders</source>
-        <translation>Ta bort tomma överordnade mappar</translation>
+        <translation>Ta bort tomma föräldramappar</translation>
     </message>
     <message>
         <location filename="../../src/plugins/fileops/fileopsplugin.cpp" line="145"/>
         <source>Remove empty parent folders after moving or deleting files, stopping at the library root</source>
-        <translation>Ta bort tomma överordnade mappar efter att filer har flyttats eller raderats. Stanna vid bibliotekets rotmapp.</translation>
+        <translation>Ta bort tomma föräldramappar efter flyttning eller radering av filer, upp till biblioteksroten</translation>
     </message>
     <message>
         <location filename="../../src/plugins/fileops/fileopsplugin.cpp" line="163"/>
@@ -8178,7 +8178,7 @@ Effekterna bearbetar den färdiga mixen.</translation>
     <message>
         <location filename="../../src/plugins/fileops/fileopsplugin.cpp" line="207"/>
         <source>&amp;Rename to…</source>
-        <translation>&amp;Byt namn till…</translation>
+        <translation>&amp;Döp om till…</translation>
     </message>
     <message>
         <location filename="../../src/plugins/fileops/fileopsplugin.cpp" line="208"/>
@@ -8205,12 +8205,12 @@ Effekterna bearbetar den färdiga mixen.</translation>
     <message>
         <location filename="../../src/plugins/fileops/fileopsplugin.cpp" line="252"/>
         <source>This action is deprecated and will be removed in a future release. Use ‘Delete’ with the target set to ‘Playing track’ instead.</source>
-        <translation>Åtgärden är föråldrad och kommer att tas bort i en kommande version. Använd ”Radera” med målet ”Spår som spelas” i stället.</translation>
+        <translation>Den här handlingen är föråldrad och kommer tas bort i en framtida version. Använd ”Radera” med målet satt till ”Spelande spår” istället.</translation>
     </message>
     <message>
         <location filename="../../src/plugins/fileops/fileopsplugin.cpp" line="298"/>
         <source>No tracks deleted</source>
-        <translation>Inga spår raderades</translation>
+        <translation>Inga spår valda</translation>
     </message>
     <message numerus="yes">
         <location filename="../../src/plugins/fileops/fileopsplugin.cpp" line="299"/>
@@ -8223,25 +8223,25 @@ Effekterna bearbetar den färdiga mixen.</translation>
     <message>
         <location filename="../../src/plugins/fileops/fileopsplugin.cpp" line="307"/>
         <source>Could not move ‘%1’ to the trash. Delete it permanently?</source>
-        <translation>Det gick inte att flytta ”%1” till papperskorgen. Vill du radera filen permanent?</translation>
+        <translation>Kunde inte flytta ”%1” till papperskorgen. Radera den permanent?</translation>
     </message>
     <message numerus="yes">
         <location filename="../../src/plugins/fileops/fileopsplugin.cpp" line="309"/>
         <source>Could not move %Ln file(s) to the trash. Delete them permanently?</source>
         <translation>
-            <numerusform>Det gick inte att flytta %Ln fil till papperskorgen. Vill du radera den permanent?</numerusform>
-            <numerusform>Det gick inte att flytta %Ln filer till papperskorgen. Vill du radera dem permanent?</numerusform>
+            <numerusform>Kunde inte flytta %Ln fil till papperskorgen. Radera den permanent?</numerusform>
+            <numerusform>Kunde inte flytta %Ln filer till papperskorgen. Radera dem permanent?</numerusform>
         </translation>
     </message>
     <message>
         <location filename="../../src/plugins/fileops/fileopsplugin.cpp" line="311"/>
         <source>Move to Trash Failed</source>
-        <translation>Det gick inte att flytta till papperskorgen</translation>
+        <translation>Flytta till papperskorg misslyckades</translation>
     </message>
     <message>
         <location filename="../../src/plugins/fileops/fileopsplugin.cpp" line="314"/>
         <source>Permanent deletion cannot be undone.</source>
-        <translation>Permanent radering går inte att ångra.</translation>
+        <translation>Permanent radering kan inte ogöras.</translation>
     </message>
     <message>
         <location filename="../../src/plugins/fileops/fileopsplugin.cpp" line="315"/>
@@ -8261,7 +8261,7 @@ Effekterna bearbetar den färdiga mixen.</translation>
     <message>
         <location filename="../../src/plugins/fileops/fileopsplugin.cpp" line="356"/>
         <source>Rename</source>
-        <translation>Byt namn</translation>
+        <translation>Döp om</translation>
     </message>
     <message>
         <location filename="../../src/plugins/fileops/fileopsplugin.cpp" line="359"/>
@@ -8290,7 +8290,7 @@ Effekterna bearbetar den färdiga mixen.</translation>
         <location filename="../../src/plugins/fileops/fileopsworker.cpp" line="605"/>
         <location filename="../../src/plugins/fileops/fileopsworker.cpp" line="654"/>
         <source>Source file does not exist</source>
-        <translation>Källfilen finns inte</translation>
+        <translation>Källfil existerar inte</translation>
     </message>
     <message>
         <location filename="../../src/plugins/fileops/fileopsworker.cpp" line="670"/>
@@ -8300,12 +8300,12 @@ Effekterna bearbetar den färdiga mixen.</translation>
     <message>
         <location filename="../../src/plugins/fileops/fileopsworker.cpp" line="676"/>
         <source>Destination file already exists</source>
-        <translation>Målfilen finns redan</translation>
+        <translation>Destinationsfilen existerar redan</translation>
     </message>
     <message>
         <location filename="../../src/plugins/fileops/fileopsworker.cpp" line="692"/>
         <source>Archive extraction was interrupted</source>
-        <translation>Uppackningen av arkivet avbröts</translation>
+        <translation>Arkivextrahering blev avbrutet</translation>
     </message>
     <message>
         <location filename="../../src/plugins/fileops/fileopsworker.cpp" line="694"/>
@@ -8315,7 +8315,7 @@ Effekterna bearbetar den färdiga mixen.</translation>
     <message>
         <location filename="../../src/plugins/fileops/fileopsworker.cpp" line="706"/>
         <source>One or more archive entries could not be extracted</source>
-        <translation>En eller flera arkivposter kunde inte packas upp</translation>
+        <translation>En eller fler arkivposter kunde inte extraheras</translation>
     </message>
     <message>
         <location filename="../../src/plugins/fileops/fileopsworker.cpp" line="711"/>
@@ -8395,12 +8395,12 @@ Negativa värden vänder lutningen. Vid 0° är bilderna plana.</translation>
     <message>
         <location filename="../../src/gui/filters/coverflowconfigwidget.cpp" line="117"/>
         <source>Items on each side</source>
-        <translation>Bilder på varje sida</translation>
+        <translation>Föremål på varsin sida</translation>
     </message>
     <message>
         <location filename="../../src/gui/filters/coverflowconfigwidget.cpp" line="118"/>
         <source>Set the number of items on each side. ‘Auto’ fills the available width.</source>
-        <translation>Ange hur många bilder som ska visas på varje sida. ”Auto” fyller den tillgängliga bredden.</translation>
+        <translation>Sätt antalet föremål på varsin sida. ”Auto” fyller den tillgängliga bredden.</translation>
     </message>
     <message>
         <location filename="../../src/gui/filters/coverflowconfigwidget.cpp" line="123"/>
@@ -8410,7 +8410,7 @@ Negativa värden vänder lutningen. Vid 0° är bilderna plana.</translation>
     <message>
         <location filename="../../src/gui/filters/coverflowconfigwidget.cpp" line="124"/>
         <source>Size progression</source>
-        <translation>Storleksförändring</translation>
+        <translation>Storleksprogression</translation>
     </message>
     <message>
         <location filename="../../src/gui/filters/coverflowconfigwidget.cpp" line="125"/>
@@ -8454,52 +8454,52 @@ Högre värden gör sidobilderna svagare.</translation>
     <message>
         <location filename="../../src/gui/filters/coverflowconfigwidget.cpp" line="138"/>
         <source>Scrolling</source>
-        <translation>Rullning</translation>
+        <translation>Skrollning</translation>
     </message>
     <message>
         <location filename="../../src/gui/filters/coverflowconfigwidget.cpp" line="139"/>
         <source>Animate scrolling</source>
-        <translation>Animera rullning</translation>
+        <translation>Animera skrollning</translation>
     </message>
     <message>
         <location filename="../../src/gui/filters/coverflowconfigwidget.cpp" line="140"/>
         <source>Animate scrolling when selecting artwork or using the mouse wheel, touchpad or keyboard.</source>
-        <translation>Animera rullningen när du väljer en omslagsbild eller använder mushjulet, pekplattan eller tangentbordet.</translation>
+        <translation>Animera skrollning vid selektion av konstverk eller vid användning av skrollhjulet, pekplattan eller tangentbordet.</translation>
     </message>
     <message>
         <location filename="../../src/gui/filters/coverflowconfigwidget.cpp" line="141"/>
         <source>Animation duration</source>
-        <translation>Animeringens längd</translation>
+        <translation>Animeringslängd</translation>
     </message>
     <message>
         <location filename="../../src/gui/filters/coverflowconfigwidget.cpp" line="142"/>
         <source>Duration of the scrolling animation</source>
-        <translation>Hur länge rullningsanimeringen pågår</translation>
+        <translation>Tidslängd på skrollningsanimeringen</translation>
     </message>
     <message>
         <location filename="../../src/gui/filters/coverflowconfigwidget.cpp" line="143"/>
         <source>Scroll sensitivity</source>
-        <translation>Rullningskänslighet</translation>
+        <translation>Skrollkänslighet</translation>
     </message>
     <message>
         <location filename="../../src/gui/filters/coverflowconfigwidget.cpp" line="144"/>
         <source>Distance moved by the mouse wheel or touchpad, relative to the default scrolling distance</source>
-        <translation>Hur långt bilden flyttas med mushjulet eller pekplattan, i förhållande till det normala rullningsavståndet</translation>
+        <translation>Förflyttning från mushjulet eller pekplattan, relativt mot defaultskrollavståndet</translation>
     </message>
     <message>
         <location filename="../../src/gui/filters/coverflowconfigwidget.cpp" line="147"/>
         <source>Below artwork</source>
-        <translation>Under omslagsbilden</translation>
+        <translation>Under konstverk</translation>
     </message>
     <message>
         <location filename="../../src/gui/filters/coverflowconfigwidget.cpp" line="147"/>
         <source>Above artwork</source>
-        <translation>Ovanför omslagsbilden</translation>
+        <translation>Ovanför konstverk</translation>
     </message>
     <message>
         <location filename="../../src/gui/filters/coverflowconfigwidget.cpp" line="147"/>
         <source>On artwork</source>
-        <translation>På omslagsbilden</translation>
+        <translation>På konstverk</translation>
     </message>
     <message>
         <location filename="../../src/gui/filters/coverflowconfigwidget.cpp" line="148"/>
@@ -8549,17 +8549,17 @@ Högre värden gör sidobilderna svagare.</translation>
     <message>
         <location filename="../../src/gui/filters/coverflowconfigwidget.cpp" line="166"/>
         <source>Artwork reflection</source>
-        <translation>Spegling av omslagsbilden</translation>
+        <translation>Konstverksreflektion</translation>
     </message>
     <message>
         <location filename="../../src/gui/filters/coverflowconfigwidget.cpp" line="167"/>
         <source>Show artwork reflection</source>
-        <translation>Visa spegling av omslagsbilden</translation>
+        <translation>Visa konstverksreflektion</translation>
     </message>
     <message>
         <location filename="../../src/gui/filters/coverflowconfigwidget.cpp" line="168"/>
         <source>Draw a fading reflection below the artwork</source>
-        <translation>Visa en spegling som tonar ut under omslagsbilden</translation>
+        <translation>Rita en tonande reflektion under konstverket</translation>
     </message>
     <message>
         <location filename="../../src/gui/filters/coverflowconfigwidget.cpp" line="169"/>
@@ -8569,7 +8569,7 @@ Högre värden gör sidobilderna svagare.</translation>
     <message>
         <location filename="../../src/gui/filters/coverflowconfigwidget.cpp" line="170"/>
         <source>Reflection height as a percentage of the artwork height</source>
-        <translation>Speglingens höjd i procent av omslagsbildens höjd</translation>
+        <translation>Reflektionshöjd som en procent av konstverkshöjden</translation>
     </message>
     <message>
         <location filename="../../src/gui/filters/coverflowconfigwidget.cpp" line="171"/>
@@ -8579,22 +8579,22 @@ Högre värden gör sidobilderna svagare.</translation>
     <message>
         <location filename="../../src/gui/filters/coverflowconfigwidget.cpp" line="172"/>
         <source>Opacity at the top of the reflection, fading to transparent</source>
-        <translation>Opacitet högst upp i speglingen. Den tonar sedan ut till helt genomskinlig.</translation>
+        <translation>Opacitet vid toppen av reflektionen, med toning till genomskinlig</translation>
     </message>
     <message>
         <location filename="../../src/gui/filters/coverflowconfigwidget.cpp" line="173"/>
         <source>Gap below artwork</source>
-        <translation>Avstånd under omslagsbilden</translation>
+        <translation>Mellanrum under konstverk</translation>
     </message>
     <message>
         <location filename="../../src/gui/filters/coverflowconfigwidget.cpp" line="174"/>
         <source>Space between the artwork and its reflection</source>
-        <translation>Avstånd mellan omslagsbilden och dess spegling</translation>
+        <translation>Mellanrum mellan konstverket och dess reflektion</translation>
     </message>
     <message>
         <location filename="../../src/gui/filters/coverflowconfigwidget.cpp" line="177"/>
         <source>Preview</source>
-        <translation>Förhandsgranskning</translation>
+        <translation>Förhandsvisning</translation>
     </message>
 </context>
 <context>
@@ -8618,12 +8618,12 @@ Högre värden gör sidobilderna svagare.</translation>
     <message>
         <location filename="../../src/gui/filters/expansionconfigwidget.cpp" line="64"/>
         <source>Expand selected group</source>
-        <translation>Fäll ut markerad grupp</translation>
+        <translation>Expandera vald grupp</translation>
     </message>
     <message>
         <location filename="../../src/gui/filters/expansionconfigwidget.cpp" line="68"/>
         <source>Alternating row colours</source>
-        <translation>Växlande radfärger</translation>
+        <translation>Zebramönstrade rader</translation>
     </message>
     <message>
         <location filename="../../src/gui/filters/expansionconfigwidget.cpp" line="69"/>
@@ -8633,7 +8633,7 @@ Högre värden gör sidobilderna svagare.</translation>
     <message>
         <location filename="../../src/gui/filters/expansionconfigwidget.cpp" line="70"/>
         <source>Show artwork in expanded groups</source>
-        <translation>Visa omslagsbilder i utfällda grupper</translation>
+        <translation>Visa konstverk i expanderade grupper</translation>
     </message>
     <message>
         <location filename="../../src/gui/filters/expansionconfigwidget.cpp" line="71"/>
@@ -8643,12 +8643,12 @@ Högre värden gör sidobilderna svagare.</translation>
     <message>
         <location filename="../../src/gui/filters/expansionconfigwidget.cpp" line="72"/>
         <source>Show artwork reflection</source>
-        <translation>Visa spegling av omslagsbilden</translation>
+        <translation>Visa konstverksreflektion</translation>
     </message>
     <message>
         <location filename="../../src/gui/filters/expansionconfigwidget.cpp" line="76"/>
         <source>Remove margins when artwork fills the height</source>
-        <translation>Ta bort marginalerna när omslagsbilden fyller hela höjden</translation>
+        <translation>Ta bort marginaler när konstverk fyller höjden</translation>
     </message>
     <message>
         <location filename="../../src/gui/filters/expansionconfigwidget.cpp" line="100"/>
@@ -8668,7 +8668,7 @@ Högre värden gör sidobilderna svagare.</translation>
     <message>
         <location filename="../../src/gui/filters/expansionconfigwidget.cpp" line="117"/>
         <source>Use display script when empty</source>
-        <translation>Använd visningsskriptet om fältet är tomt</translation>
+        <translation>Använd displayskript när tomt</translation>
     </message>
     <message>
         <location filename="../../src/gui/filters/expansionconfigwidget.cpp" line="118"/>
@@ -8683,7 +8683,7 @@ Högre värden gör sidobilderna svagare.</translation>
     <message>
         <location filename="../../src/gui/filters/expansionconfigwidget.cpp" line="125"/>
         <source>Display script</source>
-        <translation>Visningsskript</translation>
+        <translation>Displayskript</translation>
     </message>
     <message>
         <location filename="../../src/gui/filters/expansionconfigwidget.cpp" line="132"/>
@@ -8713,7 +8713,7 @@ Högre värden gör sidobilderna svagare.</translation>
     <message>
         <location filename="../../src/gui/filters/expansionconfigwidget.cpp" line="146"/>
         <source>Use &lt;b&gt;&amp;lt;left&amp;gt;&lt;/b&gt; and &lt;b&gt;&amp;lt;right&amp;gt;&lt;/b&gt; for alignment, and &lt;b&gt;&amp;lt;hr/&amp;gt;&lt;/b&gt; for rules.</source>
-        <translation>Använd &lt;b&gt;&amp;lt;left&amp;gt;&lt;/b&gt; och &lt;b&gt;&amp;lt;right&amp;gt;&lt;/b&gt; för textjustering och &lt;b&gt;&amp;lt;hr/&amp;gt;&lt;/b&gt; för avdelande linjer.</translation>
+        <translation>Använd &lt;b&gt;&amp;lt;left&amp;gt;&lt;/b&gt; och &lt;b&gt;&amp;lt;right&amp;gt;&lt;/b&gt; för positionering, och &lt;b&gt;&amp;lt;hr/&amp;gt;&lt;/b&gt; för linjer.</translation>
     </message>
     <message>
         <location filename="../../src/gui/filters/expansionconfigwidget.cpp" line="151"/>
@@ -8755,17 +8755,17 @@ Högre värden gör sidobilderna svagare.</translation>
     <message>
         <location filename="../../src/gui/filters/expansionconfigwidget.cpp" line="185"/>
         <source>Reflection height as a percentage of the artwork height</source>
-        <translation>Speglingens höjd i procent av omslagsbildens höjd</translation>
+        <translation>Reflektionshöjd som en procent av konstverkshöjden</translation>
     </message>
     <message>
         <location filename="../../src/gui/filters/expansionconfigwidget.cpp" line="188"/>
         <source>Opacity at the top of the reflection, fading to transparent</source>
-        <translation>Opacitet högst upp i speglingen. Den tonar sedan ut till helt genomskinlig.</translation>
+        <translation>Opacitet vid toppen av reflektionen, med toning till genomskinlig</translation>
     </message>
     <message>
         <location filename="../../src/gui/filters/expansionconfigwidget.cpp" line="191"/>
         <source>Space between the artwork and its reflection</source>
-        <translation>Avstånd mellan omslagsbilden och dess spegling</translation>
+        <translation>Mellanrum mellan konstverket och dess reflektion</translation>
     </message>
     <message>
         <location filename="../../src/gui/filters/expansionconfigwidget.cpp" line="199"/>
@@ -8775,12 +8775,12 @@ Högre värden gör sidobilderna svagare.</translation>
     <message>
         <location filename="../../src/gui/filters/expansionconfigwidget.cpp" line="212"/>
         <source>Top</source>
-        <translation>Överkant</translation>
+        <translation>Topp</translation>
     </message>
     <message>
         <location filename="../../src/gui/filters/expansionconfigwidget.cpp" line="214"/>
         <source>Bottom</source>
-        <translation>Nederkant</translation>
+        <translation>Botten</translation>
     </message>
     <message>
         <location filename="../../src/gui/filters/expansionconfigwidget.cpp" line="219"/>
@@ -8815,7 +8815,7 @@ Högre värden gör sidobilderna svagare.</translation>
     <message>
         <location filename="../../src/gui/filters/expansionconfigwidget.cpp" line="201"/>
         <source>Artwork position</source>
-        <translation>Omslagsbildens placering</translation>
+        <translation>Konstverksposition</translation>
     </message>
     <message>
         <location filename="../../src/gui/filters/expansionconfigwidget.cpp" line="207"/>
@@ -8835,7 +8835,7 @@ Högre värden gör sidobilderna svagare.</translation>
     <message>
         <location filename="../../src/gui/filters/expansionconfigwidget.cpp" line="225"/>
         <source>Gap below artwork</source>
-        <translation>Avstånd under omslagsbilden</translation>
+        <translation>Mellanrum under konstverk</translation>
     </message>
     <message>
         <location filename="../../src/gui/filters/expansionconfigwidget.cpp" line="234"/>
@@ -8855,7 +8855,7 @@ Högre värden gör sidobilderna svagare.</translation>
     <message>
         <location filename="../../src/gui/filters/expansionconfigwidget.cpp" line="242"/>
         <source>Playing track</source>
-        <translation>Spåret som spelas</translation>
+        <translation>Spelande spår</translation>
     </message>
     <message>
         <location filename="../../src/gui/filters/expansionconfigwidget.cpp" line="250"/>
@@ -8892,12 +8892,12 @@ Längre innehåll kan göra kolumnen bredare.</translation>
     <message>
         <location filename="../../src/gui/filters/expansionconfigwidget.cpp" line="268"/>
         <source>Use a custom background colour for the currently playing row; transparency is supported</source>
-        <translation>Använd en egen bakgrundsfärg för raden med spåret som spelas. Färgen kan vara genomskinlig.</translation>
+        <translation>Använd en egen bakgrundsfärg för den aktuella spelande raden; genomskinlighet stöds</translation>
     </message>
     <message>
         <location filename="../../src/gui/filters/expansionconfigwidget.cpp" line="269"/>
         <source>Use a custom font for the currently playing row</source>
-        <translation>Använd ett eget typsnitt för raden med spåret som spelas</translation>
+        <translation>Använd ett eget typsnitt för den aktuella spelande raden</translation>
     </message>
     <message>
         <location filename="../../src/gui/filters/expansionconfigwidget.cpp" line="271"/>
@@ -8947,7 +8947,7 @@ Längre innehåll kan göra kolumnen bredare.</translation>
     <message>
         <location filename="../../src/gui/filters/expansionconfigwidget.cpp" line="303"/>
         <source>Preview</source>
-        <translation>Förhandsgranskning</translation>
+        <translation>Förhandsvisning</translation>
     </message>
 </context>
 <context>
@@ -8960,12 +8960,12 @@ Längre innehåll kan göra kolumnen bredare.</translation>
     <message>
         <location filename="../../src/gui/filters/filtercolumneditordialog.cpp" line="140"/>
         <source>Column presets are shared across all widgets.</source>
-        <translation>Alla widgetar använder samma kolumnförinställningar.</translation>
+        <translation>Kolumnförinställningar är delade mellan alla widgetar.</translation>
     </message>
     <message>
         <location filename="../../src/gui/filters/filtercolumneditordialog.cpp" line="148"/>
         <source>Restore Defaults</source>
-        <translation>Återställ standardinställningarna</translation>
+        <translation>Återställ defaulter</translation>
     </message>
 </context>
 <context>
@@ -9024,7 +9024,7 @@ Längre innehåll kan göra kolumnen bredare.</translation>
     <message>
         <location filename="../../src/gui/filters/filterconfigwidget.cpp" line="63"/>
         <source>Switch when changed</source>
-        <translation>Byt till spellistan när urvalet ändras</translation>
+        <translation>Byt när ändrad</translation>
     </message>
     <message>
         <location filename="../../src/gui/filters/filterconfigwidget.cpp" line="67"/>
@@ -9040,12 +9040,12 @@ Längre innehåll kan göra kolumnen bredare.</translation>
     <message>
         <location filename="../../src/gui/filters/filterconfigwidget.cpp" line="69"/>
         <source>Artwork (bottom labels)</source>
-        <translation>Omslagsbilder med etiketter nedanför</translation>
+        <translation>Konstverk (bottenetiketter)</translation>
     </message>
     <message>
         <location filename="../../src/gui/filters/filterconfigwidget.cpp" line="70"/>
         <source>Artwork (right labels)</source>
-        <translation>Omslagsbilder med etiketter till höger</translation>
+        <translation>Konstverk (högeretiketter)</translation>
     </message>
     <message>
         <location filename="../../src/gui/filters/filterconfigwidget.cpp" line="71"/>
@@ -9055,7 +9055,7 @@ Längre innehåll kan göra kolumnen bredare.</translation>
     <message>
         <location filename="../../src/gui/filters/filterconfigwidget.cpp" line="72"/>
         <source>Artwork (no labels)</source>
-        <translation>Omslagsbilder utan etiketter</translation>
+        <translation>Konstverk (inga etiketter)</translation>
     </message>
     <message>
         <location filename="../../src/gui/filters/filterconfigwidget.cpp" line="75"/>
@@ -9070,17 +9070,17 @@ Längre innehåll kan göra kolumnen bredare.</translation>
     <message>
         <location filename="../../src/gui/filters/filterconfigwidget.cpp" line="77"/>
         <source>Show scrollbar</source>
-        <translation>Visa rullningslist</translation>
+        <translation>Visa skrollningslist</translation>
     </message>
     <message>
         <location filename="../../src/gui/filters/filterconfigwidget.cpp" line="78"/>
         <source>Alternating row colours</source>
-        <translation>Växlande radfärger</translation>
+        <translation>Zebramönstrade rader</translation>
     </message>
     <message>
         <location filename="../../src/gui/filters/filterconfigwidget.cpp" line="79"/>
         <source>Override row height</source>
-        <translation>Ange egen radhöjd</translation>
+        <translation>Överskugga radhöjd</translation>
     </message>
     <message>
         <location filename="../../src/gui/filters/filterconfigwidget.cpp" line="83"/>
@@ -9115,7 +9115,7 @@ Längre innehåll kan göra kolumnen bredare.</translation>
     <message>
         <location filename="../../src/gui/filters/filterconfigwidget.cpp" line="117"/>
         <source>For ‘Replace current playlist’ and ‘Create new playlist’, start playback immediately.</source>
-        <translation>Starta uppspelningen direkt när du väljer ”Ersätt aktuell spellista” eller ”Skapa ny spellista”.</translation>
+        <translation>Börja uppspelning omedelbart för ”Ersätt aktuell spellista” och ”Skapa ny spellista”.</translation>
     </message>
     <message>
         <location filename="../../src/gui/filters/filterconfigwidget.cpp" line="123"/>
@@ -9145,27 +9145,27 @@ Längre innehåll kan göra kolumnen bredare.</translation>
     <message>
         <location filename="../../src/gui/filters/filterconfigwidget.cpp" line="144"/>
         <source>Filter Selection Playlist</source>
-        <translation>Spellista för filterurval</translation>
+        <translation>Filterselektions-spellista</translation>
     </message>
     <message>
         <location filename="../../src/gui/filters/filterconfigwidget.cpp" line="64"/>
         <source>Preserve playback playlist</source>
-        <translation>Behåll spellistan som spelas upp</translation>
+        <translation>Bevara uppspelingsspellista</translation>
     </message>
     <message>
         <location filename="../../src/gui/filters/filterconfigwidget.cpp" line="120"/>
         <source>Set to &lt;b&gt;Play&lt;/b&gt; to start playback at the first matching track.</source>
-        <translation>Välj &lt;b&gt;Spela&lt;/b&gt; för att börja spela det första matchande spåret.</translation>
+        <translation>Sätt till &lt;b&gt;spela&lt;/b&gt; för att starta uppspelning vid det första matchande spåret.</translation>
     </message>
     <message>
         <location filename="../../src/gui/filters/filterconfigwidget.cpp" line="148"/>
         <source>In current playlist mode, matching tracks are selected directly in the playlist.</source>
-        <translation>I läget för aktuell spellista markeras matchande spår direkt i spellistan.</translation>
+        <translation>I det aktuella spellistsläget är matchande spår valda direkt i spellistan.</translation>
     </message>
     <message>
         <location filename="../../src/gui/filters/filterconfigwidget.cpp" line="141"/>
         <source>When this selection playlist is used for playback, preserve it with ‘(Playback)’ appended to its name instead of replacing its tracks.</source>
-        <translation>När urvalets spellista spelas upp bevaras den med tillägget ”(Uppspelning)” i namnet i stället för att spåren ersätts.</translation>
+        <translation>När denna selektionsspellista används för uppspelning, bevara den med ”(uppspelning)” tillagd i dess namn, istället för att byta ut spår.</translation>
     </message>
     <message>
         <location filename="../../src/gui/filters/filterconfigwidget.cpp" line="154"/>
@@ -9175,7 +9175,7 @@ Längre innehåll kan göra kolumnen bredare.</translation>
     <message>
         <location filename="../../src/gui/filters/filterconfigwidget.cpp" line="66"/>
         <source>Restore state on startup</source>
-        <translation>Återställ föregående läge vid start</translation>
+        <translation>Återhämta läge vid uppstart</translation>
     </message>
     <message>
         <location filename="../../src/gui/filters/filterconfigwidget.cpp" line="98"/>
@@ -9253,12 +9253,12 @@ Håll ned Ctrl och rulla för att ändra antalet kolumner.</translation>
     <message>
         <location filename="../../src/gui/filters/filterconfigwidget.cpp" line="181"/>
         <source>Front cover</source>
-        <translation>Omslagets framsida</translation>
+        <translation>Framsidsomslag</translation>
     </message>
     <message>
         <location filename="../../src/gui/filters/filterconfigwidget.cpp" line="182"/>
         <source>Back cover</source>
-        <translation>Omslagets baksida</translation>
+        <translation>Baksidsomslag</translation>
     </message>
     <message>
         <location filename="../../src/gui/filters/filterconfigwidget.cpp" line="183"/>
@@ -9268,7 +9268,7 @@ Håll ned Ctrl och rulla för att ändra antalet kolumner.</translation>
     <message>
         <location filename="../../src/gui/filters/filterconfigwidget.cpp" line="185"/>
         <source>Default</source>
-        <translation>Standard</translation>
+        <translation>Default</translation>
     </message>
     <message>
         <location filename="../../src/gui/filters/filterconfigwidget.cpp" line="186"/>
@@ -9321,18 +9321,18 @@ Håll ned Ctrl och rulla för att ändra antalet kolumner.</translation>
         <location filename="../../src/gui/filters/filterconfigwidget.cpp" line="257"/>
         <location filename="../../src/gui/filters/filterconfigwidget.cpp" line="273"/>
         <source>Top</source>
-        <translation>Överkant</translation>
+        <translation>Topp</translation>
     </message>
     <message>
         <location filename="../../src/gui/filters/filterconfigwidget.cpp" line="259"/>
         <location filename="../../src/gui/filters/filterconfigwidget.cpp" line="275"/>
         <source>Bottom</source>
-        <translation>Nederkant</translation>
+        <translation>Botten</translation>
     </message>
     <message>
         <location filename="../../src/gui/filters/filterconfigwidget.cpp" line="291"/>
         <source>Artwork type</source>
-        <translation>Typ av omslagsbild</translation>
+        <translation>Konstverkstyp</translation>
     </message>
     <message>
         <location filename="../../src/gui/filters/filterconfigwidget.cpp" line="293"/>
@@ -9367,12 +9367,12 @@ Håll ned Ctrl och rulla för att ändra antalet kolumner.</translation>
     <message>
         <location filename="../../src/gui/filters/filterconfigwidget.cpp" line="305"/>
         <source>Current playlist mode uses the displayed playlist as its source and selects the matching tracks in that playlist.</source>
-        <translation>I läget ”Aktuell spellista” används den visade spellistan som källa. Matchande spår markeras i samma spellista.</translation>
+        <translation>Aktuella spellistsläget använder den visade spellistan som dess källa och väljer de matchande spåren i den spellistan.</translation>
     </message>
     <message>
         <location filename="../../src/gui/filters/filterconfigwidget.cpp" line="358"/>
         <source>None</source>
-        <translation>Inget</translation>
+        <translation>Ingen</translation>
     </message>
 </context>
 <context>
@@ -9380,7 +9380,7 @@ Håll ned Ctrl och rulla för att ändra antalet kolumner.</translation>
     <message>
         <location filename="../../src/gui/filters/filtercontroller.cpp" line="1685"/>
         <source>Filter Results</source>
-        <translation>Filterresultat</translation>
+        <translation>Filtrera resultat</translation>
     </message>
 </context>
 <context>
@@ -9426,7 +9426,7 @@ Håll ned Ctrl och rulla för att ändra antalet kolumner.</translation>
     <message>
         <location filename="../../src/gui/filters/expansion/filterexpansionwidget.cpp" line="156"/>
         <source>Collapse group</source>
-        <translation>Fäll ihop grupp</translation>
+        <translation>Kollapsa grupp</translation>
     </message>
 </context>
 <context>
@@ -9533,12 +9533,12 @@ Håll ned Ctrl och rulla för att ändra antalet kolumner.</translation>
     <message>
         <location filename="../../src/gui/filters/filterwidget.cpp" line="2071"/>
         <source>Artwork (bottom labels)</source>
-        <translation>Omslagsbilder med etiketter nedanför</translation>
+        <translation>Konstverk (bottenetiketter)</translation>
     </message>
     <message>
         <location filename="../../src/gui/filters/filterwidget.cpp" line="2072"/>
         <source>Artwork (right labels)</source>
-        <translation>Omslagsbilder med etiketter till höger</translation>
+        <translation>Konstverk (högeretiketter)</translation>
     </message>
     <message>
         <location filename="../../src/gui/filters/filterwidget.cpp" line="2073"/>
@@ -9548,7 +9548,7 @@ Håll ned Ctrl och rulla för att ändra antalet kolumner.</translation>
     <message>
         <location filename="../../src/gui/filters/filterwidget.cpp" line="2074"/>
         <source>Artwork (no labels)</source>
-        <translation>Omslagsbilder utan etiketter</translation>
+        <translation>Konstverk (inga etiketter)</translation>
     </message>
     <message>
         <location filename="../../src/gui/filters/filterwidget.cpp" line="2075"/>
@@ -9568,27 +9568,27 @@ Håll ned Ctrl och rulla för att ändra antalet kolumner.</translation>
     <message>
         <location filename="../../src/gui/filters/filterwidget.cpp" line="2081"/>
         <source>Use default source</source>
-        <translation>Använd standardkällan</translation>
+        <translation>Använd defaultkälla</translation>
     </message>
     <message>
         <location filename="../../src/gui/filters/filterwidget.cpp" line="2210"/>
         <source>Expand selected group</source>
-        <translation>Fäll ut markerad grupp</translation>
+        <translation>Expandera vald grupp</translation>
     </message>
     <message>
         <location filename="../../src/gui/filters/filterwidget.cpp" line="2223"/>
         <source>Summary item</source>
-        <translation>Sammanfattningspost</translation>
+        <translation>Sammanfattningsföremål</translation>
     </message>
     <message>
         <location filename="../../src/gui/filters/filterwidget.cpp" line="2076"/>
         <source>Front cover</source>
-        <translation>Omslagets framsida</translation>
+        <translation>Framsidsomslag</translation>
     </message>
     <message>
         <location filename="../../src/gui/filters/filterwidget.cpp" line="2077"/>
         <source>Back cover</source>
-        <translation>Omslagets baksida</translation>
+        <translation>Baksidsomslag</translation>
     </message>
     <message>
         <location filename="../../src/gui/filters/filterwidget.cpp" line="2232"/>
@@ -9598,12 +9598,12 @@ Håll ned Ctrl och rulla för att ändra antalet kolumner.</translation>
     <message>
         <location filename="../../src/gui/filters/filterwidget.cpp" line="2241"/>
         <source>Show scrollbar</source>
-        <translation>Visa rullningslist</translation>
+        <translation>Visa skrollningslist</translation>
     </message>
     <message>
         <location filename="../../src/gui/filters/filterwidget.cpp" line="2250"/>
         <source>Alternating row colours</source>
-        <translation>Växlande radfärger</translation>
+        <translation>Zebramönstrade rader</translation>
     </message>
     <message>
         <location filename="../../src/gui/filters/filterwidget.cpp" line="1303"/>
@@ -9667,7 +9667,7 @@ Håll ned Ctrl och rulla för att ändra antalet kolumner.</translation>
     <message>
         <location filename="../../src/gui/filters/filterscolumnmodel.cpp" line="173"/>
         <source>Display Script</source>
-        <translation>Visningsskript</translation>
+        <translation>Displayskript</translation>
     </message>
     <message>
         <location filename="../../src/gui/filters/filterscolumnmodel.cpp" line="175"/>
@@ -9677,7 +9677,7 @@ Håll ned Ctrl och rulla för att ändra antalet kolumner.</translation>
     <message>
         <location filename="../../src/gui/filters/filterscolumnmodel.cpp" line="242"/>
         <source>Use display script</source>
-        <translation>Använd visningsskript</translation>
+        <translation>Använd displayskript</translation>
     </message>
     <message>
         <location filename="../../src/gui/filters/filterscolumnmodel.cpp" line="250"/>
@@ -9695,7 +9695,7 @@ Håll ned Ctrl och rulla för att ändra antalet kolumner.</translation>
     <message>
         <location filename="../../src/gui/settings/library/libraryfiltermodel.cpp" line="57"/>
         <source>The expression for library filter ‘%1’ is invalid.</source>
-        <translation>Uttrycket för biblioteksfiltret ”%1” är ogiltigt.</translation>
+        <translation>Uttrycket för biblioteksfilter ”%1” är ogiltigt.</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/library/libraryfiltermodel.cpp" line="89"/>
@@ -9760,7 +9760,7 @@ Håll ned Ctrl och rulla för att ändra antalet kolumner.</translation>
     <message>
         <location filename="../../src/gui/filters/libraryfilterswitcher.cpp" line="91"/>
         <source>Saved Filter Selector</source>
-        <translation>Väljare för sparade filter</translation>
+        <translation>Sparad filter-väljare</translation>
     </message>
     <message>
         <location filename="../../src/gui/filters/libraryfilterswitcher.cpp" line="122"/>
@@ -9770,12 +9770,12 @@ Håll ned Ctrl och rulla för att ändra antalet kolumner.</translation>
     <message>
         <location filename="../../src/gui/filters/libraryfilterswitcher.cpp" line="127"/>
         <source>Rename ‘All’ filter</source>
-        <translation>Byt namn på filtret ”Alla”</translation>
+        <translation>Döp om ”Alla”-filter</translation>
     </message>
     <message>
         <location filename="../../src/gui/filters/libraryfilterswitcher.cpp" line="130"/>
         <source>Rename ‘All’ Filter</source>
-        <translation>Byt namn på filtret ”Alla”</translation>
+        <translation>Döp om ”Alla”-filter</translation>
     </message>
     <message>
         <location filename="../../src/gui/filters/libraryfilterswitcher.cpp" line="130"/>
@@ -9785,7 +9785,7 @@ Håll ned Ctrl och rulla för att ändra antalet kolumner.</translation>
     <message>
         <location filename="../../src/gui/filters/libraryfilterswitcher.cpp" line="139"/>
         <source>Remember last filter</source>
-        <translation>Kom ihåg det senaste filtret</translation>
+        <translation>Kom ihåg senaste filter</translation>
     </message>
     <message>
         <location filename="../../src/gui/filters/libraryfilterswitcher.cpp" line="146"/>
@@ -9808,32 +9808,32 @@ Håll ned Ctrl och rulla för att ändra antalet kolumner.</translation>
     <message>
         <location filename="../../src/gui/filters/libraryfiltertabs.cpp" line="88"/>
         <source>Saved Filter Tabs</source>
-        <translation>Flikar för sparade filter</translation>
+        <translation>Sparade filter-flikar</translation>
     </message>
     <message>
         <location filename="../../src/gui/filters/libraryfiltertabs.cpp" line="509"/>
         <source>Rename tab</source>
-        <translation>Byt namn på fliken</translation>
+        <translation>Döp om flik</translation>
     </message>
     <message>
         <location filename="../../src/gui/filters/libraryfiltertabs.cpp" line="516"/>
         <source>Tabs position</source>
-        <translation>Flikarnas placering</translation>
+        <translation>Flikposition</translation>
     </message>
     <message>
         <location filename="../../src/gui/filters/libraryfiltertabs.cpp" line="528"/>
         <source>Top</source>
-        <translation>Överkant</translation>
+        <translation>Topp</translation>
     </message>
     <message>
         <location filename="../../src/gui/filters/libraryfiltertabs.cpp" line="529"/>
         <source>Bottom</source>
-        <translation>Nederkant</translation>
+        <translation>Botten</translation>
     </message>
     <message>
         <location filename="../../src/gui/filters/libraryfiltertabs.cpp" line="531"/>
         <source>Remember last filter</source>
-        <translation>Kom ihåg det senaste filtret</translation>
+        <translation>Kom ihåg senaste filter</translation>
     </message>
     <message>
         <location filename="../../src/gui/filters/libraryfiltertabs.cpp" line="538"/>
@@ -9912,27 +9912,27 @@ Håll ned Ctrl och rulla för att ändra antalet kolumner.</translation>
     <message>
         <location filename="../../src/gui/settings/generalpage.cpp" line="92"/>
         <source>Wait for tracks to load before showing the window</source>
-        <translation>Vänta tills spåren har lästs in innan fönstret visas</translation>
+        <translation>Vänta på att spår läses in innan fönstret visas</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/generalpage.cpp" line="93"/>
         <source>Show system tray icon</source>
-        <translation>Visa ikon i systemfältet</translation>
+        <translation>Visa systemfältsikon</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/generalpage.cpp" line="94"/>
         <source>Minimise to tray on close</source>
-        <translation>Minimera till systemfältet när fönstret stängs</translation>
+        <translation>Minimera till fält vid stängning</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/generalpage.cpp" line="97"/>
         <source>Delay opening fooyin until all tracks have been loaded</source>
-        <translation>Vänta med att öppna fooyin tills alla spår har lästs in</translation>
+        <translation>Fördröj med att öppna fooyin tills alla spår har lästs in</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/generalpage.cpp" line="99"/>
         <source>Startup</source>
-        <translation>Start</translation>
+        <translation>Uppstart</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/generalpage.cpp" line="103"/>
@@ -9952,22 +9952,22 @@ Håll ned Ctrl och rulla för att ändra antalet kolumner.</translation>
     <message>
         <location filename="../../src/gui/settings/generalpage.cpp" line="118"/>
         <source>Open Configuration Folder</source>
-        <translation>Öppna konfigurationsmappen</translation>
+        <translation>Öppna konfigurationsmapp</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/generalpage.cpp" line="119"/>
         <source>Open Data Folder</source>
-        <translation>Öppna datamappen</translation>
+        <translation>Öppna datamapp</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/generalpage.cpp" line="120"/>
         <source>Open Cache Folder</source>
-        <translation>Öppna cachemappen</translation>
+        <translation>Öppna cachemapp</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/generalpage.cpp" line="128"/>
         <source>Open State Folder</source>
-        <translation>Öppna mappen med tillståndsdata</translation>
+        <translation>Öppna lägesmapp</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/generalpage.cpp" line="137"/>
@@ -9987,12 +9987,12 @@ Håll ned Ctrl och rulla för att ändra antalet kolumner.</translation>
     <message>
         <location filename="../../src/gui/settings/generalpage.cpp" line="152"/>
         <source>Start hidden to tray</source>
-        <translation>Starta dolt i systemfältet</translation>
+        <translation>Starta dold i systemfält</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/generalpage.cpp" line="153"/>
         <source>Remember from last run</source>
-        <translation>Använd läget från förra gången</translation>
+        <translation>Kom ihåg från senaste körning</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/generalpage.cpp" line="182"/>
@@ -10002,7 +10002,7 @@ Håll ned Ctrl och rulla för att ändra antalet kolumner.</translation>
     <message>
         <location filename="../../src/gui/settings/generalpage.cpp" line="183"/>
         <source>Restart for changes to take effect. Restart now?</source>
-        <translation>Starta om fooyin för att ändringarna ska träda i kraft. Vill du starta om nu?</translation>
+        <translation>Starta om för att ändringarna ska börja verka. Starta om nu?</translation>
     </message>
 </context>
 <context>
@@ -10010,22 +10010,22 @@ Håll ned Ctrl och rulla för att ändra antalet kolumner.</translation>
     <message>
         <location filename="../../src/plugins/globalhotkeys/globalshortcutmacosbackend.cpp" line="348"/>
         <source>macOS global shortcuts must contain one key combination</source>
-        <translation>Globala kortkommandon i macOS måste bestå av en enda tangentkombination</translation>
+        <translation>macOS-globala-genvägar måste innehålla en tangentkombination</translation>
     </message>
     <message>
         <location filename="../../src/plugins/globalhotkeys/globalshortcutmacosbackend.cpp" line="354"/>
         <source>The shortcut cannot be represented on macOS</source>
-        <translation>Kortkommandot stöds inte i macOS</translation>
+        <translation>Genvägen kan inte representeras på macOS</translation>
     </message>
     <message>
         <location filename="../../src/plugins/globalhotkeys/globalshortcutmacosbackend.cpp" line="361"/>
         <source>The shortcut is already registered</source>
-        <translation>Kortkommandot är redan registrerat</translation>
+        <translation>Genvägen är redan registrerad</translation>
     </message>
     <message>
         <location filename="../../src/plugins/globalhotkeys/globalshortcutmacosbackend.cpp" line="384"/>
         <source>macOS rejected this shortcut (error %1)</source>
-        <translation>macOS avvisade kortkommandot (fel %1)</translation>
+        <translation>macOS nekade den här genvägen (fel %1)</translation>
     </message>
 </context>
 <context>
@@ -10033,32 +10033,32 @@ Håll ned Ctrl och rulla för att ändra antalet kolumner.</translation>
     <message>
         <location filename="../../src/plugins/globalhotkeys/globalshortcutportalbackend.cpp" line="122"/>
         <source>The shortcut cannot be represented by the Wayland portal</source>
-        <translation>Wayland-portalen stöder inte det här kortkommandot</translation>
+        <translation>Genvägen kan inte representeras av Wayland-portalen</translation>
     </message>
     <message>
         <location filename="../../src/plugins/globalhotkeys/globalshortcutportalbackend.cpp" line="181"/>
         <source>Global shortcut registration was cancelled</source>
-        <translation>Registreringen av det globala kortkommandot avbröts</translation>
+        <translation>Global genvägsregistrering var avbrutet</translation>
     </message>
     <message>
         <location filename="../../src/plugins/globalhotkeys/globalshortcutportalbackend.cpp" line="182"/>
         <source>The Wayland portal rejected the global shortcuts</source>
-        <translation>Wayland-portalen avvisade de globala kortkommandona</translation>
+        <translation>Wayland-portalen nekade de globala genvägarna</translation>
     </message>
     <message>
         <location filename="../../src/plugins/globalhotkeys/globalshortcutportalbackend.cpp" line="190"/>
         <source>The Wayland portal returned an invalid shortcut session</source>
-        <translation>Wayland-portalen returnerade en ogiltig session för kortkommandon</translation>
+        <translation>Wayland-portalen returnerade en ogiltig genvägssession</translation>
     </message>
     <message>
         <location filename="../../src/plugins/globalhotkeys/globalshortcutportalbackend.cpp" line="225"/>
         <source>The Wayland portal did not bind this shortcut</source>
-        <translation>Wayland-portalen kopplade inte det här kortkommandot till någon åtgärd</translation>
+        <translation>Wayland-portalen band inte den här genvägen</translation>
     </message>
     <message>
         <location filename="../../src/plugins/globalhotkeys/globalshortcutportalbackend.cpp" line="277"/>
         <source>The Wayland global shortcut session was closed</source>
-        <translation>Wayland-sessionen för globala kortkommandon stängdes</translation>
+        <translation>Wayland-global-genvägs-sessionen stängdes</translation>
     </message>
 </context>
 <context>
@@ -10066,27 +10066,27 @@ Håll ned Ctrl och rulla för att ändra antalet kolumner.</translation>
     <message>
         <location filename="../../src/plugins/globalhotkeys/globalshortcutwindowsbackend.cpp" line="254"/>
         <source>Windows global shortcuts must contain one key combination</source>
-        <translation>Globala kortkommandon i Windows måste bestå av en enda tangentkombination</translation>
+        <translation>Windows-globala-genvägar måste innehålla en tangentkombination</translation>
     </message>
     <message>
         <location filename="../../src/plugins/globalhotkeys/globalshortcutwindowsbackend.cpp" line="260"/>
         <source>The shortcut cannot be represented on Windows</source>
-        <translation>Kortkommandot stöds inte i Windows</translation>
+        <translation>Genvägen kan inte representeras på Windows</translation>
     </message>
     <message>
         <location filename="../../src/plugins/globalhotkeys/globalshortcutwindowsbackend.cpp" line="267"/>
         <source>The shortcut is already registered</source>
-        <translation>Kortkommandot är redan registrerat</translation>
+        <translation>Genvägen är redan registrerad</translation>
     </message>
     <message>
         <location filename="../../src/plugins/globalhotkeys/globalshortcutwindowsbackend.cpp" line="272"/>
         <source>Windows cannot register any more global shortcuts</source>
-        <translation>Windows kan inte registrera fler globala kortkommandon</translation>
+        <translation>Windows kan inte registrera några fler globala genvägar</translation>
     </message>
     <message>
         <location filename="../../src/plugins/globalhotkeys/globalshortcutwindowsbackend.cpp" line="293"/>
         <source>Windows rejected this shortcut (error %1)</source>
-        <translation>Windows avvisade kortkommandot (fel %1)</translation>
+        <translation>Windows nekade den här genvägen (fel %1)</translation>
     </message>
 </context>
 <context>
@@ -10094,22 +10094,22 @@ Håll ned Ctrl och rulla för att ändra antalet kolumner.</translation>
     <message>
         <location filename="../../src/plugins/globalhotkeys/globalshortcutx11backend.cpp" line="320"/>
         <source>X11 global shortcuts must contain one key combination</source>
-        <translation>Globala kortkommandon i X11 måste bestå av en enda tangentkombination</translation>
+        <translation>X11-globala-genvägar måste innehålla en tangentkombination</translation>
     </message>
     <message>
         <location filename="../../src/plugins/globalhotkeys/globalshortcutx11backend.cpp" line="328"/>
         <source>The shortcut cannot be represented on X11</source>
-        <translation>Kortkommandot stöds inte i X11</translation>
+        <translation>Genvägen kan inte representeras på X11</translation>
     </message>
     <message>
         <location filename="../../src/plugins/globalhotkeys/globalshortcutx11backend.cpp" line="333"/>
         <source>The shortcut is already registered</source>
-        <translation>Kortkommandot är redan registrerat</translation>
+        <translation>Genvägen är redan registrerad</translation>
     </message>
     <message>
         <location filename="../../src/plugins/globalhotkeys/globalshortcutx11backend.cpp" line="336"/>
         <source>Another application has already registered this shortcut</source>
-        <translation>Ett annat program har redan registrerat kortkommandot</translation>
+        <translation>En annan applikation har redan registrerat den här genvägen</translation>
     </message>
 </context>
 <context>
@@ -10117,7 +10117,7 @@ Håll ned Ctrl och rulla för att ändra antalet kolumner.</translation>
     <message>
         <location filename="../../src/plugins/gme/gmesettings.cpp" line="45"/>
         <source>Fade non-looping tracks</source>
-        <translation>Tona ut spår som inte upprepas</translation>
+        <translation>Tona icke-upprepande spår</translation>
     </message>
     <message>
         <location filename="../../src/plugins/gme/gmesettings.cpp" line="47"/>
@@ -10132,7 +10132,7 @@ Håll ned Ctrl och rulla för att ändra antalet kolumner.</translation>
     <message>
         <location filename="../../src/plugins/gme/gmesettings.cpp" line="56"/>
         <source>Default length</source>
-        <translation>Standardlängd</translation>
+        <translation>Default-längd</translation>
     </message>
     <message>
         <location filename="../../src/plugins/gme/gmesettings.cpp" line="62"/>
@@ -10142,7 +10142,7 @@ Håll ned Ctrl och rulla för att ändra antalet kolumner.</translation>
     <message>
         <location filename="../../src/plugins/gme/gmesettings.cpp" line="66"/>
         <source>Fade length</source>
-        <translation>Toningstid</translation>
+        <translation>Toningslängd</translation>
     </message>
 </context>
 <context>
@@ -10189,22 +10189,22 @@ Håll ned Ctrl och rulla för att ändra antalet kolumner.</translation>
     <message>
         <location filename="../../src/gui/guiapplication.cpp" line="476"/>
         <source>Searching for artwork…</source>
-        <translation>Söker efter omslagsbilder…</translation>
+        <translation>Söker efter konstverk…</translation>
     </message>
     <message>
         <location filename="../../src/gui/guiapplication.cpp" line="490"/>
         <source>Artwork search finished</source>
-        <translation>Sökningen efter omslagsbilder är klar</translation>
+        <translation>Konstverkssökning slutförd</translation>
     </message>
     <message>
         <location filename="../../src/gui/guiapplication.cpp" line="545"/>
         <source>Failed to open artwork file</source>
-        <translation>Det gick inte att öppna bildfilen</translation>
+        <translation>Misslyckades att öppna konstverksfil</translation>
     </message>
     <message>
         <location filename="../../src/gui/guiapplication.cpp" line="551"/>
         <source>Artwork file is empty</source>
-        <translation>Bildfilen är tom</translation>
+        <translation>Konstverksfil är tom</translation>
     </message>
     <message>
         <location filename="../../src/gui/guiapplication.cpp" line="981"/>
@@ -10221,7 +10221,7 @@ Håll ned Ctrl och rulla för att ändra antalet kolumner.</translation>
         <source>Plugin search locations:
 
 </source>
-        <translation>Sökvägar för tillägg:
+        <translation>Sökplatser för tillägg::
 
 </translation>
     </message>
@@ -10233,7 +10233,7 @@ Håll ned Ctrl och rulla för att ändra antalet kolumner.</translation>
     <message>
         <location filename="../../src/gui/guiapplication.cpp" line="1122"/>
         <source>Show or hide main window</source>
-        <translation>Visa eller dölj huvudfönstret</translation>
+        <translation>Visa eller dölj huvudfönster</translation>
     </message>
     <message>
         <location filename="../../src/gui/guiapplication.cpp" line="1115"/>
@@ -10246,7 +10246,7 @@ Håll ned Ctrl och rulla för att ändra antalet kolumner.</translation>
         <location filename="../../src/gui/guiapplication.cpp" line="1112"/>
         <location filename="../../src/gui/guiapplication.cpp" line="1116"/>
         <source>Show Main Menu</source>
-        <translation>Visa huvudmenyn</translation>
+        <translation>Visa huvudmeny</translation>
     </message>
     <message>
         <location filename="../../src/gui/guiapplication.cpp" line="1127"/>
@@ -10256,17 +10256,17 @@ Håll ned Ctrl och rulla för att ändra antalet kolumner.</translation>
     <message>
         <location filename="../../src/gui/guiapplication.cpp" line="1129"/>
         <source>Volume up</source>
-        <translation>Höj volymen</translation>
+        <translation>Volym upp</translation>
     </message>
     <message>
         <location filename="../../src/gui/guiapplication.cpp" line="1136"/>
         <source>Volume down</source>
-        <translation>Sänk volymen</translation>
+        <translation>Volym ner</translation>
     </message>
     <message>
         <location filename="../../src/gui/guiapplication.cpp" line="1143"/>
         <source>Mute</source>
-        <translation>Stäng av ljudet</translation>
+        <translation>Tystna</translation>
     </message>
     <message>
         <location filename="../../src/gui/guiapplication.cpp" line="1161"/>
@@ -10294,7 +10294,7 @@ Håll ned Ctrl och rulla för att ändra antalet kolumner.</translation>
     <message>
         <location filename="../../src/gui/guiapplication.cpp" line="1108"/>
         <source>Toggle Sidebar</source>
-        <translation>Visa eller dölj sidopanelen</translation>
+        <translation>Växla sidruta</translation>
     </message>
     <message>
         <location filename="../../src/gui/guiapplication.cpp" line="1188"/>
@@ -10354,7 +10354,7 @@ Håll ned Ctrl och rulla för att ändra antalet kolumner.</translation>
     <message>
         <location filename="../../src/gui/guiapplication.cpp" line="1274"/>
         <source>Toggle Menubar</source>
-        <translation>Visa eller dölj menyraden</translation>
+        <translation>Tåggla menyruta</translation>
     </message>
     <message>
         <location filename="../../src/gui/guiapplication.cpp" line="1285"/>
@@ -10364,7 +10364,7 @@ Håll ned Ctrl och rulla för att ändra antalet kolumner.</translation>
     <message>
         <location filename="../../src/gui/guiapplication.cpp" line="1286"/>
         <source>Look up metadata using the selected tracks’ artist and album</source>
-        <translation>Sök efter metadata med hjälp av de markerade spårens artist och album</translation>
+        <translation>Sök metadata med de valda spårens artist och album</translation>
     </message>
     <message>
         <location filename="../../src/gui/guiapplication.cpp" line="1291"/>
@@ -10388,7 +10388,7 @@ Håll ned Ctrl och rulla för att ändra antalet kolumner.</translation>
     <message>
         <location filename="../../src/gui/guiapplication.cpp" line="1295"/>
         <source>Look up metadata using the selected tracks’ disc TOC</source>
-        <translation>Sök efter metadata med hjälp av innehållsförteckningen för de markerade spårens skiva</translation>
+        <translation>Sök metadata med de valda spårens skiv-innehållsförteckning</translation>
     </message>
     <message>
         <location filename="../../src/gui/guiapplication.cpp" line="1299"/>
@@ -10403,7 +10403,7 @@ Håll ned Ctrl och rulla för att ändra antalet kolumner.</translation>
     <message>
         <location filename="../../src/gui/guiapplication.cpp" line="1303"/>
         <source>Look up metadata using a MusicBrainz release identifier</source>
-        <translation>Sök efter metadata med hjälp av utgåvans MusicBrainz-ID</translation>
+        <translation>Sök metadata med en MusicBrainz-utsläppsidentifierare</translation>
     </message>
     <message>
         <location filename="../../src/gui/guiapplication.cpp" line="1306"/>
@@ -10423,12 +10423,12 @@ Håll ned Ctrl och rulla för att ändra antalet kolumner.</translation>
     <message>
         <location filename="../../src/gui/guiapplication.cpp" line="1382"/>
         <source>Reload tags from files</source>
-        <translation>Läs om taggar från filerna</translation>
+        <translation>Läs om taggar från filer</translation>
     </message>
     <message>
         <location filename="../../src/gui/guiapplication.cpp" line="1383"/>
         <source>Reload tags from modified files</source>
-        <translation>Läs om taggar från ändrade filer</translation>
+        <translation>Läs om taggar från modifierade filer</translation>
     </message>
     <message>
         <location filename="../../src/gui/guiapplication.cpp" line="1385"/>
@@ -10438,17 +10438,17 @@ Håll ned Ctrl och rulla för att ändra antalet kolumner.</translation>
     <message>
         <location filename="../../src/gui/guiapplication.cpp" line="1386"/>
         <source>Replace tags in selected tracks with tags from the files if modified</source>
-        <translation>Ersätt de markerade spårens taggar med filernas taggar om filerna har ändrats</translation>
+        <translation>Ersätt taggar i valda spår med taggar från filerna om modifierade</translation>
     </message>
     <message>
         <location filename="../../src/gui/guiapplication.cpp" line="1417"/>
         <source>View full size</source>
-        <translation>Visa i full storlek</translation>
+        <translation>Visa full storlek</translation>
     </message>
     <message>
         <location filename="../../src/gui/guiapplication.cpp" line="1418"/>
         <source>View the artwork for the selected track at full size</source>
-        <translation>Visa omslagsbilden för det markerade spåret i full storlek</translation>
+        <translation>Visa konstverket för det valda spåret i full storlek</translation>
     </message>
     <message>
         <location filename="../../src/gui/guiapplication.cpp" line="1421"/>
@@ -10465,7 +10465,7 @@ Håll ned Ctrl och rulla för att ändra antalet kolumner.</translation>
     <message>
         <location filename="../../src/gui/guiapplication.cpp" line="1421"/>
         <source>Artwork</source>
-        <translation>Omslagsbild</translation>
+        <translation>Konstverk</translation>
     </message>
     <message>
         <location filename="../../src/gui/guiapplication.cpp" line="1474"/>
@@ -10475,32 +10475,32 @@ Håll ned Ctrl och rulla för att ändra antalet kolumner.</translation>
     <message>
         <location filename="../../src/gui/guiapplication.cpp" line="1489"/>
         <source>Toggle loved</source>
-        <translation>Växla favoritmarkering</translation>
+        <translation>Tåggla älskad</translation>
     </message>
     <message>
         <location filename="../../src/gui/guiapplication.cpp" line="1489"/>
         <source>Toggle Loved for selected tracks</source>
-        <translation>Växla favoritmarkering för de markerade spåren</translation>
+        <translation>Tåggla älskad för de valda spåren</translation>
     </message>
     <message>
         <location filename="../../src/gui/guiapplication.cpp" line="1491"/>
         <source>Love</source>
-        <translation>Markera som favorit</translation>
+        <translation>Älska</translation>
     </message>
     <message>
         <location filename="../../src/gui/guiapplication.cpp" line="1491"/>
         <source>Love selected tracks</source>
-        <translation>Markera valda spår som favoriter</translation>
+        <translation>Älska valda spår</translation>
     </message>
     <message>
         <location filename="../../src/gui/guiapplication.cpp" line="1493"/>
         <source>Unlove</source>
-        <translation>Ta bort favoritmarkering</translation>
+        <translation>Oälska</translation>
     </message>
     <message>
         <location filename="../../src/gui/guiapplication.cpp" line="1493"/>
         <source>Unlove selected tracks</source>
-        <translation>Ta bort favoritmarkeringen från valda spår</translation>
+        <translation>Oälska valda spår</translation>
     </message>
     <message>
         <location filename="../../src/gui/guiapplication.cpp" line="1666"/>
@@ -10510,7 +10510,7 @@ Håll ned Ctrl och rulla för att ändra antalet kolumner.</translation>
     <message>
         <location filename="../../src/gui/guiapplication.cpp" line="1724"/>
         <source>Converter Output</source>
-        <translation>Utdata från konverteraren</translation>
+        <translation>Konverterarutmatning</translation>
     </message>
     <message>
         <location filename="../../src/gui/guiapplication.cpp" line="1584"/>
@@ -10530,17 +10530,17 @@ Håll ned Ctrl och rulla för att ändra antalet kolumner.</translation>
     <message>
         <location filename="../../src/gui/guiapplication.cpp" line="1503"/>
         <source>Converter setup…</source>
-        <translation>Konverteringsinställningar…</translation>
+        <translation>Konverterar-setup…</translation>
     </message>
     <message>
         <location filename="../../src/gui/guiapplication.cpp" line="1512"/>
         <source>Using default settings</source>
-        <translation>Med standardinställningar</translation>
+        <translation>Med defaultinställningar</translation>
     </message>
     <message>
         <location filename="../../src/gui/guiapplication.cpp" line="1516"/>
         <source>Convert using default settings</source>
-        <translation>Konvertera med standardinställningarna</translation>
+        <translation>Konvertera med defaultinställningar</translation>
     </message>
     <message>
         <location filename="../../src/gui/guiapplication.cpp" line="1521"/>
@@ -10562,12 +10562,12 @@ Håll ned Ctrl och rulla för att ändra antalet kolumner.</translation>
     <message>
         <location filename="../../src/gui/guiapplication.cpp" line="1624"/>
         <source>Verify integrity</source>
-        <translation>Kontrollera filintegritet</translation>
+        <translation>Verifiera integritet</translation>
     </message>
     <message>
         <location filename="../../src/gui/guiapplication.cpp" line="1625"/>
         <source>Decode the selected tracks and report file or checksum errors</source>
-        <translation>Avkoda de markerade spåren och rapportera filfel eller felaktiga kontrollsummor</translation>
+        <translation>Avkoda de valda spåren och rapportera fil- eller kontrollsummafel</translation>
     </message>
     <message>
         <location filename="../../src/gui/guiapplication.cpp" line="1632"/>
@@ -10577,27 +10577,27 @@ Håll ned Ctrl och rulla för att ändra antalet kolumner.</translation>
     <message>
         <location filename="../../src/gui/guiapplication.cpp" line="1633"/>
         <source>Verify all tracks from one complete lossless CD rip against AccurateRip</source>
-        <translation>Kontrollera alla spår från en komplett, förlustfri kopia av en cd mot AccurateRip</translation>
+        <translation>Verifiera alla spår från en helt förlustfri CD-rippning mot AccurateRip</translation>
     </message>
     <message>
         <location filename="../../src/gui/guiapplication.cpp" line="2020"/>
         <source>Reload Required</source>
-        <translation>Spåren behöver läsas in på nytt</translation>
+        <translation>Ominläsning krävs</translation>
     </message>
     <message>
         <location filename="../../src/gui/guiapplication.cpp" line="2022"/>
         <source>Due to a database change, tracks should be reloaded from disk to update their saved metadata.</source>
-        <translation>Databasen har ändrats. Läs in spåren på nytt från disk för att uppdatera deras sparade metadata.</translation>
+        <translation>På grund av en databasändring borde spåren läsas om från disk för att uppdatera deras sparade metadata.</translation>
     </message>
     <message>
         <location filename="../../src/gui/guiapplication.cpp" line="2026"/>
         <source>Reload Now</source>
-        <translation>Läs in på nytt nu</translation>
+        <translation>Läs om nu</translation>
     </message>
     <message>
         <location filename="../../src/gui/guiapplication.cpp" line="2029"/>
         <source>OK</source>
-        <translation>OK</translation>
+        <translation>Ok</translation>
     </message>
     <message>
         <location filename="../../src/gui/guiapplication.cpp" line="2167"/>
@@ -10613,7 +10613,7 @@ Håll ned Ctrl och rulla för att ändra antalet kolumner.</translation>
         <location filename="../../src/gui/guiapplication.cpp" line="1339"/>
         <location filename="../../src/gui/guiapplication.cpp" line="2194"/>
         <source>Stop</source>
-        <translation>Stoppa</translation>
+        <translation>Stopp</translation>
     </message>
     <message>
         <location filename="../../src/gui/guiapplication.cpp" line="2198"/>
@@ -10623,7 +10623,7 @@ Håll ned Ctrl och rulla för att ändra antalet kolumner.</translation>
     <message>
         <location filename="../../src/gui/guiapplication.cpp" line="2220"/>
         <source>Track Not Found</source>
-        <translation>Spåret hittades inte</translation>
+        <translation>Spår hittades inte</translation>
     </message>
     <message>
         <location filename="../../src/gui/guiapplication.cpp" line="2225"/>
@@ -10633,7 +10633,7 @@ Håll ned Ctrl och rulla för att ändra antalet kolumner.</translation>
     <message>
         <location filename="../../src/gui/guiapplication.cpp" line="2306"/>
         <source>All Supported Media Files (%1)</source>
-        <translation>Alla mediefiler som stöds (%1)</translation>
+        <translation>Alla stödda mediefiler (%1)</translation>
     </message>
     <message>
         <location filename="../../src/gui/guiapplication.cpp" line="2307"/>
@@ -10668,12 +10668,12 @@ Håll ned Ctrl och rulla för att ändra antalet kolumner.</translation>
     <message>
         <location filename="../../src/gui/guiapplication.cpp" line="2350"/>
         <source>Enter a valid http:// or https:// URL.</source>
-        <translation>Ange en giltig webbadress med http:// eller https:// som prefix.</translation>
+        <translation>Skriv in en giltig http(s)://-URL.</translation>
     </message>
     <message>
         <location filename="../../src/gui/guiapplication.cpp" line="2411"/>
         <source>All Supported Playlists (%1)</source>
-        <translation>Alla spellistor som stöds (%1)</translation>
+        <translation>Alla stödda spellistor (%1)</translation>
     </message>
     <message>
         <location filename="../../src/gui/guiapplication.cpp" line="2421"/>
@@ -10720,8 +10720,8 @@ Håll ned Ctrl och rulla för att ändra antalet kolumner.</translation>
         <location filename="../../src/gui/settings/guibackgroundpage.cpp" line="55"/>
         <source>Uses an opaque theme base colour beneath the artwork to keep colouring consistent across widgets.
 When disabled, the artwork blends with each widget’s own background.</source>
-        <translation>En ogenomskinlig basfärg från temat används bakom omslagsbilden så att färgerna blir enhetliga i alla widgetar.
-Om du stänger av inställningen blandas omslagsbilden med varje widgets egen bakgrund.</translation>
+        <translation>Använder en opak basfärg från temat under konstverket för att hålla färgningen jämn över widgetar.
+När av, blandas konstverket med varje widgets egna bakgrund.</translation>
     </message>
 </context>
 <context>
@@ -10739,7 +10739,7 @@ Om du stänger av inställningen blandas omslagsbilden med varje widgets egen ba
     <message>
         <location filename="../../src/gui/settings/guithemespage.cpp" line="182"/>
         <source>System default</source>
-        <translation>Systemstandard</translation>
+        <translation>Systemdefault</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/guithemespage.cpp" line="173"/>
@@ -10759,7 +10759,7 @@ Om du stänger av inställningen blandas omslagsbilden med varje widgets egen ba
     <message>
         <location filename="../../src/gui/settings/guithemespage.cpp" line="179"/>
         <source>Theme colours are disabled when using a Windows style. Select Fusion as the interface style to customise colours.</source>
-        <translation>Temafärger kan inte användas med en Windows-stil. Välj gränssnittsstilen Fusion för att anpassa färgerna.</translation>
+        <translation>Temafärger är avstängda när en Windows-stil används. Välj Fusion som gränssnittsstilen för att anpassa färger.</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/guithemespage.cpp" line="212"/>
@@ -10844,12 +10844,12 @@ Om du stänger av inställningen blandas omslagsbilden med varje widgets egen ba
     <message>
         <location filename="../../src/gui/settings/guithemespage.cpp" line="234"/>
         <source>ToolTip (Background)</source>
-        <translation>Verktygstips (bakgrund)</translation>
+        <translation>Inforuta (bakgrund)</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/guithemespage.cpp" line="235"/>
         <source>ToolTip (Foreground)</source>
-        <translation>Verktygstips (förgrund)</translation>
+        <translation>Inforuta (förgrund)</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/guithemespage.cpp" line="236"/>
@@ -10889,7 +10889,7 @@ Om du stänger av inställningen blandas omslagsbilden med varje widgets egen ba
     <message>
         <location filename="../../src/gui/settings/guithemespage.cpp" line="270"/>
         <source>Basic Colours</source>
-        <translation>Grundfärger</translation>
+        <translation>Enkla färger</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/guithemespage.cpp" line="271"/>
@@ -10966,12 +10966,12 @@ Om du stänger av inställningen blandas omslagsbilden med varje widgets egen ba
     <message>
         <location filename="../../src/gui/settings/guigeneralpage.cpp" line="160"/>
         <source>Show splitter handles</source>
-        <translation>Visa handtag på avdelarna</translation>
+        <translation>Visa splittrarhandtag</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/guigeneralpage.cpp" line="158"/>
         <source>Override root margin</source>
-        <translation>Ange egen rotmarginal</translation>
+        <translation>Överskugga rotmarginal</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/guigeneralpage.cpp" line="137"/>
@@ -10981,17 +10981,17 @@ Om du stänger av inställningen blandas omslagsbilden med varje widgets egen ba
     <message>
         <location filename="../../src/gui/settings/guigeneralpage.cpp" line="139"/>
         <source>Auto-detect theme</source>
-        <translation>Identifiera temat automatiskt</translation>
+        <translation>Autodetektera tema</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/guigeneralpage.cpp" line="140"/>
         <source>Light</source>
-        <translation>Ljust</translation>
+        <translation>Ljusa</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/guigeneralpage.cpp" line="141"/>
         <source>Dark</source>
-        <translation>Mörkt</translation>
+        <translation>Mörka</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/guigeneralpage.cpp" line="142"/>
@@ -11011,12 +11011,12 @@ Om du stänger av inställningen blandas omslagsbilden med varje widgets egen ba
     <message>
         <location filename="../../src/gui/settings/guigeneralpage.cpp" line="147"/>
         <source>Show menu bar</source>
-        <translation>Visa menyraden</translation>
+        <translation>Visa menyfält</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/guigeneralpage.cpp" line="148"/>
         <source>Place menu bar in a toolbar</source>
-        <translation>Placera menyraden i ett verktygsfält</translation>
+        <translation>Placera menyfält i verktygsfält</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/guigeneralpage.cpp" line="149"/>
@@ -11026,7 +11026,7 @@ Om du stänger av inställningen blandas omslagsbilden med varje widgets egen ba
     <message>
         <location filename="../../src/gui/settings/guigeneralpage.cpp" line="152"/>
         <source>Enter from</source>
-        <translation>Glid in från</translation>
+        <translation>Gå in från</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/guigeneralpage.cpp" line="154"/>
@@ -11036,12 +11036,12 @@ Om du stänger av inställningen blandas omslagsbilden med varje widgets egen ba
     <message>
         <location filename="../../src/gui/settings/guigeneralpage.cpp" line="156"/>
         <source>Scale amount</source>
-        <translation>Skalningsgrad</translation>
+        <translation>Skalningsmängd</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/guigeneralpage.cpp" line="161"/>
         <source>Lock splitters</source>
-        <translation>Lås avdelarna</translation>
+        <translation>Lås splittrare</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/guigeneralpage.cpp" line="162"/>
@@ -11051,27 +11051,27 @@ Om du stänger av inställningen blandas omslagsbilden med varje widgets egen ba
     <message>
         <location filename="../../src/gui/settings/guigeneralpage.cpp" line="163"/>
         <source>Override splitter handle size</source>
-        <translation>Ange egen storlek på avdelarnas handtag</translation>
+        <translation>Överskugga splittrar-handtagsstorlek</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/guigeneralpage.cpp" line="165"/>
         <source>Raise</source>
-        <translation>Upphöjda knappar</translation>
+        <translation>Förhöj</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/guigeneralpage.cpp" line="166"/>
         <source>Stretch</source>
-        <translation>Sträck ut</translation>
+        <translation>Stretcha</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/guigeneralpage.cpp" line="168"/>
         <source>Setup</source>
-        <translation>Konfiguration</translation>
+        <translation>Setup</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/guigeneralpage.cpp" line="170"/>
         <source>Quick Setup</source>
-        <translation>Snabbinställningar</translation>
+        <translation>Snabb-setup</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/guigeneralpage.cpp" line="171"/>
@@ -11106,7 +11106,7 @@ Om du stänger av inställningen blandas omslagsbilden med varje widgets egen ba
     <message>
         <location filename="../../src/gui/settings/guigeneralpage.cpp" line="196"/>
         <source>Application icon</source>
-        <translation>Programikon</translation>
+        <translation>Applikationsikon</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/guigeneralpage.cpp" line="207"/>
@@ -11116,12 +11116,12 @@ Om du stänger av inställningen blandas omslagsbilden med varje widgets egen ba
     <message>
         <location filename="../../src/gui/settings/guigeneralpage.cpp" line="220"/>
         <source>Crossfade</source>
-        <translation>Korstoning</translation>
+        <translation>Korstona</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/guigeneralpage.cpp" line="221"/>
         <source>Fade through background</source>
-        <translation>Tona via bakgrunden</translation>
+        <translation>Tona genom bakgrund</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/guigeneralpage.cpp" line="223"/>
@@ -11151,12 +11151,12 @@ Om du stänger av inställningen blandas omslagsbilden med varje widgets egen ba
     <message>
         <location filename="../../src/gui/settings/guigeneralpage.cpp" line="229"/>
         <source>Top</source>
-        <translation>Överkant</translation>
+        <translation>Topp</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/guigeneralpage.cpp" line="230"/>
         <source>Bottom</source>
-        <translation>Nederkant</translation>
+        <translation>Botten</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/guigeneralpage.cpp" line="231"/>
@@ -11191,7 +11191,7 @@ Om du stänger av inställningen blandas omslagsbilden med varje widgets egen ba
     <message>
         <location filename="../../src/gui/settings/guigeneralpage.cpp" line="280"/>
         <source>Prevent other splitter handles and parent splitters from changing the size of a locked widget.</source>
-        <translation>Hindra andra avdelarhandtag och överordnade avdelare från att ändra storleken på en låst widget.</translation>
+        <translation>Hindra andra splittrarhandtag och föräldrarsplittrare från att ändra storleken på en låst widget.</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/guigeneralpage.cpp" line="282"/>
@@ -11201,7 +11201,7 @@ Om du stänger av inställningen blandas omslagsbilden med varje widgets egen ba
     <message>
         <location filename="../../src/gui/settings/guigeneralpage.cpp" line="314"/>
         <source>Choose application icon</source>
-        <translation>Välj programikon</translation>
+        <translation>Välj applikationsikon</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/guigeneralpage.cpp" line="315"/>
@@ -11211,7 +11211,7 @@ Om du stänger av inställningen blandas omslagsbilden med varje widgets egen ba
     <message>
         <location filename="../../src/gui/settings/guigeneralpage.cpp" line="337"/>
         <source>System default</source>
-        <translation>Systemstandard</translation>
+        <translation>Systemdefault</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/guigeneralpage.cpp" line="504"/>
@@ -11248,7 +11248,7 @@ Om du stänger av inställningen blandas omslagsbilden med varje widgets egen ba
     <message>
         <location filename="../../src/gui/settings/guilayoutpage.cpp" line="239"/>
         <source>Splitter</source>
-        <translation>Avdelare</translation>
+        <translation>Splittrare</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/guilayoutpage.cpp" line="240"/>
@@ -11263,12 +11263,12 @@ Om du stänger av inställningen blandas omslagsbilden med varje widgets egen ba
     <message>
         <location filename="../../src/gui/settings/guilayoutpage.cpp" line="246"/>
         <source>Restore theme when switching to this layout</source>
-        <translation>Återställ temat vid byte till den här layouten</translation>
+        <translation>Återhämta tema vid byte till den här layouten</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/guilayoutpage.cpp" line="247"/>
         <source>Restore window size when switching to this layout</source>
-        <translation>Återställ fönsterstorleken vid byte till den här layouten</translation>
+        <translation>Återhämta fönsterstorlek vid byte till den här layouten</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/guilayoutpage.cpp" line="266"/>
@@ -11278,7 +11278,7 @@ Om du stänger av inställningen blandas omslagsbilden med varje widgets egen ba
     <message>
         <location filename="../../src/gui/settings/guilayoutpage.cpp" line="268"/>
         <source>Top</source>
-        <translation>Överkant</translation>
+        <translation>Topp</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/guilayoutpage.cpp" line="270"/>
@@ -11288,7 +11288,7 @@ Om du stänger av inställningen blandas omslagsbilden med varje widgets egen ba
     <message>
         <location filename="../../src/gui/settings/guilayoutpage.cpp" line="272"/>
         <source>Bottom</source>
-        <translation>Nederkant</translation>
+        <translation>Botten</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/guilayoutpage.cpp" line="241"/>
@@ -11298,7 +11298,7 @@ Om du stänger av inställningen blandas omslagsbilden med varje widgets egen ba
     <message>
         <location filename="../../src/gui/settings/guilayoutpage.cpp" line="245"/>
         <source>Show in Layout menu</source>
-        <translation>Visa i layoutmenyn</translation>
+        <translation>Visa i layoutmeny</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/guilayoutpage.cpp" line="287"/>
@@ -11308,7 +11308,7 @@ Om du stänger av inställningen blandas omslagsbilden med varje widgets egen ba
     <message>
         <location filename="../../src/gui/settings/guilayoutpage.cpp" line="288"/>
         <source>Rename</source>
-        <translation>Byt namn</translation>
+        <translation>Döp om</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/guilayoutpage.cpp" line="289"/>
@@ -11333,7 +11333,7 @@ Om du stänger av inställningen blandas omslagsbilden med varje widgets egen ba
     <message>
         <location filename="../../src/gui/settings/guilayoutpage.cpp" line="634"/>
         <source>Cut</source>
-        <translation>Klipp ut</translation>
+        <translation>Klipp</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/guilayoutpage.cpp" line="639"/>
@@ -11358,12 +11358,12 @@ Om du stänger av inställningen blandas omslagsbilden med varje widgets egen ba
     <message>
         <location filename="../../src/gui/settings/guilayoutpage.cpp" line="761"/>
         <source>Keep the width unchanged during automatic resizing; splitter handles can still resize it</source>
-        <translation>Behåll bredden vid automatisk storleksändring. Den kan fortfarande ändras med avdelarnas handtag.</translation>
+        <translation>Håll bredden oförändrad under automatisk ändring av storlek; splittrarhandtag kan fortfarande ändra dess storlek</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/guilayoutpage.cpp" line="762"/>
         <source>Keep the height unchanged during automatic resizing; splitter handles can still resize it</source>
-        <translation>Behåll höjden vid automatisk storleksändring. Den kan fortfarande ändras med avdelarnas handtag.</translation>
+        <translation>Håll höjden oförändrad under automatisk ändring av storlek; splittrarhandtag kan fortfarande ändra dess storlek</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/guilayoutpage.cpp" line="809"/>
@@ -11396,12 +11396,12 @@ Om du stänger av inställningen blandas omslagsbilden med varje widgets egen ba
     <message>
         <location filename="../../src/gui/settings/guilayoutpage.cpp" line="889"/>
         <source>Delete layout ‘%1’?</source>
-        <translation>Vill du radera layouten ”%1”?</translation>
+        <translation>Radera layout ”%1”?</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/guilayoutpage.cpp" line="914"/>
         <source>Rename Layout</source>
-        <translation>Byt namn på layout</translation>
+        <translation>Döp om layout</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/guilayoutpage.cpp" line="943"/>
@@ -11437,7 +11437,7 @@ Om du stänger av inställningen blandas omslagsbilden med varje widgets egen ba
     <message>
         <location filename="../../src/gui/settings/guitrackdisplaypage.cpp" line="408"/>
         <source>Track Display</source>
-        <translation>Spårvisning</translation>
+        <translation>Spårdisplay</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/guitrackdisplaypage.cpp" line="409"/>
@@ -11451,8 +11451,8 @@ Om du stänger av inställningen blandas omslagsbilden med varje widgets egen ba
         <location filename="../../src/gui/settings/guitrackdisplaypage.cpp" line="93"/>
         <source>Only show unrated stars on hovered
 or selected rows</source>
-        <translation>Visa bara tomma betygsstjärnor på markerade rader
-eller när pekaren är över raden</translation>
+        <translation>Visa endast obetygsatta stjärnor på hovrade
+eller valda rader</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/guitrackdisplaypage.cpp" line="94"/>
@@ -11469,8 +11469,8 @@ eller när pekaren är över raden</translation>
         <location filename="../../src/gui/settings/guitrackdisplaypage.cpp" line="97"/>
         <source>Only show unloved hearts on hovered
 or selected rows</source>
-        <translation>Visa bara omarkerade hjärtan på markerade rader
-eller när pekaren är över raden</translation>
+        <translation>Visa endast oälskade hjärtan på hovrade
+eller valda rader</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/guitrackdisplaypage.cpp" line="98"/>
@@ -11505,7 +11505,7 @@ eller när pekaren är över raden</translation>
     <message>
         <location filename="../../src/gui/settings/guitrackdisplaypage.cpp" line="113"/>
         <source>Unrated</source>
-        <translation>Utan betyg</translation>
+        <translation>Obetygsatt</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/guitrackdisplaypage.cpp" line="114"/>
@@ -11515,17 +11515,17 @@ eller när pekaren är över raden</translation>
     <message>
         <location filename="../../src/gui/settings/guitrackdisplaypage.cpp" line="115"/>
         <source>Unloved heart colour</source>
-        <translation>Färg på omarkerat hjärta</translation>
+        <translation>Oälskad hjärtfärg</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/guitrackdisplaypage.cpp" line="121"/>
         <source>Window title</source>
-        <translation>Fönsterrubrik</translation>
+        <translation>Fönstertitel</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/guitrackdisplaypage.cpp" line="125"/>
         <source>Controls how individual tracks are labelled in the properties sidebar.</source>
-        <translation>Styr hur enskilda spår visas i egenskapspanelen.</translation>
+        <translation>Kontrollerar hur individuella spår är etiketterade i egenskaps-sidrutan.</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/guitrackdisplaypage.cpp" line="161"/>
@@ -11588,7 +11588,7 @@ När inställningen är avstängd visas ett vanligt hjärta i favoritreglaget.</
     <message>
         <location filename="../../src/gui/settings/guitrackdisplaypage.cpp" line="209"/>
         <source>Love Editor</source>
-        <translation>Favoritreglage</translation>
+        <translation>Älskredigerade</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/guitrackdisplaypage.cpp" line="216"/>
@@ -11598,7 +11598,7 @@ När inställningen är avstängd visas ett vanligt hjärta i favoritreglaget.</
     <message>
         <location filename="../../src/gui/settings/guitrackdisplaypage.cpp" line="151"/>
         <source>Full star symbol</source>
-        <translation>Symbol för hel stjärna</translation>
+        <translation>Hel stjärnsymbol</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/guitrackdisplaypage.cpp" line="117"/>
@@ -11661,17 +11661,17 @@ Används också i betygsreglaget när ”Använd egna betygssymboler” är akti
     <message>
         <location filename="../../src/gui/settings/guitrackdisplaypage.cpp" line="153"/>
         <source>Half star symbol</source>
-        <translation>Symbol för halv stjärna</translation>
+        <translation>Halv stjärnsymboil</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/guitrackdisplaypage.cpp" line="155"/>
         <source>Empty star symbol</source>
-        <translation>Symbol för tom stjärna</translation>
+        <translation>Tom stjärnsymbol</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/guitrackdisplaypage.cpp" line="157"/>
         <source>Preview</source>
-        <translation>Förhandsgranskning</translation>
+        <translation>Förhandsvisning</translation>
     </message>
 </context>
 <context>
@@ -11698,22 +11698,22 @@ Används också i betygsreglaget när ”Använd egna betygssymboler” är akti
     <message>
         <location filename="../../src/gui/menubar/helpmenu.cpp" line="49"/>
         <source>&amp;Scripting help</source>
-        <translation>&amp;Skripthjälp</translation>
+        <translation>&amp;Skriptningshjälp</translation>
     </message>
     <message>
         <location filename="../../src/gui/menubar/helpmenu.cpp" line="50"/>
         <source>Open the scripting documentation</source>
-        <translation>Öppna dokumentationen för skript</translation>
+        <translation>Öppna skriptningsdokumentationen</translation>
     </message>
     <message>
         <location filename="../../src/gui/menubar/helpmenu.cpp" line="54"/>
         <source>S&amp;earching help</source>
-        <translation>S&amp;ökhjälp</translation>
+        <translation>S&amp;ökningshjälp</translation>
     </message>
     <message>
         <location filename="../../src/gui/menubar/helpmenu.cpp" line="55"/>
         <source>Open the search documentation</source>
-        <translation>Öppna dokumentationen för sökningar</translation>
+        <translation>Öppna sökningdokumentationen</translation>
     </message>
     <message>
         <location filename="../../src/gui/menubar/helpmenu.cpp" line="59"/>
@@ -11723,7 +11723,7 @@ Används också i betygsreglaget när ”Använd egna betygssymboler” är akti
     <message>
         <location filename="../../src/gui/menubar/helpmenu.cpp" line="60"/>
         <source>Open the FAQ</source>
-        <translation>Visa vanliga frågor</translation>
+        <translation>Öppna FAQ:n</translation>
     </message>
     <message>
         <location filename="../../src/gui/menubar/helpmenu.cpp" line="40"/>
@@ -11733,7 +11733,7 @@ Används också i betygsreglaget när ”Använd egna betygssymboler” är akti
     <message>
         <location filename="../../src/gui/menubar/helpmenu.cpp" line="65"/>
         <source>Open the about dialog</source>
-        <translation>Öppna fönstret Om fooyin</translation>
+        <translation>Öppna om-dialogen</translation>
     </message>
 </context>
 <context>
@@ -11756,7 +11756,7 @@ Används också i betygsreglaget när ”Använd egna betygssymboler” är akti
     <message>
         <location filename="../../src/gui/dialog/iconpickerdialog.cpp" line="80"/>
         <source>Use the icon supplied by the selected command</source>
-        <translation>Använd det valda kommandots ikon</translation>
+        <translation>Använd ikonen som ges av det valda kommandot</translation>
     </message>
     <message>
         <location filename="../../src/gui/dialog/iconpickerdialog.cpp" line="109"/>
@@ -11787,7 +11787,7 @@ Används också i betygsreglaget när ”Använd egna betygssymboler” är akti
     <message>
         <location filename="../../src/gui/dialog/iconpickerdialog.cpp" line="222"/>
         <source>Current: Custom image — %1</source>
-        <translation>Aktuell: Egen bild – %1</translation>
+        <translation>Aktuellt: Egen bild – %1</translation>
     </message>
     <message>
         <location filename="../../src/gui/dialog/iconpickerdialog.cpp" line="226"/>
@@ -11865,7 +11865,7 @@ Används också i betygsreglaget när ”Använd egna betygssymboler” är akti
     <message>
         <location filename="../../src/gui/dialog/importlayoutdialog.cpp" line="175"/>
         <source>Layout file is invalid.</source>
-        <translation>Layoutfilen är ogiltig.</translation>
+        <translation>Layoutfil är ogiltig.</translation>
     </message>
     <message>
         <location filename="../../src/gui/dialog/importlayoutdialog.cpp" line="200"/>
@@ -11894,17 +11894,17 @@ Används också i betygsreglaget när ”Använd egna betygssymboler” är akti
     <message>
         <location filename="../../src/gui/selectioninfo/infowidget.cpp" line="487"/>
         <source>Show scrollbar (vertical)</source>
-        <translation>Visa lodrät rullningslist</translation>
+        <translation>Visa skrollningslist (vertikal)</translation>
     </message>
     <message>
         <location filename="../../src/gui/selectioninfo/infowidget.cpp" line="496"/>
         <source>Show scrollbar (horizontal)</source>
-        <translation>Visa vågrät rullningslist</translation>
+        <translation>Visa skrollningslist (horisontell)</translation>
     </message>
     <message>
         <location filename="../../src/gui/selectioninfo/infowidget.cpp" line="505"/>
         <source>Alternating row colours</source>
-        <translation>Växlande radfärger</translation>
+        <translation>Zebramönstrade rader</translation>
     </message>
     <message>
         <location filename="../../src/gui/selectioninfo/infowidget.cpp" line="516"/>
@@ -11914,7 +11914,7 @@ Används också i betygsreglaget när ”Använd egna betygssymboler” är akti
     <message>
         <location filename="../../src/gui/selectioninfo/infowidget.cpp" line="525"/>
         <source>Extended metadata</source>
-        <translation>Utökade metadata</translation>
+        <translation>Utökad metadata</translation>
     </message>
     <message>
         <location filename="../../src/gui/selectioninfo/infowidget.cpp" line="534"/>
@@ -11949,7 +11949,7 @@ Används också i betygsreglaget när ”Använd egna betygssymboler” är akti
     <message>
         <location filename="../../src/gui/selectioninfo/infowidget.cpp" line="609"/>
         <source>Playing track</source>
-        <translation>Spåret som spelas</translation>
+        <translation>Spelande spår</translation>
     </message>
     <message>
         <location filename="../../src/gui/selectioninfo/infowidget.cpp" line="610"/>
@@ -11959,17 +11959,17 @@ Används också i betygsreglaget när ”Använd egna betygssymboler” är akti
     <message>
         <location filename="../../src/gui/selectioninfo/infowidget.cpp" line="611"/>
         <source>Playing (or selected when stopped)</source>
-        <translation>Spåret som spelas (det markerade spåret när uppspelningen har stoppats)</translation>
+        <translation>Spelande (eller valt när stoppad)</translation>
     </message>
     <message>
         <location filename="../../src/gui/selectioninfo/infowidget.cpp" line="613"/>
         <source>Playing (blank at startup)</source>
-        <translation>Spåret som spelas (tomt vid start)</translation>
+        <translation>Spelande (blank vid uppstart)</translation>
     </message>
     <message>
         <location filename="../../src/gui/selectioninfo/infowidget.cpp" line="614"/>
         <source>Playing (blank when stopped)</source>
-        <translation>Spåret som spelas (tomt när uppspelningen har stoppats)</translation>
+        <translation>Spelande (blank när stoppad)</translation>
     </message>
     <message>
         <location filename="../../src/gui/selectioninfo/infowidget.cpp" line="627"/>
@@ -12042,7 +12042,7 @@ Används också i betygsreglaget när ”Använd egna betygssymboler” är akti
     <message>
         <location filename="../../src/gui/selectioninfo/infopopulator.cpp" line="225"/>
         <source>Subsong Index</source>
-        <translation>Delspårets index</translation>
+        <translation>Sublåts-index</translation>
     </message>
     <message>
         <location filename="../../src/gui/selectioninfo/infopopulator.cpp" line="232"/>
@@ -12057,7 +12057,7 @@ Används också i betygsreglaget när ”Använd egna betygssymboler” är akti
     <message>
         <location filename="../../src/gui/selectioninfo/infopopulator.cpp" line="237"/>
         <source>Last Modified</source>
-        <translation>Senast ändrad</translation>
+        <translation>Senast modifierad</translation>
     </message>
     <message>
         <location filename="../../src/gui/selectioninfo/infopopulator.cpp" line="243"/>
@@ -12087,7 +12087,7 @@ Används också i betygsreglaget när ”Använd egna betygssymboler” är akti
     <message>
         <location filename="../../src/gui/selectioninfo/infopopulator.cpp" line="267"/>
         <source>Samples</source>
-        <translation>Samplingar</translation>
+        <translation>Sampel</translation>
     </message>
     <message>
         <location filename="../../src/gui/selectioninfo/infopopulator.cpp" line="270"/>
@@ -12102,12 +12102,12 @@ Används också i betygsreglaget när ”Använd egna betygssymboler” är akti
     <message>
         <location filename="../../src/gui/selectioninfo/infopopulator.cpp" line="424"/>
         <source>Avg. Bitrate</source>
-        <translation>Genomsnittlig bithastighet</translation>
+        <translation>Medelbittakt</translation>
     </message>
     <message>
         <location filename="../../src/gui/selectioninfo/infopopulator.cpp" line="424"/>
         <source>Bitrate</source>
-        <translation>Bithastighet</translation>
+        <translation>Bittakt</translation>
     </message>
     <message>
         <location filename="../../src/gui/selectioninfo/infopopulator.cpp" line="275"/>
@@ -12117,7 +12117,7 @@ Används också i betygsreglaget när ”Använd egna betygssymboler” är akti
     <message>
         <location filename="../../src/gui/selectioninfo/infopopulator.cpp" line="298"/>
         <source>Opus header gain</source>
-        <translation>Förstärkning i Opus-huvudet</translation>
+        <translation>Opus rubrikförstärkning</translation>
     </message>
     <message>
         <location filename="../../src/gui/selectioninfo/infopopulator.cpp" line="303"/>
@@ -12142,7 +12142,7 @@ Används också i betygsreglaget när ”Använd egna betygssymboler” är akti
     <message>
         <location filename="../../src/gui/selectioninfo/infopopulator.cpp" line="314"/>
         <source>Loved</source>
-        <translation>Favoritmarkerat</translation>
+        <translation>Älskad</translation>
     </message>
     <message>
         <location filename="../../src/gui/selectioninfo/infopopulator.cpp" line="315"/>
@@ -12162,12 +12162,12 @@ Används också i betygsreglaget när ”Använd egna betygssymboler” är akti
     <message>
         <location filename="../../src/gui/selectioninfo/infopopulator.cpp" line="321"/>
         <source>First Played</source>
-        <translation>Första uppspelning</translation>
+        <translation>Först spelad</translation>
     </message>
     <message>
         <location filename="../../src/gui/selectioninfo/infopopulator.cpp" line="325"/>
         <source>Last Played</source>
-        <translation>Senaste uppspelning</translation>
+        <translation>Senast spelad</translation>
     </message>
     <message>
         <location filename="../../src/gui/selectioninfo/infopopulator.cpp" line="340"/>
@@ -12177,7 +12177,7 @@ Används också i betygsreglaget när ”Använd egna betygssymboler” är akti
     <message>
         <location filename="../../src/gui/selectioninfo/infopopulator.cpp" line="345"/>
         <source>Track Peak</source>
-        <translation>Spårets toppnivå</translation>
+        <translation>Spår-peak</translation>
     </message>
     <message>
         <location filename="../../src/gui/selectioninfo/infopopulator.cpp" line="350"/>
@@ -12187,12 +12187,12 @@ Används också i betygsreglaget när ”Använd egna betygssymboler” är akti
     <message>
         <location filename="../../src/gui/selectioninfo/infopopulator.cpp" line="355"/>
         <source>Album Peak</source>
-        <translation>Albumets toppnivå</translation>
+        <translation>Album-peak</translation>
     </message>
     <message>
         <location filename="../../src/gui/selectioninfo/infopopulator.cpp" line="360"/>
         <source>Total Peak</source>
-        <translation>Högsta toppnivå</translation>
+        <translation>Total peak</translation>
     </message>
 </context>
 <context>
@@ -12200,7 +12200,7 @@ Används också i betygsreglaget när ”Använd egna betygssymboler” är akti
     <message>
         <location filename="../../src/gui/selectioninfo/infoview.cpp" line="82"/>
         <source>No Selection</source>
-        <translation>Ingen markering</translation>
+        <translation>Ingen selektion</translation>
     </message>
 </context>
 <context>
@@ -12208,7 +12208,7 @@ Används också i betygsreglaget när ”Använd egna betygssymboler” är akti
     <message>
         <location filename="../../src/gui/selectioninfo/infowidget.cpp" line="283"/>
         <source>Selection Info</source>
-        <translation>Information om markeringen</translation>
+        <translation>Selektionsinfo</translation>
     </message>
 </context>
 <context>
@@ -12228,7 +12228,7 @@ Används också i betygsreglaget när ”Använd egna betygssymboler” är akti
         <location filename="../../src/gui/layout/layoutdragcontroller.cpp" line="519"/>
         <location filename="../../src/gui/layout/layoutdragcontroller.cpp" line="1151"/>
         <source>Move tab stack</source>
-        <translation>Flytta flikgruppen</translation>
+        <translation>Flytta flikbunt</translation>
     </message>
     <message>
         <location filename="../../src/gui/layout/layoutdragcontroller.cpp" line="519"/>
@@ -12244,17 +12244,17 @@ Används också i betygsreglaget när ”Använd egna betygssymboler” är akti
         <location filename="../../src/gui/layout/layoutdragcontroller.cpp" line="602"/>
         <source>Moving %1</source>
         <extracomment>%1 is the name of a widget e.g. Moving Playlist</extracomment>
-        <translation>Flyttar %1</translation>
+        <translation>Flyttar</translation>
     </message>
     <message>
         <location filename="../../src/gui/layout/layoutdragcontroller.cpp" line="1028"/>
         <source>Horizontal split</source>
-        <translation>Horisontell delning</translation>
+        <translation>Horisontell splitt</translation>
     </message>
     <message>
         <location filename="../../src/gui/layout/layoutdragcontroller.cpp" line="1028"/>
         <source>Vertical split</source>
-        <translation>Vertikal delning</translation>
+        <translation>Vertikal splitt</translation>
     </message>
     <message>
         <location filename="../../src/gui/layout/layoutdragcontroller.cpp" line="1032"/>
@@ -12279,7 +12279,7 @@ Används också i betygsreglaget när ”Använd egna betygssymboler” är akti
     <message>
         <location filename="../../src/gui/layout/layoutdragsurface.cpp" line="160"/>
         <source>Drop into the layout</source>
-        <translation>Släpp i layouten</translation>
+        <translation>Släpp in i layouten</translation>
     </message>
     <message>
         <location filename="../../src/gui/layout/layoutdragsurface.cpp" line="167"/>
@@ -12297,7 +12297,7 @@ Används också i betygsreglaget när ”Använd egna betygssymboler” är akti
     <message>
         <location filename="../../src/gui/layout/layoututils.cpp" line="130"/>
         <source>Cannot move this panel here</source>
-        <translation>Panelen kan inte flyttas hit</translation>
+        <translation>Kan inte flytta den här panelen hit</translation>
     </message>
     <message>
         <location filename="../../src/gui/layout/layoututils.cpp" line="145"/>
@@ -12322,14 +12322,14 @@ Används också i betygsreglaget när ”Använd egna betygssymboler” är akti
     <message>
         <location filename="../../src/gui/layout/layoututils.cpp" line="229"/>
         <source>Fill empty area</source>
-        <translation>Fyll det tomma området</translation>
+        <translation>Fyll tom area</translation>
     </message>
     <message>
         <location filename="../../src/gui/layout/layoututils.cpp" line="247"/>
         <location filename="../../src/gui/layout/layoututils.cpp" line="316"/>
         <location filename="../../src/gui/layout/layoututils.cpp" line="324"/>
         <source>Move into empty area</source>
-        <translation>Flytta till det tomma området</translation>
+        <translation>Flytta till tom area</translation>
     </message>
     <message>
         <location filename="../../src/gui/layout/layoututils.cpp" line="257"/>
@@ -12340,22 +12340,22 @@ Används också i betygsreglaget när ”Använd egna betygssymboler” är akti
     <message>
         <location filename="../../src/gui/layout/layoututils.cpp" line="284"/>
         <source>Split %1: place below</source>
-        <translation>Dela %1: placera nedanför</translation>
+        <translation>Splitta %1: placera under</translation>
     </message>
     <message>
         <location filename="../../src/gui/layout/layoututils.cpp" line="284"/>
         <source>Split %1: place above</source>
-        <translation>Dela %1: placera ovanför</translation>
+        <translation>Splitta %1: placera ovan</translation>
     </message>
     <message>
         <location filename="../../src/gui/layout/layoututils.cpp" line="285"/>
         <source>Split %1: place right</source>
-        <translation>Dela %1: placera till höger</translation>
+        <translation>Splitta %1: placera höger</translation>
     </message>
     <message>
         <location filename="../../src/gui/layout/layoututils.cpp" line="285"/>
         <source>Split %1: place left</source>
-        <translation>Dela %1: placera till vänster</translation>
+        <translation>Splitta %1: placera vänster</translation>
     </message>
     <message>
         <location filename="../../src/gui/layout/layoututils.cpp" line="309"/>
@@ -12375,7 +12375,7 @@ Används också i betygsreglaget när ”Använd egna betygssymboler” är akti
     <message>
         <location filename="../../src/gui/layout/layoututils.cpp" line="310"/>
         <source>Place before %1</source>
-        <translation>Placera före %1</translation>
+        <translation>Placera innan %1</translation>
     </message>
 </context>
 <context>
@@ -12394,17 +12394,17 @@ Används också i betygsreglaget när ”Använd egna betygssymboler” är akti
     <message>
         <location filename="../../src/gui/menubar/layoutmenu.cpp" line="69"/>
         <source>Toggle layout editing mode</source>
-        <translation>Slå på eller av layoutredigeringsläget</translation>
+        <translation>Växla layoutredigeringsläge</translation>
     </message>
     <message>
         <location filename="../../src/gui/menubar/layoutmenu.cpp" line="80"/>
         <source>Loc&amp;k splitters</source>
-        <translation>L&amp;ås avdelarna</translation>
+        <translation>L&amp;ås splittrare</translation>
     </message>
     <message>
         <location filename="../../src/gui/menubar/layoutmenu.cpp" line="81"/>
         <source>Prevent manual resizing of splitters when not in layout editing mode</source>
-        <translation>Förhindra manuell storleksändring med avdelarna utanför layoutredigeringsläget</translation>
+        <translation>Förhindra manuell ändring av storlek på splittrare utanför layoutredigeringsläge</translation>
     </message>
     <message>
         <location filename="../../src/gui/menubar/layoutmenu.cpp" line="91"/>
@@ -12414,7 +12414,7 @@ Används också i betygsreglaget när ”Använd egna betygssymboler” är akti
     <message>
         <location filename="../../src/gui/menubar/layoutmenu.cpp" line="92"/>
         <source>Add the layout from the specified file</source>
-        <translation>Lägg till layouten från den angivna filen</translation>
+        <translation>Lägg till layouten från den specificerade filen</translation>
     </message>
     <message>
         <location filename="../../src/gui/menubar/layoutmenu.cpp" line="94"/>
@@ -12424,7 +12424,7 @@ Används också i betygsreglaget när ”Använd egna betygssymboler” är akti
     <message>
         <location filename="../../src/gui/menubar/layoutmenu.cpp" line="95"/>
         <source>Save the current layout to the specified file</source>
-        <translation>Spara den aktuella layouten i den angivna filen</translation>
+        <translation>Spara den aktuella layouten till den specificerade filen</translation>
     </message>
     <message>
         <location filename="../../src/gui/menubar/layoutmenu.cpp" line="99"/>
@@ -12454,7 +12454,7 @@ Används också i betygsreglaget när ”Använd egna betygssymboler” är akti
     <message>
         <location filename="../../src/gui/menubar/layoutmenu.cpp" line="112"/>
         <source>Reset the current layout to the built-in default</source>
-        <translation>Återställ den aktuella layouten till den inbyggda standardlayouten</translation>
+        <translation>Återställ den aktuella layouten till den inbyggda defaulten</translation>
     </message>
     <message>
         <location filename="../../src/gui/menubar/layoutmenu.cpp" line="165"/>
@@ -12482,12 +12482,12 @@ Används också i betygsreglaget när ”Använd egna betygssymboler” är akti
     <message>
         <location filename="../../src/gui/layout/layoutprovider.cpp" line="633"/>
         <source>Invalid Layout</source>
-        <translation>Ogiltig layout</translation>
+        <translation>Ogilltig layout</translation>
     </message>
     <message>
         <location filename="../../src/gui/layout/layoutprovider.cpp" line="633"/>
         <source>Layout could not be imported.</source>
-        <translation>Det gick inte att importera layouten.</translation>
+        <translation>Layout kunde inte importeras.</translation>
     </message>
 </context>
 <context>
@@ -12534,7 +12534,7 @@ Används också i betygsreglaget när ”Använd egna betygssymboler” är akti
     <message>
         <location filename="../../src/gui/settings/library/librarygeneralpage.cpp" line="140"/>
         <source>Auto refresh on startup</source>
-        <translation>Uppdatera automatiskt vid start</translation>
+        <translation>Auto-uppfräshning vid uppstart</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/library/librarygeneralpage.cpp" line="143"/>
@@ -12544,12 +12544,12 @@ Används också i betygsreglaget när ”Använd egna betygssymboler” är akti
     <message>
         <location filename="../../src/gui/settings/library/librarygeneralpage.cpp" line="144"/>
         <source>Mark unavailable tracks on startup</source>
-        <translation>Markera otillgängliga spår vid start</translation>
+        <translation>Markera otillgängliga spår vid uppstart</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/library/librarygeneralpage.cpp" line="155"/>
         <source>Scan libraries for changes on startup</source>
-        <translation>Sök efter ändringar i biblioteken vid start</translation>
+        <translation>Skanna bibliotek för ändringar vid uppstart</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/library/librarygeneralpage.cpp" line="141"/>
@@ -12564,12 +12564,12 @@ Används också i betygsreglaget när ”Använd egna betygssymboler” är akti
     <message>
         <location filename="../../src/gui/settings/library/librarygeneralpage.cpp" line="157"/>
         <source>Watch library directories for external changes such as new or removed files</source>
-        <translation>Övervaka ändringar i biblioteksmapparna, till exempel om filer läggs till eller tas bort</translation>
+        <translation>Övervaka biblioteksmappar efter externa ändringar så som nya eller borttagna filer</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/library/librarygeneralpage.cpp" line="158"/>
         <source>Watch individual track files for tag changes</source>
-        <translation>Övervaka enskilda spårfiler för att upptäcka ändringar i taggarna</translation>
+        <translation>Övervaka individuella spårfiler efter taggändringar</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/library/librarygeneralpage.cpp" line="160"/>
@@ -12615,7 +12615,7 @@ Används också i betygsreglaget när ”Använd egna betygssymboler” är akti
     <message>
         <location filename="../../src/gui/settings/library/librarygeneralpage.cpp" line="201"/>
         <source>&lt;p&gt;The Flatpak already permits access to common music locations. If a music directory is not shown in the directory picker, cannot be read, or becomes unavailable after restarting fooyin, grant access to that directory under &lt;code&gt;Filesystem&lt;/code&gt; in Flatseal, or run the following command after replacing the example path:&lt;/p&gt;&lt;pre&gt;flatpak override --user --filesystem=&amp;quot;/path/to/music&amp;quot; org.fooyin.fooyin&lt;/pre&gt;&lt;p&gt;Restart fooyin after changing its permissions.&lt;/p&gt;</source>
-        <translation>&lt;p&gt;Flatpak-versionen har redan tillgång till vanliga musikmappar. Om en musikmapp saknas i mappväljaren, inte går att läsa eller blir otillgänglig när fooyin startas om kan du ge appen åtkomst till mappen under &lt;code&gt;Filesystem&lt;/code&gt; i Flatseal. Du kan också byta ut exempelsökvägen i följande kommando och sedan köra det:&lt;/p&gt;&lt;pre&gt;flatpak override --user --filesystem=&amp;quot;/path/to/music&amp;quot; org.fooyin.fooyin&lt;/pre&gt;&lt;p&gt;Starta om fooyin när du har ändrat behörigheterna.&lt;/p&gt;</translation>
+        <translation>&lt;p&gt;Flatpak-filen ger redan åtkomst till vanliga musikplatser. Om en musikmapp inte visas i mappväljaren, inte kan läsas, eller blir otillgänglig efter att fooyin startas om, ge åtkomst till den mappen under &lt;code&gt;Filesystem&lt;/code&gt; i Flatseal, eller kör följande kommando efter att ha bytt ut exempelsökvägen:&lt;/p&gt;&lt;pre&gt;flatpak override --user --filesystem=&amp;quot;/sökväg/till/musik&amp;quot; org.fooyin.fooyin&lt;/pre&gt;&lt;p&gt;Starta om fooyin efter att ha ändrat dess behörigheter.&lt;/p&gt;</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/library/librarygeneralpage.cpp" line="278"/>
@@ -12643,7 +12643,7 @@ Används också i betygsreglaget när ”Använd egna betygssymboler” är akti
     <message>
         <location filename="../../src/gui/menubar/librarymenu.cpp" line="62"/>
         <source>Remove non-library tracks not in any playlists and expired playback statistics</source>
-        <translation>Ta bort spår som varken finns i ett bibliotek eller i någon spellista och rensa utgången uppspelningsstatistik</translation>
+        <translation>Ta bort icke-biblioteksspår som inte är i några spellistor och utgången uppspelningsstatistik</translation>
     </message>
     <message>
         <location filename="../../src/gui/menubar/librarymenu.cpp" line="66"/>
@@ -12653,7 +12653,7 @@ Används också i betygsreglaget när ”Använd egna betygssymboler” är akti
     <message>
         <location filename="../../src/gui/menubar/librarymenu.cpp" line="67"/>
         <source>Reduce disk usage and improve query performance</source>
-        <translation>Frigör diskutrymme och snabba upp databasfrågor</translation>
+        <translation>Minska diskanvändning och förbättra frågeprestanda</translation>
     </message>
     <message>
         <location filename="../../src/gui/menubar/librarymenu.cpp" line="71"/>
@@ -12663,7 +12663,7 @@ Används också i betygsreglaget när ”Använd egna betygssymboler” är akti
     <message>
         <location filename="../../src/gui/menubar/librarymenu.cpp" line="72"/>
         <source>Remove unavailable tracks from the database and libraries</source>
-        <translation>Ta bort otillgängliga spår från databasen och biblioteken</translation>
+        <translation>Ta bort otillgängliga spår från databasen och bibliotek</translation>
     </message>
     <message>
         <location filename="../../src/gui/menubar/librarymenu.cpp" line="76"/>
@@ -12673,17 +12673,17 @@ Används också i betygsreglaget när ”Använd egna betygssymboler” är akti
     <message>
         <location filename="../../src/gui/menubar/librarymenu.cpp" line="78"/>
         <source>Update tracks in libraries which have been modified on disk</source>
-        <translation>Uppdatera biblioteksspår vars filer har ändrats på disken</translation>
+        <translation>Uppdatera spår i bibliotek som har modifierats på disk</translation>
     </message>
     <message>
         <location filename="../../src/gui/menubar/librarymenu.cpp" line="83"/>
         <source>&amp;Reload tracks</source>
-        <translation>&amp;Läs in spåren på nytt</translation>
+        <translation>&amp;Ladda om spår</translation>
     </message>
     <message>
         <location filename="../../src/gui/menubar/librarymenu.cpp" line="85"/>
         <source>Reload metadata from files for all tracks in libraries</source>
-        <translation>Läs in metadata på nytt från filerna för alla spår i biblioteken</translation>
+        <translation>Ladda om metadata från alla filer för alla spår i bibliotek</translation>
     </message>
     <message>
         <location filename="../../src/gui/menubar/librarymenu.cpp" line="90"/>
@@ -12723,7 +12723,7 @@ Används också i betygsreglaget när ”Använd egna betygssymboler” är akti
     <message>
         <location filename="../../src/gui/menubar/librarymenu.cpp" line="110"/>
         <source>Show quick search popup</source>
-        <translation>Visa snabbsökfönstret</translation>
+        <translation>Visa snabbsöks-popup</translation>
     </message>
     <message>
         <location filename="../../src/gui/menubar/librarymenu.cpp" line="115"/>
@@ -12788,7 +12788,7 @@ Används också i betygsreglaget när ”Använd egna betygssymboler” är akti
     <message>
         <location filename="../../src/gui/menubar/librarymenu.cpp" line="178"/>
         <source>Stop</source>
-        <translation>Stoppa</translation>
+        <translation>Stopp</translation>
     </message>
     <message>
         <location filename="../../src/gui/menubar/librarymenu.cpp" line="182"/>
@@ -12798,22 +12798,22 @@ Används också i betygsreglaget när ”Använd egna betygssymboler” är akti
     <message>
         <location filename="../../src/gui/menubar/librarymenu.cpp" line="206"/>
         <source>Optimising database…</source>
-        <translation>Optimerar databasen…</translation>
+        <translation>Optimerar databas…</translation>
     </message>
     <message>
         <location filename="../../src/gui/menubar/librarymenu.cpp" line="216"/>
         <source>Database optimised</source>
-        <translation>Databasen har optimerats</translation>
+        <translation>Databas optimerad</translation>
     </message>
     <message>
         <location filename="../../src/gui/menubar/librarymenu.cpp" line="221"/>
         <source>Cleaning database…</source>
-        <translation>Städar databasen…</translation>
+        <translation>Städar databas…</translation>
     </message>
     <message>
         <location filename="../../src/gui/menubar/librarymenu.cpp" line="231"/>
         <source>Database cleaned</source>
-        <translation>Databasen har städats</translation>
+        <translation>Databas städad</translation>
     </message>
 </context>
 <context>
@@ -12839,27 +12839,27 @@ Används också i betygsreglaget när ”Använd egna betygssymboler” är akti
     <message>
         <location filename="../../src/gui/settings/library/librarymetadatapage.cpp" line="54"/>
         <source>Use ‘Various Artists’ for compilations</source>
-        <translation>Använd ”Olika artister” för samlingsalbum</translation>
+        <translation>Använd ”Olika artister” för kompilationer</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/library/librarymetadatapage.cpp" line="55"/>
         <source>Save ratings to file tags when possible</source>
-        <translation>Spara betyg i filernas taggar när det är möjligt</translation>
+        <translation>Spara betyg till filtaggar när möjligt</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/library/librarymetadatapage.cpp" line="56"/>
         <source>Save playcounts to file tags when possible</source>
-        <translation>Spara antalet uppspelningar i filernas taggar när det är möjligt</translation>
+        <translation>Spara antal spelningar till filtaggar när möjligt</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/library/librarymetadatapage.cpp" line="57"/>
         <source>Overwrite rating in database when songs are re-read</source>
-        <translation>Skriv över betygen i databasen när låtarna läses in på nytt</translation>
+        <translation>Överskriv betyg i databas när låtar är ominlästa</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/library/librarymetadatapage.cpp" line="58"/>
         <source>Overwrite playcount in database when files are re-read</source>
-        <translation>Skriv över antalet uppspelningar i databasen när filerna läses in på nytt</translation>
+        <translation>Överskriv antal spelningar i databas när filer är ominlästa</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/library/librarymetadatapage.cpp" line="60"/>
@@ -12875,8 +12875,8 @@ Används också i betygsreglaget när ”Använd egna betygssymboler” är akti
         <location filename="../../src/gui/settings/library/librarymetadatapage.cpp" line="69"/>
         <source>When enabled, a rating found in file tags replaces the database rating.
 When disabled, the database rating is kept and file tags are only used when the database rating is empty.</source>
-        <translation>När alternativet är aktiverat ersätter ett betyg i filens taggar betyget i databasen.
-Annars behålls databasens betyg och filens taggar används bara om betyg saknas i databasen.</translation>
+        <translation>När på: Ett betyg hittad i filtaggar ersätter databasbetyget
+När av: Databasbetyget behålls och filtaggar används bara när databasbetyget är tomt.</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/library/librarymetadatapage.cpp" line="73"/>
@@ -12884,10 +12884,10 @@ Annars behålls databasens betyg och filens taggar används bara om betyg saknas
 Missing values still fall back to the database.
 When disabled, playcount uses the higher value, first played uses the earlier non-empty value,
 and last played uses the later value.</source>
-        <translation>När alternativet är aktiverat ersätter antalet uppspelningar och tidsstämplarna i filens taggar motsvarande värden i databasen.
-För uppgifter som saknas används databasens värden.
-När alternativet är avstängt används det högsta antalet uppspelningar, den tidigaste registrerade tidpunkten för den första uppspelningen
-och den senaste tidpunkten för den senaste uppspelningen.</translation>
+        <translation>När på: Antal spelningar- och spelad-tidsstämplar hittade i filtaggar ersätter databasvärdena.
+Saknade värden faller tillbaka till databasen.
+När av: Antal spelningar använder det högre värdet, först spelad använder det tidigare icke-tomma värdet,
+och senast spelad använder det senare värdet.</translation>
     </message>
 </context>
 <context>
@@ -12946,22 +12946,22 @@ och den senaste tidpunkten för den senaste uppspelningen.</translation>
     <message>
         <location filename="../../src/gui/settings/library/libraryratingspage.cpp" line="189"/>
         <source>Tag field to read rating values from. Automatic detection prefers FMPS_RATING, then RATING.</source>
-        <translation>Taggfält som betyget ska läsas från. Vid automatiskt val används i första hand FMPS_RATING och i andra hand RATING.</translation>
+        <translation>Taggfält att läsa betygsvärden från. Automatisk detektion föredrar FMPS_RATING, sedan RATING.</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/library/libraryratingspage.cpp" line="190"/>
         <source>How text rating values are interpreted. Automatic detection handles common rating formats; other choices use the selected scale exactly.</source>
-        <translation>Anger hur betyg i textform ska tolkas. Automatisk identifiering hanterar vanliga betygsformat. För övriga alternativ används den valda skalan exakt.</translation>
+        <translation>Hur textbetygsvärden tolkas. Automatisk detektion hanterar vanliga betygsformat; andra val använder den valda skalan exakt.</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/library/libraryratingspage.cpp" line="194"/>
         <source>Tag field used when saving ratings as text metadata. Unrated tracks remove this tag.</source>
-        <translation>Taggfält som används när betyg sparas som textmetadata. Taggen tas bort om spåret saknar betyg.</translation>
+        <translation>Taggfält som används när betyg sparas som textmetadata. Spår utan betyg tar bort denna tagg.</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/library/libraryratingspage.cpp" line="195"/>
         <source>Value range used when saving rated values as text metadata. Unrated tracks remove the rating tag instead of writing zero.</source>
-        <translation>Värdeintervall för betyg som sparas som textmetadata. Om spåret saknar betyg tas betygstaggen bort i stället för att värdet noll skrivs.</translation>
+        <translation>Värdesintervall som används när betygsatta värden sparas som textmetadata. Obetygsatta spår tar bort betygstaggen istället för att skriva noll.</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/library/libraryratingspage.cpp" line="169"/>
@@ -12986,7 +12986,7 @@ och den senaste tidpunkten för den senaste uppspelningen.</translation>
     <message>
         <location filename="../../src/gui/settings/library/libraryratingspage.cpp" line="198"/>
         <source>Read ratings from ID3 POPM frames in MP3 files when no text rating was read.</source>
-        <translation>Läs betyg från ID3 POPM-ramar i MP3-filer om inget betyg kunde läsas från en texttagg.</translation>
+        <translation>Läs betyg från ID3 POPM-ramar i MP3-filer när inget textbetyg var läst.</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/library/libraryratingspage.cpp" line="200"/>
@@ -13001,44 +13001,44 @@ och den senaste tidpunkten för den senaste uppspelningen.</translation>
     <message>
         <location filename="../../src/gui/settings/library/libraryratingspage.cpp" line="205"/>
         <source>Conversion table used between fooyin ratings and POPM byte values.</source>
-        <translation>Omvandlingstabell mellan betygen i fooyin och bytevärdena i POPM.</translation>
+        <translation>Konverteringstabell som används mellan fooyin-betyg och POPM-byte-värden.</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/library/libraryratingspage.cpp" line="207"/>
         <source>Read ratings from WM/SharedUserRating attributes in ASF/WMA files after text rating tags.</source>
-        <translation>Läs betyg från attributet WM/SharedUserRating i ASF- och WMA-filer efter att betygstaggarna i textformat har lästs.</translation>
+        <translation>Läs betyg från WM/SharedUserRating-attribut i ASF-/WMA-filer efter textbetygstaggar.</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/library/libraryratingspage.cpp" line="209"/>
         <source>Additionally save ratings to WM/SharedUserRating attributes when writing ASF/WMA files.
 This improves compatibility with other players, but stores whole-star values only.</source>
-        <translation>Spara även betygen i attributet WM/SharedUserRating när ASF- eller WMA-filer skrivs.
-Det förbättrar kompatibiliteten med andra spelare, men endast hela stjärnor kan lagras.</translation>
+        <translation>Spara additionellt betyg till WM/SharedUserRating-attribut nät ASF-/WMA-filer skrivs.
+Detta förbättrar kompatibilitet med andra spelare men lagrar endast hela stjärnvärden.</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/library/libraryratingspage.cpp" line="212"/>
         <source>Tag field to read playcount values from. Automatic detection prefers FMPS_PLAYCOUNT, then PLAYCOUNT.</source>
-        <translation>Taggfält som antalet uppspelningar ska läsas från. Vid automatiskt val används i första hand FMPS_PLAYCOUNT och i andra hand PLAYCOUNT.</translation>
+        <translation>Taggfält att läsa antal spelningar-värden från. Automatisk detektion föredrar FMPS_PLAYCOUNT, sedan PLAYCOUNT.</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/library/libraryratingspage.cpp" line="213"/>
         <source>Tag field used when saving playcounts as text metadata.</source>
-        <translation>Taggfält som används när antalet uppspelningar sparas som textmetadata.</translation>
+        <translation>Taggfält som används när antal spelningar sparas som textmetadata.</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/library/libraryratingspage.cpp" line="215"/>
         <source>Read playcounts from ID3 POPM frames in MP3 files when no text playcount was read.</source>
-        <translation>Läs antalet uppspelningar från ID3 POPM-ramar i MP3-filer om antalet inte kunde läsas från en texttagg.</translation>
+        <translation>Läs antal spelningar från ID3 POPM-ramar i MP3-filer när ingen text-antal spelningar var läst.</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/library/libraryratingspage.cpp" line="217"/>
         <source>Additionally save playcounts to ID3 POPM frames when writing MP3 files. Other formats are unaffected.</source>
-        <translation>Spara även antalet uppspelningar i ID3 POPM-ramar när MP3-filer skrivs. Andra format påverkas inte.</translation>
+        <translation>Spara dessutom antal spelningar till ID3 POPM-ramar vid skrivning av MP3-filer. Andra format är opåverkade.</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/library/libraryratingspage.cpp" line="219"/>
         <source>Rating Tags</source>
-        <translation>Betygstaggar</translation>
+        <translation>Betygtaggar</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/library/libraryratingspage.cpp" line="221"/>
@@ -13053,7 +13053,7 @@ Det förbättrar kompatibiliteten med andra spelare, men endast hela stjärnor k
     <message>
         <location filename="../../src/gui/settings/library/libraryratingspage.cpp" line="225"/>
         <source>Playcount Tags</source>
-        <translation>Taggar för antal uppspelningar</translation>
+        <translation>Antal spelnings-taggar</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/library/libraryratingspage.cpp" line="229"/>
@@ -13063,7 +13063,7 @@ Det förbättrar kompatibiliteten med andra spelare, men endast hela stjärnor k
     <message>
         <location filename="../../src/gui/settings/library/libraryratingspage.cpp" line="231"/>
         <source>Read value scale</source>
-        <translation>Skala vid läsning</translation>
+        <translation>Läs värdeskala</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/library/libraryratingspage.cpp" line="233"/>
@@ -13073,7 +13073,7 @@ Det förbättrar kompatibiliteten med andra spelare, men endast hela stjärnor k
     <message>
         <location filename="../../src/gui/settings/library/libraryratingspage.cpp" line="235"/>
         <source>Write value scale</source>
-        <translation>Skala vid skrivning</translation>
+        <translation>Skriv värdeskala</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/library/libraryratingspage.cpp" line="244"/>
@@ -13088,12 +13088,12 @@ Det förbättrar kompatibiliteten med andra spelare, men endast hela stjärnor k
     <message>
         <location filename="../../src/gui/settings/library/libraryratingspage.cpp" line="255"/>
         <source>Read playcount from</source>
-        <translation>Läs antalet uppspelningar från</translation>
+        <translation>Läs antal spelningar från</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/library/libraryratingspage.cpp" line="257"/>
         <source>Write playcount to</source>
-        <translation>Skriv antalet uppspelningar till</translation>
+        <translation>Skriv antal spelningar till</translation>
     </message>
 </context>
 <context>
@@ -13128,17 +13128,17 @@ Det förbättrar kompatibiliteten med andra spelare, men endast hela stjärnor k
     <message>
         <location filename="../../src/gui/settings/library/librarysortingpage.cpp" line="90"/>
         <source>Preserve library viewer order</source>
-        <translation>Behåll ordningen från biblioteksvisaren</translation>
+        <translation>Bevara biblioteks-visar-ordning</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/library/librarysortingpage.cpp" line="94"/>
         <source>Sort tracks in library by</source>
-        <translation>Sortera spåren i biblioteket efter</translation>
+        <translation>Sortera spår i bibliotek efter</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/library/librarysortingpage.cpp" line="96"/>
         <source>Sort tracks added to playlists from library viewers by</source>
-        <translation>Sortera spår som läggs till i spellistor från biblioteksvisare efter</translation>
+        <translation>Sortera spår tillagda i spellistor från biblioteksvisare efter</translation>
     </message>
 </context>
 <context>
@@ -13151,7 +13151,7 @@ Det förbättrar kompatibiliteten med andra spelare, men endast hela stjärnor k
     <message>
         <location filename="../../src/gui/settings/library/librarygeneralpage.cpp" line="84"/>
         <source>&amp;Reload tracks</source>
-        <translation>&amp;Läs in spåren på nytt</translation>
+        <translation>&amp;Ladda om spår</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/library/librarygeneralpage.cpp" line="92"/>
@@ -13173,7 +13173,7 @@ Det förbättrar kompatibiliteten med andra spelare, men endast hela stjärnor k
     <message>
         <location filename="../../src/gui/librarytree/librarytreeconfigwidget.cpp" line="49"/>
         <source>Library Tree Settings</source>
-        <translation>Inställningar för biblioteksträdet</translation>
+        <translation>Biblioteksträd-inställningar</translation>
     </message>
     <message>
         <location filename="../../src/gui/librarytree/librarytreeconfigwidget.cpp" line="53"/>
@@ -13188,17 +13188,17 @@ Det förbättrar kompatibiliteten med andra spelare, men endast hela stjärnor k
     <message>
         <location filename="../../src/gui/librarytree/librarytreeconfigwidget.cpp" line="55"/>
         <source>Switch when changed</source>
-        <translation>Byt till spellistan när urvalet ändras</translation>
+        <translation>Byt när ändrad</translation>
     </message>
     <message>
         <location filename="../../src/gui/librarytree/librarytreeconfigwidget.cpp" line="58"/>
         <source>Restore state on startup</source>
-        <translation>Återställ föregående läge vid start</translation>
+        <translation>Återhämta läge vid uppstart</translation>
     </message>
     <message>
         <location filename="../../src/gui/librarytree/librarytreeconfigwidget.cpp" line="59"/>
         <source>Single-click expands/collapses nodes</source>
-        <translation>Fäll ut eller ihop noder med ett klick</translation>
+        <translation>Enkelklick expanderar/kollapsar noder</translation>
     </message>
     <message>
         <location filename="../../src/gui/librarytree/librarytreeconfigwidget.cpp" line="63"/>
@@ -13208,7 +13208,7 @@ Det förbättrar kompatibiliteten med andra spelare, men endast hela stjärnor k
     <message>
         <location filename="../../src/gui/librarytree/librarytreeconfigwidget.cpp" line="65"/>
         <source>Expand/collapse animation</source>
-        <translation>Animera utfällning och hopfällning</translation>
+        <translation>Expanderings-/Kollapsanimation</translation>
     </message>
     <message>
         <location filename="../../src/gui/librarytree/librarytreeconfigwidget.cpp" line="66"/>
@@ -13218,17 +13218,17 @@ Det förbättrar kompatibiliteten med andra spelare, men endast hela stjärnor k
     <message>
         <location filename="../../src/gui/librarytree/librarytreeconfigwidget.cpp" line="67"/>
         <source>Show scrollbar</source>
-        <translation>Visa rullningslist</translation>
+        <translation>Visa skrollningslist</translation>
     </message>
     <message>
         <location filename="../../src/gui/librarytree/librarytreeconfigwidget.cpp" line="68"/>
         <source>Alternating row colours</source>
-        <translation>Växlande radfärger</translation>
+        <translation>Zebramönstrade rader</translation>
     </message>
     <message>
         <location filename="../../src/gui/librarytree/librarytreeconfigwidget.cpp" line="69"/>
         <source>Override row height</source>
-        <translation>Ange egen radhöjd</translation>
+        <translation>Överskugga radhöjd</translation>
     </message>
     <message>
         <location filename="../../src/gui/librarytree/librarytreeconfigwidget.cpp" line="74"/>
@@ -13248,12 +13248,12 @@ Det förbättrar kompatibiliteten med andra spelare, men endast hela stjärnor k
     <message>
         <location filename="../../src/gui/librarytree/librarytreeconfigwidget.cpp" line="90"/>
         <source>For ‘Replace current playlist’ and ‘Create new playlist’, start playback immediately.</source>
-        <translation>Starta uppspelningen direkt när du väljer ”Ersätt aktuell spellista” eller ”Skapa ny spellista”.</translation>
+        <translation>Börja uppspelning omedelbart för ”Ersätt aktuell spellista” och ”Skapa ny spellista”.</translation>
     </message>
     <message>
         <location filename="../../src/gui/librarytree/librarytreeconfigwidget.cpp" line="121"/>
         <source>Supports &lt;right&gt; for right-aligned text, %trackcount% for tracks, and %childcount% for child nodes.</source>
-        <translation>Använd &lt;right&gt; för högerjusterad text, %trackcount% för antalet spår och %childcount% för antalet undernoder.</translation>
+        <translation>Stödjer &lt;right&gt; för högerjusterad text, %trackcount% för spår och %childcount% för barnnoder.</translation>
     </message>
     <message>
         <location filename="../../src/gui/librarytree/librarytreeconfigwidget.cpp" line="139"/>
@@ -13278,7 +13278,7 @@ Det förbättrar kompatibiliteten med andra spelare, men endast hela stjärnor k
     <message>
         <location filename="../../src/gui/librarytree/librarytreeconfigwidget.cpp" line="104"/>
         <source>Library Selection Playlist</source>
-        <translation>Spellista för biblioteksurval</translation>
+        <translation>Biblioteksselektions-spellista</translation>
     </message>
     <message>
         <location filename="../../src/gui/librarytree/librarytreeconfigwidget.cpp" line="115"/>
@@ -13288,7 +13288,7 @@ Det förbättrar kompatibiliteten med andra spelare, men endast hela stjärnor k
     <message>
         <location filename="../../src/gui/librarytree/librarytreeconfigwidget.cpp" line="243"/>
         <source>Expand/collapse or play now</source>
-        <translation>Fäll ut eller ihop, eller spela direkt</translation>
+        <translation>Expandera/Kollapsa eller spela nu</translation>
     </message>
     <message>
         <location filename="../../src/gui/librarytree/librarytreeconfigwidget.cpp" line="85"/>
@@ -13299,7 +13299,7 @@ Det förbättrar kompatibiliteten med andra spelare, men endast hela stjärnor k
     <message>
         <location filename="../../src/gui/librarytree/librarytreeconfigwidget.cpp" line="56"/>
         <source>Preserve playback playlist</source>
-        <translation>Behåll spellistan som spelas upp</translation>
+        <translation>Bevara uppspelningsspellista</translation>
     </message>
     <message>
         <location filename="../../src/gui/librarytree/librarytreeconfigwidget.cpp" line="60"/>
@@ -13320,22 +13320,22 @@ Det förbättrar kompatibiliteten med andra spelare, men endast hela stjärnor k
     <message>
         <location filename="../../src/gui/librarytree/librarytreeconfigwidget.cpp" line="108"/>
         <source>When this selection playlist is used for playback, preserve it with ‘(Playback)’ appended to its name instead of replacing its tracks.</source>
-        <translation>När urvalets spellista spelas upp bevaras den med tillägget ”(Uppspelning)” i namnet i stället för att spåren ersätts.</translation>
+        <translation>När denna selektionsspellista används för uppspelning bevara den med ”(uppspelning)” tillagd i dess namn, istället för att byta ut spår.</translation>
     </message>
     <message>
         <location filename="../../src/gui/librarytree/librarytreeconfigwidget.cpp" line="129"/>
         <source>Summary title</source>
-        <translation>Rubrik för sammanfattningen</translation>
+        <translation>Sammanfattningstitel</translation>
     </message>
     <message>
         <location filename="../../src/gui/librarytree/librarytreeconfigwidget.cpp" line="134"/>
         <source>Top</source>
-        <translation>Överkant</translation>
+        <translation>Topp</translation>
     </message>
     <message>
         <location filename="../../src/gui/librarytree/librarytreeconfigwidget.cpp" line="135"/>
         <source>Bottom</source>
-        <translation>Nederkant</translation>
+        <translation>Botten</translation>
     </message>
     <message>
         <location filename="../../src/gui/librarytree/librarytreeconfigwidget.cpp" line="144"/>
@@ -13345,12 +13345,12 @@ Det förbättrar kompatibiliteten med andra spelare, men endast hela stjärnor k
     <message>
         <location filename="../../src/gui/librarytree/librarytreeconfigwidget.cpp" line="149"/>
         <source>Controls position</source>
-        <translation>Kontrollernas placering</translation>
+        <translation>Kontrollposition</translation>
     </message>
     <message>
         <location filename="../../src/gui/librarytree/librarytreeconfigwidget.cpp" line="141"/>
         <source>Auto-expand if matching track count is at most</source>
-        <translation>Fäll ut automatiskt om antalet matchande spår är högst</translation>
+        <translation>Autoexpandera om antal matchande spår är som mest</translation>
     </message>
     <message>
         <location filename="../../src/gui/librarytree/librarytreeconfigwidget.cpp" line="158"/>
@@ -13365,7 +13365,7 @@ Det förbättrar kompatibiliteten med andra spelare, men endast hela stjärnor k
     <message>
         <location filename="../../src/gui/librarytree/librarytreeconfigwidget.cpp" line="172"/>
         <source>Use &lt;b&gt;Ctrl+Scroll&lt;/b&gt; in the widget to resize icons.</source>
-        <translation>Håll ned &lt;b&gt;Ctrl och rulla&lt;/b&gt; i widgeten för att ändra ikonernas storlek.</translation>
+        <translation>Använd &lt;b&gt;Ctrl&#x202f;+&#x202f;Skroll&lt;/b&gt; i widgeten för att ändra ikonernas storlek.</translation>
     </message>
     <message>
         <location filename="../../src/gui/librarytree/librarytreeconfigwidget.cpp" line="176"/>
@@ -13385,12 +13385,12 @@ Det förbättrar kompatibiliteten med andra spelare, men endast hela stjärnor k
     <message>
         <location filename="../../src/gui/librarytree/librarytreeconfigwidget.cpp" line="189"/>
         <source>Use a custom background colour for the currently playing row; transparency is supported</source>
-        <translation>Använd en egen bakgrundsfärg för raden med spåret som spelas. Färgen kan vara genomskinlig.</translation>
+        <translation>Använd en egen bakgrundsfärg för den aktuella spelande raden; genomskinlighet stöds</translation>
     </message>
     <message>
         <location filename="../../src/gui/librarytree/librarytreeconfigwidget.cpp" line="190"/>
         <source>Use a custom font for the currently playing row</source>
-        <translation>Använd ett eget typsnitt för raden med spåret som spelas</translation>
+        <translation>Använd ett eget typsnitt för den aktuella spelande raden</translation>
     </message>
     <message>
         <location filename="../../src/gui/librarytree/librarytreeconfigwidget.cpp" line="192"/>
@@ -13400,7 +13400,7 @@ Det förbättrar kompatibiliteten med andra spelare, men endast hela stjärnor k
     <message>
         <location filename="../../src/gui/librarytree/librarytreeconfigwidget.cpp" line="242"/>
         <source>Expand/collapse</source>
-        <translation>Fäll ut eller ihop</translation>
+        <translation>Expandera/Kollapsa</translation>
     </message>
     <message>
         <location filename="../../src/gui/librarytree/librarytreeconfigwidget.cpp" line="246"/>
@@ -13413,7 +13413,7 @@ Det förbättrar kompatibiliteten med andra spelare, men endast hela stjärnor k
     <message>
         <location filename="../../src/gui/librarytree/librarytreecontroller.cpp" line="37"/>
         <source>Library Selection</source>
-        <translation>Biblioteksurval</translation>
+        <translation>Biblioteksselektion</translation>
     </message>
 </context>
 <context>
@@ -13421,12 +13421,12 @@ Det förbättrar kompatibiliteten med andra spelare, men endast hela stjärnor k
     <message>
         <location filename="../../src/gui/librarytree/librarytreegroupeditordialog.cpp" line="254"/>
         <source>Manage Library Tree Groupings</source>
-        <translation>Hantera grupperingar i biblioteksträdet</translation>
+        <translation>Hantera biblioteksträdgrupperingar</translation>
     </message>
     <message>
         <location filename="../../src/gui/librarytree/librarytreegroupeditordialog.cpp" line="264"/>
         <source>Restore Defaults</source>
-        <translation>Återställ standardinställningarna</translation>
+        <translation>Återställ defaulter</translation>
     </message>
 </context>
 <context>
@@ -13469,7 +13469,7 @@ Det förbättrar kompatibiliteten med andra spelare, men endast hela stjärnor k
     <message>
         <location filename="../../src/gui/librarytree/librarytreegroupeditordialog.cpp" line="124"/>
         <source>Display script</source>
-        <translation>Visningsskript</translation>
+        <translation>Displayskript</translation>
     </message>
     <message>
         <location filename="../../src/gui/librarytree/librarytreegroupeditordialog.cpp" line="125"/>
@@ -13517,12 +13517,12 @@ Det förbättrar kompatibiliteten med andra spelare, men endast hela stjärnor k
     <message>
         <location filename="../../src/gui/settings/librarytree/librarytreegroupmodel.cpp" line="177"/>
         <source>Sort</source>
-        <translation>Sortering</translation>
+        <translation>Sortera</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/librarytree/librarytreegroupmodel.cpp" line="243"/>
         <source>Use display script</source>
-        <translation>Använd visningsskript</translation>
+        <translation>Använd displayskript</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/librarytree/librarytreegroupmodel.cpp" line="247"/>
@@ -13545,7 +13545,7 @@ Det förbättrar kompatibiliteten med andra spelare, men endast hela stjärnor k
     <message>
         <location filename="../../src/gui/librarytree/librarytreegroupregistry.cpp" line="40"/>
         <source>Artist/Album</source>
-        <translation>Artist/album</translation>
+        <translation>Artist/Album</translation>
     </message>
     <message>
         <location filename="../../src/gui/librarytree/librarytreegroupregistry.cpp" line="44"/>
@@ -13589,17 +13589,17 @@ Det förbättrar kompatibiliteten med andra spelare, men endast hela stjärnor k
     <message>
         <location filename="../../src/gui/librarytree/librarytreewidget.cpp" line="234"/>
         <source>&amp;Add to playback queue</source>
-        <translation>&amp;Lägg till i uppspelningskön</translation>
+        <translation>&amp;Lägg till i uppspelningskö</translation>
     </message>
     <message>
         <location filename="../../src/gui/librarytree/librarytreewidget.cpp" line="235"/>
         <source>&amp;Queue to play next</source>
-        <translation>Lägg &amp;först i uppspelningskön</translation>
+        <translation>&amp;Köa till nästa spelning</translation>
     </message>
     <message>
         <location filename="../../src/gui/librarytree/librarytreewidget.cpp" line="236"/>
         <source>&amp;Remove from playback queue</source>
-        <translation>Ta bo&amp;rt från uppspelningskön</translation>
+        <translation>Ta bo&amp;rt från uppspelningskö</translation>
     </message>
     <message>
         <location filename="../../src/gui/librarytree/librarytreewidget.cpp" line="237"/>
@@ -13644,12 +13644,12 @@ Det förbättrar kompatibiliteten med andra spelare, men endast hela stjärnor k
     <message>
         <location filename="../../src/gui/librarytree/librarytreewidget.cpp" line="992"/>
         <source>Show scrollbar</source>
-        <translation>Visa rullningslist</translation>
+        <translation>Visa skrollningslist</translation>
     </message>
     <message>
         <location filename="../../src/gui/librarytree/librarytreewidget.cpp" line="993"/>
         <source>Alternating row colours</source>
-        <translation>Växlande radfärger</translation>
+        <translation>Zebramönstrade rader</translation>
     </message>
     <message>
         <location filename="../../src/gui/librarytree/librarytreewidget.cpp" line="1064"/>
@@ -13707,12 +13707,12 @@ Det förbättrar kompatibiliteten med andra spelare, men endast hela stjärnor k
     <message>
         <location filename="../../src/gui/logging/logwidget.cpp" line="104"/>
         <source>Trace</source>
-        <translation>Spårning</translation>
+        <translation>Spåra</translation>
     </message>
     <message>
         <location filename="../../src/gui/logging/logwidget.cpp" line="105"/>
         <source>Debug</source>
-        <translation>Felsökning</translation>
+        <translation>Avbugga</translation>
     </message>
     <message>
         <location filename="../../src/gui/logging/logwidget.cpp" line="106"/>
@@ -13727,7 +13727,7 @@ Det förbättrar kompatibiliteten med andra spelare, men endast hela stjärnor k
     <message>
         <location filename="../../src/gui/logging/logwidget.cpp" line="108"/>
         <source>Critical</source>
-        <translation>Kritisk</translation>
+        <translation>Kritiskt</translation>
     </message>
     <message>
         <location filename="../../src/gui/logging/logwidget.cpp" line="129"/>
@@ -13746,7 +13746,7 @@ Det förbättrar kompatibiliteten med andra spelare, men endast hela stjärnor k
     <message>
         <location filename="../../src/gui/metadatalookup/lookupresultsmodel.cpp" line="41"/>
         <source>Release</source>
-        <translation>Utgåva</translation>
+        <translation>Utsläpp</translation>
     </message>
     <message>
         <location filename="../../src/gui/metadatalookup/lookupresultsmodel.cpp" line="43"/>
@@ -13756,7 +13756,7 @@ Det förbättrar kompatibiliteten med andra spelare, men endast hela stjärnor k
     <message>
         <location filename="../../src/gui/metadatalookup/lookupresultsmodel.cpp" line="45"/>
         <source>Date/Country</source>
-        <translation>Datum/land</translation>
+        <translation>Datum/Land</translation>
     </message>
     <message>
         <location filename="../../src/gui/metadatalookup/lookupresultsmodel.cpp" line="47"/>
@@ -13774,7 +13774,7 @@ Det förbättrar kompatibiliteten med andra spelare, men endast hela stjärnor k
     <message>
         <location filename="../../src/gui/controls/lovecontrol.cpp" line="230"/>
         <source>Love Control</source>
-        <translation>Favoritreglage</translation>
+        <translation>Älskkontroll</translation>
     </message>
 </context>
 <context>
@@ -13782,17 +13782,17 @@ Det förbättrar kompatibiliteten med andra spelare, men endast hela stjärnor k
     <message>
         <location filename="../../src/plugins/lyrics/lyricsconfigwidget.cpp" line="50"/>
         <source>Seek on click</source>
-        <translation>Spola till raden vid klick</translation>
+        <translation>Spola vid klick</translation>
     </message>
     <message>
         <location filename="../../src/plugins/lyrics/lyricsconfigwidget.cpp" line="52"/>
         <source>Synced scroll duration</source>
-        <translation>Rullningstid för synkroniserad låttext</translation>
+        <translation>Synkad skrollängd</translation>
     </message>
     <message>
         <location filename="../../src/plugins/lyrics/lyricsconfigwidget.cpp" line="54"/>
         <source>Edge fade size</source>
-        <translation>Kanttoningens storlek</translation>
+        <translation>Kant-toningsstorlek</translation>
     </message>
     <message>
         <location filename="../../src/plugins/lyrics/lyricsconfigwidget.cpp" line="55"/>
@@ -13814,7 +13814,7 @@ Det förbättrar kompatibiliteten med andra spelare, men endast hela stjärnor k
     <message>
         <location filename="../../src/plugins/lyrics/lyricsconfigwidget.cpp" line="58"/>
         <source>Show scrollbar</source>
-        <translation>Visa rullningslist</translation>
+        <translation>Visa skrollningslist</translation>
     </message>
     <message>
         <location filename="../../src/plugins/lyrics/lyricsconfigwidget.cpp" line="68"/>
@@ -13834,23 +13834,23 @@ Det förbättrar kompatibiliteten med andra spelare, men endast hela stjärnor k
     <message>
         <location filename="../../src/plugins/lyrics/lyricsconfigwidget.cpp" line="71"/>
         <source>Unplayed line colour</source>
-        <translation>Färg på ospelade rader</translation>
+        <translation>Ospelad rad-färg</translation>
     </message>
     <message>
         <location filename="../../src/plugins/lyrics/lyricsconfigwidget.cpp" line="72"/>
         <source>Played line colour</source>
-        <translation>Färg på spelade rader</translation>
+        <translation>Spelad rad-färg</translation>
     </message>
     <message>
         <location filename="../../src/plugins/lyrics/lyricsconfigwidget.cpp" line="73"/>
         <location filename="../../src/plugins/lyrics/lyricsconfigwidget.cpp" line="74"/>
         <source>Current line colour</source>
-        <translation>Färg på aktuell rad</translation>
+        <translation>Aktuell rad-färg</translation>
     </message>
     <message>
         <location filename="../../src/plugins/lyrics/lyricsconfigwidget.cpp" line="75"/>
         <source>Current word colour</source>
-        <translation>Färg på aktuellt ord</translation>
+        <translation>Aktuell ordfärg</translation>
     </message>
     <message>
         <location filename="../../src/plugins/lyrics/lyricsconfigwidget.cpp" line="76"/>
@@ -13861,12 +13861,12 @@ Det förbättrar kompatibiliteten med andra spelare, men endast hela stjärnor k
         <location filename="../../src/plugins/lyrics/lyricsconfigwidget.cpp" line="77"/>
         <location filename="../../src/plugins/lyrics/lyricsconfigwidget.cpp" line="78"/>
         <source>Current line font</source>
-        <translation>Typsnitt för aktuell rad</translation>
+        <translation>Aktuell rad-typsnitt</translation>
     </message>
     <message>
         <location filename="../../src/plugins/lyrics/lyricsconfigwidget.cpp" line="79"/>
         <source>Current word font</source>
-        <translation>Typsnitt för aktuellt ord</translation>
+        <translation>Altuellt ordttypsnitt</translation>
     </message>
     <message>
         <location filename="../../src/plugins/lyrics/lyricsconfigwidget.cpp" line="82"/>
@@ -13880,42 +13880,42 @@ Det förbättrar kompatibiliteten med andra spelare, men endast hela stjärnor k
     <message>
         <location filename="../../src/plugins/lyrics/lyricsconfigwidget.cpp" line="85"/>
         <source>This will only function with synced lyrics.</source>
-        <translation>Fungerar bara med synkroniserade låttexter.</translation>
+        <translation>Detta kommer bara fungera med synkade låttexter.</translation>
     </message>
     <message>
         <location filename="../../src/plugins/lyrics/lyricsconfigwidget.cpp" line="87"/>
         <source>This will be displayed if lyrics for the current track can’t be found.</source>
-        <translation>Visas om ingen låttext hittas för det aktuella spåret.</translation>
+        <translation>Detta kommer visas om låttext för aktuellt spår inte kan hittas.</translation>
     </message>
     <message>
         <location filename="../../src/plugins/lyrics/lyricsconfigwidget.cpp" line="92"/>
         <source>No lyrics script</source>
-        <translation>Skript när låttext saknas</translation>
+        <translation>Ingen lyrik-skript</translation>
     </message>
     <message>
         <location filename="../../src/plugins/lyrics/lyricsconfigwidget.cpp" line="97"/>
         <source>Scrolling</source>
-        <translation>Rullning</translation>
+        <translation>Skrollning</translation>
     </message>
     <message>
         <location filename="../../src/plugins/lyrics/lyricsconfigwidget.cpp" line="103"/>
         <source>Scroll Mode</source>
-        <translation>Rullningsläge</translation>
+        <translation>Skrolläge</translation>
     </message>
     <message>
         <location filename="../../src/plugins/lyrics/lyricsconfigwidget.cpp" line="105"/>
         <source>No automatic scrolling will take place</source>
-        <translation>Ingen automatisk rullning</translation>
+        <translation>Ingen automatisk skrollning kommer ske</translation>
     </message>
     <message>
         <location filename="../../src/plugins/lyrics/lyricsconfigwidget.cpp" line="106"/>
         <source>Synced lyrics will be scrolled</source>
-        <translation>Synkroniserade låttexter rullas automatiskt</translation>
+        <translation>Synkad låttext kommer skrollas</translation>
     </message>
     <message>
         <location filename="../../src/plugins/lyrics/lyricsconfigwidget.cpp" line="107"/>
         <source>All lyrics will be scrolled</source>
-        <translation>Alla låttexter rullas automatiskt</translation>
+        <translation>All låttext kommer skrollas</translation>
     </message>
     <message>
         <location filename="../../src/plugins/lyrics/lyricsconfigwidget.cpp" line="126"/>
@@ -13950,12 +13950,12 @@ Det förbättrar kompatibiliteten med andra spelare, men endast hela stjärnor k
     <message>
         <location filename="../../src/plugins/lyrics/lyricsconfigwidget.cpp" line="160"/>
         <source>Top and bottom margins apply to lyrics that are not centred at that edge.</source>
-        <translation>Övre och nedre marginal gäller när låttexten inte centreras vid respektive kant.</translation>
+        <translation>Topp- och bottenmarginaler appliceras på låttext som inte är centrerad vid den kanten.</translation>
     </message>
     <message>
         <location filename="../../src/plugins/lyrics/lyricsconfigwidget.cpp" line="170"/>
         <source>These options apply to synced lyrics and automatically scrolling unsynced lyrics.</source>
-        <translation>Alternativen gäller synkroniserade låttexter och osynkroniserade låttexter med automatisk rullning.</translation>
+        <translation>Dessa alternativ appliceras på synkad låttext och automatiskt skrollande osynkad låttext.</translation>
     </message>
     <message>
         <location filename="../../src/plugins/lyrics/lyricsconfigwidget.cpp" line="184"/>
@@ -13976,18 +13976,18 @@ Det förbättrar kompatibiliteten med andra spelare, men endast hela stjärnor k
     <message>
         <location filename="../../src/plugins/lyrics/lyricsconfigwidget.cpp" line="203"/>
         <source>Scrolling lyrics</source>
-        <translation>Rullande låttexter</translation>
+        <translation>Skrollande låttext</translation>
     </message>
     <message>
         <location filename="../../src/plugins/lyrics/lyricsconfigwidget.cpp" line="204"/>
         <source>All lyrics</source>
-        <translation>Alla låttexter</translation>
+        <translation>All låttext</translation>
     </message>
     <message>
         <location filename="../../src/plugins/lyrics/lyricsconfigwidget.cpp" line="210"/>
         <location filename="../../src/plugins/lyrics/lyricsconfigwidget.cpp" line="223"/>
         <source>Apply to</source>
-        <translation>Tillämpa på</translation>
+        <translation>Applicera på</translation>
     </message>
     <message>
         <location filename="../../src/plugins/lyrics/lyricsconfigwidget.cpp" line="256"/>
@@ -14002,12 +14002,12 @@ Det förbättrar kompatibiliteten med andra spelare, men endast hela stjärnor k
     <message>
         <location filename="../../src/plugins/lyrics/lyricsconfigwidget.cpp" line="59"/>
         <source>Centre first line</source>
-        <translation>Centrera första raden</translation>
+        <translation>Centrera första rad</translation>
     </message>
     <message>
         <location filename="../../src/plugins/lyrics/lyricsconfigwidget.cpp" line="60"/>
         <source>Centre last line</source>
-        <translation>Centrera sista raden</translation>
+        <translation>Centrera sista rad</translation>
     </message>
     <message>
         <location filename="../../src/plugins/lyrics/lyricsconfigwidget.cpp" line="152"/>
@@ -14022,12 +14022,12 @@ Det förbättrar kompatibiliteten med andra spelare, men endast hela stjärnor k
     <message>
         <location filename="../../src/plugins/lyrics/lyricsconfigwidget.cpp" line="156"/>
         <source>Top</source>
-        <translation>Överkant</translation>
+        <translation>Topp</translation>
     </message>
     <message>
         <location filename="../../src/plugins/lyrics/lyricsconfigwidget.cpp" line="158"/>
         <source>Bottom</source>
-        <translation>Nederkant</translation>
+        <translation>Botten</translation>
     </message>
     <message>
         <location filename="../../src/plugins/lyrics/lyricsconfigwidget.cpp" line="182"/>
@@ -14063,7 +14063,7 @@ Det förbättrar kompatibiliteten med andra spelare, men endast hela stjärnor k
     <message>
         <location filename="../../src/plugins/lyrics/lyricsconfigwidget.cpp" line="220"/>
         <source>Controls whether playback progress is shown for line-synced lyrics, word-synced lyrics, or both.</source>
-        <translation>Styr om uppspelningsförloppet markeras i låttexter med tidsangivelser för rader, ord eller båda.</translation>
+        <translation>Kontrollerar om uppspelningsförlopp visas för radsynkade låttexter, ordsynkade låttexter eller båda.</translation>
     </message>
     <message>
         <location filename="../../src/plugins/lyrics/lyricsconfigwidget.cpp" line="254"/>
@@ -14091,17 +14091,17 @@ Det förbättrar kompatibiliteten med andra spelare, men endast hela stjärnor k
     <message>
         <location filename="../../src/plugins/lyrics/lyricseditor.cpp" line="123"/>
         <source>Insert/Update</source>
-        <translation>Infoga/uppdatera</translation>
+        <translation>Infoga/Uppdatera</translation>
     </message>
     <message>
         <location filename="../../src/plugins/lyrics/lyricseditor.cpp" line="125"/>
         <source>Rewind line (−100 ms)</source>
-        <translation>Flytta radens tidsstämpel bakåt (−100 ms)</translation>
+        <translation>Backa en rad (−100&#xa0;ms)</translation>
     </message>
     <message>
         <location filename="../../src/plugins/lyrics/lyricseditor.cpp" line="126"/>
         <source>Forward line (+100 ms)</source>
-        <translation>Flytta radens tidsstämpel framåt (+100 ms)</translation>
+        <translation>Gå fram rad (+100&#xa0;ms)</translation>
     </message>
     <message>
         <location filename="../../src/plugins/lyrics/lyricseditor.cpp" line="127"/>
@@ -14121,7 +14121,7 @@ Det förbättrar kompatibiliteten med andra spelare, men endast hela stjärnor k
     <message>
         <location filename="../../src/plugins/lyrics/lyricseditor.cpp" line="124"/>
         <source>Update and Next Line</source>
-        <translation>Uppdatera och gå till nästa rad</translation>
+        <translation>Uppdatera och nästa rad</translation>
     </message>
     <message>
         <location filename="../../src/plugins/lyrics/lyricseditor.cpp" line="136"/>
@@ -14216,7 +14216,7 @@ Det förbättrar kompatibiliteten med andra spelare, men endast hela stjärnor k
         <location filename="../../src/plugins/lyrics/settings/lyricssavingpage.cpp" line="313"/>
         <location filename="../../src/plugins/lyrics/settings/lyricssavingpage.cpp" line="314"/>
         <source>Saving</source>
-        <translation>Spara</translation>
+        <translation>Sparande</translation>
     </message>
     <message>
         <location filename="../../src/plugins/lyrics/settings/lyricssavingpage.cpp" line="314"/>
@@ -14244,12 +14244,12 @@ Det förbättrar kompatibiliteten med andra spelare, men endast hela stjärnor k
     <message>
         <location filename="../../src/plugins/lyrics/settings/lyricssavingpage.cpp" line="88"/>
         <source>Save to metadata tag</source>
-        <translation>Spara i metadatatagg</translation>
+        <translation>Spara till metadata-tagg</translation>
     </message>
     <message>
         <location filename="../../src/plugins/lyrics/settings/lyricssavingpage.cpp" line="89"/>
         <source>Save to directory</source>
-        <translation>Spara i mapp</translation>
+        <translation>Spara till mapp</translation>
     </message>
     <message>
         <location filename="../../src/plugins/lyrics/settings/lyricssavingpage.cpp" line="90"/>
@@ -14269,7 +14269,7 @@ Det förbättrar kompatibiliteten med andra spelare, men endast hela stjärnor k
     <message>
         <location filename="../../src/plugins/lyrics/settings/lyricssavingpage.cpp" line="97"/>
         <source>Collapse duplicate lines</source>
-        <translation>Slå ihop identiska rader</translation>
+        <translation>Kollapsa dubbla rader</translation>
     </message>
     <message>
         <location filename="../../src/plugins/lyrics/settings/lyricssavingpage.cpp" line="98"/>
@@ -14279,7 +14279,7 @@ Det förbättrar kompatibiliteten med andra spelare, men endast hela stjärnor k
     <message>
         <location filename="../../src/plugins/lyrics/settings/lyricssavingpage.cpp" line="101"/>
         <source>Save Scheme</source>
-        <translation>När låttexten sparas</translation>
+        <translation>Sparningsplan</translation>
     </message>
     <message>
         <location filename="../../src/plugins/lyrics/settings/lyricssavingpage.cpp" line="109"/>
@@ -14289,7 +14289,7 @@ Det förbättrar kompatibiliteten med andra spelare, men endast hela stjärnor k
     <message>
         <location filename="../../src/plugins/lyrics/settings/lyricssavingpage.cpp" line="116"/>
         <source>Autosave Preference</source>
-        <translation>Vad som ska sparas automatiskt</translation>
+        <translation>Autosparningspreferens</translation>
     </message>
     <message>
         <location filename="../../src/plugins/lyrics/settings/lyricssavingpage.cpp" line="124"/>
@@ -14299,12 +14299,12 @@ Det förbättrar kompatibiliteten med andra spelare, men endast hela stjärnor k
     <message>
         <location filename="../../src/plugins/lyrics/settings/lyricssavingpage.cpp" line="127"/>
         <source>Synced lyric tag</source>
-        <translation>Tagg för synkroniserad låttext</translation>
+        <translation>Synkad låttext-tagg</translation>
     </message>
     <message>
         <location filename="../../src/plugins/lyrics/settings/lyricssavingpage.cpp" line="128"/>
         <source>Unsynced lyric tag</source>
-        <translation>Tagg för osynkroniserad låttext</translation>
+        <translation>Osynkad låttext-tagg</translation>
     </message>
     <message>
         <location filename="../../src/plugins/lyrics/settings/lyricssavingpage.cpp" line="129"/>
@@ -14329,26 +14329,26 @@ Det förbättrar kompatibiliteten med andra spelare, men endast hela stjärnor k
     <message>
         <location filename="../../src/plugins/lyrics/settings/lyricssavingpage.cpp" line="152"/>
         <source>Keep Original</source>
-        <translation>Behåll originalet</translation>
+        <translation>Behåll ursprungliga</translation>
     </message>
     <message>
         <location filename="../../src/plugins/lyrics/settings/lyricssavingpage.cpp" line="153"/>
         <source>Remove original</source>
-        <translation>Ta bort originalet</translation>
+        <translation>Ta bort ursprungliga</translation>
     </message>
     <message>
         <location filename="../../src/plugins/lyrics/settings/lyricssavingpage.cpp" line="155"/>
         <source>Determines what happens if lyrics are saved to a different location (file ↔ tag).
 Keep original: keeps the previous version of the lyrics in its original location.
 Remove original: deletes the previous file or tag after saving.</source>
-        <translation>Anger vad som händer när en låttext sparas på en ny plats (fil ↔ tagg).
-Behåll originalet: den tidigare versionen behålls på sin ursprungliga plats.
-Ta bort originalet: den tidigare filen eller taggen tas bort när låttexten har sparats.</translation>
+        <translation>Bestämmer vad som händer om låttexter är sparade på en annan plats (fil ↔ tagg).
+Behåll ursprungliga: Behåller den förra versionen av låttexterna i dess ursprungliga plats.
+Ta bort ursprungliga: Raderar den förra filen eller taggen efter sparande.</translation>
     </message>
     <message>
         <location filename="../../src/plugins/lyrics/settings/lyricssavingpage.cpp" line="160"/>
         <source>Conflict policy</source>
-        <translation>Hantering av konflikter</translation>
+        <translation>Konfliktpolicy</translation>
     </message>
     <message>
         <location filename="../../src/plugins/lyrics/settings/lyricssavingpage.cpp" line="302"/>
@@ -14399,12 +14399,12 @@ Ta bort originalet: den tidigare filen eller taggen tas bort när låttexten har
     <message>
         <location filename="../../src/plugins/lyrics/lyricssearchdialog.cpp" line="223"/>
         <source>No lyrics found</source>
-        <translation>Ingen låttext hittades</translation>
+        <translation>Ingen låttext hittad</translation>
     </message>
     <message>
         <location filename="../../src/plugins/lyrics/lyricssearchdialog.cpp" line="291"/>
         <source>Saved lyrics from %1</source>
-        <translation>Låttexten från %1 har sparats</translation>
+        <translation>Sparade låttext från %1</translation>
     </message>
 </context>
 <context>
@@ -14468,17 +14468,17 @@ Ta bort originalet: den tidigare filen eller taggen tas bort när låttexten har
     <message>
         <location filename="../../src/plugins/lyrics/settings/lyricssearchingpage.cpp" line="66"/>
         <source>Automatically search for lyrics on starting playback</source>
-        <translation>Sök automatiskt efter låttext när uppspelningen startar</translation>
+        <translation>Sök automatiskt efter låttext vid start av uppspelning</translation>
     </message>
     <message>
         <location filename="../../src/plugins/lyrics/settings/lyricssearchingpage.cpp" line="67"/>
         <source>Skip remaining sources when lyrics are found</source>
-        <translation>Hoppa över återstående källor när en låttext hittas</translation>
+        <translation>Hoppa över återstående källor när låttext är hittad</translation>
     </message>
     <message>
         <location filename="../../src/plugins/lyrics/settings/lyricssearchingpage.cpp" line="68"/>
         <source>Skip external sources if local lyrics are found</source>
-        <translation>Hoppa över externa källor om en lokal låttext hittas</translation>
+        <translation>Hoppa över externa källor om lokal låttext är hittad</translation>
     </message>
     <message>
         <location filename="../../src/plugins/lyrics/settings/lyricssearchingpage.cpp" line="69"/>
@@ -14488,7 +14488,7 @@ Ta bort originalet: den tidigare filen eller taggen tas bort när låttexten har
     <message>
         <location filename="../../src/plugins/lyrics/settings/lyricssearchingpage.cpp" line="74"/>
         <source>Minimum match threshold</source>
-        <translation>Minsta grad av överensstämmelse</translation>
+        <translation>Minimala matchgränsen</translation>
     </message>
     <message>
         <location filename="../../src/plugins/lyrics/settings/lyricssearchingpage.cpp" line="76"/>
@@ -14525,7 +14525,7 @@ Lokala låttexter läses in ändå.</translation>
     <message>
         <location filename="../../src/plugins/lyrics/settings/lyricssearchingpage.cpp" line="93"/>
         <source>Only local lyrics will be used if unchecked</source>
-        <translation>Om rutan avmarkeras används bara lokala låttexter</translation>
+        <translation>Endast lokala låttexter kommer användas om obockat</translation>
     </message>
 </context>
 <context>
@@ -14552,12 +14552,12 @@ Lokala låttexter läses in ändå.</translation>
     <message>
         <location filename="../../src/plugins/lyrics/settings/lyricssourcespage.cpp" line="86"/>
         <source>Lyrics will be searched for in the above order.</source>
-        <translation>Låttexter söks i källorna i den ordning som visas ovan.</translation>
+        <translation>Låttexter kommer sökas i ordningen ovan.</translation>
     </message>
     <message>
         <location filename="../../src/plugins/lyrics/settings/lyricssourcespage.cpp" line="87"/>
         <source>Metadata tags</source>
-        <translation>Metadatataggar</translation>
+        <translation>Metadata-taggar</translation>
     </message>
     <message>
         <location filename="../../src/plugins/lyrics/settings/lyricssourcespage.cpp" line="89"/>
@@ -14595,12 +14595,12 @@ Lokala låttexter läses in ändå.</translation>
     <message>
         <location filename="../../src/plugins/lyrics/lyricswidget.cpp" line="618"/>
         <source>Auto-search for lyrics</source>
-        <translation>Sök automatiskt efter låttext</translation>
+        <translation>Autosök efter låttext</translation>
     </message>
     <message>
         <location filename="../../src/plugins/lyrics/lyricswidget.cpp" line="619"/>
         <source>Search for lyrics for the current track</source>
-        <translation>Sök efter låttext för det aktuella spåret</translation>
+        <translation>Sök efter låttext för aktuellt spår</translation>
     </message>
     <message>
         <location filename="../../src/plugins/lyrics/lyricswidget.cpp" line="623"/>
@@ -14610,7 +14610,7 @@ Lokala låttexter läses in ändå.</translation>
     <message>
         <location filename="../../src/plugins/lyrics/lyricswidget.cpp" line="624"/>
         <source>Open the lyrics search dialog for the current track</source>
-        <translation>Öppna sökfönstret för det aktuella spårets låttext</translation>
+        <translation>Öppna låttext-sökdialogen för det aktuella spåret</translation>
     </message>
     <message>
         <location filename="../../src/plugins/lyrics/lyricswidget.cpp" line="629"/>
@@ -14630,12 +14630,12 @@ Lokala låttexter läses in ändå.</translation>
     <message>
         <location filename="../../src/plugins/lyrics/lyricswidget.cpp" line="637"/>
         <source>Save lyrics using current settings</source>
-        <translation>Spara låttexten med de aktuella inställningarna</translation>
+        <translation>Spara låttext med aktuella inställningar</translation>
     </message>
     <message>
         <location filename="../../src/plugins/lyrics/lyricswidget.cpp" line="646"/>
         <source>Show scrollbar</source>
-        <translation>Visa rullningslist</translation>
+        <translation>Visa skrollningslist</translation>
     </message>
     <message>
         <location filename="../../src/plugins/lyrics/lyricswidget.cpp" line="655"/>
@@ -14718,7 +14718,7 @@ Lokala låttexter läses in ändå.</translation>
     <message>
         <location filename="../../src/gui/metadatalookup/metadatachangesdialog.cpp" line="50"/>
         <source>%1 across %2.</source>
-        <translation>%1 i %2.</translation>
+        <translation>%1 över %2.</translation>
     </message>
     <message>
         <location filename="../../src/gui/metadatalookup/metadatachangesdialog.cpp" line="54"/>
@@ -14763,7 +14763,7 @@ Lokala låttexter läses in ändå.</translation>
     <message>
         <location filename="../../src/gui/metadatalookup/metadatachangesdialog.cpp" line="139"/>
         <source>Modified</source>
-        <translation>Ändrad</translation>
+        <translation>Modifierad</translation>
     </message>
     <message>
         <location filename="../../src/gui/metadatalookup/metadatachangesdialog.cpp" line="146"/>
@@ -14777,12 +14777,12 @@ Lokala låttexter läses in ändå.</translation>
     <message>
         <location filename="../../src/gui/metadatalookup/metadatalookupdialog.cpp" line="165"/>
         <source>Metadata Lookup</source>
-        <translation>Sök efter metadata</translation>
+        <translation>Metadatauppsökning</translation>
     </message>
     <message>
         <location filename="../../src/gui/metadatalookup/metadatalookupdialog.cpp" line="278"/>
         <source>First track, last track, lead-out sector, then track offsets</source>
-        <translation>Första spåret, sista spåret, slutsektorn (lead-out) och sedan spårens startpositioner</translation>
+        <translation>Första spår, sista spår, utledande sektor, sedan spårförskjutningar</translation>
     </message>
     <message>
         <location filename="../../src/gui/metadatalookup/metadatalookupdialog.cpp" line="287"/>
@@ -14825,17 +14825,17 @@ Lokala låttexter läses in ändå.</translation>
     <message>
         <location filename="../../src/gui/metadatalookup/metadatalookupdialog.cpp" line="331"/>
         <source>Lookup by</source>
-        <translation>Sök med</translation>
+        <translation>Sök efter</translation>
     </message>
     <message>
         <location filename="../../src/gui/metadatalookup/metadatalookupdialog.cpp" line="337"/>
         <source>Search for a release to see matching results</source>
-        <translation>Sök efter en utgåva för att visa träffar</translation>
+        <translation>Sök på ett utsläpp för att se matchande resultat</translation>
     </message>
     <message>
         <location filename="../../src/gui/metadatalookup/metadatalookupdialog.cpp" line="350"/>
         <source>Release information</source>
-        <translation>Information om utgåvan</translation>
+        <translation>Utsläppsinformation</translation>
     </message>
     <message>
         <location filename="../../src/gui/metadatalookup/metadatalookupdialog.cpp" line="372"/>
@@ -14845,7 +14845,7 @@ Lokala låttexter läses in ändå.</translation>
     <message>
         <location filename="../../src/gui/metadatalookup/metadatalookupdialog.cpp" line="373"/>
         <source>Original release date</source>
-        <translation>Ursprungligt utgivningsdatum</translation>
+        <translation>Ursprungligt utsläppsdatum</translation>
     </message>
     <message>
         <location filename="../../src/gui/metadatalookup/metadatalookupdialog.cpp" line="374"/>
@@ -14885,22 +14885,22 @@ Lokala låttexter läses in ändå.</translation>
     <message>
         <location filename="../../src/gui/metadatalookup/metadatalookupdialog.cpp" line="387"/>
         <source>Open release page</source>
-        <translation>Öppna utgåvans sida</translation>
+        <translation>Öppna utsläppssida</translation>
     </message>
     <message>
         <location filename="../../src/gui/metadatalookup/metadatalookupdialog.cpp" line="396"/>
         <source>Releases</source>
-        <translation>Utgåvor</translation>
+        <translation>Utsläpp</translation>
     </message>
     <message>
         <location filename="../../src/gui/metadatalookup/metadatalookupdialog.cpp" line="406"/>
         <source>Select a release above to load its tracks</source>
-        <translation>Välj en utgåva ovan för att läsa in dess spår</translation>
+        <translation>Välj ett utsläpp ovan för att läsa in dess spår</translation>
     </message>
     <message>
         <location filename="../../src/gui/metadatalookup/metadatalookupdialog.cpp" line="417"/>
         <source>No local tracks were selected</source>
-        <translation>Inga lokala spår har valts</translation>
+        <translation>Inga lokala spår var valda</translation>
     </message>
     <message>
         <location filename="../../src/gui/metadatalookup/metadatalookupdialog.cpp" line="438"/>
@@ -14910,7 +14910,7 @@ Lokala låttexter läses in ändå.</translation>
     <message>
         <location filename="../../src/gui/metadatalookup/metadatalookupdialog.cpp" line="449"/>
         <source>Drag rows to align tracks</source>
-        <translation>Dra raderna så att motsvarande spår hamnar bredvid varandra</translation>
+        <translation>Dra rader för att positionera spår</translation>
     </message>
     <message>
         <location filename="../../src/gui/metadatalookup/metadatalookupdialog.cpp" line="452"/>
@@ -14955,7 +14955,7 @@ Lokala låttexter läses in ändå.</translation>
     <message>
         <location filename="../../src/gui/metadatalookup/metadatalookupdialog.cpp" line="485"/>
         <source>Use original date for Date</source>
-        <translation>Använd ursprungligt utgivningsdatum i datumfältet</translation>
+        <translation>Använd ursprungligt datum för datum</translation>
     </message>
     <message>
         <location filename="../../src/gui/metadatalookup/metadatalookupdialog.cpp" line="488"/>
@@ -14970,17 +14970,17 @@ Lokala låttexter läses in ändå.</translation>
     <message>
         <location filename="../../src/gui/metadatalookup/metadatalookupdialog.cpp" line="490"/>
         <source>Write genres supplied by the selected metadata provider when available.</source>
-        <translation>Skriv genrer från den valda metadataleverantören om de finns tillgängliga.</translation>
+        <translation>Skriv genrer tillförda från de valda metadataleverantörerna när tillgängligt.</translation>
     </message>
     <message>
         <location filename="../../src/gui/metadatalookup/metadatalookupdialog.cpp" line="491"/>
         <source>Write identifiers supplied by the selected metadata provider.</source>
-        <translation>Skriv identifierare från den valda metadataleverantören.</translation>
+        <translation>Skriv identifierare tillförd från den valda metadataleverantören.</translation>
     </message>
     <message>
         <location filename="../../src/gui/metadatalookup/metadatalookupdialog.cpp" line="493"/>
         <source>Use the original release date for the Date tag instead of this specific release’s date.</source>
-        <translation>Använd det ursprungliga utgivningsdatumet i datumtaggen i stället för datumet för just den här utgåvan.</translation>
+        <translation>Använd det ursprungliga utsläppsdatumet för datumtaggen istället för detta specifika utsläppets datum.</translation>
     </message>
     <message>
         <location filename="../../src/gui/metadatalookup/metadatalookupdialog.cpp" line="499"/>
@@ -14990,7 +14990,7 @@ Lokala låttexter läses in ändå.</translation>
     <message>
         <location filename="../../src/gui/metadatalookup/metadatalookupdialog.cpp" line="502"/>
         <source>Existing metadata</source>
-        <translation>Befintliga metadata</translation>
+        <translation>Existerande metadata</translation>
     </message>
     <message>
         <location filename="../../src/gui/metadatalookup/metadatalookupdialog.cpp" line="509"/>
@@ -15020,14 +15020,14 @@ Lokala låttexter läses in ändå.</translation>
     <message>
         <location filename="../../src/gui/metadatalookup/metadatalookupdialog.cpp" line="542"/>
         <source>No matching releases found.</source>
-        <translation>Inga matchande utgåvor hittades.</translation>
+        <translation>Inga matchande utsläpp hittades.</translation>
     </message>
     <message numerus="yes">
         <location filename="../../src/gui/metadatalookup/metadatalookupdialog.cpp" line="543"/>
         <source>Found %Ln release(s).</source>
         <translation>
-            <numerusform>Hittade %Ln utgåva.</numerusform>
-            <numerusform>Hittade %Ln utgåvor.</numerusform>
+            <numerusform>Hittade %Ln utsläpp.</numerusform>
+            <numerusform>Hittade %Ln utsläpp.</numerusform>
         </translation>
     </message>
     <message>
@@ -15043,7 +15043,7 @@ Lokala låttexter läses in ändå.</translation>
     <message>
         <location filename="../../src/gui/metadatalookup/metadatalookupdialog.cpp" line="1036"/>
         <source>Clear existing tags?</source>
-        <translation>Rensa befintliga taggar?</translation>
+        <translation>Rensa existerande taggar?</translation>
     </message>
     <message>
         <location filename="../../src/gui/metadatalookup/metadatalookupdialog.cpp" line="1041"/>
@@ -15058,7 +15058,7 @@ Lokala låttexter läses in ändå.</translation>
     <message>
         <location filename="../../src/gui/metadatalookup/metadatalookupdialog.cpp" line="475"/>
         <source>Clear writable tags, then apply</source>
-        <translation>Rensa skrivbara taggar och tillämpa sedan ändringarna</translation>
+        <translation>Rensa skrivbara taggar, applicera sedan</translation>
     </message>
     <message>
         <location filename="../../src/gui/metadatalookup/metadatalookupdialog.cpp" line="616"/>
@@ -15068,22 +15068,22 @@ Lokala låttexter läses in ändå.</translation>
     <message>
         <location filename="../../src/gui/metadatalookup/metadatalookupdialog.cpp" line="619"/>
         <source>Release</source>
-        <translation>Utgåva</translation>
+        <translation>Utsläpp</translation>
     </message>
     <message>
         <location filename="../../src/gui/metadatalookup/metadatalookupdialog.cpp" line="622"/>
         <source>Release group</source>
-        <translation>Utgåvegrupp</translation>
+        <translation>Utsläppsgrupp</translation>
     </message>
     <message>
         <location filename="../../src/gui/metadatalookup/metadatalookupdialog.cpp" line="625"/>
         <source>%1 ID</source>
-        <translation>%1-ID</translation>
+        <translation>%1 ID</translation>
     </message>
     <message>
         <location filename="../../src/gui/metadatalookup/metadatalookupdialog.cpp" line="807"/>
         <source>The selected release does not contain the queried disc.</source>
-        <translation>Den valda utgåvan innehåller inte den skiva du sökte efter.</translation>
+        <translation>Det valda utsläppet innehåller inte den efterfrågade skiven.</translation>
     </message>
     <message>
         <location filename="../../src/gui/metadatalookup/metadatalookupdialog.cpp" line="881"/>
@@ -15093,37 +15093,37 @@ Lokala låttexter läses in ändå.</translation>
     <message>
         <location filename="../../src/gui/metadatalookup/metadatalookupdialog.cpp" line="925"/>
         <source>One or more selected tracks cannot be updated.</source>
-        <translation>Ett eller flera av de valda spåren kan inte uppdateras.</translation>
+        <translation>Ett eller fler valda spår kan inte uppdateras.</translation>
     </message>
     <message>
         <location filename="../../src/gui/metadatalookup/metadatalookupdialog.cpp" line="929"/>
         <source>Review unmatched or ambiguous tracks before applying metadata.</source>
-        <translation>Granska spår som saknar träff eller har flera möjliga träffar innan du tillämpar metadata.</translation>
+        <translation>Kontrollera omatchade eller ambiguösa spår innan applicering av metadata.</translation>
     </message>
     <message>
         <location filename="../../src/gui/metadatalookup/metadatalookupdialog.cpp" line="930"/>
         <source>Review unmatched or ambiguous tracks before updating files.</source>
-        <translation>Granska spår som saknar träff eller har flera möjliga träffar innan du uppdaterar filerna.</translation>
+        <translation>Kontrollera omatchade eller ambiguösa spår innan uppdatering av filer.</translation>
     </message>
     <message>
         <location filename="../../src/gui/metadatalookup/metadatalookupdialog.cpp" line="933"/>
         <source>The selected release produces no metadata changes.</source>
-        <translation>Den valda utgåvan medför inga ändringar av metadata.</translation>
+        <translation>Det valda utsläppet tillbringar inga metadataändringar.</translation>
     </message>
     <message numerus="yes">
         <location filename="../../src/gui/metadatalookup/metadatalookupdialog.cpp" line="936"/>
         <source>Metadata will be applied to %Ln track(s).</source>
         <translation>
-            <numerusform>Metadata kommer att tillämpas på %Ln spår.</numerusform>
-            <numerusform>Metadata kommer att tillämpas på %Ln spår.</numerusform>
+            <numerusform>Metadata kommer appliceras på %Ln spår.</numerusform>
+            <numerusform>Metadata kommer appliceras på %Ln spår.</numerusform>
         </translation>
     </message>
     <message numerus="yes">
         <location filename="../../src/gui/metadatalookup/metadatalookupdialog.cpp" line="938"/>
         <source>%Ln track(s) will be updated.</source>
         <translation>
-            <numerusform>%Ln spår kommer att uppdateras.</numerusform>
-            <numerusform>%Ln spår kommer att uppdateras.</numerusform>
+            <numerusform>%Ln spår kommer uppdateras.</numerusform>
+            <numerusform>%Ln spår kommer uppdateras.</numerusform>
         </translation>
     </message>
     <message>
@@ -15165,12 +15165,12 @@ Lokala låttexter läses in ändå.</translation>
     <message>
         <location filename="../../src/gui/metadatalookup/metadatalookupdialog.cpp" line="1009"/>
         <source>Metadata writing was cancelled.</source>
-        <translation>Skrivningen av metadata avbröts.</translation>
+        <translation>Metadataskrivning blev avbruten.</translation>
     </message>
     <message>
         <location filename="../../src/gui/metadatalookup/metadatalookupdialog.cpp" line="1014"/>
         <source>Metadata writing finished:</source>
-        <translation>Skrivningen av metadata är klar:</translation>
+        <translation>Metadataskrivning slutförd:</translation>
     </message>
     <message numerus="yes">
         <location filename="../../src/gui/metadatalookup/metadatalookupdialog.cpp" line="1018"/>
@@ -15183,7 +15183,7 @@ Lokala låttexter läses in ändå.</translation>
     <message>
         <location filename="../../src/gui/metadatalookup/metadatalookupdialog.cpp" line="1037"/>
         <source>Existing metadata and custom tags will be removed before applying the selected release. Ratings, ReplayGain, technical information, playback statistics, and artwork will be preserved.</source>
-        <translation>Befintliga metadata och egna taggar tas bort innan metadata från den valda utgåvan tillämpas. Betyg, ReplayGain, teknisk information, uppspelningsstatistik och bilder behålls.</translation>
+        <translation>Existerande metadata och egna taggar kommer tas bort innan det valda utsläppet appliceras. Betyg, ReplayGain, teknisk information, uppspelningsstatistik och konstverk kommer bevaras.</translation>
     </message>
 </context>
 <context>
@@ -15196,7 +15196,7 @@ Lokala låttexter läses in ändå.</translation>
     <message>
         <location filename="../../src/plugins/mpris/mprispage.cpp" line="122"/>
         <source>Integrations</source>
-        <translation>Integrationer</translation>
+        <translation>Integreringar</translation>
     </message>
     <message>
         <location filename="../../src/plugins/mpris/mprispage.cpp" line="122"/>
@@ -15214,12 +15214,12 @@ Lokala låttexter läses in ändå.</translation>
     <message>
         <location filename="../../src/plugins/mpris/mprispage.cpp" line="63"/>
         <source>Logarithmic dB</source>
-        <translation>Logaritmisk (dB)</translation>
+        <translation>Logaritmisk dB</translation>
     </message>
     <message>
         <location filename="../../src/plugins/mpris/mprispage.cpp" line="64"/>
         <source>Linear dB</source>
-        <translation>Linjär (dB)</translation>
+        <translation>Linjär dB</translation>
     </message>
     <message>
         <location filename="../../src/plugins/mpris/mprispage.cpp" line="65"/>
@@ -15262,37 +15262,37 @@ Lokala låttexter läses in ändå.</translation>
     <message>
         <location filename="../../src/gui/metadatalookup/sources/musicbrainzmetadata.cpp" line="252"/>
         <source>Enter an artist or album.</source>
-        <translation>Ange en artist eller ett album.</translation>
+        <translation>Skriv in en artist eller ett album.</translation>
     </message>
     <message>
         <location filename="../../src/gui/metadatalookup/sources/musicbrainzmetadata.cpp" line="253"/>
         <source>Enter a disc TOC.</source>
-        <translation>Ange skivans innehållsförteckning (TOC).</translation>
+        <translation>Skriv in en skiv-innehållsförteckning.</translation>
     </message>
     <message>
         <location filename="../../src/gui/metadatalookup/sources/musicbrainzmetadata.cpp" line="254"/>
         <source>Enter a MusicBrainz ID.</source>
-        <translation>Ange ett MusicBrainz-ID.</translation>
+        <translation>Skriv in ett MusicBrainz-ID.</translation>
     </message>
     <message>
         <location filename="../../src/gui/metadatalookup/sources/musicbrainzmetadata.cpp" line="268"/>
         <source>The selected result has no release identifier.</source>
-        <translation>Den valda träffen saknar ett utgåve-ID.</translation>
+        <translation>Det valda resultatet har ingen utsläppsidentifierare.</translation>
     </message>
     <message>
         <location filename="../../src/gui/metadatalookup/sources/musicbrainzmetadata.cpp" line="542"/>
         <source>MusicBrainz request failed: %1</source>
-        <translation>Begäran till MusicBrainz misslyckades: %1</translation>
+        <translation>MusicBrainz-begäran misslyckades: %1</translation>
     </message>
     <message>
         <location filename="../../src/gui/metadatalookup/sources/musicbrainzmetadata.cpp" line="556"/>
         <source>Could not read the MusicBrainz search response: %1</source>
-        <translation>Det gick inte att läsa söksvaret från MusicBrainz: %1</translation>
+        <translation>Kunde inte läsa MusicBrainz-sökningssvaret: %1</translation>
     </message>
     <message>
         <location filename="../../src/gui/metadatalookup/sources/musicbrainzmetadata.cpp" line="567"/>
         <source>Could not read the MusicBrainz release response: %1</source>
-        <translation>Det gick inte att läsa svaret från MusicBrainz om utgåvan: %1</translation>
+        <translation>Kunde inte läsa MusicBrainz-utsläppssvaret: %1</translation>
     </message>
 </context>
 <context>
@@ -15376,7 +15376,7 @@ Lokala låttexter läses in ändå.</translation>
     <message>
         <location filename="../../src/plugins/notify/settings/notifypage.cpp" line="283"/>
         <source>Integrations</source>
-        <translation>Integrationer</translation>
+        <translation>Integreringar</translation>
     </message>
 </context>
 <context>
@@ -15384,22 +15384,22 @@ Lokala låttexter läses in ändå.</translation>
     <message>
         <location filename="../../src/plugins/notify/settings/notifypage.cpp" line="87"/>
         <source>Show album art</source>
-        <translation>Visa omslagsbild</translation>
+        <translation>Visa albumkonst</translation>
     </message>
     <message>
         <location filename="../../src/plugins/notify/settings/notifypage.cpp" line="93"/>
         <source>Timeout</source>
-        <translation>Visningstid</translation>
+        <translation>Timeout</translation>
     </message>
     <message>
         <location filename="../../src/plugins/notify/settings/notifypage.cpp" line="81"/>
         <source>Enable notifications</source>
-        <translation>Aktivera notiser</translation>
+        <translation>Sätt på notiser</translation>
     </message>
     <message>
         <location filename="../../src/plugins/notify/settings/notifypage.cpp" line="82"/>
         <source>Notify when repeating a track</source>
-        <translation>Visa en notis när ett spår upprepas</translation>
+        <translation>Skicka notis vid upprepning av spår</translation>
     </message>
     <message>
         <location filename="../../src/plugins/notify/settings/notifypage.cpp" line="83"/>
@@ -15409,27 +15409,27 @@ Lokala låttexter läses in ändå.</translation>
     <message>
         <location filename="../../src/plugins/notify/settings/notifypage.cpp" line="85"/>
         <source>Body</source>
-        <translation>Meddelandetext</translation>
+        <translation>Kropp</translation>
     </message>
     <message>
         <location filename="../../src/plugins/notify/settings/notifypage.cpp" line="88"/>
         <source>Maximum album art size</source>
-        <translation>Största storlek på omslagsbilden</translation>
+        <translation>Maximal albumomslagsstorlek</translation>
     </message>
     <message>
         <location filename="../../src/plugins/notify/settings/notifypage.cpp" line="90"/>
         <source>Show previous</source>
-        <translation>Visa knappen Föregående</translation>
+        <translation>Visa föregående</translation>
     </message>
     <message>
         <location filename="../../src/plugins/notify/settings/notifypage.cpp" line="91"/>
         <source>Show play/pause</source>
-        <translation>Visa knappen Spela/pausa</translation>
+        <translation>Visa spela/pausa</translation>
     </message>
     <message>
         <location filename="../../src/plugins/notify/settings/notifypage.cpp" line="92"/>
         <source>Show next</source>
-        <translation>Visa knappen Nästa</translation>
+        <translation>Visa nästa</translation>
     </message>
     <message>
         <location filename="../../src/plugins/notify/settings/notifypage.cpp" line="96"/>
@@ -15450,12 +15450,12 @@ Lokala låttexter läses in ändå.</translation>
         <location filename="../../src/plugins/notify/settings/notifypage.cpp" line="109"/>
         <location filename="../../src/plugins/notify/settings/notifypage.cpp" line="225"/>
         <source>Maximum width or height of album art sent with notifications</source>
-        <translation>Största bredd eller höjd för omslagsbilder som skickas med notiser</translation>
+        <translation>Maximal bredd eller höjd på albumomslag som skickas med notiser</translation>
     </message>
     <message>
         <location filename="../../src/plugins/notify/settings/notifypage.cpp" line="128"/>
         <source>System default</source>
-        <translation>Systemets standardinställning</translation>
+        <translation>Systemdefault</translation>
     </message>
     <message>
         <location filename="../../src/plugins/notify/settings/notifypage.cpp" line="131"/>
@@ -15476,22 +15476,22 @@ Lokala låttexter läses in ändå.</translation>
     <message>
         <location filename="../../src/plugins/notify/settings/notifypage.cpp" line="158"/>
         <source>&lt;p&gt;The Flatpak notification portal does not support custom timeouts or album art. To use the desktop notification service directly, add &lt;code&gt;org.freedesktop.Notifications&lt;/code&gt; to fooyin’s Session Bus ‘talk’ permissions in Flatseal, or run:&lt;/p&gt;&lt;pre&gt;flatpak override --user --talk-name=org.freedesktop.Notifications org.fooyin.fooyin&lt;/pre&gt;&lt;p&gt;Restart fooyin after changing its permissions.&lt;/p&gt;</source>
-        <translation>&lt;p&gt;Flatpaks notisportal har inte stöd för egna visningstider eller omslagsbilder. Om du vill använda skrivbordets notistjänst direkt lägger du till &lt;code&gt;org.freedesktop.Notifications&lt;/code&gt; bland fooyins behörigheter för att kommunicera (”talk”) på sessionsbussen i Flatseal. Du kan också köra följande kommando:&lt;/p&gt;&lt;pre&gt;flatpak override --user --talk-name=org.freedesktop.Notifications org.fooyin.fooyin&lt;/pre&gt;&lt;p&gt;Starta om fooyin när du har ändrat behörigheterna.&lt;/p&gt;</translation>
+        <translation>&lt;p&gt;Flatpak-notisportalen stödjer inte anpassade timeouts eller albumkonst. För att använda skrivbordsnotistjänsten direkt, lägg till &lt;code&gt;org.freedesktop.Notifications&lt;/code&gt; i fooyins sessionsbus ”talk”-behörigheter i Flatseal, eller kör:&lt;/p&gt;&lt;pre&gt;flatpak override --user --talk-name=org.freedesktop.Notifications org.fooyin.fooyin&lt;/pre&gt;&lt;p&gt;Starta om fooyin efter att ha ändrat dess behörigheter.&lt;/p&gt;</translation>
     </message>
     <message>
         <location filename="../../src/plugins/notify/settings/notifypage.cpp" line="207"/>
         <source>Album art is not available for the active notification backend</source>
-        <translation>Den aktiva notistjänsten stöder inte omslagsbilder</translation>
+        <translation>Albumkonst är inte tillgängligt för den aktiva notis-backenden</translation>
     </message>
     <message>
         <location filename="../../src/plugins/notify/settings/notifypage.cpp" line="209"/>
         <source>Playback controls are not available for the active notification backend</source>
-        <translation>Den aktiva notistjänsten stöder inte uppspelningskontroller</translation>
+        <translation>Spellistskontroller är inte tillgängliga för den aktiva notis-backenden</translation>
     </message>
     <message>
         <location filename="../../src/plugins/notify/settings/notifypage.cpp" line="212"/>
         <source>Notification timeout is not available for the active notification backend</source>
-        <translation>Den aktiva notistjänsten stöder inte anpassad visningstid</translation>
+        <translation>Notis-timeout är inte tillgänglig för den aktiva notis-backenden</translation>
     </message>
 </context>
 <context>
@@ -15523,7 +15523,7 @@ Lokala låttexter läses in ändå.</translation>
         <location filename="../../src/gui/nowplayingoutput/nowplayingoutputpage.cpp" line="361"/>
         <location filename="../../src/gui/nowplayingoutput/nowplayingoutputpage.cpp" line="362"/>
         <source>Now Playing</source>
-        <translation>Spelas nu</translation>
+        <translation>Nu spelar</translation>
     </message>
     <message>
         <location filename="../../src/gui/nowplayingoutput/nowplayingoutputpage.cpp" line="362"/>
@@ -15541,7 +15541,7 @@ Lokala låttexter läses in ändå.</translation>
     <message>
         <location filename="../../src/gui/nowplayingoutput/nowplayingoutputpage.cpp" line="102"/>
         <source>Track changes</source>
-        <translation>Spårbyten</translation>
+        <translation>Övervaka ändringar</translation>
     </message>
     <message>
         <location filename="../../src/gui/nowplayingoutput/nowplayingoutputpage.cpp" line="103"/>
@@ -15561,7 +15561,7 @@ Lokala låttexter läses in ändå.</translation>
     <message>
         <location filename="../../src/gui/nowplayingoutput/nowplayingoutputpage.cpp" line="106"/>
         <source>Played threshold reached</source>
-        <translation>Gränsen för att räknas som spelat har nåtts</translation>
+        <translation>Spelad-gräns nådd</translation>
     </message>
     <message>
         <location filename="../../src/gui/nowplayingoutput/nowplayingoutputpage.cpp" line="107"/>
@@ -15581,12 +15581,12 @@ Lokala låttexter läses in ändå.</translation>
     <message>
         <location filename="../../src/gui/nowplayingoutput/nowplayingoutputpage.cpp" line="111"/>
         <source>Append instead of overwrite</source>
-        <translation>Lägg till i slutet i stället för att skriva över</translation>
+        <translation>Lägg till i slutet istället för att överskriva</translation>
     </message>
     <message>
         <location filename="../../src/gui/nowplayingoutput/nowplayingoutputpage.cpp" line="112"/>
         <source>Maximum lines</source>
-        <translation>Högsta antal rader</translation>
+        <translation>Maximala rader</translation>
     </message>
     <message>
         <location filename="../../src/gui/nowplayingoutput/nowplayingoutputpage.cpp" line="115"/>
@@ -15611,7 +15611,7 @@ Lokala låttexter läses in ändå.</translation>
     <message>
         <location filename="../../src/gui/nowplayingoutput/nowplayingoutputpage.cpp" line="146"/>
         <source>Output</source>
-        <translation>Utdata</translation>
+        <translation>Utgång</translation>
     </message>
     <message>
         <location filename="../../src/gui/nowplayingoutput/nowplayingoutputpage.cpp" line="150"/>
@@ -15621,12 +15621,12 @@ Lokala låttexter läses in ändå.</translation>
     <message>
         <location filename="../../src/gui/nowplayingoutput/nowplayingoutputpage.cpp" line="154"/>
         <source>Browse to an output file</source>
-        <translation>Välj utdatafil</translation>
+        <translation>Bläddra till en utgångsfil</translation>
     </message>
     <message>
         <location filename="../../src/gui/nowplayingoutput/nowplayingoutputpage.cpp" line="345"/>
         <source>Now Playing</source>
-        <translation>Spelas nu</translation>
+        <translation>Nu spelar</translation>
     </message>
     <message>
         <location filename="../../src/gui/nowplayingoutput/nowplayingoutputpage.cpp" line="345"/>
@@ -15644,7 +15644,7 @@ Lokala låttexter läses in ändå.</translation>
     <message>
         <location filename="../../src/plugins/openmpt/openmptsettings.cpp" line="44"/>
         <source>Separation</source>
-        <translation>Stereoseparation</translation>
+        <translation>Separering</translation>
     </message>
     <message>
         <location filename="../../src/plugins/openmpt/openmptsettings.cpp" line="45"/>
@@ -15665,7 +15665,7 @@ Lokala låttexter läses in ändå.</translation>
         <location filename="../../src/plugins/openmpt/openmptsettings.cpp" line="67"/>
         <location filename="../../src/plugins/openmpt/openmptsettings.cpp" line="78"/>
         <source>Default</source>
-        <translation>Standard</translation>
+        <translation>Default</translation>
     </message>
     <message>
         <location filename="../../src/plugins/openmpt/openmptsettings.cpp" line="68"/>
@@ -15738,7 +15738,7 @@ Lokala låttexter läses in ändå.</translation>
     <message>
         <location filename="../../src/plugins/oscilloscope/oscilloscopeconfigwidget.cpp" line="50"/>
         <source>Zero line colour</source>
-        <translation>Nollinjens färg</translation>
+        <translation>Nollinjesfärg</translation>
     </message>
     <message>
         <location filename="../../src/plugins/oscilloscope/oscilloscopeconfigwidget.cpp" line="53"/>
@@ -15749,17 +15749,17 @@ Lokala låttexter läses in ändå.</translation>
     <message>
         <location filename="../../src/plugins/oscilloscope/oscilloscopeconfigwidget.cpp" line="63"/>
         <source>Time span of audio displayed across the oscilloscope</source>
-        <translation>Längden på det ljudavsnitt som visas i oscilloskopet</translation>
+        <translation>Tidsperiod av ljud som visas över oscilloskopen</translation>
     </message>
     <message>
         <location filename="../../src/plugins/oscilloscope/oscilloscopeconfigwidget.cpp" line="72"/>
         <source>Vertical amplitude scale; high values may overlap stereo channels</source>
-        <translation>Vertikal amplitudskala. Vid höga värden kan stereokanalernas kurvor överlappa varandra.</translation>
+        <translation>Vertikal amplitudskala; höga värden kan överlappa stereokanaler</translation>
     </message>
     <message>
         <location filename="../../src/plugins/oscilloscope/oscilloscopeconfigwidget.cpp" line="81"/>
         <source>Maximum waveform refresh rate; lower values can reduce motion blending</source>
-        <translation>Högsta uppdateringsfrekvens för vågformen. Lägre värden kan minska eftersläpningen i bilden.</translation>
+        <translation>Max. vågforms-uppdateringsfrekvens; lägre värden kan minska rörelseblandning</translation>
     </message>
     <message>
         <location filename="../../src/plugins/oscilloscope/oscilloscopeconfigwidget.cpp" line="83"/>
@@ -15779,7 +15779,7 @@ Lokala låttexter läses in ändå.</translation>
     <message>
         <location filename="../../src/plugins/oscilloscope/oscilloscopeconfigwidget.cpp" line="88"/>
         <source>Curve duration (ms)</source>
-        <translation>Kurvans tidslängd (ms)</translation>
+        <translation>Kurvlängd (ms)</translation>
     </message>
     <message>
         <location filename="../../src/plugins/oscilloscope/oscilloscopeconfigwidget.cpp" line="90"/>
@@ -15789,12 +15789,12 @@ Lokala låttexter läses in ändå.</translation>
     <message>
         <location filename="../../src/plugins/oscilloscope/oscilloscopeconfigwidget.cpp" line="92"/>
         <source>Update FPS</source>
-        <translation>Uppdateringsfrekvens (bilder/s)</translation>
+        <translation>Uppdateringsfrekvens</translation>
     </message>
     <message>
         <location filename="../../src/plugins/oscilloscope/oscilloscopeconfigwidget.cpp" line="94"/>
         <source>Downmix mode</source>
-        <translation>Nedmixningsläge</translation>
+        <translation>Nermixningsläge</translation>
     </message>
     <message>
         <location filename="../../src/plugins/oscilloscope/oscilloscopeconfigwidget.cpp" line="118"/>
@@ -15812,7 +15812,7 @@ Lokala låttexter läses in ändå.</translation>
     <message>
         <location filename="../../src/plugins/oscilloscope/oscilloscopeplugin.cpp" line="52"/>
         <source>Open an oscilloscope in a separate window</source>
-        <translation>Öppna ett oscilloskop i ett separat fönster</translation>
+        <translation>Öppna ett oscilloskop i ett separat fönter</translation>
     </message>
     <message>
         <location filename="../../src/plugins/oscilloscope/oscilloscopeplugin.cpp" line="54"/>
@@ -15847,7 +15847,7 @@ Lokala låttexter läses in ändå.</translation>
     <message>
         <location filename="../../src/plugins/oscilloscope/oscilloscopewidget.cpp" line="140"/>
         <source>Downmix mode</source>
-        <translation>Nedmixningsläge</translation>
+        <translation>Nermixningsläge</translation>
     </message>
     <message>
         <location filename="../../src/plugins/oscilloscope/oscilloscopewidget.cpp" line="156"/>
@@ -15862,7 +15862,7 @@ Lokala låttexter läses in ändå.</translation>
     <message>
         <location filename="../../src/plugins/oscilloscope/oscilloscopewidget.cpp" line="159"/>
         <source>Curve duration</source>
-        <translation>Kurvans tidslängd</translation>
+        <translation>Kurvlängd</translation>
     </message>
     <message>
         <location filename="../../src/plugins/oscilloscope/oscilloscopewidget.cpp" line="164"/>
@@ -15923,7 +15923,7 @@ Lokala låttexter läses in ändå.</translation>
         <location filename="../../src/gui/settings/playback/outputdevicesmodel.cpp" line="295"/>
         <source>&lt;not set&gt;</source>
         <extracomment>No DSP chain has been set for this output device</extracomment>
-        <translation>&lt;inte angivet&gt;</translation>
+        <translation>&lt;ej satt&gt;</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/playback/outputdevicesmodel.cpp" line="305"/>
@@ -15935,7 +15935,7 @@ Lokala låttexter läses in ändå.</translation>
         <location filename="../../src/gui/settings/playback/outputdevicesmodel.cpp" line="312"/>
         <location filename="../../src/gui/settings/playback/outputdevicesmodel.cpp" line="330"/>
         <source>16-bit (dithered)</source>
-        <translation>16-bitars (med dithering)</translation>
+        <translation>16-bitars (gittrat)</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/playback/outputdevicesmodel.cpp" line="312"/>
@@ -15991,7 +15991,7 @@ Lokala låttexter läses in ändå.</translation>
     <message>
         <location filename="../../src/gui/settings/playback/outputpage.cpp" line="84"/>
         <source>Gapless playback</source>
-        <translation>Uppspelning utan avbrott</translation>
+        <translation>Oavbruten uppspelning</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/playback/outputpage.cpp" line="136"/>
@@ -16022,17 +16022,17 @@ Lokala låttexter läses in ändå.</translation>
     <message>
         <location filename="../../src/gui/settings/playback/outputpage.cpp" line="101"/>
         <source>Try to play consecutive tracks with no silence or disruption at the point of file change</source>
-        <translation>Försök spela spåren i följd utan tystnad eller avbrott vid filbytet</translation>
+        <translation>Försök att spela konsekutiva spår utan tystnad eller störning vid punkten av filbytet</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/playback/outputpage.cpp" line="120"/>
         <source>Decode starts/resumes when buffered audio drops below this watermark</source>
-        <translation>Avkodningen startar eller återupptas när mängden ljud i bufferten sjunker under den här nivån</translation>
+        <translation>Avkodning startar/fortsätter när buffrat ljud faller under detta vattenmärke</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/playback/outputpage.cpp" line="121"/>
         <source>Decode pauses when buffered audio reaches this watermark</source>
-        <translation>Avkodningen pausas när mängden ljud i bufferten når den här nivån</translation>
+        <translation>Avkodning pausar när buffrat ljud når detta vattenmärke</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/playback/outputpage.cpp" line="125"/>
@@ -16047,7 +16047,7 @@ Lokala låttexter läses in ändå.</translation>
     <message>
         <location filename="../../src/gui/settings/playback/outputpage.cpp" line="127"/>
         <source>16-bit (dithered)</source>
-        <translation>16-bitars (med dithering)</translation>
+        <translation>16-bitars (gittrat)</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/playback/outputpage.cpp" line="129"/>
@@ -16067,7 +16067,7 @@ Lokala låttexter läses in ändå.</translation>
     <message>
         <location filename="../../src/gui/settings/playback/outputpage.cpp" line="132"/>
         <source>Override the output sample format. Devices may choose a compatible format.</source>
-        <translation>Välj samplingsformat för ljudutgången. Enheten kan välja ett kompatibelt format.</translation>
+        <translation>Överskugga utgångs-samplingsformatet. Enheter kan välja ett kompatibelt format.</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/playback/outputpage.cpp" line="150"/>
@@ -16077,19 +16077,19 @@ Lokala låttexter läses in ändå.</translation>
     <message>
         <location filename="../../src/gui/settings/playback/outputpage.cpp" line="152"/>
         <source>Low watermark</source>
-        <translation>Nedre buffertgräns</translation>
+        <translation>Lågt vattenmärke</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/playback/outputpage.cpp" line="155"/>
         <source>High watermark</source>
-        <translation>Övre buffertgräns</translation>
+        <translation>Högt vattenmärke</translation>
     </message>
     <message numerus="yes">
         <location filename="../../src/gui/settings/playback/outputpage.cpp" line="183"/>
         <source>Resume decoding below %Ln ms</source>
         <translation>
-            <numerusform>Återuppta avkodningen under %Ln&#xa0;ms</numerusform>
-            <numerusform>Återuppta avkodningen under %Ln&#xa0;ms</numerusform>
+            <numerusform>Fortsätt avkodning under %Ln&#xa0;ms</numerusform>
+            <numerusform>Fortsätt avkodning under %Ln&#xa0;ms</numerusform>
         </translation>
     </message>
     <message numerus="yes">
@@ -16111,7 +16111,7 @@ Lokala låttexter läses in ändå.</translation>
     <message>
         <location filename="../../src/gui/controls/outputselector.cpp" line="43"/>
         <source>Output</source>
-        <translation>Ljudutgång</translation>
+        <translation>Utmatning</translation>
     </message>
     <message>
         <location filename="../../src/gui/controls/outputselector.cpp" line="87"/>
@@ -16126,7 +16126,7 @@ Lokala låttexter läses in ändå.</translation>
     <message>
         <location filename="../../src/gui/controls/outputselector.cpp" line="113"/>
         <source>Configure listed devices…</source>
-        <translation>Välj vilka enheter som visas…</translation>
+        <translation>Konfigurera listade enheter…</translation>
     </message>
 </context>
 <context>
@@ -16151,9 +16151,9 @@ Lokala låttexter läses in ändå.</translation>
         <source>Lower values provide more frequent audio processing but may increase underrun risk.
 Higher values improve stability but increase latency and may reduce visualisation smoothness.
 Changes take effect the next time the PipeWire output is initialised.</source>
-        <translation>Lägre värden gör att ljudet bearbetas oftare men ökar risken för att ljudbufferten töms.
-Högre värden ger stabilare uppspelning men ökar fördröjningen och kan göra visualiseringarna mindre följsamma.
-Ändringarna börjar gälla nästa gång PipeWire-utgången startas.</translation>
+        <translation>Lägre värden tillbringar mer frekvent ljudbearbetning men må öka risken för underfyllning.
+Högre värden förbättrar stabilitet men ökar latens och må göra visualiseringar mindre utjämnade .
+Ändringar träder i kraft nästa gång PipeWire-utmatning är initierad.</translation>
     </message>
 </context>
 <context>
@@ -16228,12 +16228,12 @@ Högre värden ger stabilare uppspelning men ökar fördröjningen och kan göra
     <message>
         <location filename="../../src/gui/menubar/playbackmenu.cpp" line="61"/>
         <source>Stop &amp;after current</source>
-        <translation>Stopp&amp;a efter aktuellt spår</translation>
+        <translation>Stopp&amp;a efter nuvarande</translation>
     </message>
     <message>
         <location filename="../../src/gui/menubar/playbackmenu.cpp" line="62"/>
         <source>&amp;Reset the above after stopping</source>
-        <translation>Åte&amp;rställ föregående alternativ efter stopp</translation>
+        <translation>Åte&amp;rställ ovan efter att ha stoppat</translation>
     </message>
     <message>
         <location filename="../../src/gui/menubar/playbackmenu.cpp" line="74"/>
@@ -16259,7 +16259,7 @@ Högre värden ger stabilare uppspelning men ökar fördröjningen och kan göra
     <message>
         <location filename="../../src/gui/menubar/playbackmenu.cpp" line="99"/>
         <source>Pause or unpause playback</source>
-        <translation>Pausa eller återuppta uppspelningen</translation>
+        <translation>Pausa eller opausa uppspelning</translation>
     </message>
     <message>
         <location filename="../../src/gui/menubar/playbackmenu.cpp" line="107"/>
@@ -16340,17 +16340,17 @@ Högre värden ger stabilare uppspelning men ökar fördröjningen och kan göra
     <message>
         <location filename="../../src/gui/menubar/playbackmenu.cpp" line="174"/>
         <source>Set A</source>
-        <translation>Ange A</translation>
+        <translation>Sätt A</translation>
     </message>
     <message>
         <location filename="../../src/gui/menubar/playbackmenu.cpp" line="175"/>
         <source>Set B</source>
-        <translation>Ange B</translation>
+        <translation>Sätt B</translation>
     </message>
     <message>
         <location filename="../../src/gui/menubar/playbackmenu.cpp" line="176"/>
         <source>Enable A–B repeat</source>
-        <translation>Aktivera A–B-upprepning</translation>
+        <translation>Sätt på A–B-upprepning</translation>
     </message>
     <message>
         <location filename="../../src/gui/menubar/playbackmenu.cpp" line="177"/>
@@ -16370,58 +16370,58 @@ Högre värden ger stabilare uppspelning men ökar fördröjningen och kan göra
     <message>
         <location filename="../../src/gui/menubar/playbackmenu.cpp" line="238"/>
         <source>Set playback order to default</source>
-        <translation>Återställ standardordningen för uppspelning</translation>
+        <translation>Sätt uppspelningsordningen till default</translation>
     </message>
     <message>
         <location filename="../../src/gui/menubar/playbackmenu.cpp" line="244"/>
         <source>Set playback order to repeat the current track</source>
-        <translation>Upprepa det aktuella spåret</translation>
+        <translation>Sätt uppspelningsordningen till att upprepa det aktuella spåret</translation>
     </message>
     <message>
         <location filename="../../src/gui/menubar/playbackmenu.cpp" line="268"/>
         <source>Set playback order to shuffle tracks in the current playlist</source>
-        <translation>Blanda spåren i den aktuella spellistan</translation>
+        <translation>Sätt uppspelningsordningen till att blanda spår i aktuell spellista</translation>
     </message>
     <message>
         <location filename="../../src/gui/menubar/playbackmenu.cpp" line="250"/>
         <source>Set playback order to repeat the current album</source>
-        <translation>Upprepa det aktuella albumet</translation>
+        <translation>Sätt uppspelningsordningen till att upprepa det aktuella albumet</translation>
     </message>
     <message>
         <location filename="../../src/gui/menubar/playbackmenu.cpp" line="256"/>
         <source>Set playback order to repeat the current playlist</source>
-        <translation>Upprepa den aktuella spellistan</translation>
+        <translation>Sätt uppspelningsordningen till att upprepa den aktuella spellistan</translation>
     </message>
     <message>
         <location filename="../../src/gui/menubar/playbackmenu.cpp" line="262"/>
         <source>Set playback order to shuffle albums in the current playlist</source>
-        <translation>Blanda albumen i den aktuella spellistan</translation>
+        <translation>Sätt uppspelningsordningen till att blanda album i aktuell spellista</translation>
     </message>
     <message>
         <location filename="../../src/gui/menubar/playbackmenu.cpp" line="274"/>
         <source>Set playback order to play a random track in the current playlist</source>
-        <translation>Spela ett slumpmässigt spår från den aktuella spellistan</translation>
+        <translation>Sätt uppspelningsordningen till att spela ett slumpmässigt spår i den aktuella spellistan</translation>
     </message>
     <message>
         <location filename="../../src/gui/menubar/playbackmenu.cpp" line="293"/>
         <source>Cursor follows play&amp;back</source>
-        <translation>Markeringen följer uppspe&amp;lningen</translation>
+        <translation>Mus följer uppspe&amp;lning</translation>
     </message>
     <message>
         <location filename="../../src/gui/menubar/playbackmenu.cpp" line="294"/>
         <source>Select the currently playing track when changed</source>
-        <translation>Markera det spår som spelas vid varje spårbyte</translation>
+        <translation>Selektionen följer det spelande spåret vid spårbyte</translation>
     </message>
     <message>
         <location filename="../../src/gui/menubar/playbackmenu.cpp" line="299"/>
         <source>Playback follows &amp;cursor</source>
-        <translation>Uppspelningen följer &amp;markeringen</translation>
+        <translation>Uppspelning följer &amp;mus</translation>
     </message>
     <message>
         <location filename="../../src/gui/menubar/playbackmenu.cpp" line="310"/>
         <location filename="../../src/gui/menubar/playbackmenu.cpp" line="314"/>
         <source>Reset ‘Stop after current’ after stopping</source>
-        <translation>Återställ ”Stoppa efter aktuellt spår” när uppspelningen stoppas</translation>
+        <translation>Återställ ”Stoppa efter nuvarande” efter att ha stoppat</translation>
     </message>
     <message>
         <location filename="../../src/gui/menubar/playbackmenu.cpp" line="358"/>
@@ -16431,7 +16431,7 @@ Högre värden ger stabilare uppspelning men ökar fördröjningen och kan göra
     <message>
         <location filename="../../src/gui/menubar/playbackmenu.cpp" line="54"/>
         <source>&amp;Default</source>
-        <translation>&amp;Standard</translation>
+        <translation>&amp;Default</translation>
     </message>
     <message>
         <location filename="../../src/gui/menubar/playbackmenu.cpp" line="55"/>
@@ -16446,17 +16446,17 @@ Högre värden ger stabilare uppspelning men ökar fördröjningen och kan göra
     <message>
         <location filename="../../src/gui/menubar/playbackmenu.cpp" line="102"/>
         <source>Play/Pause</source>
-        <translation>Spela/pausa</translation>
+        <translation>Spela/Pausa</translation>
     </message>
     <message>
         <location filename="../../src/gui/menubar/playbackmenu.cpp" line="300"/>
         <source>Start playback of the currently selected track on next</source>
-        <translation>Spela det markerade spåret vid nästa spårbyte</translation>
+        <translation>Börja spela det valda spåret när det spelande spåret tar slut</translation>
     </message>
     <message>
         <location filename="../../src/gui/menubar/playbackmenu.cpp" line="305"/>
         <source>Stop playback at the end of the current track</source>
-        <translation>Stoppa uppspelningen när det aktuella spåret tar slut</translation>
+        <translation>Stoppa uppspelning vid slutet av det aktuella spåret</translation>
     </message>
 </context>
 <context>
@@ -16477,27 +16477,27 @@ Högre värden ger stabilare uppspelning men ökar fördröjningen och kan göra
     <message>
         <location filename="../../src/gui/settings/playback/playbackpage.cpp" line="93"/>
         <source>Save/restore playback state</source>
-        <translation>Spara och återställ uppspelningens tillstånd</translation>
+        <translation>Spara/Återhämta uppspelningsläge</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/playback/playbackpage.cpp" line="94"/>
         <source>Cursor follows playback</source>
-        <translation>Markeringen följer uppspelningen</translation>
+        <translation>Mus följer uppspelning</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/playback/playbackpage.cpp" line="95"/>
         <source>Playback follows cursor</source>
-        <translation>Uppspelningen följer markeringen</translation>
+        <translation>Uppspelning följer mus</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/playback/playbackpage.cpp" line="98"/>
         <source>Rewind track on previous</source>
-        <translation>Börja om från spårets början vid tryck på Föregående</translation>
+        <translation>Spola tillbaka spår vid föregående</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/playback/playbackpage.cpp" line="92"/>
         <source>Save/restore active playlist state</source>
-        <translation>Spara och återställ den aktiva spellistans tillstånd</translation>
+        <translation>Spara/Återhämta aktiva spellistsläget</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/playback/playbackpage.cpp" line="96"/>
@@ -16507,7 +16507,7 @@ Högre värden ger stabilare uppspelning men ökar fördröjningen och kan göra
     <message>
         <location filename="../../src/gui/settings/playback/playbackpage.cpp" line="97"/>
         <source>Reset the above after stopping</source>
-        <translation>Återställ föregående alternativ efter stopp</translation>
+        <translation>Återställ ovan efter att ha stoppat</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/playback/playbackpage.cpp" line="99"/>
@@ -16527,42 +16527,42 @@ Högre värden ger stabilare uppspelning men ökar fördröjningen och kan göra
     <message>
         <location filename="../../src/gui/settings/playback/playbackpage.cpp" line="108"/>
         <source>A colour</source>
-        <translation>A-markörens färg</translation>
+        <translation>A-färg</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/playback/playbackpage.cpp" line="109"/>
         <source>B colour</source>
-        <translation>B-markörens färg</translation>
+        <translation>B-färg</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/playback/playbackpage.cpp" line="110"/>
         <source>Played threshold (%)</source>
-        <translation>Gräns för att räknas som spelat (%)</translation>
+        <translation>Spelad-gräns (%)</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/playback/playbackpage.cpp" line="111"/>
         <source>Played threshold (time)</source>
-        <translation>Gräns för att räknas som spelat (tid)</translation>
+        <translation>Spelad-gräns (tid)</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/playback/playbackpage.cpp" line="117"/>
         <source>Save active playlist state on exit and restore it on next startup</source>
-        <translation>Spara den aktiva spellistans tillstånd när fooyin avslutas och återställ det vid nästa start</translation>
+        <translation>Spara aktiva spellistsläget vid avslut och återhämta den vid nästa uppstart</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/playback/playbackpage.cpp" line="118"/>
         <source>Save playback state on exit and restore it on next startup</source>
-        <translation>Spara uppspelningens tillstånd när fooyin avslutas och återställ det vid nästa start</translation>
+        <translation>Spara uppspelningsläge vid avslut och återhämta den vid nästa uppstart</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/playback/playbackpage.cpp" line="119"/>
         <source>If the current track has been playing for more than 5 s, restart it instead of moving to the previous track</source>
-        <translation>Om det aktuella spåret har spelats i mer än 5&#xa0;s börjar det om från början när du väljer Föregående</translation>
+        <translation>Om det aktuella spåret has spelats i mer än 5&#xa0;s, börja om den istället för att gå till föregående spår</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/playback/playbackpage.cpp" line="122"/>
         <source>If the current track in a playlist is unavailable, silently continue to the next track</source>
-        <translation>Gå vidare till nästa spår utan meddelande om det aktuella spåret i spellistan inte kan spelas</translation>
+        <translation>Forstätt tyst till nästa spår om det aktuella spåret i en spellista är otillgängligt</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/playback/playbackpage.cpp" line="127"/>
@@ -16572,7 +16572,7 @@ Högre värden ger stabilare uppspelning men ökar fördröjningen och kan göra
     <message>
         <location filename="../../src/gui/settings/playback/playbackpage.cpp" line="130"/>
         <source>Track is counted as ‘played’ once either threshold is reached</source>
-        <translation>Ett spår räknas som spelat när någon av gränserna nås</translation>
+        <translation>Spår räknas som ”spelat” när någon av gränserna är nådda</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/playback/playbackpage.cpp" line="159"/>
@@ -16592,27 +16592,27 @@ Högre värden ger stabilare uppspelning men ökar fördröjningen och kan göra
     <message>
         <location filename="../../src/gui/settings/playback/playbackpage.cpp" line="184"/>
         <source>Volume shortcut step</source>
-        <translation>Volymsteg för kortkommandon</translation>
+        <translation>Volymsteg via genväg</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/playback/playbackpage.cpp" line="186"/>
         <source>Volume control step (small)</source>
-        <translation>Volymreglagets steg (litet)</translation>
+        <translation>Volymkontrollsteg (litet)</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/playback/playbackpage.cpp" line="188"/>
         <source>Volume control step (large)</source>
-        <translation>Volymreglagets steg (stort)</translation>
+        <translation>Volymkontrollsteg (stort)</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/playback/playbackpage.cpp" line="196"/>
         <source>Override the default colour for the A marker</source>
-        <translation>Välj en annan färg för A-markören</translation>
+        <translation>Överskugga defaultfärgen för A-markören</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/playback/playbackpage.cpp" line="197"/>
         <source>Override the default colour for the B marker</source>
-        <translation>Välj en annan färg för B-markören</translation>
+        <translation>Överskugga defaultfärgen för B-markören</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/playback/playbackpage.cpp" line="200"/>
@@ -16622,12 +16622,12 @@ Högre värden ger stabilare uppspelning men ökar fördröjningen och kan göra
     <message>
         <location filename="../../src/gui/settings/playback/playbackpage.cpp" line="203"/>
         <source>A–B repeat settings for all seekbars</source>
-        <translation>Inställningar för A–B-upprepning på alla uppspelningsreglage</translation>
+        <translation>A–B-upprepningsinställningar för alla spolrutor</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/playback/playbackpage.cpp" line="204"/>
         <source>Seek on release when dragging A while A–B repeat is enabled</source>
-        <translation>Hoppa till A när du släpper A-markören om A–B-upprepning är aktiverad</translation>
+        <translation>Spola vid släpp när A dras medan A–B-upprepning är på</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/playback/playbackpage.cpp" line="208"/>
@@ -16642,12 +16642,12 @@ Högre värden ger stabilare uppspelning men ökar fördröjningen och kan göra
     <message>
         <location filename="../../src/gui/settings/playback/playbackpage.cpp" line="217"/>
         <source>Album grouping pattern</source>
-        <translation>Mönster för albumgruppering</translation>
+        <translation>Albumgrupperingsmönster</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/playback/playbackpage.cpp" line="219"/>
         <source>Album sorting pattern</source>
-        <translation>Mönster för albumsortering</translation>
+        <translation>Albumsorteringsmönster</translation>
     </message>
 </context>
 <context>
@@ -16690,7 +16690,7 @@ Högre värden ger stabilare uppspelning men ökar fördröjningen och kan göra
     <message>
         <location filename="../../src/gui/dialog/playbackpropertiestab.cpp" line="56"/>
         <source>Track overrides</source>
-        <translation>Spårspecifika undantag</translation>
+        <translation>Spår-överskuggningar</translation>
     </message>
     <message>
         <location filename="../../src/gui/dialog/playbackpropertiestab.cpp" line="58"/>
@@ -16700,7 +16700,7 @@ Högre värden ger stabilare uppspelning men ökar fördröjningen och kan göra
     <message>
         <location filename="../../src/gui/dialog/playbackpropertiestab.cpp" line="61"/>
         <source>Reset to defaults</source>
-        <translation>Återställ standardinställningarna</translation>
+        <translation>Återställ till defaulter</translation>
     </message>
 </context>
 <context>
@@ -16726,12 +16726,12 @@ Högre värden ger stabilare uppspelning men ökar fördröjningen och kan göra
     <message>
         <location filename="../../src/gui/settings/playback/playbackqueuepage.cpp" line="75"/>
         <source>Playlist-led</source>
-        <translation>Spellistan styr</translation>
+        <translation>Spellistsdriven</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/playback/playbackqueuepage.cpp" line="76"/>
         <source>Queue-led</source>
-        <translation>Kön styr</translation>
+        <translation>Ködriven</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/playback/playbackqueuepage.cpp" line="77"/>
@@ -16741,27 +16741,27 @@ Högre värden ger stabilare uppspelning men ökar fördröjningen och kan göra
     <message>
         <location filename="../../src/gui/settings/playback/playbackqueuepage.cpp" line="78"/>
         <source>Show queue indexes in playlists</source>
-        <translation>Visa könummer i spellistor</translation>
+        <translation>Visa köindex i spellistor</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/playback/playbackqueuepage.cpp" line="79"/>
         <source>Continue from the playlist after queued tracks finish</source>
-        <translation>Fortsätt spela från spellistan när kön är slut</translation>
+        <translation>Fortsätt från spellistan efter köade spår blir klara</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/playback/playbackqueuepage.cpp" line="80"/>
         <source>Stop playback after queued tracks finish</source>
-        <translation>Stoppa uppspelningen när kön är slut</translation>
+        <translation>Stoppa uppspelning efter köade spår blir klara</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/playback/playbackqueuepage.cpp" line="81"/>
         <source>Scroll the current track to the top</source>
-        <translation>Rulla så att det aktuella spåret visas överst</translation>
+        <translation>Skrolla det aktuella spåret till toppen</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/playback/playbackqueuepage.cpp" line="82"/>
         <source>Limit recent track history</source>
-        <translation>Begränsa antalet tidigare spelade spår</translation>
+        <translation>Begränsa nylig spårhistorik</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/playback/playbackqueuepage.cpp" line="83"/>
@@ -16791,37 +16791,37 @@ Högre värden ger stabilare uppspelning men ökar fördröjningen och kan göra
     <message>
         <location filename="../../src/gui/settings/playback/playbackqueuepage.cpp" line="91"/>
         <source>The active playlist drives playback, with queued tracks temporarily taking priority</source>
-        <translation>Uppspelningen följer den aktiva spellistan, men köade spår har tillfälligt företräde</translation>
+        <translation>Den aktiva spellistan driver uppspelning, medan köade spår temporärt tar prioritet</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/playback/playbackqueuepage.cpp" line="93"/>
         <source>The queue drives playback, containing the played, current, and upcoming tracks</source>
-        <translation>Uppspelningen följer kön, som innehåller tidigare, aktuella och kommande spår</translation>
+        <translation>Kön driver uppspelning, och innehåller de spelade, aktuella och kommande spår</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/playback/playbackqueuepage.cpp" line="102"/>
         <source>Replace Playing Tracks with the selected tracks and start playback at the first selection</source>
-        <translation>Ersätt hela uppspelningskön med de markerade spåren och börja spela det första</translation>
+        <translation>Ersätt spelande spår med de valda spåren och starta uppspelning vid den första selektionen</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/playback/playbackqueuepage.cpp" line="104"/>
         <source>Replace Playing Tracks with the first selected track’s group and start playback at that track</source>
-        <translation>Ersätt hela uppspelningskön med gruppen som det första markerade spåret tillhör och börja spela det spåret</translation>
+        <translation>Ersätt spelande spår med det första valda spårets grupp och starta uppspelning vid det spåret</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/playback/playbackqueuepage.cpp" line="106"/>
         <source>Replace Playing Tracks with the current view and start playback at the first selected track</source>
-        <translation>Ersätt hela uppspelningskön med spåren i den aktuella vyn och börja spela det första markerade spåret</translation>
+        <translation>Ersätt spelande spår med den aktuella vyn och starta uppspelning vid det första valda spåret</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/playback/playbackqueuepage.cpp" line="108"/>
         <source>Keep Playing Tracks, insert the selected tracks next, and play the first selection immediately</source>
-        <translation>Behåll uppspelningskön, lägg de markerade spåren närmast efter det aktuella och börja spela det första direkt</translation>
+        <translation>Behåll spelande spår, infoga de valda spåren härnäst, och spela den första selektionen omedelbart</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/playback/playbackqueuepage.cpp" line="116"/>
         <source>Start fooyin without restoring the saved queue or current track</source>
-        <translation>Starta fooyin utan att återställa den sparade kön eller det aktuella spåret</translation>
+        <translation>Starta fooyin utan att återhämta den sparade kön eller aktuella spåret</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/playback/playbackqueuepage.cpp" line="118"/>
@@ -16836,7 +16836,7 @@ Högre värden ger stabilare uppspelning men ökar fördröjningen och kan göra
     <message>
         <location filename="../../src/gui/settings/playback/playbackqueuepage.cpp" line="129"/>
         <source>After the queue empties, continue after the last queued track in its source playlist</source>
-        <translation>När kön är tom fortsätter uppspelningen i det senast köade spårets ursprungliga spellista, med spåret efter det</translation>
+        <translation>Efter att kön töms, fortsätt efter det senast köade spåret i dess källspellista</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/playback/playbackqueuepage.cpp" line="131"/>
@@ -16846,7 +16846,7 @@ Högre värden ger stabilare uppspelning men ökar fördröjningen och kan göra
     <message>
         <location filename="../../src/gui/settings/playback/playbackqueuepage.cpp" line="133"/>
         <source>Playlist-led options</source>
-        <translation>Alternativ när spellistan styr</translation>
+        <translation>Spellistsdrivna alternativ</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/playback/playbackqueuepage.cpp" line="142"/>
@@ -16861,22 +16861,22 @@ Högre värden ger stabilare uppspelning men ökar fördröjningen och kan göra
     <message>
         <location filename="../../src/gui/settings/playback/playbackqueuepage.cpp" line="145"/>
         <source>Automatically remove played tracks beyond the retained history</source>
-        <translation>Ta automatiskt bort spelade spår som inte längre ryms i historiken</translation>
+        <translation>Ta automatiskt bort spelade spår bortom den behållna historiken</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/playback/playbackqueuepage.cpp" line="146"/>
         <source>Number of played tracks to retain before the current track</source>
-        <translation>Antal tidigare spelade spår som ska visas före det aktuella spåret</translation>
+        <translation>Antal spelade spår att behålla innan det aktuella spåret</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/playback/playbackqueuepage.cpp" line="148"/>
         <source>Queue-led options</source>
-        <translation>Alternativ när kön styr</translation>
+        <translation>Ködrivna alternativ</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/playback/playbackqueuepage.cpp" line="152"/>
         <source>Play now action</source>
-        <translation>Åtgärd för Spela nu</translation>
+        <translation>Spela nu-handling</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/playback/playbackqueuepage.cpp" line="157"/>
@@ -16914,7 +16914,7 @@ Högre värden ger stabilare uppspelning men ökar fördröjningen och kan göra
     <message>
         <location filename="../../src/gui/controls/playercontrol.cpp" line="186"/>
         <source>Show Play/Pause</source>
-        <translation>Visa knappen Spela/pausa</translation>
+        <translation>Visa spela/pausa</translation>
     </message>
     <message>
         <location filename="../../src/gui/controls/playercontrol.cpp" line="187"/>
@@ -16958,7 +16958,7 @@ Högre värden ger stabilare uppspelning men ökar fördröjningen och kan göra
         <location filename="../../src/gui/playlist/playlistbox.cpp" line="76"/>
         <location filename="../../src/gui/playlist/playlistbox.cpp" line="297"/>
         <source>Re&amp;name playlist</source>
-        <translation>Byt &amp;namn på spellista</translation>
+        <translation>D&amp;öp om spellista</translation>
     </message>
     <message>
         <location filename="../../src/gui/playlist/playlistbox.cpp" line="78"/>
@@ -16980,12 +16980,12 @@ Högre värden ger stabilare uppspelning men ökar fördröjningen och kan göra
         <location filename="../../src/gui/playlist/playlistbox.cpp" line="126"/>
         <location filename="../../src/gui/playlist/playlistbox.cpp" line="248"/>
         <source>Playlist Switcher</source>
-        <translation>Spellisteväljare</translation>
+        <translation>Spellistsbytare</translation>
     </message>
     <message>
         <location filename="../../src/gui/playlist/playlistbox.cpp" line="247"/>
         <source>Edit</source>
-        <translation>Redigera</translation>
+        <translation>Ändra</translation>
     </message>
     <message>
         <location filename="../../src/gui/playlist/playlistbox.cpp" line="250"/>
@@ -16995,12 +16995,12 @@ Högre värden ger stabilare uppspelning men ökar fördröjningen och kan göra
     <message>
         <location filename="../../src/gui/playlist/playlistbox.cpp" line="254"/>
         <source>Rename the selected playlist</source>
-        <translation>Byt namn på den valda spellistan</translation>
+        <translation>Döp om den valda spellistan</translation>
     </message>
     <message>
         <location filename="../../src/gui/playlist/playlistbox.cpp" line="257"/>
         <source>Rename</source>
-        <translation>Byt namn</translation>
+        <translation>Döp om</translation>
     </message>
     <message>
         <location filename="../../src/gui/playlist/playlistbox.cpp" line="262"/>
@@ -17025,7 +17025,7 @@ Högre värden ger stabilare uppspelning men ökar fördröjningen och kan göra
     <message>
         <location filename="../../src/gui/playlist/playlistbox.cpp" line="297"/>
         <source>Re&amp;name autoplaylist</source>
-        <translation>Byt &amp;namn på autospellista</translation>
+        <translation>D&amp;öp om autospellista</translation>
     </message>
     <message>
         <location filename="../../src/gui/playlist/playlistbox.cpp" line="301"/>
@@ -17035,7 +17035,7 @@ Högre värden ger stabilare uppspelning men ökar fördröjningen och kan göra
     <message>
         <location filename="../../src/gui/playlist/playlistbox.cpp" line="319"/>
         <source>Restore deleted playlist</source>
-        <translation>Återställ borttagen spellista</translation>
+        <translation>Återhämta raderad spellista</translation>
     </message>
     <message>
         <location filename="../../src/gui/playlist/playlistbox.cpp" line="349"/>
@@ -17063,7 +17063,7 @@ Högre värden ger stabilare uppspelning men ökar fördröjningen och kan göra
     <message>
         <location filename="../../src/gui/settings/playlist/playlistcolumnmodel.cpp" line="198"/>
         <source>Display Script</source>
-        <translation>Visningsskript</translation>
+        <translation>Displayskript</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/playlist/playlistcolumnmodel.cpp" line="200"/>
@@ -17073,19 +17073,19 @@ Högre värden ger stabilare uppspelning men ökar fördröjningen och kan göra
     <message>
         <location filename="../../src/gui/settings/playlist/playlistcolumnmodel.cpp" line="202"/>
         <source>Write Field</source>
-        <translation>Fält att skriva till</translation>
+        <translation>Skrivfält</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/playlist/playlistcolumnmodel.cpp" line="275"/>
         <location filename="../../src/gui/settings/playlist/playlistcolumnmodel.cpp" line="325"/>
         <source>Use display script</source>
-        <translation>Använd visningsskript</translation>
+        <translation>Använd displayskript</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/playlist/playlistcolumnmodel.cpp" line="278"/>
         <location filename="../../src/gui/settings/playlist/playlistcolumnmodel.cpp" line="333"/>
         <source>No write field</source>
-        <translation>Inget fält att skriva till</translation>
+        <translation>Inget skrivfält</translation>
     </message>
 </context>
 <context>
@@ -17165,12 +17165,12 @@ Högre värden ger stabilare uppspelning men ökar fördröjningen och kan göra
     <message>
         <location filename="../../src/gui/playlist/playlistcolumnregistry.cpp" line="49"/>
         <source>Extension</source>
-        <translation>Filändelse</translation>
+        <translation>Ändelse</translation>
     </message>
     <message>
         <location filename="../../src/gui/playlist/playlistcolumnregistry.cpp" line="50"/>
         <source>Bitrate</source>
-        <translation>Bithastighet</translation>
+        <translation>Bittakt</translation>
     </message>
     <message>
         <location filename="../../src/gui/playlist/playlistcolumnregistry.cpp" line="51"/>
@@ -17190,7 +17190,7 @@ Högre värden ger stabilare uppspelning men ökar fördröjningen och kan göra
     <message>
         <location filename="../../src/gui/playlist/playlistcolumnregistry.cpp" line="54"/>
         <source>Last Modified</source>
-        <translation>Senast ändrad</translation>
+        <translation>Senast modifierad</translation>
     </message>
     <message>
         <location filename="../../src/gui/playlist/playlistcolumnregistry.cpp" line="56"/>
@@ -17200,12 +17200,12 @@ Högre värden ger stabilare uppspelning men ökar fördröjningen och kan göra
     <message>
         <location filename="../../src/gui/playlist/playlistcolumnregistry.cpp" line="57"/>
         <source>Love</source>
-        <translation>Favoritmarkering</translation>
+        <translation>Älska</translation>
     </message>
     <message>
         <location filename="../../src/gui/playlist/playlistcolumnregistry.cpp" line="58"/>
         <source>First Played</source>
-        <translation>Första uppspelning</translation>
+        <translation>Först spelad</translation>
     </message>
     <message>
         <location filename="../../src/gui/playlist/playlistcolumnregistry.cpp" line="59"/>
@@ -17215,12 +17215,12 @@ Högre värden ger stabilare uppspelning men ökar fördröjningen och kan göra
     <message>
         <location filename="../../src/gui/playlist/playlistcolumnregistry.cpp" line="60"/>
         <source>Front Cover</source>
-        <translation>Omslagets framsida</translation>
+        <translation>Framsidsomslag</translation>
     </message>
     <message>
         <location filename="../../src/gui/playlist/playlistcolumnregistry.cpp" line="61"/>
         <source>Back Cover</source>
-        <translation>Omslagets baksida</translation>
+        <translation>Baksidsomslag</translation>
     </message>
     <message>
         <location filename="../../src/gui/playlist/playlistcolumnregistry.cpp" line="62"/>
@@ -17238,12 +17238,12 @@ Högre värden ger stabilare uppspelning men ökar fördröjningen och kan göra
     <message>
         <location filename="../../src/gui/playlist/playlistconfigdialog.cpp" line="44"/>
         <source>Show scrollbar</source>
-        <translation>Visa rullningslist</translation>
+        <translation>Visa skrollningslist</translation>
     </message>
     <message>
         <location filename="../../src/gui/playlist/playlistconfigdialog.cpp" line="45"/>
         <source>Alternating row colours</source>
-        <translation>Växlande radfärger</translation>
+        <translation>Zebramönstrade rader</translation>
     </message>
     <message>
         <location filename="../../src/gui/playlist/playlistconfigdialog.cpp" line="105"/>
@@ -17268,7 +17268,7 @@ Högre värden ger stabilare uppspelning men ökar fördröjningen och kan göra
     <message>
         <location filename="../../src/gui/playlist/playlistconfigdialog.cpp" line="91"/>
         <source>Artwork</source>
-        <translation>Bilder</translation>
+        <translation>Konstverk</translation>
     </message>
     <message>
         <location filename="../../src/gui/playlist/playlistconfigdialog.cpp" line="99"/>
@@ -17278,57 +17278,57 @@ Högre värden ger stabilare uppspelning men ökar fördröjningen och kan göra
     <message>
         <location filename="../../src/gui/playlist/playlistconfigdialog.cpp" line="41"/>
         <source>Keep group headers in view</source>
-        <translation>Håll grupprubrikerna synliga</translation>
+        <translation>Håll grupprubriker i vyn</translation>
     </message>
     <message>
         <location filename="../../src/gui/playlist/playlistconfigdialog.cpp" line="42"/>
         <source>Keep subheaders in view</source>
-        <translation>Håll underrubrikerna synliga</translation>
+        <translation>Håll underrubriker i vyn</translation>
     </message>
     <message>
         <location filename="../../src/gui/playlist/playlistconfigdialog.cpp" line="43"/>
         <source>Keep artwork in view</source>
-        <translation>Håll bilden synlig</translation>
+        <translation>Håll konstverk i vyn</translation>
     </message>
     <message>
         <location filename="../../src/gui/playlist/playlistconfigdialog.cpp" line="49"/>
         <source>Show reflection</source>
-        <translation>Visa spegling</translation>
+        <translation>Visa reflektion</translation>
     </message>
     <message>
         <location filename="../../src/gui/playlist/playlistconfigdialog.cpp" line="68"/>
         <source>Reflection height as a percentage of the artwork height</source>
-        <translation>Speglingens höjd i procent av bildens höjd</translation>
+        <translation>Reflektionshöjd som en procent av konstverkshöjden</translation>
     </message>
     <message>
         <location filename="../../src/gui/playlist/playlistconfigdialog.cpp" line="71"/>
         <source>Opacity at the top of the reflection, fading to transparent</source>
-        <translation>Speglingens opacitet vid överkanten. Speglingen blir gradvis mer genomskinlig nedåt.</translation>
+        <translation>Opacitet vid toppen av reflektionen, med toning till genomskinlig</translation>
     </message>
     <message>
         <location filename="../../src/gui/playlist/playlistconfigdialog.cpp" line="74"/>
         <source>Space between the artwork and its reflection</source>
-        <translation>Avstånd mellan bilden och dess spegling</translation>
+        <translation>Mellanrum mellan konstverket och dess reflektion</translation>
     </message>
     <message>
         <location filename="../../src/gui/playlist/playlistconfigdialog.cpp" line="84"/>
         <source>Scrolling</source>
-        <translation>Rullning</translation>
+        <translation>Skrollning</translation>
     </message>
     <message>
         <location filename="../../src/gui/playlist/playlistconfigdialog.cpp" line="95"/>
         <source>Horizontal padding</source>
-        <translation>Inre marginal i sidled</translation>
+        <translation>Horisontell utfyllning</translation>
     </message>
     <message>
         <location filename="../../src/gui/playlist/playlistconfigdialog.cpp" line="97"/>
         <source>Top padding</source>
-        <translation>Övre innermarginal</translation>
+        <translation>Topputfyllning</translation>
     </message>
     <message>
         <location filename="../../src/gui/playlist/playlistconfigdialog.cpp" line="101"/>
         <source>Artwork reflection</source>
-        <translation>Bildspegling</translation>
+        <translation>Konstverksreflektion</translation>
     </message>
     <message>
         <location filename="../../src/gui/playlist/playlistconfigdialog.cpp" line="103"/>
@@ -17338,7 +17338,7 @@ Högre värden ger stabilare uppspelning men ökar fördröjningen och kan göra
     <message>
         <location filename="../../src/gui/playlist/playlistconfigdialog.cpp" line="107"/>
         <source>Gap below artwork</source>
-        <translation>Avstånd under bilden</translation>
+        <translation>Mellanrum under konstverk</translation>
     </message>
     <message>
         <location filename="../../src/gui/playlist/playlistconfigdialog.cpp" line="112"/>
@@ -17378,7 +17378,7 @@ Högre värden ger stabilare uppspelning men ökar fördröjningen och kan göra
     <message>
         <location filename="../../src/gui/playlist/playlistconfigdialog.cpp" line="131"/>
         <source>After adding tracks to the front of or replacing the playback queue, start playback immediately</source>
-        <translation>Starta uppspelningen direkt när spår läggs först i kön eller ersätter köns innehåll</translation>
+        <translation>Efter att ha lagt till spår längst fram i eller ersatt uppspelningskön, starta uppspelning omedelbart</translation>
     </message>
 </context>
 <context>
@@ -17416,7 +17416,7 @@ Högre värden ger stabilare uppspelning men ökar fördröjningen och kan göra
     <message>
         <location filename="../../src/gui/controls/playlistcontrol.cpp" line="159"/>
         <source>Default</source>
-        <translation>Standard</translation>
+        <translation>Default</translation>
     </message>
     <message>
         <location filename="../../src/gui/controls/playlistcontrol.cpp" line="160"/>
@@ -17436,7 +17436,7 @@ Högre värden ger stabilare uppspelning men ökar fördröjningen och kan göra
     <message>
         <location filename="../../src/gui/controls/playlistcontrol.cpp" line="194"/>
         <source>Shuffle off</source>
-        <translation>Ingen blandning</translation>
+        <translation>Blandning av</translation>
     </message>
     <message>
         <location filename="../../src/gui/controls/playlistcontrol.cpp" line="195"/>
@@ -17456,7 +17456,7 @@ Högre värden ger stabilare uppspelning men ökar fördröjningen och kan göra
     <message>
         <location filename="../../src/gui/controls/playlistcontrol.cpp" line="83"/>
         <source>Playlist Controls</source>
-        <translation>Spellistekontroller</translation>
+        <translation>Spellistskontroller</translation>
     </message>
 </context>
 <context>
@@ -17469,7 +17469,7 @@ Högre värden ger stabilare uppspelning men ökar fördröjningen och kan göra
     <message>
         <location filename="../../src/gui/playlist/playlistcontroller.cpp" line="479"/>
         <source>Remove playlist ‘%1’?</source>
-        <translation>Ta bort spellistan ”%1”?</translation>
+        <translation>Ta bort spellista ”%1”?</translation>
     </message>
     <message numerus="yes">
         <location filename="../../src/gui/playlist/playlistcontroller.cpp" line="482"/>
@@ -17513,22 +17513,22 @@ Högre värden ger stabilare uppspelning men ökar fördröjningen och kan göra
     <message>
         <location filename="../../src/gui/settings/playlist/playlistgeneralpage.cpp" line="74"/>
         <source>Enable inline tag editing</source>
-        <translation>Redigera taggar direkt i spellistan</translation>
+        <translation>Sätt på inline-taggredigering</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/playlist/playlistgeneralpage.cpp" line="78"/>
         <source>Ignore playlist files when adding folders</source>
-        <translation>Hoppa över spellistefiler när mappar läggs till</translation>
+        <translation>Ignorera spellistsfiler när mappar läggs till</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/playlist/playlistgeneralpage.cpp" line="79"/>
         <source>Prevent duplicate tracks when loading playlists</source>
-        <translation>Undvik dubbletter när spellistor läses in</translation>
+        <translation>Hindra duplicerade spår när spellistor läses in</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/playlist/playlistgeneralpage.cpp" line="80"/>
         <source>Open search bar instead of pop-up playlist search</source>
-        <translation>Öppna sökfältet i stället för ett separat sökfönster för spellistan</translation>
+        <translation>Öppna sökruta istället för popup-spellistssökning</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/playlist/playlistgeneralpage.cpp" line="84"/>
@@ -17538,17 +17538,17 @@ Högre värden ger stabilare uppspelning men ökar fördröjningen och kan göra
     <message>
         <location filename="../../src/gui/settings/playlist/playlistgeneralpage.cpp" line="89"/>
         <source>Number of tracks used to preload the playlist before loading the rest of the playlist</source>
-        <translation>Antal spår som läses in i förväg innan resten av spellistan läses in</translation>
+        <translation>Antal spår som förladdar spellistan innan resten av spellistan läses in</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/playlist/playlistgeneralpage.cpp" line="95"/>
         <source>Allow editing writable track tag columns directly from the playlist</source>
-        <translation>Tillåt att skrivbara taggar redigeras direkt i spellistans kolumner</translation>
+        <translation>Tillåt redigering av skrivbara spårtaggkolumner direkt från spellistan</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/playlist/playlistgeneralpage.cpp" line="100"/>
         <source>Set to ‘0’ to disable preloading.</source>
-        <translation>Ange 0 för att stänga av förinläsningen.</translation>
+        <translation>Sätt till ”0” för att stänga av förladdning.</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/playlist/playlistgeneralpage.cpp" line="75"/>
@@ -17563,17 +17563,17 @@ Högre värden ger stabilare uppspelning men ökar fördröjningen och kan göra
     <message>
         <location filename="../../src/gui/settings/playlist/playlistgeneralpage.cpp" line="105"/>
         <source>Use a custom background colour for the currently playing row; transparency is supported</source>
-        <translation>Välj en egen bakgrundsfärg för raden med spåret som spelas. Färgen kan vara genomskinlig.</translation>
+        <translation>Använd en egen bakgrundsfärg för den aktuella spelande raden; genomskinlighet stöds</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/playlist/playlistgeneralpage.cpp" line="106"/>
         <source>Use a custom font for the currently playing row</source>
-        <translation>Välj ett eget typsnitt för raden med spåret som spelas</translation>
+        <translation>Använd ett eget typsnitt för den aktuella spelande raden</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/playlist/playlistgeneralpage.cpp" line="108"/>
         <source>Playing row</source>
-        <translation>Rad för spåret som spelas</translation>
+        <translation>Spelande rad</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/playlist/playlistgeneralpage.cpp" line="113"/>
@@ -17583,12 +17583,12 @@ Högre värden ger stabilare uppspelning men ökar fördröjningen och kan göra
     <message>
         <location filename="../../src/gui/settings/playlist/playlistgeneralpage.cpp" line="115"/>
         <source>Only add media files from folders, without loading playlist files found inside</source>
-        <translation>Lägg bara till mediefiler från mappar. Hoppa över eventuella spellistefiler.</translation>
+        <translation>Lägg endast till mediafiler från mappar utan att läsa in spellistsfiler som hittats inuti</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/playlist/playlistgeneralpage.cpp" line="116"/>
         <source>Skip playlist entries that are already present in the target playlist</source>
-        <translation>Hoppa över poster som redan finns i målspellistan</translation>
+        <translation>Hoppa över spellistsartiklar som redan är närvarande i målspellistan</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/playlist/playlistgeneralpage.cpp" line="118"/>
@@ -17623,7 +17623,7 @@ Högre värden ger stabilare uppspelning men ökar fördröjningen och kan göra
     <message>
         <location filename="../../src/gui/settings/playlist/playlistgeneralpage.cpp" line="87"/>
         <source>Tracks to preload</source>
-        <translation>Spår att läsa in i förväg</translation>
+        <translation>Spår att förladda</translation>
     </message>
 </context>
 <context>
@@ -17655,7 +17655,7 @@ Högre värden ger stabilare uppspelning men ökar fördröjningen och kan göra
     <message>
         <location filename="../../src/gui/playlist/manager/playlistmanagermodel.cpp" line="201"/>
         <source>Playlist name</source>
-        <translation>Spellistans namn</translation>
+        <translation>Spellistsnamn</translation>
     </message>
     <message>
         <location filename="../../src/gui/playlist/manager/playlistmanagermodel.cpp" line="203"/>
@@ -17689,7 +17689,7 @@ Högre värden ger stabilare uppspelning men ökar fördröjningen och kan göra
         <location filename="../../src/gui/playlist/manager/playlistmanagerwidget.cpp" line="133"/>
         <location filename="../../src/gui/playlist/manager/playlistmanagerwidget.cpp" line="385"/>
         <source>Re&amp;name playlist</source>
-        <translation>Byt &amp;namn på spellista</translation>
+        <translation>D&amp;öp om spellista</translation>
     </message>
     <message>
         <location filename="../../src/gui/playlist/manager/playlistmanagerwidget.cpp" line="135"/>
@@ -17716,18 +17716,18 @@ Högre värden ger stabilare uppspelning men ökar fördröjningen och kan göra
         <location filename="../../src/gui/playlist/manager/playlistmanagerwidget.cpp" line="215"/>
         <location filename="../../src/gui/playlist/manager/playlistmanagerwidget.cpp" line="317"/>
         <source>Playlist Manager</source>
-        <translation>Spellistehanterare</translation>
+        <translation>Spellistshanterare</translation>
     </message>
     <message>
         <location filename="../../src/gui/playlist/manager/playlistmanagerwidget.cpp" line="304"/>
         <source>%1 contents</source>
         <extracomment>%1 refers to the name of a playlist.</extracomment>
-        <translation>Innehåll i %1</translation>
+        <translation>Innehåll av %1</translation>
     </message>
     <message>
         <location filename="../../src/gui/playlist/manager/playlistmanagerwidget.cpp" line="316"/>
         <source>Edit</source>
-        <translation>Redigera</translation>
+        <translation>Ändra</translation>
     </message>
     <message>
         <location filename="../../src/gui/playlist/manager/playlistmanagerwidget.cpp" line="319"/>
@@ -17742,12 +17742,12 @@ Högre värden ger stabilare uppspelning men ökar fördröjningen och kan göra
     <message>
         <location filename="../../src/gui/playlist/manager/playlistmanagerwidget.cpp" line="331"/>
         <source>Rename the selected playlist</source>
-        <translation>Byt namn på den valda spellistan</translation>
+        <translation>Döp om den valda spellistan</translation>
     </message>
     <message>
         <location filename="../../src/gui/playlist/manager/playlistmanagerwidget.cpp" line="334"/>
         <source>Rename</source>
-        <translation>Byt namn</translation>
+        <translation>Döp om</translation>
     </message>
     <message>
         <location filename="../../src/gui/playlist/manager/playlistmanagerwidget.cpp" line="339"/>
@@ -17762,7 +17762,7 @@ Högre värden ger stabilare uppspelning men ökar fördröjningen och kan göra
     <message>
         <location filename="../../src/gui/playlist/manager/playlistmanagerwidget.cpp" line="347"/>
         <source>Save the selected playlist to the specified file</source>
-        <translation>Spara den valda spellistan i den angivna filen</translation>
+        <translation>Spara den valda spellistan till den specificerade filen</translation>
     </message>
     <message>
         <location filename="../../src/gui/playlist/manager/playlistmanagerwidget.cpp" line="355"/>
@@ -17777,7 +17777,7 @@ Högre värden ger stabilare uppspelning men ökar fördröjningen och kan göra
     <message>
         <location filename="../../src/gui/playlist/manager/playlistmanagerwidget.cpp" line="385"/>
         <source>Re&amp;name autoplaylist</source>
-        <translation>Byt &amp;namn på autospellista</translation>
+        <translation>D&amp;öp om autospellista</translation>
     </message>
     <message>
         <location filename="../../src/gui/playlist/manager/playlistmanagerwidget.cpp" line="392"/>
@@ -17797,7 +17797,7 @@ Högre värden ger stabilare uppspelning men ökar fördröjningen och kan göra
     <message>
         <location filename="../../src/gui/playlist/manager/playlistmanagerwidget.cpp" line="529"/>
         <source>Restore deleted playlist</source>
-        <translation>Återställ borttagen spellista</translation>
+        <translation>Återhämta raderad spellista</translation>
     </message>
     <message>
         <location filename="../../src/gui/playlist/manager/playlistmanagerwidget.cpp" line="561"/>
@@ -17807,12 +17807,12 @@ Högre värden ger stabilare uppspelning men ökar fördröjningen och kan göra
     <message>
         <location filename="../../src/gui/playlist/manager/playlistmanagerwidget.cpp" line="563"/>
         <source>Activate on selection</source>
-        <translation>Aktivera vid markering</translation>
+        <translation>Aktivera vid selektion</translation>
     </message>
     <message>
         <location filename="../../src/gui/playlist/manager/playlistmanagerwidget.cpp" line="592"/>
         <source>Restore playlist order</source>
-        <translation>Återställ spellistornas ordning</translation>
+        <translation>Återställ spellistsordning</translation>
     </message>
 </context>
 <context>
@@ -17836,7 +17836,7 @@ Högre värden ger stabilare uppspelning men ökar fördröjningen och kan göra
     <message>
         <location filename="../../src/gui/playlist/organiser/playlistorganiser.cpp" line="199"/>
         <source>Rename</source>
-        <translation>Byt namn</translation>
+        <translation>Döp om</translation>
     </message>
     <message>
         <location filename="../../src/gui/playlist/organiser/playlistorganiser.cpp" line="201"/>
@@ -17871,7 +17871,7 @@ Högre värden ger stabilare uppspelning men ökar fördröjningen och kan göra
     <message>
         <location filename="../../src/gui/playlist/organiser/playlistorganiser.cpp" line="241"/>
         <source>Edit</source>
-        <translation>Redigera</translation>
+        <translation>Ändra</translation>
     </message>
     <message>
         <location filename="../../src/gui/playlist/organiser/playlistorganiser.cpp" line="257"/>
@@ -17881,7 +17881,7 @@ Högre värden ger stabilare uppspelning men ökar fördröjningen och kan göra
     <message>
         <location filename="../../src/gui/playlist/organiser/playlistorganiser.cpp" line="259"/>
         <source>Sort playlists in the selected group alphabetically</source>
-        <translation>Sortera spellistorna i den valda gruppen i alfabetisk ordning</translation>
+        <translation>Sortera spellistor i den valda grupper i alfabetisk ordning</translation>
     </message>
     <message>
         <location filename="../../src/gui/playlist/organiser/playlistorganiser.cpp" line="507"/>
@@ -17891,7 +17891,7 @@ Högre värden ger stabilare uppspelning men ökar fördröjningen och kan göra
     <message>
         <location filename="../../src/gui/playlist/organiser/playlistorganiser.cpp" line="510"/>
         <source>Rename the selected group</source>
-        <translation>Byt namn på den valda gruppen</translation>
+        <translation>Döp om den valda gruppen</translation>
     </message>
     <message>
         <location filename="../../src/gui/playlist/organiser/playlistorganiser.cpp" line="511"/>
@@ -17906,7 +17906,7 @@ Högre värden ger stabilare uppspelning men ökar fördröjningen och kan göra
     <message>
         <location filename="../../src/gui/playlist/organiser/playlistorganiser.cpp" line="526"/>
         <source>Restore deleted playlist</source>
-        <translation>Återställ borttagen spellista</translation>
+        <translation>Återhämta raderad spellista</translation>
     </message>
     <message>
         <location filename="../../src/gui/playlist/organiser/playlistorganiser.cpp" line="563"/>
@@ -17926,7 +17926,7 @@ Högre värden ger stabilare uppspelning men ökar fördröjningen och kan göra
     <message>
         <location filename="../../src/gui/playlist/organiser/playlistorganiser.cpp" line="506"/>
         <source>Rename the selected playlist</source>
-        <translation>Byt namn på den valda spellistan</translation>
+        <translation>Döp om den valda spellistan</translation>
     </message>
     <message>
         <location filename="../../src/gui/playlist/organiser/playlistorganiser.cpp" line="252"/>
@@ -17937,7 +17937,7 @@ Högre värden ger stabilare uppspelning men ökar fördröjningen och kan göra
         <location filename="../../src/gui/playlist/organiser/playlistorganiser.cpp" line="242"/>
         <location filename="../../src/gui/playlist/organiser/playlistorganiser.cpp" line="357"/>
         <source>Playlist Organiser</source>
-        <translation>Ordna spellistor</translation>
+        <translation>Spellistsorganiserare</translation>
     </message>
 </context>
 <context>
@@ -17945,22 +17945,22 @@ Högre värden ger stabilare uppspelning men ökar fördröjningen och kan göra
     <message>
         <location filename="../../src/gui/playlist/organiser/playlistorganiserconfigwidget.cpp" line="57"/>
         <source>Playlist Organiser Settings</source>
-        <translation>Inställningar för Ordna spellistor</translation>
+        <translation>Spellistsorganiserar-inställningar</translation>
     </message>
     <message>
         <location filename="../../src/gui/playlist/organiser/playlistorganiserconfigwidget.cpp" line="59"/>
         <source>Playing text</source>
-        <translation>Textfärg för spellistan som spelas</translation>
+        <translation>Spelande text</translation>
     </message>
     <message>
         <location filename="../../src/gui/playlist/organiser/playlistorganiserconfigwidget.cpp" line="60"/>
         <source>Playing background</source>
-        <translation>Bakgrundsfärg för spellistan som spelas</translation>
+        <translation>Spelande bakgrund</translation>
     </message>
     <message>
         <location filename="../../src/gui/playlist/organiser/playlistorganiserconfigwidget.cpp" line="62"/>
         <source>Display script</source>
-        <translation>Visningsskript</translation>
+        <translation>Displayskript</translation>
     </message>
     <message>
         <location filename="../../src/gui/playlist/organiser/playlistorganiserconfigwidget.cpp" line="72"/>
@@ -18002,7 +18002,7 @@ Högre värden ger stabilare uppspelning men ökar fördröjningen och kan göra
     <message>
         <location filename="../../src/gui/settings/playlist/playlistpresetspage.cpp" line="282"/>
         <source>Rename</source>
-        <translation>Byt namn</translation>
+        <translation>Döp om</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/playlist/playlistpresetspage.cpp" line="283"/>
@@ -18022,13 +18022,13 @@ Högre värden ger stabilare uppspelning men ökar fördröjningen och kan göra
     <message>
         <location filename="../../src/gui/settings/playlist/playlistpresetspage.cpp" line="301"/>
         <source>Leave empty to group by the display script</source>
-        <translation>Lämna tomt för att gruppera efter visningsskriptet</translation>
+        <translation>Lämna tomt för att gruppera efter displayskripten</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/playlist/playlistpresetspage.cpp" line="497"/>
         <location filename="../../src/gui/settings/playlist/playlistpresetspage.cpp" line="518"/>
         <source>Preset Name</source>
-        <translation>Förinställningens namn</translation>
+        <translation>Förinställningsnamn</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/playlist/playlistpresetspage.cpp" line="561"/>
@@ -18045,12 +18045,12 @@ Högre värden ger stabilare uppspelning men ökar fördröjningen och kan göra
         <location filename="../../src/gui/settings/playlist/playlistpresetspage.cpp" line="266"/>
         <location filename="../../src/gui/settings/playlist/playlistpresetspage.cpp" line="273"/>
         <source>Override height</source>
-        <translation>Använd egen höjd</translation>
+        <translation>Överskugga höjd</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/playlist/playlistpresetspage.cpp" line="270"/>
         <source>Align subheaders to edge of image columns</source>
-        <translation>Justera underrubrikerna mot bildkolumnernas kant</translation>
+        <translation>Positionera underrubriker till bildkolumners kant</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/playlist/playlistpresetspage.cpp" line="271"/>
@@ -18081,27 +18081,27 @@ Högre värden ger stabilare uppspelning men ökar fördröjningen och kan göra
         <location filename="../../src/gui/settings/playlist/playlistpresetspage.cpp" line="309"/>
         <location filename="../../src/gui/settings/playlist/playlistpresetspage.cpp" line="379"/>
         <source>Display script</source>
-        <translation>Visningsskript</translation>
+        <translation>Displayskript</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/playlist/playlistpresetspage.cpp" line="311"/>
         <source>Use &lt;code&gt;&amp;lt;right&amp;gt;&lt;/code&gt; for right-aligned text and &lt;code&gt;&amp;lt;hr/&amp;gt;&lt;/code&gt; to draw a separator.</source>
-        <translation>Använd &lt;code&gt;&amp;lt;right&amp;gt;&lt;/code&gt; för högerjusterad text och &lt;code&gt;&amp;lt;hr/&amp;gt;&lt;/code&gt; för att rita en skiljelinje.</translation>
+        <translation>Använd &lt;code&gt;&amp;lt;right&amp;gt;&lt;/code&gt; för högerjusterad text och &lt;code&gt;&amp;lt;hr/&amp;gt;&lt;/code&gt; för att rita en separator.</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/playlist/playlistpresetspage.cpp" line="328"/>
         <source>Artwork</source>
-        <translation>Bilder</translation>
+        <translation>Konstverk</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/playlist/playlistpresetspage.cpp" line="331"/>
         <source>Left/Right</source>
-        <translation>Vänster/höger</translation>
+        <translation>Vänster/Höger</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/playlist/playlistpresetspage.cpp" line="333"/>
         <source>Top/Bottom</source>
-        <translation>Överkant/underkant</translation>
+        <translation>Topp/Botten</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/playlist/playlistpresetspage.cpp" line="351"/>
@@ -18112,7 +18112,7 @@ Högre värden ger stabilare uppspelning men ökar fördröjningen och kan göra
     <message>
         <location filename="../../src/gui/settings/playlist/playlistpresetspage.cpp" line="371"/>
         <source>The display script only applies in single-column mode.</source>
-        <translation>Visningsskriptet används bara i enkolumnsläge.</translation>
+        <translation>Displayskripten tillämpas endast i enkolumnsläge.</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/playlist/playlistpresetspage.cpp" line="373"/>
@@ -18158,7 +18158,7 @@ Högre värden ger stabilare uppspelning men ökar fördröjningen och kan göra
     <message>
         <location filename="../../src/gui/settings/playlist/playlistpresetspage.cpp" line="518"/>
         <source>Rename Preset</source>
-        <translation>Byt namn på förinställning</translation>
+        <translation>Döp om förinställning</translation>
     </message>
     <message numerus="yes">
         <location filename="../../src/gui/settings/playlist/playlistpresetspage.cpp" line="585"/>
@@ -18171,7 +18171,7 @@ Högre värden ger stabilare uppspelning men ökar fördröjningen och kan göra
     <message>
         <location filename="../../src/gui/settings/playlist/playlistpresetspage.cpp" line="643"/>
         <source>Reset columns to default</source>
-        <translation>Återställ kolumnerna till standardinställningarna</translation>
+        <translation>Återställ kolumner till default</translation>
     </message>
 </context>
 <context>
@@ -18179,7 +18179,7 @@ Högre värden ger stabilare uppspelning men ökar fördröjningen och kan göra
     <message>
         <location filename="../../src/gui/settings/playlist/playlistsavingpage.cpp" line="183"/>
         <source>Saving</source>
-        <translation>Sparande av spellistor</translation>
+        <translation>Sparande</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/playlist/playlistsavingpage.cpp" line="184"/>
@@ -18197,27 +18197,27 @@ Högre värden ger stabilare uppspelning men ökar fördröjningen och kan göra
     <message>
         <location filename="../../src/gui/settings/playlist/playlistsavingpage.cpp" line="73"/>
         <source>Auto-export</source>
-        <translation>Automatisk export</translation>
+        <translation>Autoexportera</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/playlist/playlistsavingpage.cpp" line="76"/>
         <source>Move deleted or empty playlists to trash</source>
-        <translation>Flytta borttagna eller tomma spellistor till papperskorgen</translation>
+        <translation>Flytta raderade eller tomma spellistor till papperskorg</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/playlist/playlistsavingpage.cpp" line="77"/>
         <source>Save last state of deleted playlists</source>
-        <translation>Spara borttagna spellistors senaste tillstånd</translation>
+        <translation>Spara senaste tillstånd av raderade spellistor</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/playlist/playlistsavingpage.cpp" line="79"/>
         <source>Save any changes made to a playlist before it was deleted</source>
-        <translation>Spara alla ändringar i spellistan innan den tas bort</translation>
+        <translation>Spara ändringar gjort till en spellista innan den var raderad</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/playlist/playlistsavingpage.cpp" line="84"/>
         <source>Saving</source>
-        <translation>Sparande av spellistor</translation>
+        <translation>Sparande</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/playlist/playlistsavingpage.cpp" line="88"/>
@@ -18227,7 +18227,7 @@ Högre värden ger stabilare uppspelning men ökar fördröjningen och kan göra
     <message>
         <location filename="../../src/gui/settings/playlist/playlistsavingpage.cpp" line="93"/>
         <source>Export and synchronise playlists in the specified format and location</source>
-        <translation>Exportera och synkronisera spellistor i det valda formatet på den angivna platsen</translation>
+        <translation>Exportera och synkronisera spellistor i det specificerade formatet och platsen</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/playlist/playlistsavingpage.cpp" line="104"/>
@@ -18270,12 +18270,12 @@ Högre värden ger stabilare uppspelning men ökar fördröjningen och kan göra
     <message>
         <location filename="../../src/gui/playlist/playlistsearchcontroller.cpp" line="118"/>
         <source>Previous match</source>
-        <translation>Föregående träff</translation>
+        <translation>Föregående matchning</translation>
     </message>
     <message>
         <location filename="../../src/gui/playlist/playlistsearchcontroller.cpp" line="122"/>
         <source>Next match</source>
-        <translation>Nästa träff</translation>
+        <translation>Nästa matchning</translation>
     </message>
     <message>
         <location filename="../../src/gui/playlist/playlistsearchcontroller.cpp" line="126"/>
@@ -18291,12 +18291,12 @@ Högre värden ger stabilare uppspelning men ökar fördröjningen och kan göra
         <location filename="../../src/gui/playlist/playlistsearchcontroller.cpp" line="419"/>
         <source>%1 of %2 matches</source>
         <extracomment>Search result matches e.g. &quot;6 of 11 matches&quot;</extracomment>
-        <translation>Träff %1 av %2</translation>
+        <translation>%1 av %2 matchningar</translation>
     </message>
     <message>
         <location filename="../../src/gui/playlist/playlistsearchcontroller.cpp" line="422"/>
         <source>0 matches</source>
-        <translation>Inga träffar</translation>
+        <translation>0 matchningar</translation>
     </message>
 </context>
 <context>
@@ -18319,12 +18319,12 @@ Högre värden ger stabilare uppspelning men ökar fördröjningen och kan göra
     <message>
         <location filename="../../src/gui/playlist/playlisttabs.cpp" line="524"/>
         <source>Rename playlist</source>
-        <translation>Byt namn på spellista</translation>
+        <translation>Döp om spellista</translation>
     </message>
     <message>
         <location filename="../../src/gui/playlist/playlisttabs.cpp" line="524"/>
         <source>Rename autoplaylist</source>
-        <translation>Byt namn på autospellista</translation>
+        <translation>Döp om autospellista</translation>
     </message>
     <message>
         <location filename="../../src/gui/playlist/playlisttabs.cpp" line="530"/>
@@ -18339,7 +18339,7 @@ Högre värden ger stabilare uppspelning men ökar fördröjningen och kan göra
     <message>
         <location filename="../../src/gui/playlist/playlisttabs.cpp" line="556"/>
         <source>Restore deleted playlist</source>
-        <translation>Återställ borttagen spellista</translation>
+        <translation>Återhämta raderad spellista</translation>
     </message>
     <message>
         <location filename="../../src/gui/playlist/playlisttabs.cpp" line="595"/>
@@ -18354,7 +18354,7 @@ Högre värden ger stabilare uppspelning men ökar fördröjningen och kan göra
     <message>
         <location filename="../../src/gui/playlist/playlisttabs.cpp" line="571"/>
         <source>Move left</source>
-        <translation>Flytta åt vänster</translation>
+        <translation>Flytta vänster</translation>
     </message>
     <message>
         <location filename="../../src/gui/playlist/playlisttabs.cpp" line="84"/>
@@ -18364,12 +18364,12 @@ Högre värden ger stabilare uppspelning men ökar fördröjningen och kan göra
     <message>
         <location filename="../../src/gui/playlist/playlisttabs.cpp" line="100"/>
         <source>Save the selected playlist to the specified file</source>
-        <translation>Spara den valda spellistan i den angivna filen</translation>
+        <translation>Spara den valda spellistan till den specificerade filen</translation>
     </message>
     <message>
         <location filename="../../src/gui/playlist/playlisttabs.cpp" line="576"/>
         <source>Move right</source>
-        <translation>Flytta åt höger</translation>
+        <translation>Flytta höger</translation>
     </message>
     <message>
         <location filename="../../src/gui/playlist/playlisttabs.cpp" line="631"/>
@@ -18379,12 +18379,12 @@ Högre värden ger stabilare uppspelning men ökar fördröjningen och kan göra
     <message>
         <location filename="../../src/gui/playlist/playlisttabs.cpp" line="648"/>
         <source>Top</source>
-        <translation>Överst</translation>
+        <translation>Topp</translation>
     </message>
     <message>
         <location filename="../../src/gui/playlist/playlisttabs.cpp" line="649"/>
         <source>Bottom</source>
-        <translation>Nederst</translation>
+        <translation>Botten</translation>
     </message>
     <message>
         <location filename="../../src/gui/playlist/playlisttabs.cpp" line="835"/>
@@ -18400,12 +18400,12 @@ Högre värden ger stabilare uppspelning men ökar fördröjningen och kan göra
         <location filename="../../src/gui/playlist/playlisttabs.cpp" line="619"/>
         <source>%1 contents</source>
         <extracomment>%1 refers to the name of a playlist.</extracomment>
-        <translation>Innehåll i %1</translation>
+        <translation>Innehåll av %1</translation>
     </message>
     <message>
         <location filename="../../src/gui/playlist/playlisttabs.cpp" line="294"/>
         <source>Playlist Tabs</source>
-        <translation>Spellisteflikar</translation>
+        <translation>Spellistsflikar</translation>
     </message>
 </context>
 <context>
@@ -18413,27 +18413,27 @@ Högre värden ger stabilare uppspelning men ökar fördröjningen och kan göra
     <message>
         <location filename="../../src/gui/playlist/playlisttabsconfigdialog.cpp" line="35"/>
         <source>Playlist Tabs Settings</source>
-        <translation>Inställningar för spellisteflikar</translation>
+        <translation>Spellists-flik-inställningar</translation>
     </message>
     <message>
         <location filename="../../src/gui/playlist/playlisttabsconfigdialog.cpp" line="38"/>
         <source>Expand tabs to fill empty space</source>
-        <translation>Låt flikarna fylla det lediga utrymmet</translation>
+        <translation>Expandera flikar för att fylla tomrum</translation>
     </message>
     <message>
         <location filename="../../src/gui/playlist/playlisttabsconfigdialog.cpp" line="39"/>
         <source>Show add button</source>
-        <translation>Visa knapp för att lägga till</translation>
+        <translation>Visa lägg till-knapp</translation>
     </message>
     <message>
         <location filename="../../src/gui/playlist/playlisttabsconfigdialog.cpp" line="40"/>
         <source>Show clear button</source>
-        <translation>Visa knapp för att rensa</translation>
+        <translation>Visa rensaknapp</translation>
     </message>
     <message>
         <location filename="../../src/gui/playlist/playlisttabsconfigdialog.cpp" line="41"/>
         <source>Show delete button on tabs</source>
-        <translation>Visa knapp för att ta bort på flikarna</translation>
+        <translation>Visa raderaknapp på flikar</translation>
     </message>
     <message>
         <location filename="../../src/gui/playlist/playlisttabsconfigdialog.cpp" line="42"/>
@@ -18443,12 +18443,12 @@ Högre värden ger stabilare uppspelning men ökar fördröjningen och kan göra
     <message>
         <location filename="../../src/gui/playlist/playlisttabsconfigdialog.cpp" line="44"/>
         <source>Top</source>
-        <translation>Överst</translation>
+        <translation>Topp</translation>
     </message>
     <message>
         <location filename="../../src/gui/playlist/playlisttabsconfigdialog.cpp" line="45"/>
         <source>Bottom</source>
-        <translation>Nederst</translation>
+        <translation>Botten</translation>
     </message>
     <message>
         <location filename="../../src/gui/playlist/playlisttabsconfigdialog.cpp" line="49"/>
@@ -18512,33 +18512,33 @@ Högre värden ger stabilare uppspelning men ökar fördröjningen och kan göra
     <message>
         <location filename="../../src/gui/playlist/playlistwidget.cpp" line="2181"/>
         <source>Edit</source>
-        <translation>Redigera</translation>
+        <translation>Ändra</translation>
     </message>
     <message>
         <location filename="../../src/gui/playlist/playlistwidget.cpp" line="2185"/>
         <source>Randomise the current playlist</source>
-        <translation>Blanda spårens ordning i den aktuella spellistan</translation>
+        <translation>Slumpa den aktuella spellistan</translation>
     </message>
     <message>
         <location filename="../../src/gui/playlist/playlistwidget.cpp" line="2188"/>
         <source>Reverse the current playlist</source>
-        <translation>Vänd på spårens ordning i den aktuella spellistan</translation>
+        <translation>Omvänd den aktuella spellistan</translation>
     </message>
     <message>
         <location filename="../../src/gui/playlist/playlistwidget.cpp" line="2206"/>
         <source>Select &amp;all</source>
-        <translation>Markera &amp;alla</translation>
+        <translation>Välj &amp;allt</translation>
     </message>
     <message>
         <location filename="../../src/gui/playlist/playlistwidget.cpp" line="2207"/>
         <source>Select all tracks in the current playlist</source>
-        <translation>Markera alla spår i den aktuella spellistan</translation>
+        <translation>Välj alla spår i den aktuella spellistan</translation>
     </message>
     <message>
         <location filename="../../src/gui/playlist/playlistwidget.cpp" line="1362"/>
         <location filename="../../src/gui/playlist/playlistwidget.cpp" line="1371"/>
         <source>Reset columns to default</source>
-        <translation>Återställ kolumnerna till standardinställningarna</translation>
+        <translation>Återställ kolumner till default</translation>
     </message>
     <message numerus="yes">
         <location filename="../../src/gui/playlist/playlistwidget.cpp" line="653"/>
@@ -18551,7 +18551,7 @@ Högre värden ger stabilare uppspelning men ökar fördröjningen och kan göra
     <message>
         <location filename="../../src/gui/playlist/playlistwidget.cpp" line="1046"/>
         <source>Playlist Settings</source>
-        <translation>Inställningar för spellistor</translation>
+        <translation>Spellistsinställningar</translation>
     </message>
     <message>
         <location filename="../../src/gui/playlist/playlistwidget.cpp" line="1392"/>
@@ -18655,7 +18655,7 @@ Högre värden ger stabilare uppspelning men ökar fördröjningen och kan göra
     <message>
         <location filename="../../src/gui/playlist/playlistwidget.cpp" line="1532"/>
         <source>Open playlist preset settings to create, edit or remove presets</source>
-        <translation>Öppna inställningarna för spellistor för att skapa, redigera eller ta bort förinställningar</translation>
+        <translation>Öppna spellistsförinställning för att skapa, redigera eller ta bort förinställningar</translation>
     </message>
     <message>
         <location filename="../../src/gui/playlist/playlistwidget.cpp" line="1545"/>
@@ -18705,7 +18705,7 @@ Högre värden ger stabilare uppspelning men ökar fördröjningen och kan göra
     <message>
         <location filename="../../src/gui/playlist/editableplaylistsession.cpp" line="130"/>
         <source>Playlist empty</source>
-        <translation>Spellistan är tom</translation>
+        <translation>Spellista tom</translation>
     </message>
     <message>
         <location filename="../../src/gui/playlist/editableplaylistsession.cpp" line="135"/>
@@ -18725,17 +18725,17 @@ Högre värden ger stabilare uppspelning men ökar fördröjningen och kan göra
     <message>
         <location filename="../../src/gui/playlist/editableplaylistsession.cpp" line="210"/>
         <source>&amp;Crop</source>
-        <translation>Behåll endast &amp;markerade spår</translation>
+        <translation>Sk&amp;är</translation>
     </message>
     <message>
         <location filename="../../src/gui/playlist/editableplaylistsession.cpp" line="213"/>
         <source>&amp;Stop after this</source>
-        <translation>&amp;Stoppa efter det här spåret</translation>
+        <translation>&amp;Stoppa efter den här</translation>
     </message>
     <message>
         <location filename="../../src/gui/playlist/editableplaylistsession.cpp" line="217"/>
         <source>Cu&amp;t</source>
-        <translation>K&amp;lipp ut</translation>
+        <translation>K&amp;lipp</translation>
     </message>
     <message>
         <location filename="../../src/gui/playlist/editableplaylistsession.cpp" line="220"/>
@@ -18760,7 +18760,7 @@ Högre värden ger stabilare uppspelning men ökar fördröjningen och kan göra
     <message>
         <location filename="../../src/gui/playlist/editableplaylistsession.cpp" line="233"/>
         <source>Remove duplicates</source>
-        <translation>Ta bort dubbletter</translation>
+        <translation>Ta bort dubletter</translation>
     </message>
     <message>
         <location filename="../../src/gui/playlist/editableplaylistsession.cpp" line="236"/>
@@ -18770,27 +18770,27 @@ Högre värden ger stabilare uppspelning men ökar fördröjningen och kan göra
     <message>
         <location filename="../../src/gui/playlist/editableplaylistsession.cpp" line="239"/>
         <source>Add to playback &amp;queue</source>
-        <translation>Lägg till i &amp;uppspelningskön</translation>
+        <translation>Lägg till i &amp;uppspelningskö</translation>
     </message>
     <message>
         <location filename="../../src/gui/playlist/editableplaylistsession.cpp" line="243"/>
         <source>&amp;Queue to play next</source>
-        <translation>Lägg först i k&amp;ön</translation>
+        <translation>K&amp;öa till nästa spelning</translation>
     </message>
     <message>
         <location filename="../../src/gui/playlist/editableplaylistsession.cpp" line="247"/>
         <source>Remove from playback q&amp;ueue</source>
-        <translation>Ta bort fr&amp;ån uppspelningskön</translation>
+        <translation>Ta bort från &amp;uppspelningskön</translation>
     </message>
     <message>
         <location filename="../../src/gui/playlist/editableplaylistsession.cpp" line="251"/>
         <source>Randomise</source>
-        <translation>Blanda ordningen</translation>
+        <translation>Slumpa</translation>
     </message>
     <message>
         <location filename="../../src/gui/playlist/editableplaylistsession.cpp" line="254"/>
         <source>Reverse</source>
-        <translation>Vänd ordningen</translation>
+        <translation>Omvänd</translation>
     </message>
     <message>
         <location filename="../../src/gui/playlist/editableplaylistsession.cpp" line="339"/>
@@ -18800,22 +18800,22 @@ Högre värden ger stabilare uppspelning men ökar fördröjningen och kan göra
     <message>
         <location filename="../../src/gui/playlist/editableplaylistsession.cpp" line="343"/>
         <source>Stop playback at the end of the selected track</source>
-        <translation>Stoppa uppspelningen när det valda spåret tar slut</translation>
+        <translation>Stoppa uppspelning vid slutet av det valda spåret</translation>
     </message>
     <message>
         <location filename="../../src/gui/playlist/editableplaylistsession.cpp" line="350"/>
         <source>Undo the previous playlist change</source>
-        <translation>Ångra den senaste ändringen i spellistan</translation>
+        <translation>Ångra den föregående spellistsändringen</translation>
     </message>
     <message>
         <location filename="../../src/gui/playlist/editableplaylistsession.cpp" line="360"/>
         <source>Redo the previous playlist change</source>
-        <translation>Gör om den senast ångrade ändringen i spellistan</translation>
+        <translation>Gör om den föregående spellistsändringen</translation>
     </message>
     <message>
         <location filename="../../src/gui/playlist/editableplaylistsession.cpp" line="372"/>
         <source>Cut the selected tracks</source>
-        <translation>Klipp ut de markerade spåren</translation>
+        <translation>Klipp de valda spåren</translation>
     </message>
     <message>
         <location filename="../../src/gui/playlist/editableplaylistsession.cpp" line="380"/>
@@ -18855,7 +18855,7 @@ Högre värden ger stabilare uppspelning men ökar fördröjningen och kan göra
     <message>
         <location filename="../../src/gui/playlist/editableplaylistsession.cpp" line="443"/>
         <source>Remove duplicate tracks from the playlist</source>
-        <translation>Ta bort dubbletter av spår från spellistan</translation>
+        <translation>Ta bort spårdubletter från spellistan</translation>
     </message>
     <message>
         <location filename="../../src/gui/playlist/editableplaylistsession.cpp" line="448"/>
@@ -18911,7 +18911,7 @@ Högre värden ger stabilare uppspelning men ökar fördröjningen och kan göra
     <message>
         <location filename="../../src/core/plugins/plugininstaller.cpp" line="360"/>
         <source>Could not remove plugin directory ‘%1’. Check that it is writable and its files are not in use.</source>
-        <translation>Det gick inte att ta bort tilläggsmappen ”%1”. Kontrollera att den är skrivbar och att filerna inte används.</translation>
+        <translation>Kunde inte ta bort tilläggsmapp ”%1”. Kontrollera att den är skrivbar och dess filer inte är i användning.</translation>
     </message>
     <message>
         <location filename="../../src/core/plugins/plugininstaller.cpp" line="369"/>
@@ -18921,7 +18921,7 @@ Högre värden ger stabilare uppspelning men ökar fördröjningen och kan göra
     <message>
         <location filename="../../src/core/plugins/plugininstaller.cpp" line="481"/>
         <source>Invalid plugin identifier ‘%1’.</source>
-        <translation>Ogiltigt tilläggs-ID: ”%1”.</translation>
+        <translation>Ogiltig tilläggsidentifierare ”%1”.</translation>
     </message>
     <message>
         <location filename="../../src/core/plugins/plugininstaller.cpp" line="487"/>
@@ -18978,7 +18978,7 @@ Högre värden ger stabilare uppspelning men ökar fördröjningen och kan göra
     <message>
         <location filename="../../src/gui/settings/plugins/pluginspage.cpp" line="283"/>
         <source>This plugin cannot be removed here. Use its installer or package manager.</source>
-        <translation>Det går inte att ta bort tillägget här. Använd installationsprogrammet eller pakethanteraren.</translation>
+        <translation>Det här tillägget kan inte tas bort här. Använd dess installerare eller pakethanterare.</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/plugins/pluginspage.cpp" line="335"/>
@@ -19008,7 +19008,7 @@ Högre värden ger stabilare uppspelning men ökar fördröjningen och kan göra
     <message>
         <location filename="../../src/gui/plugininstallhandler.cpp" line="49"/>
         <source>The selected plugin file does not exist or is not a regular file.</source>
-        <translation>Den valda tilläggsfilen finns inte eller är inte en vanlig fil.</translation>
+        <translation>Den valda tilläggsfilen existerar inte eller är inte en vanlig fil.</translation>
     </message>
     <message>
         <location filename="../../src/gui/plugininstallhandler.cpp" line="52"/>
@@ -19038,12 +19038,12 @@ Högre värden ger stabilare uppspelning men ökar fördröjningen och kan göra
     <message>
         <location filename="../../src/gui/plugininstallhandler.cpp" line="69"/>
         <source>This plugin uses an incompatible version of the fooyin plugin API.</source>
-        <translation>Tillägget använder en version av fooyins tilläggs-API som inte är kompatibel.</translation>
+        <translation>Det här tillägget använder en inkompatibel version av fooyin-tilläggs-API:n.</translation>
     </message>
     <message>
         <location filename="../../src/gui/plugininstallhandler.cpp" line="72"/>
         <source>The plugin has an invalid identifier or is missing its version.</source>
-        <translation>Tillägget har ett ogiltigt ID eller saknar versionsnummer.</translation>
+        <translation>Tillägget har en ogiltig identifierare eller saknar sin version.</translation>
     </message>
     <message>
         <location filename="../../src/gui/plugininstallhandler.cpp" line="75"/>
@@ -19053,7 +19053,7 @@ Högre värden ger stabilare uppspelning men ökar fördröjningen och kan göra
     <message>
         <location filename="../../src/gui/plugininstallhandler.cpp" line="78"/>
         <source>The plugin files could not be written to the installation directory. Check that it is writable and that there is enough free disk space.</source>
-        <translation>Det gick inte att skriva tilläggsfilerna i installationsmappen. Kontrollera att mappen är skrivbar och att det finns tillräckligt med ledigt diskutrymme.</translation>
+        <translation>Tilläggsfilerna kunde inte skrivas till installationsmappen. Kontrollera att den är skrivbar och att det finns tillräckligt diskutrymme.</translation>
     </message>
     <message>
         <location filename="../../src/gui/plugininstallhandler.cpp" line="136"/>
@@ -19063,17 +19063,17 @@ Högre värden ger stabilare uppspelning men ökar fördröjningen och kan göra
     <message>
         <location filename="../../src/gui/plugininstallhandler.cpp" line="137"/>
         <source>This version of the plugin is already installed. Reinstall it?</source>
-        <translation>Den här versionen av tillägget är redan installerad. Vill du installera om den?</translation>
+        <translation>Den här versionen av tillägget är redan installerad. Ominstallera den?</translation>
     </message>
     <message>
         <location filename="../../src/gui/plugininstallhandler.cpp" line="139"/>
         <source>This plugin is already installed. Update it?</source>
-        <translation>Tillägget är redan installerat. Vill du uppdatera det?</translation>
+        <translation>Det här tillägget är redan installerat. Uppdatera den?</translation>
     </message>
     <message>
         <location filename="../../src/gui/plugininstallhandler.cpp" line="143"/>
         <source>Reinstall</source>
-        <translation>Installera om</translation>
+        <translation>Ominstallera</translation>
     </message>
     <message>
         <location filename="../../src/gui/plugininstallhandler.cpp" line="144"/>
@@ -19093,7 +19093,7 @@ Högre värden ger stabilare uppspelning men ökar fördröjningen och kan göra
     <message>
         <location filename="../../src/gui/plugininstallhandler.cpp" line="154"/>
         <source>Plugin Installation Failed</source>
-        <translation>Installationen av tillägget misslyckades</translation>
+        <translation>Tilläggsinitiering misslyckades</translation>
     </message>
     <message>
         <location filename="../../src/gui/plugininstallhandler.cpp" line="160"/>
@@ -19103,7 +19103,7 @@ Högre värden ger stabilare uppspelning men ökar fördröjningen och kan göra
     <message>
         <location filename="../../src/gui/plugininstallhandler.cpp" line="118"/>
         <source>Restart for changes to take effect. Restart now?</source>
-        <translation>Starta om fooyin för att ändringarna ska träda i kraft. Vill du starta om nu?</translation>
+        <translation>Starta om för att ändringar ska börja gälla. Starta om nu?</translation>
     </message>
 </context>
 <context>
@@ -19146,12 +19146,12 @@ Högre värden ger stabilare uppspelning men ökar fördröjningen och kan göra
     <message>
         <location filename="../../src/gui/settings/plugins/pluginsmodel.cpp" line="144"/>
         <source>Incompatible</source>
-        <translation>Inkompatibelt</translation>
+        <translation>Inkompatibel</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/plugins/pluginsmodel.cpp" line="146"/>
         <source>Load failed</source>
-        <translation>Inläsningen misslyckades</translation>
+        <translation>Inläsning misslyckades</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/plugins/pluginsmodel.cpp" line="148"/>
@@ -19161,7 +19161,7 @@ Högre värden ger stabilare uppspelning men ökar fördröjningen och kan göra
     <message>
         <location filename="../../src/gui/settings/plugins/pluginsmodel.cpp" line="150"/>
         <source>Initialised</source>
-        <translation>Initierat</translation>
+        <translation>Initierad</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/plugins/pluginsmodel.cpp" line="152"/>
@@ -19171,12 +19171,12 @@ Högre värden ger stabilare uppspelning men ökar fördröjningen och kan göra
     <message>
         <location filename="../../src/gui/settings/plugins/pluginsmodel.cpp" line="154"/>
         <source>Pending removal</source>
-        <translation>Väntar på borttagning</translation>
+        <translation>Väntar borttagning</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/plugins/pluginsmodel.cpp" line="156"/>
         <source>Removal failed</source>
-        <translation>Borttagningen misslyckades</translation>
+        <translation>Borttagning misslyckades</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/plugins/pluginsmodel.cpp" line="290"/>
@@ -19196,7 +19196,7 @@ Högre värden ger stabilare uppspelning men ökar fördröjningen och kan göra
     <message>
         <location filename="../../src/gui/settings/plugins/pluginsmodel.cpp" line="374"/>
         <source>System Integration</source>
-        <translation>Systemintegration</translation>
+        <translation>Systemintegrering</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/plugins/pluginsmodel.cpp" line="377"/>
@@ -19287,7 +19287,7 @@ Högre värden ger stabilare uppspelning men ökar fördröjningen och kan göra
     <message>
         <location filename="../../src/plugins/projectm/projectmpresetdialog.cpp" line="72"/>
         <source>Favourites only</source>
-        <translation>Endast favoriter</translation>
+        <translation>Favoriter bara</translation>
     </message>
 </context>
 <context>
@@ -19310,17 +19310,17 @@ Högre värden ger stabilare uppspelning men ökar fördröjningen och kan göra
     <message>
         <location filename="../../src/plugins/projectm/projectmconfigdialog.cpp" line="101"/>
         <source>Scan for presets recursively</source>
-        <translation>Sök efter förinställningar även i undermappar</translation>
+        <translation>Skanna efter förinställningar rekursivt</translation>
     </message>
     <message>
         <location filename="../../src/plugins/projectm/projectmconfigdialog.cpp" line="104"/>
         <source>Correct aspect ratio</source>
-        <translation>Korrigera bildförhållandet</translation>
+        <translation>Korrekta proportioner</translation>
     </message>
     <message>
         <location filename="../../src/plugins/projectm/projectmconfigdialog.cpp" line="107"/>
         <source>Enable hard cuts</source>
-        <translation>Aktivera tvära övergångar</translation>
+        <translation>Sätt på hårda övergångar</translation>
     </message>
     <message>
         <location filename="../../src/plugins/projectm/projectmconfigdialog.cpp" line="113"/>
@@ -19335,7 +19335,7 @@ Högre värden ger stabilare uppspelning men ökar fördröjningen och kan göra
     <message>
         <location filename="../../src/plugins/projectm/projectmconfigdialog.cpp" line="117"/>
         <source>Hard cuts</source>
-        <translation>Tvära övergångar</translation>
+        <translation>Hårda övergångar</translation>
     </message>
     <message>
         <location filename="../../src/plugins/projectm/projectmconfigdialog.cpp" line="119"/>
@@ -19350,12 +19350,12 @@ Högre värden ger stabilare uppspelning men ökar fördröjningen och kan göra
     <message>
         <location filename="../../src/plugins/projectm/projectmconfigdialog.cpp" line="130"/>
         <source>Maximum rendering frame rate in frames per second</source>
-        <translation>Högsta antal bildrutor som renderas per sekund</translation>
+        <translation>Max. renderingsuppdateringsfrekvens i bilder/sekund</translation>
     </message>
     <message>
         <location filename="../../src/plugins/projectm/projectmconfigdialog.cpp" line="136"/>
         <source>Resolution used to evaluate preset equations; higher values improve detail but require more processing</source>
-        <translation>Upplösning för beräkning av förinställningens ekvationer. Högre värden ger fler detaljer men kräver mer processorkraft.</translation>
+        <translation>Upplösning som används för att utvärdera förinställda ekvationer. Högre värden förbättrar detalj men kräver mer processande</translation>
     </message>
     <message>
         <location filename="../../src/plugins/projectm/projectmconfigdialog.cpp" line="137"/>
@@ -19365,7 +19365,7 @@ Högre värden ger stabilare uppspelning men ökar fördröjningen och kan göra
     <message>
         <location filename="../../src/plugins/projectm/projectmconfigdialog.cpp" line="138"/>
         <source>48 x 36 (default)</source>
-        <translation>48 × 36 (standard)</translation>
+        <translation>48 × 36 (default)</translation>
     </message>
     <message>
         <location filename="../../src/plugins/projectm/projectmconfigdialog.cpp" line="139"/>
@@ -19385,7 +19385,7 @@ Högre värden ger stabilare uppspelning men ökar fördröjningen och kan göra
     <message>
         <location filename="../../src/plugins/projectm/projectmconfigdialog.cpp" line="144"/>
         <source>Allow supporting presets to correct shapes when the visualisation is not square</source>
-        <translation>Låt förinställningar som har stöd för det korrigera former när visualiseringen inte är kvadratisk</translation>
+        <translation>Tillåt förinställningar att rätta till former när visualiseringen inte är en kvadrat, om de stödjer det</translation>
     </message>
     <message>
         <location filename="../../src/plugins/projectm/projectmconfigdialog.cpp" line="146"/>
@@ -19395,27 +19395,27 @@ Högre värden ger stabilare uppspelning men ökar fördröjningen och kan göra
     <message>
         <location filename="../../src/plugins/projectm/projectmconfigdialog.cpp" line="147"/>
         <source>Time taken to blend smoothly from one preset to the next</source>
-        <translation>Hur lång tid den mjuka övergången mellan två förinställningar tar</translation>
+        <translation>Hur lång tid det tar att mjukt övergå från en förinställning till nästa</translation>
     </message>
     <message>
         <location filename="../../src/plugins/projectm/projectmconfigdialog.cpp" line="149"/>
         <source>Allow strong beats to switch presets immediately instead of using a smooth transition</source>
-        <translation>Låt starka taktslag byta förinställning direkt utan en mjuk övergång</translation>
+        <translation>Tillåt starka taktslag att byta förinställningar omedelbart istället för att använda en mjuk övergång</translation>
     </message>
     <message>
         <location filename="../../src/plugins/projectm/projectmconfigdialog.cpp" line="150"/>
         <source>Minimum time a preset must be shown before a beat can trigger a hard cut</source>
-        <translation>Kortaste tid en förinställning måste visas innan ett taktslag kan utlösa en tvär övergång</translation>
+        <translation>Minimala tiden en förinställning måste visas innan ett taktslag kan orsaka en hård övergång</translation>
     </message>
     <message>
         <location filename="../../src/plugins/projectm/projectmconfigdialog.cpp" line="152"/>
         <source>Volume-change threshold for hard cuts; higher values require a stronger beat</source>
-        <translation>Tröskel för hur mycket volymen måste ändras för en tvär övergång. Högre värden kräver ett starkare taktslag.</translation>
+        <translation>Volymförändringsgränsen för hårda övergångar; högre värden kräver ett starkare taktslag</translation>
     </message>
     <message>
         <location filename="../../src/plugins/projectm/projectmconfigdialog.cpp" line="153"/>
         <source>Sensitivity of projectM’s beat detection</source>
-        <translation>Känslighet när projectM känner av taktslag</translation>
+        <translation>Känslighet för projectMs taktslagsdetektion</translation>
     </message>
     <message>
         <location filename="../../src/plugins/projectm/projectmconfigdialog.cpp" line="167"/>
@@ -19425,17 +19425,17 @@ Högre värden ger stabilare uppspelning men ökar fördröjningen och kan göra
     <message>
         <location filename="../../src/plugins/projectm/projectmconfigdialog.cpp" line="168"/>
         <source>Auto preset blend time</source>
-        <translation>Övergångstid vid automatiskt byte av förinställning</translation>
+        <translation>Auto-förinställnings-blandningstid</translation>
     </message>
     <message>
         <location filename="../../src/plugins/projectm/projectmconfigdialog.cpp" line="172"/>
         <source>Average time between hard cuts</source>
-        <translation>Genomsnittlig tid mellan tvära övergångar</translation>
+        <translation>Genomsnittlig tid mellan hårda övergångar</translation>
     </message>
     <message>
         <location filename="../../src/plugins/projectm/projectmconfigdialog.cpp" line="173"/>
         <source>Hard cut sensitivity</source>
-        <translation>Känslighet för tvära övergångar</translation>
+        <translation>Hård-övergångs-känslighet</translation>
     </message>
     <message>
         <location filename="../../src/plugins/projectm/projectmconfigdialog.cpp" line="174"/>
@@ -19445,12 +19445,12 @@ Högre värden ger stabilare uppspelning men ökar fördröjningen och kan göra
     <message>
         <location filename="../../src/plugins/projectm/projectmconfigdialog.cpp" line="177"/>
         <source>Max. frame rate</source>
-        <translation>Högsta bildfrekvens</translation>
+        <translation>Max. uppdateringsfrekvens</translation>
     </message>
     <message>
         <location filename="../../src/plugins/projectm/projectmconfigdialog.cpp" line="178"/>
         <source>Mesh size</source>
-        <translation>Rutnätets storlek</translation>
+        <translation>Mesh-storlek</translation>
     </message>
     <message>
         <location filename="../../src/plugins/projectm/projectmconfigdialog.cpp" line="254"/>
@@ -19460,12 +19460,12 @@ Högre värden ger stabilare uppspelning men ökar fördröjningen och kan göra
     <message>
         <location filename="../../src/plugins/projectm/projectmconfigdialog.cpp" line="267"/>
         <source>No user preset library is configured.</source>
-        <translation>Inget eget bibliotek med förinställningar har angetts.</translation>
+        <translation>Ingen användar-förinställnings-bibliotek är konfigurerat.</translation>
     </message>
     <message>
         <location filename="../../src/plugins/projectm/projectmconfigdialog.cpp" line="271"/>
         <source>Folder does not exist.</source>
-        <translation>Mappen finns inte.</translation>
+        <translation>Mapp existerar inte.</translation>
     </message>
     <message numerus="yes">
         <location filename="../../src/plugins/projectm/projectmconfigdialog.cpp" line="279"/>
@@ -19537,22 +19537,22 @@ Högre värden ger stabilare uppspelning men ökar fördröjningen och kan göra
     <message>
         <location filename="../../src/plugins/projectm/projectmview.cpp" line="572"/>
         <source>No projectM preset folders are configured.</source>
-        <translation>Inga mappar för projectM-förinställningar har angetts.</translation>
+        <translation>Inga projectM-förinställningsmappar är konfigurerade.</translation>
     </message>
     <message>
         <location filename="../../src/plugins/projectm/projectmview.cpp" line="596"/>
         <source>Preset failed to load.</source>
-        <translation>Det gick inte att läsa in förinställningen.</translation>
+        <translation>Förinställning misslyckades att läsas in.</translation>
     </message>
     <message>
         <location filename="../../src/plugins/projectm/projectmview.cpp" line="615"/>
         <source>projectM initialisation failed.</source>
-        <translation>Det gick inte att starta projectM.</translation>
+        <translation>projectM-initiering misslyckades.</translation>
     </message>
     <message>
         <location filename="../../src/plugins/projectm/projectmview.cpp" line="616"/>
         <source>projectM initialisation failed: %1</source>
-        <translation>Det gick inte att starta projectM: %1</translation>
+        <translation>projectM-initiering misslyckades: %1</translation>
     </message>
     <message>
         <location filename="../../src/plugins/projectm/projectmview.cpp" line="638"/>
@@ -19624,7 +19624,7 @@ Högre värden ger stabilare uppspelning men ökar fördröjningen och kan göra
     <message>
         <location filename="../../src/plugins/projectm/projectmwidget.cpp" line="247"/>
         <source>No projectM presets were found in the configured location.</source>
-        <translation>Inga projectM-förinställningar hittades på den angivna platsen.</translation>
+        <translation>Inga projectM-förinställningar hittades i den konfigurerade sökvägen.</translation>
     </message>
     <message>
         <location filename="../../src/plugins/projectm/projectmwidget.cpp" line="249"/>
@@ -19640,7 +19640,7 @@ Högre värden ger stabilare uppspelning men ökar fördröjningen och kan göra
     <message>
         <location filename="../../src/plugins/projectm/projectmwidget.cpp" line="577"/>
         <source>Toggle projectM full screen</source>
-        <translation>Växla helskärmsläge för projectM</translation>
+        <translation>Växla projectM-helskärm</translation>
     </message>
     <message>
         <location filename="../../src/plugins/projectm/projectmwidget.cpp" line="581"/>
@@ -19660,12 +19660,12 @@ Högre värden ger stabilare uppspelning men ökar fördröjningen och kan göra
     <message>
         <location filename="../../src/plugins/projectm/projectmwidget.cpp" line="599"/>
         <source>Switch to the previous projectM preset</source>
-        <translation>Byt till föregående projectM-förinställning</translation>
+        <translation>Byt till förra projectM-förinställningen</translation>
     </message>
     <message>
         <location filename="../../src/plugins/projectm/projectmwidget.cpp" line="605"/>
         <source>Switch to the next projectM preset</source>
-        <translation>Byt till nästa projectM-förinställning</translation>
+        <translation>Byt till nästa projectM-förinställningen</translation>
     </message>
     <message>
         <location filename="../../src/plugins/projectm/projectmwidget.cpp" line="612"/>
@@ -19690,7 +19690,7 @@ Högre värden ger stabilare uppspelning men ökar fördröjningen och kan göra
     <message>
         <location filename="../../src/plugins/projectm/projectmwidget.cpp" line="637"/>
         <source>E&amp;xit Full Screen</source>
-        <translation>&amp;Lämna helskärmsläge</translation>
+        <translation>&amp;Gå ut ur helskärm</translation>
     </message>
     <message>
         <location filename="../../src/plugins/projectm/projectmwidget.cpp" line="681"/>
@@ -19709,7 +19709,7 @@ Högre värden ger stabilare uppspelning men ökar fördröjningen och kan göra
         <location filename="../../src/gui/dialog/propertiesdialog.cpp" line="418"/>
         <location filename="../../src/gui/dialog/propertiesdialog.cpp" line="1295"/>
         <source>Toggle Sidebar</source>
-        <translation>Visa eller dölj sidopanelen</translation>
+        <translation>Växla sidruta</translation>
     </message>
     <message>
         <location filename="../../src/gui/dialog/propertiesdialog.cpp" line="419"/>
@@ -19739,7 +19739,7 @@ Högre värden ger stabilare uppspelning men ökar fördröjningen och kan göra
     <message>
         <location filename="../../src/gui/dialog/propertiesdialog.cpp" line="429"/>
         <source>Selection</source>
-        <translation>Markering</translation>
+        <translation>Selektion</translation>
     </message>
     <message>
         <location filename="../../src/gui/dialog/propertiesdialog.cpp" line="434"/>
@@ -19763,7 +19763,7 @@ Högre värden ger stabilare uppspelning men ökar fördröjningen och kan göra
     <message>
         <location filename="../../src/gui/dialog/propertiesdialog.cpp" line="950"/>
         <source>Apply or clear the current tab’s pending changes before switching tracks or tabs.</source>
-        <translation>Verkställ eller förkasta den aktuella flikens ändringar innan du byter spår eller flik.</translation>
+        <translation>Verkställ eller rensa den aktuella flikens väntade ändringar innan byte av spår eller flikar.</translation>
     </message>
     <message>
         <location filename="../../src/gui/dialog/propertiesdialog.cpp" line="232"/>
@@ -19822,22 +19822,22 @@ Högre värden ger stabilare uppspelning men ökar fördröjningen och kan göra
     <message>
         <location filename="../../src/gui/queueviewer/queueviewer.cpp" line="131"/>
         <source>&amp;Stop after this</source>
-        <translation>&amp;Stoppa efter det här spåret</translation>
+        <translation>&amp;Stoppa efter den här</translation>
     </message>
     <message>
         <location filename="../../src/gui/queueviewer/queueviewer.cpp" line="132"/>
         <source>Randomise</source>
-        <translation>Blanda ordningen</translation>
+        <translation>Slumpa</translation>
     </message>
     <message>
         <location filename="../../src/gui/queueviewer/queueviewer.cpp" line="133"/>
         <source>Reverse</source>
-        <translation>Vänd ordningen</translation>
+        <translation>Omvänd</translation>
     </message>
     <message>
         <location filename="../../src/gui/queueviewer/queueviewer.cpp" line="395"/>
         <source>Show playing tracks</source>
-        <translation>Visa hela uppspelningskön</translation>
+        <translation>Visa spelande spår</translation>
     </message>
     <message>
         <location filename="../../src/gui/queueviewer/queueviewer.cpp" line="396"/>
@@ -19847,7 +19847,7 @@ Högre värden ger stabilare uppspelning men ökar fördröjningen och kan göra
     <message>
         <location filename="../../src/gui/queueviewer/queueviewer.cpp" line="406"/>
         <source>Show playing queue track</source>
-        <translation>Visa det köade spår som spelas</translation>
+        <translation>Visa spelande spår i kön</translation>
     </message>
     <message>
         <location filename="../../src/gui/queueviewer/queueviewer.cpp" line="462"/>
@@ -19862,7 +19862,7 @@ Högre värden ger stabilare uppspelning men ökar fördröjningen och kan göra
     <message>
         <location filename="../../src/gui/queueviewer/queueviewer.cpp" line="534"/>
         <source>Start playback of the selected queue track</source>
-        <translation>Spela upp det markerade spåret i kön</translation>
+        <translation>Starta uppspelning av det valda köspåret</translation>
     </message>
     <message>
         <location filename="../../src/gui/queueviewer/queueviewer.cpp" line="538"/>
@@ -19877,27 +19877,27 @@ Högre värden ger stabilare uppspelning men ökar fördröjningen och kan göra
     <message>
         <location filename="../../src/gui/queueviewer/queueviewer.cpp" line="548"/>
         <source>Stop playback at the end of the selected track</source>
-        <translation>Stoppa uppspelningen när det valda spåret tar slut</translation>
+        <translation>Stoppa uppspelning vid slutet av det valda spåret</translation>
     </message>
     <message>
         <location filename="../../src/gui/queueviewer/queueviewer.cpp" line="552"/>
         <source>&amp;Select all</source>
-        <translation>Markera &amp;alla</translation>
+        <translation>&amp;Välj allt</translation>
     </message>
     <message>
         <location filename="../../src/gui/queueviewer/queueviewer.cpp" line="553"/>
         <source>Select all tracks in the playback queue</source>
-        <translation>Markera alla spår i uppspelningskön</translation>
+        <translation>Välj alla spår i uppspelningskön</translation>
     </message>
     <message>
         <location filename="../../src/gui/queueviewer/queueviewer.cpp" line="559"/>
         <source>Randomise the playback queue</source>
-        <translation>Blanda ordningen i uppspelningskön</translation>
+        <translation>Slumpa uppspelningskön</translation>
     </message>
     <message>
         <location filename="../../src/gui/queueviewer/queueviewer.cpp" line="560"/>
         <source>Reverse the playback queue</source>
-        <translation>Vänd ordningen i uppspelningskön</translation>
+        <translation>Vänd uppspelningskön baklänges</translation>
     </message>
     <message>
         <location filename="../../src/gui/queueviewer/queueviewer.cpp" line="733"/>
@@ -19915,7 +19915,7 @@ Högre värden ger stabilare uppspelning men ökar fördröjningen och kan göra
     <message>
         <location filename="../../src/gui/queueviewer/queueviewerconfigwidget.cpp" line="39"/>
         <source>Queue Viewer Settings</source>
-        <translation>Inställningar för kövisaren</translation>
+        <translation>Kövisarinställningar</translation>
     </message>
     <message>
         <location filename="../../src/gui/queueviewer/queueviewerconfigwidget.cpp" line="42"/>
@@ -19940,17 +19940,17 @@ Högre värden ger stabilare uppspelning men ökar fördröjningen och kan göra
     <message>
         <location filename="../../src/gui/queueviewer/queueviewerconfigwidget.cpp" line="46"/>
         <source>Show scrollbar</source>
-        <translation>Visa rullningslist</translation>
+        <translation>Visa skrollningslist</translation>
     </message>
     <message>
         <location filename="../../src/gui/queueviewer/queueviewerconfigwidget.cpp" line="47"/>
         <source>Alternating row colours</source>
-        <translation>Växlande radfärger</translation>
+        <translation>Zebramönstrade rader</translation>
     </message>
     <message>
         <location filename="../../src/gui/queueviewer/queueviewerconfigwidget.cpp" line="48"/>
         <source>Show playing queue track</source>
-        <translation>Visa det köade spår som spelas</translation>
+        <translation>Visa spelande spår i kön</translation>
     </message>
     <message>
         <location filename="../../src/gui/queueviewer/queueviewerconfigwidget.cpp" line="49"/>
@@ -19975,7 +19975,7 @@ Högre värden ger stabilare uppspelning men ökar fördröjningen och kan göra
     <message>
         <location filename="../../src/gui/queueviewer/queueviewerconfigwidget.cpp" line="76"/>
         <source>Display script</source>
-        <translation>Visningsskript</translation>
+        <translation>Displayskript</translation>
     </message>
     <message>
         <location filename="../../src/gui/queueviewer/queueviewerconfigwidget.cpp" line="62"/>
@@ -19995,7 +19995,7 @@ Högre värden ger stabilare uppspelning men ökar fördröjningen och kan göra
     <message>
         <location filename="../../src/gui/queueviewer/queueviewerconfigwidget.cpp" line="101"/>
         <source>Use &lt;b&gt;Ctrl+Scroll&lt;/b&gt; in the widget to resize icons.</source>
-        <translation>Håll ned &lt;b&gt;Ctrl och rulla&lt;/b&gt; i widgeten för att ändra ikonernas storlek.</translation>
+        <translation>Använd &lt;b&gt;Ctrl&#x202f;+&#x202f;Skroll&lt;/b&gt; i widgeten för att ändra ikonernas storlek.</translation>
     </message>
     <message>
         <location filename="../../src/gui/queueviewer/queueviewerconfigwidget.cpp" line="105"/>
@@ -20044,17 +20044,17 @@ Högre värden ger stabilare uppspelning men ökar fördröjningen och kan göra
     <message>
         <location filename="../../src/gui/quicksetup/quicksetupdialog.cpp" line="57"/>
         <source>Playlist Layout</source>
-        <translation>Spellistans layout</translation>
+        <translation>Spellistslayout</translation>
     </message>
     <message>
         <location filename="../../src/gui/quicksetup/quicksetupdialog.cpp" line="58"/>
         <source>OK</source>
-        <translation>OK</translation>
+        <translation>Ok</translation>
     </message>
     <message>
         <location filename="../../src/gui/quicksetup/quicksetupdialog.cpp" line="61"/>
         <source>Quick Setup</source>
-        <translation>Snabbinställningar</translation>
+        <translation>Snabb-setup</translation>
     </message>
     <message>
         <location filename="../../src/gui/quicksetup/quicksetupdialog.cpp" line="66"/>
@@ -20089,7 +20089,7 @@ Högre värden ger stabilare uppspelning men ökar fördröjningen och kan göra
     <message>
         <location filename="../../src/gui/quicksetup/quicksetupdialog.cpp" line="142"/>
         <source>System defaults</source>
-        <translation>Systemets standardinställningar</translation>
+        <translation>Systemdefault</translation>
     </message>
 </context>
 <context>
@@ -20097,37 +20097,37 @@ Högre värden ger stabilare uppspelning men ökar fördröjningen och kan göra
     <message>
         <location filename="../../src/plugins/quicktagger/quicktaggermodel.cpp" line="57"/>
         <source>Enter field</source>
-        <translation>Ange fält</translation>
+        <translation>Skriv in fält</translation>
     </message>
     <message>
         <location filename="../../src/plugins/quicktagger/quicktaggermodel.cpp" line="62"/>
         <source>Enter values</source>
-        <translation>Ange värden</translation>
+        <translation>Skriv in värden</translation>
     </message>
     <message>
         <location filename="../../src/plugins/quicktagger/quicktaggermodel.cpp" line="127"/>
         <source>Row %1: Field is required.</source>
-        <translation>Rad %1: Ange ett fält.</translation>
+        <translation>Rad %1: Fält krävs.</translation>
     </message>
     <message>
         <location filename="../../src/plugins/quicktagger/quicktaggermodel.cpp" line="130"/>
         <source>Row %1: At least one value is required.</source>
-        <translation>Rad %1: Ange minst ett värde.</translation>
+        <translation>Rad %1: Åtminstone ett värde behövs.</translation>
     </message>
     <message>
         <location filename="../../src/plugins/quicktagger/quicktaggermodel.cpp" line="155"/>
         <source>Display name shown in menus and shortcut actions.</source>
-        <translation>Namnet som visas i menyer och bland åtgärder för kortkommandon.</translation>
+        <translation>Visningsnamn som visas i menyer och genvägshandlingar.</translation>
     </message>
     <message>
         <location filename="../../src/plugins/quicktagger/quicktaggermodel.cpp" line="157"/>
         <source>Metadata field to write.</source>
-        <translation>Metadatafält som värdena ska skrivas till.</translation>
+        <translation>Metadatafält att skriva.</translation>
     </message>
     <message>
         <location filename="../../src/plugins/quicktagger/quicktaggermodel.cpp" line="159"/>
         <source>Literal values separated by semicolons.</source>
-        <translation>Ange värdena som vanlig text, åtskilda med semikolon.</translation>
+        <translation>Litterala värden separerade med semikolon.</translation>
     </message>
     <message>
         <location filename="../../src/plugins/quicktagger/quicktaggermodel.cpp" line="170"/>
@@ -20160,7 +20160,7 @@ Högre värden ger stabilare uppspelning men ökar fördröjningen och kan göra
     <message>
         <location filename="../../src/plugins/quicktagger/quicktaggerpage.cpp" line="67"/>
         <source>Ask for confirmation when changing more than this many tracks. Set to 0 to disable confirmation.</source>
-        <translation>Be om bekräftelse när fler spår än så här ändras. Ange 0 för att stänga av bekräftelsen.</translation>
+        <translation>Fråga efter bekräftelse vid ändring av mer än så här många spår. Sätt till 0 för att stänga av bekräftelse.</translation>
     </message>
 </context>
 <context>
@@ -20213,7 +20213,7 @@ Högre värden ger stabilare uppspelning men ökar fördröjningen och kan göra
     <message>
         <location filename="../../src/plugins/rgscanner/rgscanresults.cpp" line="85"/>
         <source>ReplayGain Scan Results</source>
-        <translation>Resultat av ReplayGain-analys</translation>
+        <translation>ReplayGain-skanningsresultat</translation>
     </message>
     <message>
         <location filename="../../src/plugins/rgscanner/rgscanresults.cpp" line="97"/>
@@ -20228,7 +20228,7 @@ Högre värden ger stabilare uppspelning men ökar fördröjningen och kan göra
     <message>
         <location filename="../../src/plugins/rgscanner/rgscanresults.cpp" line="82"/>
         <source>Time taken</source>
-        <translation>Tidsåtgång</translation>
+        <translation>Tid tagen</translation>
     </message>
 </context>
 <context>
@@ -20251,12 +20251,12 @@ Högre värden ger stabilare uppspelning men ökar fördröjningen och kan göra
     <message>
         <location filename="../../src/plugins/rgscanner/rgscanresultsmodel.cpp" line="52"/>
         <source>Track Peak</source>
-        <translation>Spårets toppnivå</translation>
+        <translation>Spår-peak</translation>
     </message>
     <message>
         <location filename="../../src/plugins/rgscanner/rgscanresultsmodel.cpp" line="54"/>
         <source>Album Peak</source>
-        <translation>Albumets toppnivå</translation>
+        <translation>Album-peak</translation>
     </message>
 </context>
 <context>
@@ -20264,7 +20264,7 @@ Högre värden ger stabilare uppspelning men ökar fördröjningen och kan göra
     <message>
         <location filename="../../src/plugins/rgscanner/rgscannerpage.cpp" line="144"/>
         <source>Calculation</source>
-        <translation>Beräkning</translation>
+        <translation>Kalkylering</translation>
     </message>
     <message>
         <location filename="../../src/plugins/rgscanner/rgscannerpage.cpp" line="145"/>
@@ -20282,12 +20282,12 @@ Högre värden ger stabilare uppspelning men ökar fördröjningen och kan göra
     <message>
         <location filename="../../src/plugins/rgscanner/rgscannerpage.cpp" line="59"/>
         <source>Use sample peak for calculating peaks</source>
-        <translation>Beräkna toppnivåer från sampelvärden (sample peak)</translation>
+        <translation>Använd sampel-peak för att kalkylera peakar</translation>
     </message>
     <message>
         <location filename="../../src/plugins/rgscanner/rgscannerpage.cpp" line="60"/>
         <source>Use true peak for calculating peaks</source>
-        <translation>Beräkna verkliga toppnivåer (true peak)</translation>
+        <translation>Använd true peak för att kalkylera peakar</translation>
     </message>
     <message>
         <location filename="../../src/plugins/rgscanner/rgscannerpage.cpp" line="63"/>
@@ -20302,12 +20302,12 @@ Högre värden ger stabilare uppspelning men ökar fördröjningen och kan göra
     <message>
         <location filename="../../src/plugins/rgscanner/rgscannerpage.cpp" line="82"/>
         <source>Album grouping pattern</source>
-        <translation>Mönster för albumgruppering</translation>
+        <translation>Albumgrupperingsmönster</translation>
     </message>
     <message>
         <location filename="../../src/plugins/rgscanner/rgscannerpage.cpp" line="84"/>
         <source>Used with the ‘Calculate as albums (by tags)’ action</source>
-        <translation>Används med åtgärden ”Beräkna ReplayGain-värden som album (efter taggar)”</translation>
+        <translation>Används med ”Kalkylera som album (med taggar)”-handlingen</translation>
     </message>
 </context>
 <context>
@@ -20326,7 +20326,7 @@ Högre värden ger stabilare uppspelning men ökar fördröjningen och kan göra
     <message>
         <location filename="../../src/plugins/rgscanner/rgscannerplugin.cpp" line="74"/>
         <source>ReplayGain Scan Progress</source>
-        <translation>Förlopp för ReplayGain-analys</translation>
+        <translation>ReplayGain-skanningsprogress</translation>
     </message>
     <message>
         <location filename="../../src/plugins/rgscanner/rgscannerplugin.cpp" line="96"/>
@@ -20341,22 +20341,22 @@ Högre värden ger stabilare uppspelning men ökar fördröjningen och kan göra
     <message>
         <location filename="../../src/plugins/rgscanner/rgscannerplugin.cpp" line="120"/>
         <source>Calculate ReplayGain values per-file</source>
-        <translation>Beräkna ReplayGain-värden per fil</translation>
+        <translation>Kalkylera ReplayGain-värden per fil</translation>
     </message>
     <message>
         <location filename="../../src/plugins/rgscanner/rgscannerplugin.cpp" line="121"/>
         <source>Calculate ReplayGain values as a single album</source>
-        <translation>Beräkna ReplayGain-värden som ett enda album</translation>
+        <translation>Kalkylera ReplayGain-värden som ett album</translation>
     </message>
     <message>
         <location filename="../../src/plugins/rgscanner/rgscannerplugin.cpp" line="122"/>
         <source>Calculate ReplayGain values as albums (by tags)</source>
-        <translation>Beräkna ReplayGain-värden som album (efter taggar)</translation>
+        <translation>Kalkylera ReplayGain-värden som album (med taggar)</translation>
     </message>
     <message>
         <location filename="../../src/plugins/rgscanner/rgscannerplugin.cpp" line="123"/>
         <source>Edit Opus header gain</source>
-        <translation>Redigera förstärkningen i Opus-filhuvudet</translation>
+        <translation>Redigera Opus rubrikförstärkning</translation>
     </message>
     <message>
         <location filename="../../src/plugins/rgscanner/rgscannerplugin.cpp" line="124"/>
@@ -20366,22 +20366,22 @@ Högre värden ger stabilare uppspelning men ökar fördröjningen och kan göra
     <message>
         <location filename="../../src/plugins/rgscanner/rgscannerplugin.cpp" line="126"/>
         <source>Calculate ReplayGain values for selected files, considering each file individually</source>
-        <translation>Beräkna ReplayGain-värden separat för varje markerad fil</translation>
+        <translation>Kalkylera ReplayGain-värden för valda filer, med behandling av varje fil individuellt</translation>
     </message>
     <message>
         <location filename="../../src/plugins/rgscanner/rgscannerplugin.cpp" line="128"/>
         <source>Calculate ReplayGain values for selected files, considering all files as part of one album</source>
-        <translation>Beräkna ReplayGain-värden för de markerade filerna som om alla ingick i ett album</translation>
+        <translation>Kalkylera ReplayGain-värden för valda filer, med behandling av alla filer som del av ett album</translation>
     </message>
     <message>
         <location filename="../../src/plugins/rgscanner/rgscannerplugin.cpp" line="129"/>
         <source>Calculate ReplayGain values for selected files, dividing into albums by tags</source>
-        <translation>Beräkna ReplayGain-värden för de markerade filerna, grupperade i album efter taggarna</translation>
+        <translation>Kalkylera ReplayGain-värden för valda filer, indelat i album med taggar</translation>
     </message>
     <message>
         <location filename="../../src/plugins/rgscanner/rgscannerplugin.cpp" line="130"/>
         <source>Manipulate the Opus header gain field</source>
-        <translation>Ändra förstärkningsfältet i Opus-filhuvudet</translation>
+        <translation>Manipulera Opus rubrikförstärknings-fält</translation>
     </message>
     <message>
         <location filename="../../src/plugins/rgscanner/rgscannerplugin.cpp" line="131"/>
@@ -20404,7 +20404,7 @@ Högre värden ger stabilare uppspelning men ökar fördröjningen och kan göra
     <message>
         <location filename="../../src/plugins/radiobrowser/radiobrowserconfigdialog.cpp" line="41"/>
         <source>Radio Browser Settings</source>
-        <translation>Inställningar för radiobläddraren</translation>
+        <translation>Radiobläddrar-inställningar</translation>
     </message>
     <message>
         <location filename="../../src/plugins/radiobrowser/radiobrowserconfigdialog.cpp" line="44"/>
@@ -20414,7 +20414,7 @@ Högre värden ger stabilare uppspelning men ökar fördröjningen och kan göra
     <message>
         <location filename="../../src/plugins/radiobrowser/radiobrowserconfigdialog.cpp" line="45"/>
         <source>Hide broken stations</source>
-        <translation>Dölj stationer som inte fungerar</translation>
+        <translation>Dölj trasiga stationer</translation>
     </message>
     <message>
         <location filename="../../src/plugins/radiobrowser/radiobrowserconfigdialog.cpp" line="46"/>
@@ -20424,7 +20424,7 @@ Högre värden ger stabilare uppspelning men ökar fördröjningen och kan göra
     <message>
         <location filename="../../src/plugins/radiobrowser/radiobrowserconfigdialog.cpp" line="47"/>
         <source>Show search bar</source>
-        <translation>Visa sökfält</translation>
+        <translation>Visa sökruta</translation>
     </message>
     <message>
         <location filename="../../src/plugins/radiobrowser/radiobrowserconfigdialog.cpp" line="50"/>
@@ -20434,12 +20434,12 @@ Högre värden ger stabilare uppspelning men ökar fördröjningen och kan göra
     <message>
         <location filename="../../src/plugins/radiobrowser/radiobrowserconfigdialog.cpp" line="51"/>
         <source>Show scrollbar</source>
-        <translation>Visa rullningslist</translation>
+        <translation>Visa skrollningslist</translation>
     </message>
     <message>
         <location filename="../../src/plugins/radiobrowser/radiobrowserconfigdialog.cpp" line="52"/>
         <source>Alternating row colours</source>
-        <translation>Växlande radfärger</translation>
+        <translation>Zebramönstrade rader</translation>
     </message>
     <message>
         <location filename="../../src/plugins/radiobrowser/radiobrowserconfigdialog.cpp" line="53"/>
@@ -20454,17 +20454,17 @@ Högre värden ger stabilare uppspelning men ökar fördröjningen och kan göra
     <message>
         <location filename="../../src/plugins/radiobrowser/radiobrowserconfigdialog.cpp" line="55"/>
         <source>Show station tooltips</source>
-        <translation>Visa verktygstips för stationer</translation>
+        <translation>Visa stationsinforutor</translation>
     </message>
     <message>
         <location filename="../../src/plugins/radiobrowser/radiobrowserconfigdialog.cpp" line="56"/>
         <source>Remember My Stations display separately</source>
-        <translation>Spara visningen av Mina stationer separat</translation>
+        <translation>Kom ihåg mina stationer-display separat</translation>
     </message>
     <message>
         <location filename="../../src/plugins/radiobrowser/radiobrowserconfigdialog.cpp" line="57"/>
         <source>Override row height</source>
-        <translation>Använd egen radhöjd</translation>
+        <translation>Överskugga radhöjd</translation>
     </message>
     <message>
         <location filename="../../src/plugins/radiobrowser/radiobrowserconfigdialog.cpp" line="60"/>
@@ -20506,7 +20506,7 @@ Högre värden ger stabilare uppspelning men ökar fördröjningen och kan göra
         <location filename="../../src/plugins/radiobrowser/radiobrowserconfigdialog.cpp" line="76"/>
         <location filename="../../src/plugins/radiobrowser/radiobrowserconfigdialog.cpp" line="195"/>
         <source>Bottom</source>
-        <translation>Nedtill</translation>
+        <translation>Botten</translation>
     </message>
     <message>
         <location filename="../../src/plugins/radiobrowser/radiobrowserconfigdialog.cpp" line="93"/>
@@ -20538,7 +20538,7 @@ Håll ned Ctrl och rulla för att ändra antalet kolumner. Automatiskt avstånd 
     <message>
         <location filename="../../src/plugins/radiobrowser/radiobrowserconfigdialog.cpp" line="193"/>
         <source>Top</source>
-        <translation>Upptill</translation>
+        <translation>Topp</translation>
     </message>
     <message>
         <location filename="../../src/plugins/radiobrowser/radiobrowserconfigdialog.cpp" line="200"/>
@@ -20553,7 +20553,7 @@ Håll ned Ctrl och rulla för att ändra antalet kolumner. Automatiskt avstånd 
     <message>
         <location filename="../../src/plugins/radiobrowser/radiobrowserconfigdialog.cpp" line="216"/>
         <source>Use a custom background colour for the currently playing row; transparency is supported</source>
-        <translation>Välj en egen bakgrundsfärg för raden med stationen som spelas. Färgen kan vara genomskinlig.</translation>
+        <translation>Använd en egen bakgrundsfärg för den aktuella spelande raden; genomskinlighet stöds</translation>
     </message>
     <message>
         <location filename="../../src/plugins/radiobrowser/radiobrowserconfigdialog.cpp" line="218"/>
@@ -20585,37 +20585,37 @@ Håll ned Ctrl och rulla för att ändra antalet kolumner. Automatiskt avstånd 
         <location filename="../../src/plugins/radiobrowser/radiobrowserconfigdialog.cpp" line="80"/>
         <location filename="../../src/plugins/radiobrowser/radiobrowserconfigdialog.cpp" line="84"/>
         <source>Add or remove from My Stations</source>
-        <translation>Lägg till i eller ta bort från Mina stationer</translation>
+        <translation>Lägg till eller ta bort från mina stationer</translation>
     </message>
     <message>
         <location filename="../../src/plugins/radiobrowser/radiobrowserconfigdialog.cpp" line="88"/>
         <source>For ‘Replace current playlist’ and ‘Create new playlist’, start playback immediately</source>
-        <translation>Starta uppspelningen direkt när du väljer ”Ersätt aktuell spellista” eller ”Skapa ny spellista”</translation>
+        <translation>Starta uppspelning omedelbart för ”Ersätt aktuell spellista” och ”Skapa ny spellista”</translation>
     </message>
     <message>
         <location filename="../../src/plugins/radiobrowser/radiobrowserconfigdialog.cpp" line="89"/>
         <source>Exclude stations marked as broken by radio-browser.info from search results</source>
-        <translation>Dölj stationer som radio-browser.info har markerat som trasiga i sökresultaten</translation>
+        <translation>Exkludera stationer markerade som trasig av radio-browser.info från sökresultat</translation>
     </message>
     <message>
         <location filename="../../src/plugins/radiobrowser/radiobrowserconfigdialog.cpp" line="91"/>
         <source>Report played stations to radio-browser.info so click counts and station statistics stay up to date</source>
-        <translation>Meddela radio-browser.info vilka stationer som spelas så att antalet klick och övrig stationsstatistik hålls aktuella</translation>
+        <translation>Rapportera spelade stationer till radio-browser.info så att antal klick och stationsstatistik håller sig aktuella</translation>
     </message>
     <message>
         <location filename="../../src/plugins/radiobrowser/radiobrowserconfigdialog.cpp" line="94"/>
         <source>Show an indicator for stations already in My Stations</source>
-        <translation>Markera stationer som redan finns i Mina stationer</translation>
+        <translation>Visa indikator för stationer som redan är i mina stationer</translation>
     </message>
     <message>
         <location filename="../../src/plugins/radiobrowser/radiobrowserconfigdialog.cpp" line="95"/>
         <source>Show station details when hovering over station rows and icons</source>
-        <translation>Visa stationsinformation när pekaren hålls över en stationsrad eller ikon</translation>
+        <translation>Visa stationsdetaljer vid hovring över stationsrader och ikoner</translation>
     </message>
     <message>
         <location filename="../../src/plugins/radiobrowser/radiobrowserconfigdialog.cpp" line="97"/>
         <source>Remember display mode and columns separately when browsing My Stations</source>
-        <translation>Spara visningsläge och kolumner separat för Mina stationer</translation>
+        <translation>Kom ihåg visningsläge och kolumner separat vid bläddring av mina stationer</translation>
     </message>
     <message>
         <location filename="../../src/plugins/radiobrowser/radiobrowserconfigdialog.cpp" line="121"/>
@@ -20625,12 +20625,12 @@ Håll ned Ctrl och rulla för att ändra antalet kolumner. Automatiskt avstånd 
     <message>
         <location filename="../../src/plugins/radiobrowser/radiobrowserconfigdialog.cpp" line="124"/>
         <source>Horizontal spacing between stations in icon display mode. Auto uses the view’s default spacing.</source>
-        <translation>Avstånd i sidled mellan stationer i ikonläget. Med Auto används vyns standardavstånd.</translation>
+        <translation>Horisontellt mellanrum mellan stationer i ikonvisningsläge. Auto använder vyns defaultmellanrum.</translation>
     </message>
     <message>
         <location filename="../../src/plugins/radiobrowser/radiobrowserconfigdialog.cpp" line="128"/>
         <source>Vertical spacing between stations in icon display mode.</source>
-        <translation>Avstånd i höjdled mellan stationer i ikonläget.</translation>
+        <translation>Vertikalt mellanrum mellan stationer i ikonvisningsläge.</translation>
     </message>
     <message>
         <location filename="../../src/plugins/radiobrowser/radiobrowserconfigdialog.cpp" line="135"/>
@@ -20691,7 +20691,7 @@ Håll ned Ctrl och rulla för att ändra antalet kolumner. Automatiskt avstånd 
     <message>
         <location filename="../../src/plugins/radiobrowser/radiobrowserconfigdialog.cpp" line="205"/>
         <source>Use &lt;b&gt;Ctrl+Scroll&lt;/b&gt; in the widget to resize icons.</source>
-        <translation>Håll ned &lt;b&gt;Ctrl och rulla&lt;/b&gt; i widgeten för att ändra ikonernas storlek.</translation>
+        <translation>Använd &lt;b&gt;Ctrl&#x202f;+&#x202f;Skroll&lt;/b&gt; i widgeten för att ändra ikonernas storlek.</translation>
     </message>
     <message>
         <location filename="../../src/plugins/radiobrowser/radiobrowserconfigdialog.cpp" line="207"/>
@@ -20719,7 +20719,7 @@ Håll ned Ctrl och rulla för att ändra antalet kolumner. Automatiskt avstånd 
     <message>
         <location filename="../../src/plugins/radiobrowser/radiobrowsercontroller.cpp" line="76"/>
         <source>codecs</source>
-        <translation>kodekar</translation>
+        <translation>kodek</translation>
     </message>
     <message>
         <location filename="../../src/plugins/radiobrowser/radiobrowsercontroller.cpp" line="79"/>
@@ -20730,33 +20730,33 @@ Håll ned Ctrl och rulla för att ändra antalet kolumner. Automatiskt avstånd 
         <location filename="../../src/plugins/radiobrowser/radiobrowsercontroller.cpp" line="491"/>
         <location filename="../../src/plugins/radiobrowser/radiobrowsercontroller.cpp" line="625"/>
         <source>Station has no stream URL.</source>
-        <translation>Stationen saknar strömadress.</translation>
+        <translation>Station har ingen ström-URL.</translation>
     </message>
     <message>
         <location filename="../../src/plugins/radiobrowser/radiobrowsercontroller.cpp" line="561"/>
         <source>A radio station import is already in progress.</source>
-        <translation>En import av radiostationer pågår redan.</translation>
+        <translation>En radiostations-importering är redan på gång.</translation>
     </message>
     <message>
         <location filename="../../src/plugins/radiobrowser/radiobrowsercontroller.cpp" line="738"/>
         <source>Failed to load radio browser stations: %1</source>
-        <translation>Det gick inte att läsa in stationerna i radiobläddraren: %1</translation>
+        <translation>Misslyckades att läsa in radiobläddrarstationer: %1</translation>
     </message>
     <message>
         <location filename="../../src/plugins/radiobrowser/radiobrowsercontroller.cpp" line="762"/>
         <source>Failed to load radio browser %1: %2</source>
-        <translation>Det gick inte att läsa in %1 i radiobläddraren: %2</translation>
+        <translation>Misslyckades att läsa in radiobläddrare %1: %2</translation>
     </message>
     <message>
         <location filename="../../src/plugins/radiobrowser/radiobrowsercontroller.cpp" line="827"/>
         <source>Failed to refresh imported station metadata: %1</source>
-        <translation>Det gick inte att uppdatera metadata för de importerade stationerna: %1</translation>
+        <translation>Misslyckades att uppdatera importerad stationsmetadata: %1</translation>
     </message>
     <message>
         <location filename="../../src/plugins/radiobrowser/radiobrowsercontroller.cpp" line="846"/>
         <location filename="../../src/plugins/radiobrowser/radiobrowsercontroller.cpp" line="859"/>
         <source>Station did not resolve to a playable stream.</source>
-        <translation>Ingen spelbar ström hittades för stationen.</translation>
+        <translation>Station upplöstes inte till en spelbar ström.</translation>
     </message>
 </context>
 <context>
@@ -20782,7 +20782,7 @@ Håll ned Ctrl och rulla för att ändra antalet kolumner. Automatiskt avstånd 
     <message>
         <location filename="../../src/plugins/radiobrowser/radiobrowsermodel.cpp" line="89"/>
         <source>%1 kbps</source>
-        <translation>%1&#xa0;kbit/s</translation>
+        <translation>%1&#xa0;kb/s</translation>
     </message>
     <message>
         <location filename="../../src/plugins/radiobrowser/radiobrowsermodel.cpp" line="421"/>
@@ -20807,7 +20807,7 @@ Håll ned Ctrl och rulla för att ändra antalet kolumner. Automatiskt avstånd 
     <message>
         <location filename="../../src/plugins/radiobrowser/radiobrowsermodel.cpp" line="429"/>
         <source>Bitrate</source>
-        <translation>Bithastighet</translation>
+        <translation>Bittakt</translation>
     </message>
     <message>
         <location filename="../../src/plugins/radiobrowser/radiobrowsermodel.cpp" line="431"/>
@@ -20835,7 +20835,7 @@ Håll ned Ctrl och rulla för att ändra antalet kolumner. Automatiskt avstånd 
     <message>
         <location filename="../../src/plugins/radiobrowser/radiobrowserplugin.cpp" line="102"/>
         <source>Open the Radio Browser window</source>
-        <translation>Öppna radiobläddrarens fönster</translation>
+        <translation>Öppna radiobläddrar-fönstret</translation>
     </message>
     <message>
         <location filename="../../src/plugins/radiobrowser/radiobrowserplugin.cpp" line="105"/>
@@ -20881,17 +20881,17 @@ Håll ned Ctrl och rulla för att ändra antalet kolumner. Automatiskt avstånd 
     <message>
         <location filename="../../src/plugins/radiobrowser/radiobrowserservice.cpp" line="248"/>
         <source>Top clicked</source>
-        <translation>Flest klick</translation>
+        <translation>Toppklickade</translation>
     </message>
     <message>
         <location filename="../../src/plugins/radiobrowser/radiobrowserservice.cpp" line="253"/>
         <source>Top voted</source>
-        <translation>Flest röster</translation>
+        <translation>Toppröstade</translation>
     </message>
     <message>
         <location filename="../../src/plugins/radiobrowser/radiobrowserservice.cpp" line="258"/>
         <source>Recently clicked</source>
-        <translation>Senast valda</translation>
+        <translation>Nyligen klickade</translation>
     </message>
     <message>
         <location filename="../../src/plugins/radiobrowser/radiobrowserservice.cpp" line="263"/>
@@ -20902,7 +20902,7 @@ Håll ned Ctrl och rulla för att ändra antalet kolumner. Automatiskt avstånd 
         <location filename="../../src/plugins/radiobrowser/radiobrowserservice.cpp" line="595"/>
         <location filename="../../src/plugins/radiobrowser/radiobrowserservice.cpp" line="733"/>
         <source>Request was cancelled.</source>
-        <translation>Begäran avbröts.</translation>
+        <translation>Förfrågan blev avbruten.</translation>
     </message>
     <message>
         <location filename="../../src/plugins/radiobrowser/radiobrowserservice.cpp" line="626"/>
@@ -20915,12 +20915,12 @@ Håll ned Ctrl och rulla för att ändra antalet kolumner. Automatiskt avstånd 
         <location filename="../../src/plugins/radiobrowser/radiobrowserservice.cpp" line="639"/>
         <location filename="../../src/plugins/radiobrowser/radiobrowserservice.cpp" line="695"/>
         <source>Failed to parse station data.</source>
-        <translation>Det gick inte att tolka stationsdata.</translation>
+        <translation>Misslyckades att tolka stationsdata.</translation>
     </message>
     <message>
         <location filename="../../src/plugins/radiobrowser/radiobrowserservice.cpp" line="806"/>
         <source>Failed to parse category data.</source>
-        <translation>Det gick inte att tolka kategoridata.</translation>
+        <translation>Misslyckades att tolka kategoridata.</translation>
     </message>
 </context>
 <context>
@@ -20928,23 +20928,23 @@ Håll ned Ctrl och rulla för att ändra antalet kolumner. Automatiskt avstånd 
     <message>
         <location filename="../../src/plugins/radiobrowser/radiobrowserwidget.cpp" line="212"/>
         <source>Show search bar</source>
-        <translation>Visa sökfält</translation>
+        <translation>Visa sökruta</translation>
     </message>
     <message>
         <location filename="../../src/plugins/radiobrowser/radiobrowserwidget.cpp" line="213"/>
         <source>Add to My Stations</source>
-        <translation>Lägg till i Mina stationer</translation>
+        <translation>Lägg till i mina stationer</translation>
     </message>
     <message>
         <location filename="../../src/plugins/radiobrowser/radiobrowserwidget.cpp" line="214"/>
         <source>Remove from My Stations</source>
-        <translation>Ta bort från Mina stationer</translation>
+        <translation>Ta bort från mina stationer</translation>
     </message>
     <message>
         <location filename="../../src/plugins/radiobrowser/radiobrowserwidget.cpp" line="254"/>
         <location filename="../../src/plugins/radiobrowser/radiobrowserwidget.cpp" line="905"/>
         <source>No stations found</source>
-        <translation>Inga stationer hittades</translation>
+        <translation>Inga stationer hittade</translation>
     </message>
     <message>
         <location filename="../../src/plugins/radiobrowser/radiobrowserwidget.cpp" line="255"/>
@@ -20961,12 +20961,12 @@ Håll ned Ctrl och rulla för att ändra antalet kolumner. Automatiskt avstånd 
     <message>
         <location filename="../../src/plugins/radiobrowser/radiobrowserwidget.cpp" line="262"/>
         <source>Add the selected stations to My Stations</source>
-        <translation>Lägg till de markerade stationerna i Mina stationer</translation>
+        <translation>Lägg till de valda stationerna i mina stationer</translation>
     </message>
     <message>
         <location filename="../../src/plugins/radiobrowser/radiobrowserwidget.cpp" line="268"/>
         <source>Remove the selected stations from My Stations</source>
-        <translation>Ta bort de markerade stationerna från Mina stationer</translation>
+        <translation>Ta bort de valda stationerna från mina stationer</translation>
     </message>
     <message>
         <location filename="../../src/plugins/radiobrowser/radiobrowserwidget.cpp" line="271"/>
@@ -20976,7 +20976,7 @@ Håll ned Ctrl och rulla för att ändra antalet kolumner. Automatiskt avstånd 
     <message>
         <location filename="../../src/plugins/radiobrowser/radiobrowserwidget.cpp" line="278"/>
         <source>Show or hide the Radio Browser filter bar</source>
-        <translation>Visa eller dölj filterfältet i radiobläddraren</translation>
+        <translation>Visa eller dölj radiobläddrar-filterrutan</translation>
     </message>
     <message>
         <location filename="../../src/plugins/radiobrowser/radiobrowserwidget.cpp" line="905"/>
@@ -20986,12 +20986,12 @@ Håll ned Ctrl och rulla för att ändra antalet kolumner. Automatiskt avstånd 
     <message>
         <location filename="../../src/plugins/radiobrowser/radiobrowserwidget.cpp" line="1026"/>
         <source>Failed to load stations.</source>
-        <translation>Det gick inte att läsa in stationerna.</translation>
+        <translation>Misslyckades att läsa in stationer.</translation>
     </message>
     <message>
         <location filename="../../src/plugins/radiobrowser/radiobrowserwidget.cpp" line="1027"/>
         <source>Failed to load stations: %1</source>
-        <translation>Det gick inte att läsa in stationerna: %1</translation>
+        <translation>Misslyckades att läsa in stationer: %1</translation>
     </message>
     <message>
         <location filename="../../src/plugins/radiobrowser/radiobrowserwidget.cpp" line="1210"/>
@@ -21011,12 +21011,12 @@ Håll ned Ctrl och rulla för att ändra antalet kolumner. Automatiskt avstånd 
     <message>
         <location filename="../../src/plugins/radiobrowser/radiobrowserwidget.cpp" line="1241"/>
         <source>Rename saved search…</source>
-        <translation>Byt namn på sparad sökning…</translation>
+        <translation>Döp om sparad sökning…</translation>
     </message>
     <message>
         <location filename="../../src/plugins/radiobrowser/radiobrowserwidget.cpp" line="1242"/>
         <source>Rename the saved search</source>
-        <translation>Byt namn på den sparade sökningen</translation>
+        <translation>Döp om den sparade sökningen</translation>
     </message>
     <message>
         <location filename="../../src/plugins/radiobrowser/radiobrowserwidget.cpp" line="1245"/>
@@ -21031,7 +21031,7 @@ Håll ned Ctrl och rulla för att ändra antalet kolumner. Automatiskt avstånd 
     <message>
         <location filename="../../src/plugins/radiobrowser/radiobrowserwidget.cpp" line="1257"/>
         <source>Rename Saved Search</source>
-        <translation>Byt namn på sparad sökning</translation>
+        <translation>Döp om sparad sökning</translation>
     </message>
     <message>
         <location filename="../../src/plugins/radiobrowser/radiobrowserwidget.cpp" line="1257"/>
@@ -21061,7 +21061,7 @@ Håll ned Ctrl och rulla för att ändra antalet kolumner. Automatiskt avstånd 
     <message>
         <location filename="../../src/plugins/radiobrowser/radiobrowserwidget.cpp" line="1661"/>
         <source>Add the selected stations to another playlist</source>
-        <translation>Lägg till de markerade stationerna i en annan spellista</translation>
+        <translation>Lägg till den valda stationen i en annan spellista</translation>
     </message>
     <message>
         <location filename="../../src/plugins/radiobrowser/radiobrowserwidget.cpp" line="1703"/>
@@ -21076,7 +21076,7 @@ Håll ned Ctrl och rulla för att ändra antalet kolumner. Automatiskt avstånd 
     <message>
         <location filename="../../src/plugins/radiobrowser/radiobrowserwidget.cpp" line="1704"/>
         <source>Edit the selected custom station</source>
-        <translation>Redigera den markerade egna stationen</translation>
+        <translation>Redigera den valda egna stationen</translation>
     </message>
     <message>
         <location filename="../../src/plugins/radiobrowser/radiobrowserwidget.cpp" line="1705"/>
@@ -21091,22 +21091,22 @@ Håll ned Ctrl och rulla för att ändra antalet kolumner. Automatiskt avstånd 
     <message>
         <location filename="../../src/plugins/radiobrowser/radiobrowserwidget.cpp" line="1713"/>
         <source>Add a custom station to My Stations</source>
-        <translation>Lägg till en egen station i Mina stationer</translation>
+        <translation>Lägg till egen station i mina stationer</translation>
     </message>
     <message>
         <location filename="../../src/plugins/radiobrowser/radiobrowserwidget.cpp" line="1722"/>
         <source>Copy stream URL</source>
-        <translation>Kopiera strömmens webbadress</translation>
+        <translation>Kopiera ström-URL</translation>
     </message>
     <message>
         <location filename="../../src/plugins/radiobrowser/radiobrowserwidget.cpp" line="1723"/>
         <source>Copy the selected station stream URLs to the clipboard</source>
-        <translation>Kopiera de markerade stationernas strömadresser till urklipp</translation>
+        <translation>Kopiera de valda stationernas ström-URL:er till urklippet</translation>
     </message>
     <message>
         <location filename="../../src/plugins/radiobrowser/radiobrowserwidget.cpp" line="1742"/>
         <source>Open homepage</source>
-        <translation>Öppna webbplatsen</translation>
+        <translation>Öppna hemsida</translation>
     </message>
     <message>
         <location filename="../../src/plugins/radiobrowser/radiobrowserwidget.cpp" line="1743"/>
@@ -21116,12 +21116,12 @@ Håll ned Ctrl och rulla för att ändra antalet kolumner. Automatiskt avstånd 
     <message>
         <location filename="../../src/plugins/radiobrowser/radiobrowserwidget.cpp" line="1756"/>
         <source>Open radio-browser.info page</source>
-        <translation>Öppna sidan på radio-browser.info</translation>
+        <translation>Öppna radio-browser.info-sida</translation>
     </message>
     <message>
         <location filename="../../src/plugins/radiobrowser/radiobrowserwidget.cpp" line="1757"/>
         <source>Open the selected station on radio-browser.info</source>
-        <translation>Öppna den markerade stationen på radio-browser.info</translation>
+        <translation>Öppna den valda stationen i radio-browser.info</translation>
     </message>
     <message>
         <location filename="../../src/plugins/radiobrowser/radiobrowserwidget.cpp" line="1788"/>
@@ -21131,7 +21131,7 @@ Håll ned Ctrl och rulla för att ändra antalet kolumner. Automatiskt avstånd 
     <message>
         <location filename="../../src/plugins/radiobrowser/radiobrowserwidget.cpp" line="1789"/>
         <source>Import saved stations from a playlist file</source>
-        <translation>Importera sparade stationer från en spellistefil</translation>
+        <translation>Importera sparade stationer från en spellistsfil</translation>
     </message>
     <message>
         <location filename="../../src/plugins/radiobrowser/radiobrowserwidget.cpp" line="1792"/>
@@ -21141,22 +21141,22 @@ Håll ned Ctrl och rulla för att ändra antalet kolumner. Automatiskt avstånd 
     <message>
         <location filename="../../src/plugins/radiobrowser/radiobrowserwidget.cpp" line="1793"/>
         <source>Export My Stations to a playlist file</source>
-        <translation>Exportera Mina stationer till en spellistefil</translation>
+        <translation>Exportera mina stationer till en spellistsfil</translation>
     </message>
     <message>
         <location filename="../../src/plugins/radiobrowser/radiobrowserwidget.cpp" line="1811"/>
         <source>Auto-size sections</source>
-        <translation>Anpassa kolumnbredderna automatiskt</translation>
+        <translation>Autojustera sektioner</translation>
     </message>
     <message>
         <location filename="../../src/plugins/radiobrowser/radiobrowserwidget.cpp" line="1812"/>
         <source>Automatically size columns to fill the available width</source>
-        <translation>Anpassa kolumnbredderna automatiskt så att hela bredden fylls</translation>
+        <translation>Expandera automatiskt kolumner för att fylla den tillgängliga bredden</translation>
     </message>
     <message>
         <location filename="../../src/plugins/radiobrowser/radiobrowserwidget.cpp" line="1819"/>
         <source>Reset columns to default</source>
-        <translation>Återställ kolumnerna till standardinställningarna</translation>
+        <translation>Återställ kolumner till default</translation>
     </message>
     <message>
         <location filename="../../src/plugins/radiobrowser/radiobrowserwidget.cpp" line="1837"/>
@@ -21172,12 +21172,12 @@ Håll ned Ctrl och rulla för att ändra antalet kolumner. Automatiskt avstånd 
     <message>
         <location filename="../../src/plugins/radiobrowser/radiobrowserwidget.cpp" line="1884"/>
         <source>Icons (right captions)</source>
-        <translation>Ikoner (text till höger)</translation>
+        <translation>Ikoner (höger text)</translation>
     </message>
     <message>
         <location filename="../../src/plugins/radiobrowser/radiobrowserwidget.cpp" line="1885"/>
         <source>Icons (bottom captions)</source>
-        <translation>Ikoner (text nedanför)</translation>
+        <translation>Ikoner (nedre text)</translation>
     </message>
     <message>
         <location filename="../../src/plugins/radiobrowser/radiobrowserwidget.cpp" line="1926"/>
@@ -21187,7 +21187,7 @@ Håll ned Ctrl och rulla för att ändra antalet kolumner. Automatiskt avstånd 
     <message>
         <location filename="../../src/plugins/radiobrowser/radiobrowserwidget.cpp" line="1935"/>
         <source>Show station tooltips</source>
-        <translation>Visa verktygstips för stationer</translation>
+        <translation>Visa stationsinforutor</translation>
     </message>
     <message>
         <location filename="../../src/plugins/radiobrowser/radiobrowserwidget.cpp" line="1944"/>
@@ -21202,12 +21202,12 @@ Håll ned Ctrl och rulla för att ändra antalet kolumner. Automatiskt avstånd 
     <message>
         <location filename="../../src/plugins/radiobrowser/radiobrowserwidget.cpp" line="1962"/>
         <source>Show scrollbar</source>
-        <translation>Visa rullningslist</translation>
+        <translation>Visa skrollningslist</translation>
     </message>
     <message>
         <location filename="../../src/plugins/radiobrowser/radiobrowserwidget.cpp" line="1971"/>
         <source>Alternating row colours</source>
-        <translation>Växlande radfärger</translation>
+        <translation>Zebramönstrade rader</translation>
     </message>
 </context>
 <context>
@@ -21215,7 +21215,7 @@ Håll ned Ctrl och rulla för att ändra antalet kolumner. Automatiskt avstånd 
     <message>
         <location filename="../../src/plugins/radiobrowser/radioguideconfigdialog.cpp" line="74"/>
         <source>Radio Guide Settings</source>
-        <translation>Inställningar för radioguiden</translation>
+        <translation>Radioguide-inställningar</translation>
     </message>
     <message>
         <location filename="../../src/plugins/radiobrowser/radioguideconfigdialog.cpp" line="77"/>
@@ -21250,7 +21250,7 @@ Håll ned Ctrl och rulla för att ändra antalet kolumner. Automatiskt avstånd 
     <message>
         <location filename="../../src/plugins/radiobrowser/radioguideconfigdialog.cpp" line="83"/>
         <source>Show scrollbar</source>
-        <translation>Visa rullningslist</translation>
+        <translation>Visa skrollningslist</translation>
     </message>
     <message>
         <location filename="../../src/plugins/radiobrowser/radioguideconfigdialog.cpp" line="106"/>
@@ -21260,7 +21260,7 @@ Håll ned Ctrl och rulla för att ändra antalet kolumner. Automatiskt avstånd 
     <message>
         <location filename="../../src/plugins/radiobrowser/radioguideconfigdialog.cpp" line="112"/>
         <source>Startup selection</source>
-        <translation>Val vid start</translation>
+        <translation>Uppstartsselektion</translation>
     </message>
     <message>
         <location filename="../../src/plugins/radiobrowser/radioguideconfigdialog.cpp" line="120"/>
@@ -21270,7 +21270,7 @@ Håll ned Ctrl och rulla för att ändra antalet kolumner. Automatiskt avstånd 
     <message>
         <location filename="../../src/plugins/radiobrowser/radioguideconfigdialog.cpp" line="259"/>
         <source>Restore previous selection</source>
-        <translation>Återställ föregående val</translation>
+        <translation>Återhämta föregående selektion</translation>
     </message>
     <message>
         <location filename="../../src/plugins/radiobrowser/radioguideconfigdialog.cpp" line="260"/>
@@ -21280,12 +21280,12 @@ Håll ned Ctrl och rulla för att ändra antalet kolumner. Automatiskt avstånd 
     <message>
         <location filename="../../src/plugins/radiobrowser/radioguideconfigdialog.cpp" line="261"/>
         <source>Trending</source>
-        <translation>På uppgång</translation>
+        <translation>Trendigt</translation>
     </message>
     <message>
         <location filename="../../src/plugins/radiobrowser/radioguideconfigdialog.cpp" line="262"/>
         <source>Now Listening</source>
-        <translation>Spelas nu</translation>
+        <translation>Lyssnas på nu</translation>
     </message>
     <message>
         <location filename="../../src/plugins/radiobrowser/radioguideconfigdialog.cpp" line="263"/>
@@ -21349,13 +21349,13 @@ Håll ned Ctrl och rulla för att ändra antalet kolumner. Automatiskt avstånd 
         <location filename="../../src/plugins/radiobrowser/radioguideconfig.cpp" line="89"/>
         <location filename="../../src/plugins/radiobrowser/radioguideconfig.cpp" line="144"/>
         <source>Classical</source>
-        <translation>Klassisk musik</translation>
+        <translation>Klassisk</translation>
     </message>
     <message>
         <location filename="../../src/plugins/radiobrowser/radioguideconfig.cpp" line="90"/>
         <location filename="../../src/plugins/radiobrowser/radioguideconfig.cpp" line="145"/>
         <source>Country</source>
-        <translation>Country</translation>
+        <translation>Land</translation>
     </message>
     <message>
         <location filename="../../src/plugins/radiobrowser/radioguideconfig.cpp" line="91"/>
@@ -21373,13 +21373,13 @@ Håll ned Ctrl och rulla för att ändra antalet kolumner. Automatiskt avstånd 
         <location filename="../../src/plugins/radiobrowser/radioguideconfig.cpp" line="93"/>
         <location filename="../../src/plugins/radiobrowser/radioguideconfig.cpp" line="148"/>
         <source>Easy</source>
-        <translation>Lättlyssnat</translation>
+        <translation>Easy</translation>
     </message>
     <message>
         <location filename="../../src/plugins/radiobrowser/radioguideconfig.cpp" line="94"/>
         <location filename="../../src/plugins/radiobrowser/radioguideconfig.cpp" line="149"/>
         <source>Folk</source>
-        <translation>Folkmusik</translation>
+        <translation>Folk</translation>
     </message>
     <message>
         <location filename="../../src/plugins/radiobrowser/radioguideconfig.cpp" line="95"/>
@@ -21397,7 +21397,7 @@ Håll ned Ctrl och rulla för att ändra antalet kolumner. Automatiskt avstånd 
         <location filename="../../src/plugins/radiobrowser/radioguideconfig.cpp" line="97"/>
         <location filename="../../src/plugins/radiobrowser/radioguideconfig.cpp" line="152"/>
         <source>Oldies</source>
-        <translation>Gamla godingar</translation>
+        <translation>Oldies</translation>
     </message>
     <message>
         <location filename="../../src/plugins/radiobrowser/radioguideconfig.cpp" line="98"/>
@@ -21409,7 +21409,7 @@ Håll ned Ctrl och rulla för att ändra antalet kolumner. Automatiskt avstånd 
         <location filename="../../src/plugins/radiobrowser/radioguideconfig.cpp" line="99"/>
         <location filename="../../src/plugins/radiobrowser/radioguideconfig.cpp" line="154"/>
         <source>Rap</source>
-        <translation>Rap</translation>
+        <translation>Rapp</translation>
     </message>
     <message>
         <location filename="../../src/plugins/radiobrowser/radioguideconfig.cpp" line="100"/>
@@ -21432,7 +21432,7 @@ Håll ned Ctrl och rulla för att ändra antalet kolumner. Automatiskt avstånd 
         <location filename="../../src/plugins/radiobrowser/radioguideconfig.cpp" line="104"/>
         <location filename="../../src/plugins/radiobrowser/radioguideconfig.cpp" line="157"/>
         <source>Alternative</source>
-        <translation>Alternativmusik</translation>
+        <translation>Alternativ</translation>
     </message>
     <message>
         <location filename="../../src/plugins/radiobrowser/radioguideconfig.cpp" line="105"/>
@@ -21450,7 +21450,7 @@ Håll ned Ctrl och rulla för att ändra antalet kolumner. Automatiskt avstånd 
         <location filename="../../src/plugins/radiobrowser/radioguideconfig.cpp" line="107"/>
         <location filename="../../src/plugins/radiobrowser/radioguideconfig.cpp" line="160"/>
         <source>Electronic</source>
-        <translation>Elektronisk musik</translation>
+        <translation>Elektronisk</translation>
     </message>
     <message>
         <location filename="../../src/plugins/radiobrowser/radioguideconfig.cpp" line="108"/>
@@ -21515,7 +21515,7 @@ Håll ned Ctrl och rulla för att ändra antalet kolumner. Automatiskt avstånd 
     <message>
         <location filename="../../src/plugins/radiobrowser/radioguideconfig.cpp" line="119"/>
         <source>Eras</source>
-        <translation>Årtionden</translation>
+        <translation>Eror</translation>
     </message>
     <message>
         <location filename="../../src/plugins/radiobrowser/radioguideconfig.cpp" line="120"/>
@@ -21586,7 +21586,7 @@ Håll ned Ctrl och rulla för att ändra antalet kolumner. Automatiskt avstånd 
     <message>
         <location filename="../../src/plugins/radiobrowser/radioguideconfig.cpp" line="134"/>
         <source>Public Radio</source>
-        <translation>Public service-radio</translation>
+        <translation>Allmänradio</translation>
     </message>
     <message>
         <location filename="../../src/plugins/radiobrowser/radioguideconfig.cpp" line="135"/>
@@ -21605,7 +21605,7 @@ Håll ned Ctrl och rulla för att ändra antalet kolumner. Automatiskt avstånd 
         <location filename="../../src/plugins/radiobrowser/radioguidemodel.cpp" line="170"/>
         <location filename="../../src/plugins/radiobrowser/radioguidemodel.cpp" line="198"/>
         <source>Selections</source>
-        <translation>Urval</translation>
+        <translation>Selektioner</translation>
     </message>
     <message>
         <location filename="../../src/plugins/radiobrowser/radioguidemodel.cpp" line="171"/>
@@ -21617,13 +21617,13 @@ Håll ned Ctrl och rulla för att ändra antalet kolumner. Automatiskt avstånd 
         <location filename="../../src/plugins/radiobrowser/radioguidemodel.cpp" line="172"/>
         <location filename="../../src/plugins/radiobrowser/radioguidemodel.cpp" line="200"/>
         <source>Trending</source>
-        <translation>På uppgång</translation>
+        <translation>Trendigt</translation>
     </message>
     <message>
         <location filename="../../src/plugins/radiobrowser/radioguidemodel.cpp" line="173"/>
         <location filename="../../src/plugins/radiobrowser/radioguidemodel.cpp" line="201"/>
         <source>Now Listening</source>
-        <translation>Spelas nu</translation>
+        <translation>Lyssnas på nu</translation>
     </message>
     <message>
         <location filename="../../src/plugins/radiobrowser/radioguidemodel.cpp" line="174"/>
@@ -21687,7 +21687,7 @@ Håll ned Ctrl och rulla för att ändra antalet kolumner. Automatiskt avstånd 
     <message>
         <location filename="../../src/plugins/radiobrowser/radioguidewidget.cpp" line="60"/>
         <source>Loading Codecs…</source>
-        <translation>Läser in kodekar…</translation>
+        <translation>Läser in kodek…</translation>
     </message>
     <message>
         <location filename="../../src/plugins/radiobrowser/radioguidewidget.cpp" line="63"/>
@@ -21697,7 +21697,7 @@ Håll ned Ctrl och rulla för att ändra antalet kolumner. Automatiskt avstånd 
     <message>
         <location filename="../../src/plugins/radiobrowser/radioguidewidget.cpp" line="108"/>
         <source>Selections</source>
-        <translation>Urval</translation>
+        <translation>Selektioner</translation>
     </message>
     <message>
         <location filename="../../src/plugins/radiobrowser/radioguidewidget.cpp" line="108"/>
@@ -21717,17 +21717,17 @@ Håll ned Ctrl och rulla för att ändra antalet kolumner. Automatiskt avstånd 
     <message>
         <location filename="../../src/plugins/radiobrowser/radioguidewidget.cpp" line="617"/>
         <source>Browse the selected section</source>
-        <translation>Bläddra i det valda avsnittet</translation>
+        <translation>Bläddra den valda sektionen</translation>
     </message>
     <message>
         <location filename="../../src/plugins/radiobrowser/radioguidewidget.cpp" line="625"/>
         <source>Rename saved search</source>
-        <translation>Byt namn på sparad sökning</translation>
+        <translation>Döp om sparad sökning</translation>
     </message>
     <message>
         <location filename="../../src/plugins/radiobrowser/radioguidewidget.cpp" line="626"/>
         <source>Rename the selected saved search</source>
-        <translation>Byt namn på den markerade sparade sökningen</translation>
+        <translation>Döp om den valda sparade sökningen</translation>
     </message>
     <message>
         <location filename="../../src/plugins/radiobrowser/radioguidewidget.cpp" line="629"/>
@@ -21747,7 +21747,7 @@ Håll ned Ctrl och rulla för att ändra antalet kolumner. Automatiskt avstånd 
     <message>
         <location filename="../../src/plugins/radiobrowser/radioguidewidget.cpp" line="641"/>
         <source>Add a custom station to My Stations</source>
-        <translation>Lägg till en egen station i Mina stationer</translation>
+        <translation>Lägg till en egen station i mina stationer</translation>
     </message>
     <message>
         <location filename="../../src/plugins/radiobrowser/radioguidewidget.cpp" line="646"/>
@@ -21757,7 +21757,7 @@ Håll ned Ctrl och rulla för att ändra antalet kolumner. Automatiskt avstånd 
     <message>
         <location filename="../../src/plugins/radiobrowser/radioguidewidget.cpp" line="647"/>
         <source>Import saved stations from a playlist file</source>
-        <translation>Importera sparade stationer från en spellistefil</translation>
+        <translation>Importera sparade stationer från en spellistsfil</translation>
     </message>
     <message>
         <location filename="../../src/plugins/radiobrowser/radioguidewidget.cpp" line="650"/>
@@ -21767,17 +21767,17 @@ Håll ned Ctrl och rulla för att ändra antalet kolumner. Automatiskt avstånd 
     <message>
         <location filename="../../src/plugins/radiobrowser/radioguidewidget.cpp" line="651"/>
         <source>Export My Stations to a playlist file</source>
-        <translation>Exportera Mina stationer till en spellistefil</translation>
+        <translation>Exportera mina stationer till en spellistsfil</translation>
     </message>
     <message>
         <location filename="../../src/plugins/radiobrowser/radioguidewidget.cpp" line="658"/>
         <source>Expand all</source>
-        <translation>Fäll ut alla</translation>
+        <translation>Expandera alla</translation>
     </message>
     <message>
         <location filename="../../src/plugins/radiobrowser/radioguidewidget.cpp" line="661"/>
         <source>Collapse all</source>
-        <translation>Fäll ihop alla</translation>
+        <translation>Kollapsa alla</translation>
     </message>
 </context>
 <context>
@@ -21798,7 +21798,7 @@ Håll ned Ctrl och rulla för att ändra antalet kolumner. Automatiskt avstånd 
         <location filename="../../src/plugins/radiobrowser/radiosearch.cpp" line="407"/>
         <location filename="../../src/plugins/radiobrowser/radiosearch.cpp" line="950"/>
         <source>Any country</source>
-        <translation>Alla länder</translation>
+        <translation>Vilket land som helst</translation>
     </message>
     <message>
         <location filename="../../src/plugins/radiobrowser/radiosearch.cpp" line="152"/>
@@ -21806,20 +21806,20 @@ Håll ned Ctrl och rulla för att ändra antalet kolumner. Automatiskt avstånd 
         <location filename="../../src/plugins/radiobrowser/radiosearch.cpp" line="415"/>
         <location filename="../../src/plugins/radiobrowser/radiosearch.cpp" line="978"/>
         <source>Any language</source>
-        <translation>Alla språk</translation>
+        <translation>Vilket språk som helst</translation>
     </message>
     <message>
         <location filename="../../src/plugins/radiobrowser/radiosearch.cpp" line="155"/>
         <location filename="../../src/plugins/radiobrowser/radiosearch.cpp" line="588"/>
         <source>Any genre</source>
-        <translation>Alla genrer</translation>
+        <translation>Vilken genre som helst</translation>
     </message>
     <message>
         <location filename="../../src/plugins/radiobrowser/radiosearch.cpp" line="159"/>
         <location filename="../../src/plugins/radiobrowser/radiosearch.cpp" line="424"/>
         <location filename="../../src/plugins/radiobrowser/radiosearch.cpp" line="629"/>
         <source>Any tag</source>
-        <translation>Alla taggar</translation>
+        <translation>Vilken tagg som helst</translation>
     </message>
     <message>
         <location filename="../../src/plugins/radiobrowser/radiosearch.cpp" line="162"/>
@@ -21827,7 +21827,7 @@ Håll ned Ctrl och rulla för att ändra antalet kolumner. Automatiskt avstånd 
         <location filename="../../src/plugins/radiobrowser/radiosearch.cpp" line="432"/>
         <location filename="../../src/plugins/radiobrowser/radiosearch.cpp" line="1046"/>
         <source>Any codec</source>
-        <translation>Alla kodekar</translation>
+        <translation>Vilken kodek som helst</translation>
     </message>
     <message>
         <location filename="../../src/plugins/radiobrowser/radiosearch.cpp" line="168"/>
@@ -21849,7 +21849,7 @@ Håll ned Ctrl och rulla för att ändra antalet kolumner. Automatiskt avstånd 
         <location filename="../../src/plugins/radiobrowser/radiosearch.cpp" line="190"/>
         <location filename="../../src/plugins/radiobrowser/radiosearch.cpp" line="1268"/>
         <source>Pin filter to bar</source>
-        <translation>Fäst filtret i filterfältet</translation>
+        <translation>Fäst filter till fält</translation>
     </message>
     <message>
         <location filename="../../src/plugins/radiobrowser/radiosearch.cpp" line="197"/>
@@ -21879,7 +21879,7 @@ Håll ned Ctrl och rulla för att ändra antalet kolumner. Automatiskt avstånd 
     <message>
         <location filename="../../src/plugins/radiobrowser/radiosearch.cpp" line="202"/>
         <source>Bitrate</source>
-        <translation>Bithastighet</translation>
+        <translation>Bittakt</translation>
     </message>
     <message>
         <location filename="../../src/plugins/radiobrowser/radiosearch.cpp" line="204"/>
@@ -21906,42 +21906,42 @@ Håll ned Ctrl och rulla för att ändra antalet kolumner. Automatiskt avstånd 
     <message>
         <location filename="../../src/plugins/radiobrowser/radiosearch.cpp" line="408"/>
         <source>Countries unavailable — select to retry</source>
-        <translation>Länder kunde inte hämtas. Välj för att försöka igen.</translation>
+        <translation>Länder otillgängliga – välj för att försöka igen</translation>
     </message>
     <message>
         <location filename="../../src/plugins/radiobrowser/radiosearch.cpp" line="409"/>
         <source>Countries unavailable: %1 — select to retry</source>
-        <translation>Länder kunde inte hämtas: %1. Välj för att försöka igen.</translation>
+        <translation>Länder otillgängliga: %1 – välj för att försöka igen</translation>
     </message>
     <message>
         <location filename="../../src/plugins/radiobrowser/radiosearch.cpp" line="416"/>
         <source>Languages unavailable — select to retry</source>
-        <translation>Språk kunde inte hämtas. Välj för att försöka igen.</translation>
+        <translation>Språk otillgängliga – välj för att försöka igen</translation>
     </message>
     <message>
         <location filename="../../src/plugins/radiobrowser/radiosearch.cpp" line="417"/>
         <source>Languages unavailable: %1 — select to retry</source>
-        <translation>Språk kunde inte hämtas: %1. Välj för att försöka igen.</translation>
+        <translation>Språk otillgängliga: %1 – välj för att försöka igen</translation>
     </message>
     <message>
         <location filename="../../src/plugins/radiobrowser/radiosearch.cpp" line="425"/>
         <source>Tags unavailable — select to retry</source>
-        <translation>Taggar kunde inte hämtas. Välj för att försöka igen.</translation>
+        <translation>Taggar otillgängliga – välj för att försöka igen</translation>
     </message>
     <message>
         <location filename="../../src/plugins/radiobrowser/radiosearch.cpp" line="426"/>
         <source>Tags unavailable: %1 — select to retry</source>
-        <translation>Taggar kunde inte hämtas: %1. Välj för att försöka igen.</translation>
+        <translation>Taggar otillgängliga: %1 – välj för att försöka igen</translation>
     </message>
     <message>
         <location filename="../../src/plugins/radiobrowser/radiosearch.cpp" line="433"/>
         <source>Codecs unavailable — select to retry</source>
-        <translation>Kodekar kunde inte hämtas. Välj för att försöka igen.</translation>
+        <translation>Kodek otillgängliga – välj för att försöka igen</translation>
     </message>
     <message>
         <location filename="../../src/plugins/radiobrowser/radiosearch.cpp" line="434"/>
         <source>Codecs unavailable: %1 — select to retry</source>
-        <translation>Kodekar kunde inte hämtas: %1. Välj för att försöka igen.</translation>
+        <translation>Kodek otillgängliga: %1 – välj för att försöka igen</translation>
     </message>
     <message>
         <location filename="../../src/plugins/radiobrowser/radiosearch.cpp" line="860"/>
@@ -21960,12 +21960,12 @@ Håll ned Ctrl och rulla för att ändra antalet kolumner. Automatiskt avstånd 
     <message>
         <location filename="../../src/plugins/radiobrowser/radiosearch.cpp" line="1074"/>
         <source>Min bitrate</source>
-        <translation>Lägsta bithastighet</translation>
+        <translation>Min. bittakt</translation>
     </message>
     <message>
         <location filename="../../src/plugins/radiobrowser/radiosearch.cpp" line="1081"/>
         <source>Max bitrate</source>
-        <translation>Högsta bithastighet</translation>
+        <translation>Max. bittakt</translation>
     </message>
     <message>
         <location filename="../../src/plugins/radiobrowser/radiosearch.cpp" line="1119"/>
@@ -21975,7 +21975,7 @@ Håll ned Ctrl och rulla för att ändra antalet kolumner. Automatiskt avstånd 
     <message>
         <location filename="../../src/plugins/radiobrowser/radiosearch.cpp" line="1268"/>
         <source>Unpin filter</source>
-        <translation>Lossa filtret</translation>
+        <translation>Ofäst filter</translation>
     </message>
 </context>
 <context>
@@ -21986,13 +21986,13 @@ Håll ned Ctrl och rulla för att ändra antalet kolumner. Automatiskt avstånd 
         <location filename="../../src/plugins/radiobrowser/radiostationdialog.cpp" line="442"/>
         <location filename="../../src/plugins/radiobrowser/radiostationdialog.cpp" line="477"/>
         <source>Station validated.</source>
-        <translation>Stationen har verifierats.</translation>
+        <translation>Station validerad.</translation>
     </message>
     <message>
         <location filename="../../src/plugins/radiobrowser/radiostationdialog.cpp" line="129"/>
         <location filename="../../src/plugins/radiobrowser/radiostationdialog.cpp" line="368"/>
         <source>Enter a station name and stream URL.</source>
-        <translation>Ange ett stationsnamn och en strömadress.</translation>
+        <translation>Skriv in ett stationsnamn och en ström-URL.</translation>
     </message>
     <message>
         <location filename="../../src/plugins/radiobrowser/radiostationdialog.cpp" line="138"/>
@@ -22007,7 +22007,7 @@ Håll ned Ctrl och rulla för att ändra antalet kolumner. Automatiskt avstånd 
     <message>
         <location filename="../../src/plugins/radiobrowser/radiostationdialog.cpp" line="144"/>
         <source>Station Details</source>
-        <translation>Stationsinformation</translation>
+        <translation>Stationsdetaljer</translation>
     </message>
     <message>
         <location filename="../../src/plugins/radiobrowser/radiostationdialog.cpp" line="166"/>
@@ -22029,7 +22029,7 @@ Håll ned Ctrl och rulla för att ändra antalet kolumner. Automatiskt avstånd 
         <location filename="../../src/plugins/radiobrowser/radiostationdialog.cpp" line="185"/>
         <location filename="../../src/plugins/radiobrowser/radiostationdialog.cpp" line="213"/>
         <source>Stream URL</source>
-        <translation>Strömadress</translation>
+        <translation>Ström-URL</translation>
     </message>
     <message>
         <location filename="../../src/plugins/radiobrowser/radiostationdialog.cpp" line="189"/>
@@ -22039,7 +22039,7 @@ Håll ned Ctrl och rulla för att ändra antalet kolumner. Automatiskt avstånd 
     <message>
         <location filename="../../src/plugins/radiobrowser/radiostationdialog.cpp" line="191"/>
         <source>Favicon</source>
-        <translation>Webbplatsikon</translation>
+        <translation>Favicon</translation>
     </message>
     <message>
         <location filename="../../src/plugins/radiobrowser/radiostationdialog.cpp" line="193"/>
@@ -22064,37 +22064,37 @@ Håll ned Ctrl och rulla för att ändra antalet kolumner. Automatiskt avstånd 
     <message>
         <location filename="../../src/plugins/radiobrowser/radiostationdialog.cpp" line="201"/>
         <source>Bitrate</source>
-        <translation>Bithastighet</translation>
+        <translation>Bittakt</translation>
     </message>
     <message>
         <location filename="../../src/plugins/radiobrowser/radiostationdialog.cpp" line="373"/>
         <source>Waiting to validate…</source>
-        <translation>Väntar på verifiering…</translation>
+        <translation>Väntar på att validera…</translation>
     </message>
     <message>
         <location filename="../../src/plugins/radiobrowser/radiostationdialog.cpp" line="385"/>
         <source>Radio Browser is unavailable.</source>
-        <translation>Radiobläddraren är inte tillgänglig.</translation>
+        <translation>Radiobläddrare är otillgänglig.</translation>
     </message>
     <message>
         <location filename="../../src/plugins/radiobrowser/radiostationdialog.cpp" line="395"/>
         <source>Validating station…</source>
-        <translation>Verifierar stationen…</translation>
+        <translation>Validerar station…</translation>
     </message>
     <message>
         <location filename="../../src/plugins/radiobrowser/radiostationdialog.cpp" line="404"/>
         <source>Station could not be validated.</source>
-        <translation>Det gick inte att verifiera stationen.</translation>
+        <translation>Station kunde inte valideras.</translation>
     </message>
     <message>
         <location filename="../../src/plugins/radiobrowser/radiostationdialog.cpp" line="421"/>
         <source>Station validated. Looking up station details…</source>
-        <translation>Stationen har verifierats. Hämtar stationsinformation…</translation>
+        <translation>Station validerad. Kollar upp stationsdetaljer…</translation>
     </message>
     <message>
         <location filename="../../src/plugins/radiobrowser/radiostationdialog.cpp" line="460"/>
         <source>Station validated. Details found.</source>
-        <translation>Stationen har verifierats. Stationsinformation hittades.</translation>
+        <translation>Station validerad. Detaljer hittade.</translation>
     </message>
     <message>
         <location filename="../../src/plugins/radiobrowser/radiostationdialog.cpp" line="501"/>
@@ -22133,7 +22133,7 @@ Håll ned Ctrl och rulla för att ändra antalet kolumner. Automatiskt avstånd 
     <message>
         <location filename="../../src/plugins/radiobrowser/radiostationimportexportdialog.cpp" line="89"/>
         <source>Append imported stations to My Stations, or replace the current list?</source>
-        <translation>Vill du lägga till de importerade stationerna sist i Mina stationer eller ersätta den nuvarande listan?</translation>
+        <translation>Lägg till importerade stationer längst sist i mina stationer, eller byt ut aktuell lista?</translation>
     </message>
     <message>
         <location filename="../../src/plugins/radiobrowser/radiostationimportexportdialog.cpp" line="91"/>
@@ -22154,8 +22154,8 @@ Håll ned Ctrl och rulla för att ändra antalet kolumner. Automatiskt avstånd 
         <location filename="../../src/plugins/radiobrowser/radiostationimportexportdialog.cpp" line="150"/>
         <source>Imported %Ln radio station(s), skipped %Ln duplicate(s).</source>
         <translation>
-            <numerusform>Importerade %Ln radiostation. Antal överhoppade dubbletter: %1.</numerusform>
-            <numerusform>Importerade %Ln radiostationer. Antal överhoppade dubbletter: %1.</numerusform>
+            <numerusform>Importerade %Ln radiostation, hoppade över %Ln dublett.</numerusform>
+            <numerusform>Importerade %Ln radiostationer, hoppade över %Ln dubletter.</numerusform>
         </translation>
     </message>
     <message numerus="yes">
@@ -22185,12 +22185,12 @@ Håll ned Ctrl och rulla för att ändra antalet kolumner. Automatiskt avstånd 
     <message>
         <location filename="../../src/plugins/radiobrowser/radiostreamresolver.cpp" line="126"/>
         <source>Invalid stream URL.</source>
-        <translation>Ogiltig strömadress.</translation>
+        <translation>Ogiltig ström-URL.</translation>
     </message>
     <message>
         <location filename="../../src/plugins/radiobrowser/radiostreamresolver.cpp" line="295"/>
         <source>Playlist did not contain any playable streams.</source>
-        <translation>Spellistan innehöll inga spelbara strömmar.</translation>
+        <translation>Spellista innehöll inte några spelbara strömmar.</translation>
     </message>
 </context>
 <context>
@@ -22257,7 +22257,7 @@ Håll ned Ctrl och rulla för att ändra antalet kolumner. Automatiskt avstånd 
     <message>
         <location filename="../../src/gui/controls/replaygainmodeselector.cpp" line="149"/>
         <source>ReplayGain disabled</source>
-        <translation>ReplayGain är avstängt</translation>
+        <translation>ReplayGain av</translation>
     </message>
     <message>
         <location filename="../../src/gui/controls/replaygainmodeselector.cpp" line="160"/>
@@ -22290,7 +22290,7 @@ Håll ned Ctrl och rulla för att ändra antalet kolumner. Automatiskt avstånd 
     <message>
         <location filename="../../src/gui/replaygain/replaygainmodel.cpp" line="169"/>
         <source>Track Peak</source>
-        <translation>Spårets toppnivå</translation>
+        <translation>Spår-peak</translation>
     </message>
     <message>
         <location filename="../../src/gui/replaygain/replaygainmodel.cpp" line="171"/>
@@ -22300,7 +22300,7 @@ Håll ned Ctrl och rulla för att ändra antalet kolumner. Automatiskt avstånd 
     <message>
         <location filename="../../src/gui/replaygain/replaygainmodel.cpp" line="173"/>
         <source>Album Peak</source>
-        <translation>Albumets toppnivå</translation>
+        <translation>Album-peak</translation>
     </message>
 </context>
 <context>
@@ -22331,47 +22331,47 @@ Håll ned Ctrl och rulla för att ändra antalet kolumner. Automatiskt avstånd 
     <message>
         <location filename="../../src/gui/settings/playback/replaygainpage.cpp" line="72"/>
         <source>Apply gain</source>
-        <translation>Justera ljudnivån</translation>
+        <translation>Applicera förstärkning</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/playback/replaygainpage.cpp" line="73"/>
         <source>Apply gain and prevent clipping according to peak</source>
-        <translation>Justera ljudnivån och förhindra klippning utifrån toppnivån</translation>
+        <translation>Applicera förstärkning och förhindra klippning enligt peak</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/playback/replaygainpage.cpp" line="74"/>
         <source>Only prevent clipping according to peak</source>
-        <translation>Förhindra bara klippning utifrån toppnivån</translation>
+        <translation>Förhindra endast klippning enligt peak</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/playback/replaygainpage.cpp" line="75"/>
         <source>Use track-based gain</source>
-        <translation>Använd spårbaserad förstärkning</translation>
+        <translation>Använd spårbaserat förstärkning</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/playback/replaygainpage.cpp" line="76"/>
         <source>Use album-based gain</source>
-        <translation>Använd albumbaserad förstärkning</translation>
+        <translation>Använd albumbaserat förstärkning</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/playback/replaygainpage.cpp" line="77"/>
         <source>Use gain based on playback order</source>
-        <translation>Anpassa förstärkningen efter uppspelningsordningen</translation>
+        <translation>Använd förstärkning baserat på uppspelningsordning</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/playback/replaygainpage.cpp" line="81"/>
         <source>Base normalisation on track loudness</source>
-        <translation>Normalisera efter spårets ljudstyrka</translation>
+        <translation>Basera normalisering på spårljudstyrka</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/playback/replaygainpage.cpp" line="82"/>
         <source>Base normalisation on album loudness</source>
-        <translation>Normalisera efter albumets ljudstyrka</translation>
+        <translation>Basera normalisering på albumljudstyrka</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/playback/replaygainpage.cpp" line="83"/>
         <source>Base normalisation on track loudness if shuffling tracks, else album loudness</source>
-        <translation>Normalisera efter spårets ljudstyrka vid blandad spårordning, annars efter albumets ljudstyrka</translation>
+        <translation>Basera normalisering på spårljudstyrka om spår slumpas, annars albumljudstyrka</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/playback/replaygainpage.cpp" line="87"/>
@@ -22391,22 +22391,22 @@ Håll ned Ctrl och rulla för att ändra antalet kolumner. Automatiskt avstånd 
     <message>
         <location filename="../../src/gui/settings/playback/replaygainpage.cpp" line="116"/>
         <source>With RG info</source>
-        <translation>Med ReplayGain-data</translation>
+        <translation>Med RG-info</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/playback/replaygainpage.cpp" line="117"/>
         <source>Without RG info</source>
-        <translation>Utan ReplayGain-data</translation>
+        <translation>Utan RG-info</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/playback/replaygainpage.cpp" line="127"/>
         <source>Amount of gain to apply in combination with ReplayGain</source>
-        <translation>Förstärkning som läggs till när ReplayGain används</translation>
+        <translation>Mängd förstärkning att applicera i kombination med ReplayGain</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/playback/replaygainpage.cpp" line="130"/>
         <source>Amount of gain to apply for tracks without ReplayGain info</source>
-        <translation>Förstärkning för spår som saknar ReplayGain-data</translation>
+        <translation>Mängd förstärkning att applicera på spår utan ReplayGain-info</translation>
     </message>
 </context>
 <context>
@@ -22430,7 +22430,7 @@ Håll ned Ctrl och rulla för att ändra antalet kolumner. Automatiskt avstånd 
     <message>
         <location filename="../../src/gui/replaygain/replaygainpopulator.cpp" line="129"/>
         <source>Track Peak</source>
-        <translation>Spårets toppnivå</translation>
+        <translation>Spår-peak</translation>
     </message>
     <message>
         <location filename="../../src/gui/replaygain/replaygainpopulator.cpp" line="132"/>
@@ -22441,17 +22441,17 @@ Håll ned Ctrl och rulla för att ändra antalet kolumner. Automatiskt avstånd 
     <message>
         <location filename="../../src/gui/replaygain/replaygainpopulator.cpp" line="135"/>
         <source>Album Peak</source>
-        <translation>Albumets toppnivå</translation>
+        <translation>Album-peak</translation>
     </message>
     <message>
         <location filename="../../src/gui/replaygain/replaygainpopulator.cpp" line="174"/>
         <source>Lowest Gain (Loudest track)</source>
-        <translation>Lägsta förstärkning (starkaste spåret)</translation>
+        <translation>Lägsta förstärkning (högljuddaste spåret)</translation>
     </message>
     <message>
         <location filename="../../src/gui/replaygain/replaygainpopulator.cpp" line="186"/>
         <source>Highest Gain (Quietest track)</source>
-        <translation>Högsta förstärkning (svagaste spåret)</translation>
+        <translation>Högsta förstärkning (tystaste spåret)</translation>
     </message>
 </context>
 <context>
@@ -22464,7 +22464,7 @@ Håll ned Ctrl och rulla för att ändra antalet kolumner. Automatiskt avstånd 
     <message>
         <location filename="../../src/gui/replaygain/replaygainwidget.cpp" line="182"/>
         <source>Alternating row colours</source>
-        <translation>Växlande radfärger</translation>
+        <translation>Zebramönstrade rader</translation>
     </message>
 </context>
 <context>
@@ -22482,7 +22482,7 @@ Håll ned Ctrl och rulla för att ändra antalet kolumner. Automatiskt avstånd 
     <message>
         <location filename="../../src/gui/dsp/resamplersettingswidget.cpp" line="51"/>
         <source>Medium (18-bit)</source>
-        <translation>Medelhög (18 bitar)</translation>
+        <translation>Medium (18-bitars)</translation>
     </message>
     <message>
         <location filename="../../src/gui/dsp/resamplersettingswidget.cpp" line="52"/>
@@ -22502,7 +22502,7 @@ Håll ned Ctrl och rulla för att ändra antalet kolumner. Automatiskt avstånd 
     <message>
         <location filename="../../src/gui/dsp/resamplersettingswidget.cpp" line="81"/>
         <source>Exclude these sample rates</source>
-        <translation>Undanta dessa samplingsfrekvenser</translation>
+        <translation>Exkludera dessa samplingsfrekvenser</translation>
     </message>
     <message>
         <location filename="../../src/gui/dsp/resamplersettingswidget.cpp" line="83"/>
@@ -22517,12 +22517,12 @@ Håll ned Ctrl och rulla för att ändra antalet kolumner. Automatiskt avstånd 
     <message>
         <location filename="../../src/gui/dsp/resamplersettingswidget.cpp" line="87"/>
         <source>Rate filtering:</source>
-        <translation>Filtrera samplingsfrekvenser:</translation>
+        <translation>Frekvensfiltrering:</translation>
     </message>
     <message>
         <location filename="../../src/gui/dsp/resamplersettingswidget.cpp" line="88"/>
         <source>Filtered rates:</source>
-        <translation>Samplingsfrekvenser i filtret:</translation>
+        <translation>Filtrerade frekvenser:</translation>
     </message>
 </context>
 <context>
@@ -22548,7 +22548,7 @@ Håll ned Ctrl och rulla för att ändra antalet kolumner. Automatiskt avstånd 
     <message>
         <location filename="../../src/plugins/runservices/runservicespage.cpp" line="327"/>
         <source>Integrations</source>
-        <translation>Integrationer</translation>
+        <translation>Integreringar</translation>
     </message>
     <message>
         <location filename="../../src/plugins/runservices/runservicespage.cpp" line="327"/>
@@ -22591,22 +22591,22 @@ Håll ned Ctrl och rulla för att ändra antalet kolumner. Automatiskt avstånd 
     <message>
         <location filename="../../src/plugins/runservices/runservicespage.cpp" line="118"/>
         <source>Unlimited</source>
-        <translation>Obegränsat</translation>
+        <translation>Oändligt</translation>
     </message>
     <message>
         <location filename="../../src/plugins/runservices/runservicespage.cpp" line="119"/>
         <source>Run the service for up to this many selected tracks</source>
-        <translation>Högsta antal markerade spår som tjänsten får köras för</translation>
+        <translation>Kör tjänsten för upp till så här många valda spår</translation>
     </message>
     <message>
         <location filename="../../src/plugins/runservices/runservicespage.cpp" line="120"/>
         <source>Name shown in the Run menu</source>
-        <translation>Namn som visas i menyn Kör</translation>
+        <translation>Namn som visas i körmenyn</translation>
     </message>
     <message>
         <location filename="../../src/plugins/runservices/runservicespage.cpp" line="121"/>
         <source>Application and arguments</source>
-        <translation>Program och argument</translation>
+        <translation>Applikationer och argument</translation>
     </message>
     <message>
         <location filename="../../src/plugins/runservices/runservicespage.cpp" line="131"/>
@@ -22621,7 +22621,7 @@ Håll ned Ctrl och rulla för att ändra antalet kolumner. Automatiskt avstånd 
     <message>
         <location filename="../../src/plugins/runservices/runservicespage.cpp" line="136"/>
         <source>&lt;p&gt;The Flatpak sandbox cannot directly launch applications installed on the host. To allow fooyin to launch host applications, add &lt;code&gt;org.freedesktop.Flatpak&lt;/code&gt; to fooyin’s Session Bus ‘talk’ permissions in Flatseal, or run:&lt;/p&gt;&lt;pre&gt;flatpak override --user --talk-name=org.freedesktop.Flatpak org.fooyin.fooyin&lt;/pre&gt;&lt;p&gt;Then prefix each service command with &lt;code&gt;flatpak-spawn --host&lt;/code&gt;. For example:&lt;/p&gt;&lt;pre&gt;flatpak-spawn --host spek \&quot;%filepath%\&quot;&lt;/pre&gt;&lt;p&gt;This permission allows fooyin to run arbitrary commands outside the sandbox. Only enable it if you trust your configured services.&lt;/p&gt;</source>
-        <translation>&lt;p&gt;Flatpaks sandlåda kan inte starta program på värdsystemet direkt. Om fooyin ska kunna starta sådana program lägger du till &lt;code&gt;org.freedesktop.Flatpak&lt;/code&gt; under behörigheten ”talk” för fooyins sessionsbuss i Flatseal. Du kan också köra följande kommando:&lt;/p&gt;&lt;pre&gt;flatpak override --user --talk-name=org.freedesktop.Flatpak org.fooyin.fooyin&lt;/pre&gt;&lt;p&gt;Inled sedan varje tjänstekommando med &lt;code&gt;flatpak-spawn --host&lt;/code&gt;. Exempel:&lt;/p&gt;&lt;pre&gt;flatpak-spawn --host spek \&quot;%filepath%\&quot;&lt;/pre&gt;&lt;p&gt;Behörigheten gör att fooyin kan köra valfria kommandon utanför sandlådan. Ge bara behörigheten om du litar på tjänsterna du har ställt in.&lt;/p&gt;</translation>
+        <translation>&lt;p&gt;Flatpak-sandlådan kan inte öppna applikationer direkt som är installerade på värden. För att låta fooyin öppna värdapplikationer, lägg till &lt;code&gt;org.freedesktop.Flatpak&lt;/code&gt; till fooyins sessionsbuss ”talk”-behörighet i Flatseal, eller kör:&lt;/p&gt;&lt;pre&gt;flatpak override --user --talk-name=org.freedesktop.Flatpak org.fooyin.fooyin&lt;/pre&gt;&lt;p&gt;Prefixa sedan varje tjänstkommando med &lt;code&gt;flatpak-spawn --host&lt;/code&gt;. Till exempel:&lt;/p&gt;&lt;pre&gt;flatpak-spawn --host spek \&quot;%filepath%\&quot;&lt;/pre&gt;&lt;p&gt;Den här behörigheten låter fooyin köra arbiträra kommandon utanför sandlådan. Sätt endast på den om du litar på dina konfigurerade tjänster.&lt;/p&gt;</translation>
     </message>
     <message>
         <location filename="../../src/plugins/runservices/runservicespage.cpp" line="152"/>
@@ -22636,17 +22636,17 @@ Håll ned Ctrl och rulla för att ändra antalet kolumner. Automatiskt avstånd 
     <message>
         <location filename="../../src/plugins/runservices/runservicespage.cpp" line="157"/>
         <source>Simultaneous runs</source>
-        <translation>Samtidiga körningar</translation>
+        <translation>Samtidiga exekveringar</translation>
     </message>
     <message>
         <location filename="../../src/plugins/runservices/runservicespage.cpp" line="166"/>
         <source>Checked services are shown in the Run menu.</source>
-        <translation>Markerade tjänster visas i menyn Kör.</translation>
+        <translation>Bockade tjänster visas i körmenyn.</translation>
     </message>
     <message>
         <location filename="../../src/plugins/runservices/runservicespage.cpp" line="181"/>
         <source>Select application</source>
-        <translation>Välj program</translation>
+        <translation>Välj applikation</translation>
     </message>
     <message>
         <location filename="../../src/plugins/runservices/runservicespage.cpp" line="214"/>
@@ -22696,7 +22696,7 @@ Håll ned Ctrl och rulla för att ändra antalet kolumner. Automatiskt avstånd 
     <message>
         <location filename="../../src/gui/dialog/saveplaylistsdialog.cpp" line="53"/>
         <source>Playlist file format</source>
-        <translation>Filformat för spellistor</translation>
+        <translation>Spellistsfilformat</translation>
     </message>
     <message>
         <location filename="../../src/gui/dialog/saveplaylistsdialog.cpp" line="73"/>
@@ -22714,13 +22714,13 @@ Håll ned Ctrl och rulla för att ändra antalet kolumner. Automatiskt avstånd 
     <message>
         <location filename="../../src/gui/scriptdisplay/scriptdisplay.cpp" line="150"/>
         <source>Edit</source>
-        <translation>Redigera</translation>
+        <translation>Ändra</translation>
     </message>
     <message>
         <location filename="../../src/gui/scriptdisplay/scriptdisplay.cpp" line="200"/>
         <location filename="../../src/gui/scriptdisplay/scriptdisplay.cpp" line="238"/>
         <source>Script Display</source>
-        <translation>Skriptvisning</translation>
+        <translation>Skriptdisplay</translation>
     </message>
     <message>
         <location filename="../../src/gui/scriptdisplay/scriptdisplay.cpp" line="238"/>
@@ -22730,17 +22730,17 @@ Håll ned Ctrl och rulla för att ändra antalet kolumner. Automatiskt avstånd 
     <message>
         <location filename="../../src/gui/scriptdisplay/scriptdisplay.cpp" line="407"/>
         <source>Show scrollbar</source>
-        <translation>Visa rullningslist</translation>
+        <translation>Visa skrollningslist</translation>
     </message>
     <message>
         <location filename="../../src/gui/scriptdisplay/scriptdisplay.cpp" line="416"/>
         <source>Align</source>
-        <translation>Justera</translation>
+        <translation>Position</translation>
     </message>
     <message>
         <location filename="../../src/gui/scriptdisplay/scriptdisplay.cpp" line="418"/>
         <source>Horizontal</source>
-        <translation>Horisontell</translation>
+        <translation>Horisontellt</translation>
     </message>
     <message>
         <location filename="../../src/gui/scriptdisplay/scriptdisplay.cpp" line="420"/>
@@ -22761,17 +22761,17 @@ Håll ned Ctrl och rulla för att ändra antalet kolumner. Automatiskt avstånd 
     <message>
         <location filename="../../src/gui/scriptdisplay/scriptdisplay.cpp" line="426"/>
         <source>Vertical</source>
-        <translation>Vertikal</translation>
+        <translation>Vertikalt</translation>
     </message>
     <message>
         <location filename="../../src/gui/scriptdisplay/scriptdisplay.cpp" line="428"/>
         <source>Top</source>
-        <translation>Överkant</translation>
+        <translation>Topp</translation>
     </message>
     <message>
         <location filename="../../src/gui/scriptdisplay/scriptdisplay.cpp" line="430"/>
         <source>Bottom</source>
-        <translation>Underkant</translation>
+        <translation>Botten</translation>
     </message>
 </context>
 <context>
@@ -22779,7 +22779,7 @@ Håll ned Ctrl och rulla för att ändra antalet kolumner. Automatiskt avstånd 
     <message>
         <location filename="../../src/gui/scriptdisplay/scriptdisplayconfigdialog.cpp" line="68"/>
         <source>Default</source>
-        <translation>Standard</translation>
+        <translation>Default</translation>
     </message>
     <message>
         <location filename="../../src/gui/scriptdisplay/scriptdisplayconfigdialog.cpp" line="69"/>
@@ -22826,17 +22826,17 @@ Håll ned Ctrl och rulla för att ändra antalet kolumner. Automatiskt avstånd 
     <message>
         <location filename="../../src/gui/scriptdisplay/scriptdisplayconfigdialog.cpp" line="85"/>
         <source>Top</source>
-        <translation>Överkant</translation>
+        <translation>Topp</translation>
     </message>
     <message>
         <location filename="../../src/gui/scriptdisplay/scriptdisplayconfigdialog.cpp" line="87"/>
         <source>Bottom</source>
-        <translation>Underkant</translation>
+        <translation>Botten</translation>
     </message>
     <message>
         <location filename="../../src/gui/scriptdisplay/scriptdisplayconfigdialog.cpp" line="89"/>
         <source>Alignment</source>
-        <translation>Justering</translation>
+        <translation>Position</translation>
     </message>
     <message>
         <location filename="../../src/gui/scriptdisplay/scriptdisplayconfigdialog.cpp" line="92"/>
@@ -22861,7 +22861,7 @@ Håll ned Ctrl och rulla för att ändra antalet kolumner. Automatiskt avstånd 
     <message>
         <location filename="../../src/gui/scriptdisplay/scriptdisplayconfigdialog.cpp" line="121"/>
         <source>Playing track</source>
-        <translation>Spåret som spelas</translation>
+        <translation>Spelande spår</translation>
     </message>
     <message>
         <location filename="../../src/gui/scriptdisplay/scriptdisplayconfigdialog.cpp" line="122"/>
@@ -22871,17 +22871,17 @@ Håll ned Ctrl och rulla för att ändra antalet kolumner. Automatiskt avstånd 
     <message>
         <location filename="../../src/gui/scriptdisplay/scriptdisplayconfigdialog.cpp" line="123"/>
         <source>Playing (or selected when stopped)</source>
-        <translation>Spåret som spelas (det markerade spåret när uppspelningen har stoppats)</translation>
+        <translation>Spelande (eller valt när stoppad)</translation>
     </message>
     <message>
         <location filename="../../src/gui/scriptdisplay/scriptdisplayconfigdialog.cpp" line="125"/>
         <source>Playing (no track at startup)</source>
-        <translation>Spåret som spelas (inget spår vid start)</translation>
+        <translation>Spelande (inget spår vid uppstart)</translation>
     </message>
     <message>
         <location filename="../../src/gui/scriptdisplay/scriptdisplayconfigdialog.cpp" line="127"/>
         <source>Playing (no track when stopped)</source>
-        <translation>Spåret som spelas (inget spår när uppspelningen har stoppats)</translation>
+        <translation>Spelande (inget spår när stoppad)</translation>
     </message>
     <message>
         <location filename="../../src/gui/scriptdisplay/scriptdisplayconfigdialog.cpp" line="133"/>
@@ -22904,7 +22904,7 @@ Håll ned Ctrl och rulla för att ändra antalet kolumner. Automatiskt avstånd 
     <message>
         <location filename="../../src/gui/scripting/scripteditor.cpp" line="368"/>
         <source>Item</source>
-        <translation>Objekt</translation>
+        <translation>Föremål</translation>
     </message>
     <message>
         <location filename="../../src/gui/scripting/scripteditor.cpp" line="368"/>
@@ -22951,17 +22951,17 @@ Håll ned Ctrl och rulla för att ändra antalet kolumner. Automatiskt avstånd 
     <message>
         <location filename="../../src/gui/scripting/scripteditor.cpp" line="455"/>
         <source>Autocomplete</source>
-        <translation>Automatisk komplettering</translation>
+        <translation>Textförslag</translation>
     </message>
     <message>
         <location filename="../../src/gui/scripting/scripteditor.cpp" line="456"/>
         <source>Function parameter hints</source>
-        <translation>Visa tips för funktionsparametrar</translation>
+        <translation>Funktionsparametertips</translation>
     </message>
     <message>
         <location filename="../../src/gui/scripting/scripteditor.cpp" line="457"/>
         <source>Show whitespace</source>
-        <translation>Visa blanktecken</translation>
+        <translation>Visa blanka tecken</translation>
     </message>
     <message>
         <location filename="../../src/gui/scripting/scripteditor.cpp" line="458"/>
@@ -22986,12 +22986,12 @@ Håll ned Ctrl och rulla för att ändra antalet kolumner. Automatiskt avstånd 
     <message>
         <location filename="../../src/gui/scripting/scripteditor.cpp" line="542"/>
         <source>Conditionals</source>
-        <translation>Villkorsuttryck</translation>
+        <translation>Villkorligheter</translation>
     </message>
     <message>
         <location filename="../../src/gui/scripting/scripteditor.cpp" line="543"/>
         <source>Operators</source>
-        <translation>Operatorer</translation>
+        <translation>Operatörer</translation>
     </message>
     <message>
         <location filename="../../src/gui/scripting/scripteditor.cpp" line="544"/>
@@ -23038,7 +23038,7 @@ Håll ned Ctrl och rulla för att ändra antalet kolumner. Automatiskt avstånd 
     <message>
         <location filename="../../src/gui/widgets/scriptlineedit.cpp" line="88"/>
         <source>Open in script editor</source>
-        <translation>Öppna i skriptredigeraren</translation>
+        <translation>Öppna i skriptredigerare</translation>
     </message>
 </context>
 <context>
@@ -23062,7 +23062,7 @@ Håll ned Ctrl och rulla för att ändra antalet kolumner. Automatiskt avstånd 
     <message>
         <location filename="../../src/core/scripting/scriptevaluator.cpp" line="845"/>
         <source>Gain and clip prevention</source>
-        <translation>Förstärkning och skydd mot klippning</translation>
+        <translation>Förstärkning och klippningsprevention</translation>
     </message>
     <message>
         <location filename="../../src/core/scripting/scriptevaluator.cpp" line="848"/>
@@ -23072,7 +23072,7 @@ Håll ned Ctrl och rulla för att ändra antalet kolumner. Automatiskt avstånd 
     <message>
         <location filename="../../src/core/scripting/scriptevaluator.cpp" line="851"/>
         <source>Clip prevention</source>
-        <translation>Skydd mot klippning</translation>
+        <translation>Klippningsprevention</translation>
     </message>
 </context>
 <context>
@@ -23080,7 +23080,7 @@ Håll ned Ctrl och rulla för att ändra antalet kolumner. Automatiskt avstånd 
     <message>
         <location filename="../../src/gui/widgets/scriptlineedit.cpp" line="49"/>
         <source>Open in script editor</source>
-        <translation>Öppna i skriptredigeraren</translation>
+        <translation>Öppna i skriptredigerare</translation>
     </message>
     <message>
         <location filename="../../src/gui/widgets/scriptlineedit.cpp" line="52"/>
@@ -23123,12 +23123,12 @@ Håll ned Ctrl och rulla för att ändra antalet kolumner. Automatiskt avstånd 
     <message>
         <location filename="../../src/plugins/scrobbler/customservicedialog.cpp" line="51"/>
         <source>Token</source>
-        <translation>Åtkomsttoken</translation>
+        <translation>Pollett</translation>
     </message>
     <message>
         <location filename="../../src/plugins/scrobbler/customservicedialog.cpp" line="61"/>
         <source>A service with that name already exists</source>
-        <translation>Det finns redan en tjänst med det namnet</translation>
+        <translation>En tjänst med det namnet existerar redan</translation>
     </message>
     <message>
         <location filename="../../src/plugins/scrobbler/customservicedialog.cpp" line="80"/>
@@ -23143,7 +23143,7 @@ Håll ned Ctrl och rulla för att ändra antalet kolumner. Automatiskt avstånd 
     <message>
         <location filename="../../src/plugins/scrobbler/customservicedialog.cpp" line="166"/>
         <source>Token authenticated successfully</source>
-        <translation>Åtkomsttoken har verifierats</translation>
+        <translation>Pollett autentiserad med succé</translation>
     </message>
 </context>
 <context>
@@ -23151,17 +23151,17 @@ Håll ned Ctrl och rulla för att ändra antalet kolumner. Automatiskt avstånd 
     <message>
         <location filename="../../src/plugins/scrobbler/scrobblerauthsession.cpp" line="114"/>
         <source>Malformed login callback.</source>
-        <translation>Ogiltigt svar på inloggningsbegäran.</translation>
+        <translation>Missformad inloggnings-återanrop.</translation>
     </message>
     <message>
         <location filename="../../src/plugins/scrobbler/scrobblerauthsession.cpp" line="120"/>
         <source>No login token in callback.</source>
-        <translation>Inloggningssvaret saknar en token.</translation>
+        <translation>Ingen inloggningspollet i återanrop.</translation>
     </message>
     <message>
         <location filename="../../src/plugins/scrobbler/scrobblerauthsession.cpp" line="131"/>
         <source>The application has successfully logged in. This window can now be closed.</source>
-        <translation>Du är nu inloggad. Du kan stänga det här fönstret.</translation>
+        <translation>Applikationen har loggat in med succé. Detta fönster kan stängas nu.</translation>
     </message>
 </context>
 <context>
@@ -23174,7 +23174,7 @@ Håll ned Ctrl och rulla för att ändra antalet kolumner. Automatiskt avstånd 
     <message>
         <location filename="../../src/plugins/scrobbler/settings/scrobblerpage.cpp" line="249"/>
         <source>Integrations</source>
-        <translation>Integrationer</translation>
+        <translation>Integreringar</translation>
     </message>
     <message>
         <location filename="../../src/plugins/scrobbler/settings/scrobblerpage.cpp" line="249"/>
@@ -23187,7 +23187,7 @@ Håll ned Ctrl och rulla för att ändra antalet kolumner. Automatiskt avstånd 
     <message>
         <location filename="../../src/plugins/scrobbler/settings/scrobblerpage.cpp" line="78"/>
         <source>Enable scrobbling</source>
-        <translation>Aktivera skrobbling</translation>
+        <translation>Sätt på skrobbling</translation>
     </message>
     <message>
         <location filename="../../src/plugins/scrobbler/settings/scrobblerpage.cpp" line="81"/>
@@ -23197,7 +23197,7 @@ Håll ned Ctrl och rulla för att ändra antalet kolumner. Automatiskt avstånd 
     <message>
         <location filename="../../src/plugins/scrobbler/settings/scrobblerpage.cpp" line="82"/>
         <source>Filter scrobbles</source>
-        <translation>Filtrera skrobblingar</translation>
+        <translation>Filtrera skrobblar</translation>
     </message>
     <message>
         <location filename="../../src/plugins/scrobbler/settings/scrobblerpage.cpp" line="91"/>
@@ -23207,17 +23207,17 @@ Håll ned Ctrl och rulla för att ändra antalet kolumner. Automatiskt avstånd 
     <message>
         <location filename="../../src/plugins/scrobbler/settings/scrobblerpage.cpp" line="103"/>
         <source>Enter a query — tracks that match the query will NOT be scrobbled</source>
-        <translation>Ange ett sökvillkor. Spår som uppfyller villkoret skrobblas inte.</translation>
+        <translation>Mata in en fråga – spår som matchar frågan kommer INTE att skrobblas</translation>
     </message>
     <message>
         <location filename="../../src/plugins/scrobbler/settings/scrobblerpage.cpp" line="79"/>
         <source>Scrobble delay</source>
-        <translation>Fördröjning före skrobbling</translation>
+        <translation>Skrobblarfördröjning</translation>
     </message>
     <message>
         <location filename="../../src/plugins/scrobbler/settings/scrobblerpage.cpp" line="94"/>
         <source>Time to wait before submitting scrobbles</source>
-        <translation>Väntetid innan en skrobbling skickas</translation>
+        <translation>Tid att vänta innan skrobblar skickas</translation>
     </message>
     <message>
         <location filename="../../src/plugins/scrobbler/settings/scrobblerpage.cpp" line="83"/>
@@ -23237,7 +23237,7 @@ Håll ned Ctrl och rulla för att ändra antalet kolumner. Automatiskt avstånd 
     <message>
         <location filename="../../src/plugins/scrobbler/settings/scrobblerpage.cpp" line="125"/>
         <source>Import play counts and Loved status from enabled services when a track starts playing</source>
-        <translation>Hämta antal spelningar och favoritmarkering från aktiverade tjänster när ett spår börjar spelas</translation>
+        <translation>Importera antal spelningar och älskad-status från påsatta tjänster när ett spår börjar spelas</translation>
     </message>
     <message>
         <location filename="../../src/plugins/scrobbler/settings/scrobblerpage.cpp" line="129"/>
@@ -23270,7 +23270,7 @@ Håll ned Ctrl och rulla för att ändra antalet kolumner. Automatiskt avstånd 
     <message>
         <location filename="../../src/plugins/scrobbler/scrobblerplugin.cpp" line="56"/>
         <source>Toggle scrobbling</source>
-        <translation>Slå på eller av skrobbling</translation>
+        <translation>Tåggla skrobbling</translation>
     </message>
     <message>
         <location filename="../../src/plugins/scrobbler/scrobblerplugin.cpp" line="64"/>
@@ -23280,7 +23280,7 @@ Håll ned Ctrl och rulla för att ändra antalet kolumner. Automatiskt avstånd 
     <message>
         <location filename="../../src/plugins/scrobbler/scrobblerplugin.cpp" line="68"/>
         <source>Scrobble Toggle</source>
-        <translation>Skrobblingsknapp</translation>
+        <translation>Skrobblings-tåggel</translation>
     </message>
     <message>
         <location filename="../../src/plugins/scrobbler/scrobblerplugin.cpp" line="69"/>
@@ -23298,7 +23298,7 @@ Håll ned Ctrl och rulla för att ändra antalet kolumner. Automatiskt avstånd 
     <message>
         <location filename="../../src/plugins/scrobbler/services/scrobblerservice.cpp" line="198"/>
         <source>Open url in web browser?</source>
-        <translation>Vill du öppna länken i webbläsaren?</translation>
+        <translation>Öppna URL i webbläsare?</translation>
     </message>
     <message>
         <location filename="../../src/plugins/scrobbler/services/scrobblerservice.cpp" line="205"/>
@@ -23308,7 +23308,7 @@ Håll ned Ctrl och rulla för att ändra antalet kolumner. Automatiskt avstånd 
     <message>
         <location filename="../../src/plugins/scrobbler/services/scrobblerservice.cpp" line="207"/>
         <source>Copy URL</source>
-        <translation>Kopiera webbadress</translation>
+        <translation>Kopiera URL</translation>
     </message>
 </context>
 <context>
@@ -23322,7 +23322,7 @@ Håll ned Ctrl och rulla för att ändra antalet kolumner. Automatiskt avstånd 
     <message>
         <location filename="../../src/plugins/scrobbler/settings/scrobblerservicespage.cpp" line="395"/>
         <source>Integrations</source>
-        <translation>Integrationer</translation>
+        <translation>Integreringar</translation>
     </message>
     <message>
         <location filename="../../src/plugins/scrobbler/settings/scrobblerservicespage.cpp" line="395"/>
@@ -23370,7 +23370,7 @@ Håll ned Ctrl och rulla för att ändra antalet kolumner. Automatiskt avstånd 
     <message>
         <location filename="../../src/plugins/scrobbler/settings/scrobblerservicespage.cpp" line="272"/>
         <source>Edit</source>
-        <translation>Redigera</translation>
+        <translation>Ändra</translation>
     </message>
     <message>
         <location filename="../../src/plugins/scrobbler/settings/scrobblerservicespage.cpp" line="274"/>
@@ -23380,7 +23380,7 @@ Håll ned Ctrl och rulla för att ändra antalet kolumner. Automatiskt avstånd 
     <message>
         <location filename="../../src/plugins/scrobbler/settings/scrobblerservicespage.cpp" line="291"/>
         <source>Token</source>
-        <translation>Åtkomsttoken</translation>
+        <translation>Pollett</translation>
     </message>
     <message>
         <location filename="../../src/plugins/scrobbler/settings/scrobblerservicespage.cpp" line="294"/>
@@ -23390,17 +23390,17 @@ Håll ned Ctrl och rulla för att ändra antalet kolumner. Automatiskt avstånd 
     <message>
         <location filename="../../src/plugins/scrobbler/settings/scrobblerservicespage.cpp" line="315"/>
         <source>You can find your token here</source>
-        <translation>Här hittar du din åtkomsttoken</translation>
+        <translation>Du kan hitta din pollett här</translation>
     </message>
     <message>
         <location filename="../../src/plugins/scrobbler/settings/scrobblerservicespage.cpp" line="326"/>
         <source>Submit loved changes</source>
-        <translation>Skicka ändrade favoritmarkeringar</translation>
+        <translation>Skicka älskad-ändringar</translation>
     </message>
     <message>
         <location filename="../../src/plugins/scrobbler/settings/scrobblerservicespage.cpp" line="327"/>
         <source>Submit Love and Unlove changes to this service</source>
-        <translation>Meddela tjänsten när du lägger till eller tar bort en favoritmarkering</translation>
+        <translation>Skicka älskad- och oälskad-ändringar till denna tjänst</translation>
     </message>
     <message>
         <location filename="../../src/plugins/scrobbler/settings/scrobblerservicespage.cpp" line="331"/>
@@ -23410,7 +23410,7 @@ Håll ned Ctrl och rulla för att ändra antalet kolumner. Automatiskt avstånd 
     <message>
         <location filename="../../src/plugins/scrobbler/settings/scrobblerservicespage.cpp" line="333"/>
         <source>Import play counts and Loved status from this service when a track starts playing</source>
-        <translation>Hämta antal spelningar och favoritmarkering från den här tjänsten när ett spår börjar spelas</translation>
+        <translation>Importera antal spelningar och älskad-status från denna tjänst när ett spår börjar spelas</translation>
     </message>
 </context>
 <context>
@@ -23418,12 +23418,12 @@ Håll ned Ctrl och rulla för att ändra antalet kolumner. Automatiskt avstånd 
     <message>
         <location filename="../../src/plugins/scrobbler/scrobblertoggle.cpp" line="68"/>
         <source>Scrobble Toggle</source>
-        <translation>Skrobblingsknapp</translation>
+        <translation>Skrobblings-tåggel</translation>
     </message>
     <message>
         <location filename="../../src/plugins/scrobbler/scrobblertoggle.cpp" line="78"/>
         <source>Enable scrobbling</source>
-        <translation>Aktivera skrobbling</translation>
+        <translation>Sätt på skrobbling</translation>
     </message>
     <message>
         <location filename="../../src/plugins/scrobbler/scrobblertoggle.cpp" line="87"/>
@@ -23443,14 +23443,14 @@ Håll ned Ctrl och rulla för att ändra antalet kolumner. Automatiskt avstånd 
         <location filename="../../src/gui/search/searchcontroller.cpp" line="191"/>
         <location filename="../../src/gui/search/searchcontroller.cpp" line="227"/>
         <source>Connect</source>
-        <translation>Anslut</translation>
+        <translation>Koppla</translation>
     </message>
     <message>
         <location filename="../../src/gui/search/searchcontroller.cpp" line="183"/>
         <location filename="../../src/gui/search/searchcontroller.cpp" line="195"/>
         <location filename="../../src/gui/search/searchcontroller.cpp" line="227"/>
         <source>Disconnect</source>
-        <translation>Koppla från</translation>
+        <translation>Avkoppla</translation>
     </message>
     <message>
         <location filename="../../src/gui/search/searchcontroller.cpp" line="168"/>
@@ -23462,12 +23462,12 @@ Håll ned Ctrl och rulla för att ändra antalet kolumner. Automatiskt avstånd 
     <message>
         <location filename="../../src/gui/search/searchcontroller.cpp" line="246"/>
         <source>Clear All</source>
-        <translation>Koppla från alla</translation>
+        <translation>Avkoppla allt</translation>
     </message>
     <message>
         <location filename="../../src/gui/search/searchcontroller.cpp" line="256"/>
         <source>Finish</source>
-        <translation>Slutför</translation>
+        <translation>Klart</translation>
     </message>
 </context>
 <context>
@@ -23481,12 +23481,12 @@ Håll ned Ctrl och rulla för att ändra antalet kolumner. Automatiskt avstånd 
     <message>
         <location filename="../../src/gui/dialog/searchdialog.cpp" line="209"/>
         <source>Search Playlist</source>
-        <translation>Sök i spellistan</translation>
+        <translation>Sök i spellista</translation>
     </message>
     <message>
         <location filename="../../src/gui/dialog/searchdialog.cpp" line="209"/>
         <source>Search Library</source>
-        <translation>Sök i biblioteket</translation>
+        <translation>Sök i bibliotek</translation>
     </message>
     <message>
         <location filename="../../src/gui/dialog/searchdialog.cpp" line="212"/>
@@ -23509,7 +23509,7 @@ Håll ned Ctrl och rulla för att ändra antalet kolumner. Automatiskt avstånd 
     <message>
         <location filename="../../src/gui/dialog/searchdialog.cpp" line="228"/>
         <source>Auto-select on search</source>
-        <translation>Markera automatiskt vid sökning</translation>
+        <translation>Autovälj vid sök</translation>
     </message>
     <message>
         <location filename="../../src/gui/dialog/searchdialog.cpp" line="238"/>
@@ -23545,37 +23545,37 @@ Håll ned Ctrl och rulla för att ändra antalet kolumner. Automatiskt avstånd 
     <message>
         <location filename="../../src/gui/settings/searchpage.cpp" line="74"/>
         <source>Clear search string when successful</source>
-        <translation>Rensa sökfältet när sökningen ger träff</translation>
+        <translation>Rensa sökning vid succé</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/searchpage.cpp" line="75"/>
         <source>Autosearch delay</source>
-        <translation>Fördröjning vid automatisk sökning</translation>
+        <translation>Autosökfördröjning</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/searchpage.cpp" line="77"/>
         <source>Append search string to the playlist name</source>
-        <translation>Lägg till söktexten sist i spellistans namn</translation>
+        <translation>Lägg till söksträng i slutet av spellistsnamnet</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/searchpage.cpp" line="78"/>
         <source>Switch focus to playlist on successful search</source>
-        <translation>Flytta fokus till spellistan när sökningen ger träff</translation>
+        <translation>Byt fokus till spellista vid lyckad sökning</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/searchpage.cpp" line="79"/>
         <source>Close quick search when successful</source>
-        <translation>Stäng snabbsökningen när sökningen ger träff</translation>
+        <translation>Stäng snabbsökning vid succé</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/searchpage.cpp" line="82"/>
         <source>Error background</source>
-        <translation>Bakgrundsfärg vid fel</translation>
+        <translation>Felbakgrund</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/searchpage.cpp" line="83"/>
         <source>Error foreground</source>
-        <translation>Textfärg vid fel</translation>
+        <translation>Felförgrund</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/searchpage.cpp" line="85"/>
@@ -23600,12 +23600,12 @@ Håll ned Ctrl och rulla för att ändra antalet kolumner. Automatiskt avstånd 
     <message>
         <location filename="../../src/gui/settings/searchpage.cpp" line="95"/>
         <source>Medium</source>
-        <translation>Medelsnabb</translation>
+        <translation>Medium</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/searchpage.cpp" line="96"/>
         <source>Slow</source>
-        <translation>Långsam</translation>
+        <translation>Sakta</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/searchpage.cpp" line="98"/>
@@ -23630,12 +23630,12 @@ Håll ned Ctrl och rulla för att ändra antalet kolumner. Automatiskt avstånd 
     <message>
         <location filename="../../src/gui/settings/searchpage.cpp" line="107"/>
         <source>These settings are used for plain text searches, not query expressions.</source>
-        <translation>De här inställningarna gäller när du söker efter vanlig text. Sökuttryck har egna regler.</translation>
+        <translation>Dessa inställningar används för klartextsökningar, inte frågeuttryck.</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/searchpage.cpp" line="114"/>
         <source>Only applies when autosearch is disabled.</source>
-        <translation>Gäller bara när automatisk sökning är avstängd.</translation>
+        <translation>Tillämpas endast när autosökning är av.</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/searchpage.cpp" line="121"/>
@@ -23645,7 +23645,7 @@ Håll ned Ctrl och rulla för att ändra antalet kolumner. Automatiskt avstånd 
     <message>
         <location filename="../../src/gui/settings/searchpage.cpp" line="125"/>
         <source>Playlist name</source>
-        <translation>Spellistans namn</translation>
+        <translation>Spellistsnamn</translation>
     </message>
 </context>
 <context>
@@ -23653,7 +23653,7 @@ Håll ned Ctrl och rulla för att ändra antalet kolumner. Automatiskt avstånd 
     <message>
         <location filename="../../src/gui/search/searchwidget.cpp" line="63"/>
         <source>Search library…</source>
-        <translation>Sök i biblioteket…</translation>
+        <translation>Sök i bibliotek…</translation>
     </message>
     <message>
         <location filename="../../src/gui/search/searchwidget.cpp" line="97"/>
@@ -23685,27 +23685,27 @@ Håll ned Ctrl och rulla för att ändra antalet kolumner. Automatiskt avstånd 
     <message>
         <location filename="../../src/gui/search/searchwidget.cpp" line="547"/>
         <source>Force the creation of a new results playlist</source>
-        <translation>Skapa alltid en ny resultatspellista</translation>
+        <translation>Tvinga skapandet av en ny resultatspellista</translation>
     </message>
     <message>
         <location filename="../../src/gui/search/searchwidget.cpp" line="548"/>
         <source>Force search in the current playlist</source>
-        <translation>Sök alltid i den aktuella spellistan</translation>
+        <translation>Tvinga sökning i den aktuella spellistan</translation>
     </message>
     <message>
         <location filename="../../src/gui/search/searchwidget.cpp" line="548"/>
         <source>Force search in all playlists</source>
-        <translation>Sök alltid i alla spellistor</translation>
+        <translation>Tvinga sökning i alla spellistor</translation>
     </message>
     <message>
         <location filename="../../src/gui/search/searchwidget.cpp" line="549"/>
         <source>Force new results playlist using the current playlist as the source</source>
-        <translation>Skapa alltid en ny resultatspellista med träffar från den aktuella spellistan</translation>
+        <translation>Tvinga ny resultatspellista med den aktuella spellistan som källan</translation>
     </message>
     <message>
         <location filename="../../src/gui/search/searchwidget.cpp" line="550"/>
         <source>Force new results playlist using all playlists</source>
-        <translation>Skapa alltid en ny resultatspellista med träffar från alla spellistor</translation>
+        <translation>Tvinga ny resultatspellista med alla spellistor</translation>
     </message>
     <message>
         <location filename="../../src/gui/search/searchwidget.cpp" line="550"/>
@@ -23715,7 +23715,7 @@ Håll ned Ctrl och rulla för att ändra antalet kolumner. Automatiskt avstånd 
     <message>
         <location filename="../../src/gui/search/searchwidget.cpp" line="159"/>
         <source>Autosearch</source>
-        <translation>Automatisk sökning</translation>
+        <translation>Autosök</translation>
     </message>
     <message>
         <location filename="../../src/gui/search/searchwidget.cpp" line="165"/>
@@ -23755,7 +23755,7 @@ Håll ned Ctrl och rulla för att ändra antalet kolumner. Automatiskt avstånd 
     <message>
         <location filename="../../src/gui/guiapplication.cpp" line="2148"/>
         <source>Quick Search</source>
-        <translation>Snabbsökning</translation>
+        <translation>Snabbsök</translation>
     </message>
 </context>
 <context>
@@ -23763,7 +23763,7 @@ Håll ned Ctrl och rulla för att ändra antalet kolumner. Automatiskt avstånd 
     <message>
         <location filename="../../src/gui/controls/seekbar.cpp" line="504"/>
         <source>Seekbar</source>
-        <translation>Uppspelningsreglage</translation>
+        <translation>Spolruta</translation>
     </message>
     <message>
         <location filename="../../src/gui/controls/seekbar.cpp" line="553"/>
@@ -23778,7 +23778,7 @@ Håll ned Ctrl och rulla för att ändra antalet kolumner. Automatiskt avstånd 
     <message>
         <location filename="../../src/gui/controls/seekbar.cpp" line="567"/>
         <source>Show played threshold</source>
-        <translation>Visa gränsen för när ett spår räknas som spelat</translation>
+        <translation>Visa spelad-gräns</translation>
     </message>
     <message>
         <location filename="../../src/gui/controls/seekbar.cpp" line="580"/>
@@ -23876,7 +23876,7 @@ Håll ned Ctrl och rulla för att ändra antalet kolumner. Automatiskt avstånd 
         <location filename="../../src/gui/selectioninfo/selectioninfosettingspage.cpp" line="128"/>
         <location filename="../../src/gui/selectioninfo/selectioninfosettingspage.cpp" line="129"/>
         <source>Selection Info</source>
-        <translation>Information om markeringen</translation>
+        <translation>Selektionsinfo</translation>
     </message>
     <message>
         <location filename="../../src/gui/selectioninfo/selectioninfosettingspage.cpp" line="129"/>
@@ -23889,7 +23889,7 @@ Håll ned Ctrl och rulla för att ändra antalet kolumner. Automatiskt avstånd 
     <message>
         <location filename="../../src/gui/selectioninfo/selectioninfosettingspage.cpp" line="76"/>
         <source>Enabled fields use the configured name and order. Other tags are shown as &lt;TAG&gt; when extended metadata is enabled.</source>
-        <translation>Aktiverade fält visas med de namn och i den ordning du har valt. Övriga taggar visas som &lt;TAG&gt; när utökade metadata är aktiverade.</translation>
+        <translation>Påsatta fält använder namnet och ordningen som konfigurerats. Övriga taggar visas som &lt;TAG&gt; när utökad metadata är på.</translation>
     </message>
 </context>
 <context>
@@ -23930,7 +23930,7 @@ Håll ned Ctrl och rulla för att ändra antalet kolumner. Automatiskt avstånd 
     <message>
         <location filename="../../src/utils/settings/settingsdialog.cpp" line="491"/>
         <source>This will reset all settings to default.</source>
-        <translation>Alla inställningar återställs till sina standardvärden.</translation>
+        <translation>Detta kommer återställa alla inställningar till default.</translation>
     </message>
     <message>
         <location filename="../../src/utils/settings/settingsdialog.cpp" line="543"/>
@@ -23956,7 +23956,7 @@ Håll ned Ctrl och rulla för att ändra antalet kolumner. Automatiskt avstånd 
     <message>
         <location filename="../../src/gui/settings/shellintegrationpage.cpp" line="152"/>
         <source>Integrations</source>
-        <translation>Integrationer</translation>
+        <translation>Integreringar</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/shellintegrationpage.cpp" line="152"/>
@@ -23969,7 +23969,7 @@ Håll ned Ctrl och rulla för att ändra antalet kolumner. Automatiskt avstånd 
     <message>
         <location filename="../../src/gui/settings/shellintegrationpage.cpp" line="65"/>
         <source>Always replace playlist</source>
-        <translation>Ersätt alltid spellistan</translation>
+        <translation>Ersätt alltid spellista</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/shellintegrationpage.cpp" line="66"/>
@@ -24005,17 +24005,17 @@ Håll ned Ctrl och rulla för att ändra antalet kolumner. Automatiskt avstånd 
     <message>
         <location filename="../../src/gui/settings/shellintegrationpage.cpp" line="85"/>
         <source>When opening files, always replace the playlist contents with the incoming tracks</source>
-        <translation>Ersätt alltid innehållet i spellistan med de nya spåren när du öppnar filer</translation>
+        <translation>När filer öppnas, byt alltid ut spellistsinnehållen med de inkommande spåren</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/shellintegrationpage.cpp" line="87"/>
         <source>When opening one file from the file manager, add all supported files from the same folder and play the opened file</source>
-        <translation>När du öppnar en fil från filhanteraren läggs alla filer som stöds i samma mapp till i spellistan och den valda filen spelas upp</translation>
+        <translation>När en fil från filhanteraren öppnas, lägg till alla stödda filer från samma mapp och spela den öppnade filen</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/shellintegrationpage.cpp" line="93"/>
         <source>Playlist name</source>
-        <translation>Spellistans namn</translation>
+        <translation>Spellistsnamn</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/shellintegrationpage.cpp" line="95"/>
@@ -24034,7 +24034,7 @@ Håll ned Ctrl och rulla för att ändra antalet kolumner. Automatiskt avstånd 
         <location filename="../../src/gui/settings/shortcuts/shortcutsmodel.cpp" line="67"/>
         <location filename="../../src/gui/settings/shortcuts/shortcutsmodel.cpp" line="78"/>
         <source>Playing track</source>
-        <translation>Spåret som spelas</translation>
+        <translation>Spelande spår</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/shortcuts/shortcutsmodel.cpp" line="74"/>
@@ -24051,43 +24051,43 @@ Håll ned Ctrl och rulla för att ändra antalet kolumner. Automatiskt avstånd 
         <location filename="../../src/gui/settings/shortcuts/shortcutsmodel.cpp" line="113"/>
         <source>%1 is already assigned to %2</source>
         <extracomment>%1 is the shortcut text. %2 is the action currently using that shortcut.</extracomment>
-        <translation>%1 används redan för %2</translation>
+        <translation>%1 är redan utsedd till %2</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/shortcuts/shortcutsmodel.cpp" line="500"/>
         <source>Only one global shortcut can be assigned to an action.</source>
-        <translation>En åtgärd kan bara ha ett globalt kortkommando.</translation>
+        <translation>Endast en global genväg kan tilldelas till en handling.</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/shortcuts/shortcutsmodel.cpp" line="506"/>
         <location filename="../../src/gui/settings/shortcuts/shortcutsmodel.cpp" line="511"/>
         <source>%1 does not support the selected shortcut target.</source>
-        <translation>%1 stöder inte det valda målet för kortkommandot.</translation>
+        <translation>%1 stödjer inte det valda genvägsmålet.</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/shortcuts/shortcutsmodel.cpp" line="518"/>
         <source>%1 is not available as a global action.</source>
-        <translation>%1 kan inte användas som global åtgärd.</translation>
+        <translation>%1 är inte tillgänglig som en global handling.</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/shortcuts/shortcutsmodel.cpp" line="521"/>
         <source>Global shortcuts must contain exactly one key combination.</source>
-        <translation>Ett globalt kortkommando måste bestå av exakt en tangentkombination.</translation>
+        <translation>Globala genvägar måste innehålla exakt en tangentkombination.</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/shortcuts/shortcutsmodel.cpp" line="528"/>
         <source>Global shortcuts using printable keys must include Ctrl, Alt, or Meta.</source>
-        <translation>Globala kortkommandon med skrivbara tecken måste innehålla Ctrl, Alt eller Meta.</translation>
+        <translation>Globala genvägar med skrivbara tangenter måste inkludera Ctrl, Alt eller Meta.</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/shortcuts/shortcutsmodel.cpp" line="545"/>
         <source>Resolve duplicate shortcuts before applying changes.</source>
-        <translation>Lös konflikterna mellan kortkommandona innan du verkställer ändringarna.</translation>
+        <translation>Ta bory dubbla genvägar innan ändringar verkställs.</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/shortcuts/shortcutsmodel.cpp" line="566"/>
         <source>Action</source>
-        <translation>Åtgärd</translation>
+        <translation>Handling</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/shortcuts/shortcutsmodel.cpp" line="568"/>
@@ -24097,7 +24097,7 @@ Håll ned Ctrl och rulla för att ändra antalet kolumner. Automatiskt avstånd 
     <message>
         <location filename="../../src/gui/settings/shortcuts/shortcutsmodel.cpp" line="570"/>
         <source>Shortcut</source>
-        <translation>Kortkommando</translation>
+        <translation>Genväg</translation>
     </message>
 </context>
 <context>
@@ -24114,27 +24114,27 @@ Håll ned Ctrl och rulla för att ändra antalet kolumner. Automatiskt avstånd 
     <message>
         <location filename="../../src/gui/settings/shortcuts/shortcutspage.cpp" line="189"/>
         <source>Reset to default</source>
-        <translation>Återställ till standardvärdet</translation>
+        <translation>Återställ till default</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/shortcuts/shortcutspage.cpp" line="190"/>
         <source>Add shortcut</source>
-        <translation>Lägg till kortkommando</translation>
+        <translation>Lägg till genväg</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/shortcuts/shortcutspage.cpp" line="193"/>
         <source>Enable system shortcuts</source>
-        <translation>Aktivera systemets kortkommandon</translation>
+        <translation>Sätt på systemgenvägar</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/shortcuts/shortcutspage.cpp" line="200"/>
         <source>Filter shortcuts</source>
-        <translation>Filtrera kortkommandon</translation>
+        <translation>Filtrera genvägar</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/shortcuts/shortcutspage.cpp" line="220"/>
         <source>Shortcuts</source>
-        <translation>Kortkommandon</translation>
+        <translation>Genvägar</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/shortcuts/shortcutspage.cpp" line="234"/>
@@ -24149,12 +24149,12 @@ Håll ned Ctrl och rulla för att ändra antalet kolumner. Automatiskt avstånd 
     <message>
         <location filename="../../src/gui/settings/shortcuts/shortcutspage.cpp" line="396"/>
         <source>Remove shortcut</source>
-        <translation>Ta bort kortkommando</translation>
+        <translation>Ta bort genväg</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/shortcuts/shortcutspage.cpp" line="198"/>
         <source>Overwrite Shortcut</source>
-        <translation>Ersätt kortkommando</translation>
+        <translation>Överskriv genväg</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/shortcuts/shortcutspage.cpp" line="188"/>
@@ -24182,7 +24182,7 @@ Håll ned Ctrl och rulla för att ändra antalet kolumner. Automatiskt avstånd 
         <location filename="../../src/gui/settings/shortcuts/shortcutspage.cpp" line="238"/>
         <location filename="../../src/gui/settings/shortcuts/shortcutspage.cpp" line="390"/>
         <source>Playing track</source>
-        <translation>Spåret som spelas</translation>
+        <translation>Spelande spår</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/shortcuts/shortcutspage.cpp" line="239"/>
@@ -24197,12 +24197,12 @@ Håll ned Ctrl och rulla för att ändra antalet kolumner. Automatiskt avstånd 
     <message>
         <location filename="../../src/gui/settings/shortcuts/shortcutspage.cpp" line="495"/>
         <source>Global shortcuts are not available on this platform</source>
-        <translation>Globala kortkommandon är inte tillgängliga på den här plattformen</translation>
+        <translation>Globala genvägar är inte tillgängliga på den här plattformen</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/shortcuts/shortcutspage.cpp" line="498"/>
         <source>This action is only available within an application context</source>
-        <translation>Den här åtgärden är bara tillgänglig i programmet</translation>
+        <translation>Denna handling är endast tillgänglig inom ett applikationssammanhang</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/shortcuts/shortcutspage.cpp" line="511"/>
@@ -24212,12 +24212,12 @@ Håll ned Ctrl och rulla för att ändra antalet kolumner. Automatiskt avstånd 
     <message>
         <location filename="../../src/gui/settings/shortcuts/shortcutspage.cpp" line="511"/>
         <source>Shortcut</source>
-        <translation>Kortkommando</translation>
+        <translation>Genväg</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/shortcuts/shortcutspage.cpp" line="558"/>
         <source>Duplicate shortcuts</source>
-        <translation>Kortkommandon som krockar</translation>
+        <translation>Duplicera genvägar</translation>
     </message>
 </context>
 <context>
@@ -24259,7 +24259,7 @@ Håll ned Ctrl och rulla för att ändra antalet kolumner. Automatiskt avstånd 
     <message>
         <location filename="../../src/plugins/sleepinhibitor/sleepinhibitorsettings.cpp" line="39"/>
         <source>Sleep Inhibitor Settings</source>
-        <translation>Inställningar för att förhindra viloläge</translation>
+        <translation>Vilolägesförhindrar-inställningar</translation>
     </message>
 </context>
 <context>
@@ -24269,7 +24269,7 @@ Håll ned Ctrl och rulla för att ändra antalet kolumner. Automatiskt avstånd 
         <location filename="../../src/gui/sortactionhandler.cpp" line="78"/>
         <location filename="../../src/gui/sortactionhandler.cpp" line="102"/>
         <source>Edit</source>
-        <translation>Redigera</translation>
+        <translation>Ändra</translation>
     </message>
     <message>
         <location filename="../../src/gui/sortactionhandler.cpp" line="67"/>
@@ -24293,7 +24293,7 @@ Håll ned Ctrl och rulla för att ändra antalet kolumner. Automatiskt avstånd 
     <message>
         <location filename="../../src/gui/sortactionhandler.cpp" line="148"/>
         <source>Open the sorting presets settings</source>
-        <translation>Öppna inställningarna för sorteringsförval</translation>
+        <translation>Öppna sorterings-förinställnings-inställningar</translation>
     </message>
 </context>
 <context>
@@ -24370,7 +24370,7 @@ Håll ned Ctrl och rulla för att ändra antalet kolumner. Automatiskt avstånd 
     <message>
         <location filename="../../src/plugins/soundtouch/soundtouchsettingswidget.cpp" line="457"/>
         <source>Pitch</source>
-        <translation>Tonhöjd</translation>
+        <translation>Tönhöjd</translation>
     </message>
 </context>
 <context>
@@ -24378,7 +24378,7 @@ Håll ned Ctrl och rulla för att ändra antalet kolumner. Automatiskt avstånd 
     <message>
         <location filename="../../src/plugins/soundtouch/soundtouchsettingswidget.cpp" line="487"/>
         <source>Playback Rate</source>
-        <translation>Uppspelningshastighet</translation>
+        <translation>Uppspelningstakt</translation>
     </message>
 </context>
 <context>
@@ -24394,7 +24394,7 @@ Håll ned Ctrl och rulla för att ändra antalet kolumner. Automatiskt avstånd 
     <message>
         <location filename="../../src/plugins/soxresampler/soxresamplersettingswidget.cpp" line="54"/>
         <source>Allow imaging on upsampling</source>
-        <translation>Tillåt spegelfrekvenser vid uppsampling</translation>
+        <translation>Tillåt bildtagning vid uppsampling</translation>
     </message>
     <message>
         <location filename="../../src/plugins/soxresampler/soxresamplersettingswidget.cpp" line="73"/>
@@ -24404,7 +24404,7 @@ Håll ned Ctrl och rulla för att ändra antalet kolumner. Automatiskt avstånd 
     <message>
         <location filename="../../src/plugins/soxresampler/soxresamplersettingswidget.cpp" line="75"/>
         <source>Target sample rate</source>
-        <translation>Önskad samplingsfrekvens</translation>
+        <translation>Målsamplingsfrekvens</translation>
     </message>
     <message>
         <location filename="../../src/plugins/soxresampler/soxresamplersettingswidget.cpp" line="77"/>
@@ -24419,7 +24419,7 @@ Håll ned Ctrl och rulla för att ändra antalet kolumner. Automatiskt avstånd 
     <message>
         <location filename="../../src/plugins/soxresampler/soxresamplersettingswidget.cpp" line="79"/>
         <source>Medium (108 dB)</source>
-        <translation>Medelhög (108&#xa0;dB)</translation>
+        <translation>Medium (108&#xa0;dB)</translation>
     </message>
     <message>
         <location filename="../../src/plugins/soxresampler/soxresamplersettingswidget.cpp" line="80"/>
@@ -24449,7 +24449,7 @@ Håll ned Ctrl och rulla för att ändra antalet kolumner. Automatiskt avstånd 
     <message>
         <location filename="../../src/plugins/soxresampler/soxresamplersettingswidget.cpp" line="100"/>
         <source>Intermediate</source>
-        <translation>Mellanläge</translation>
+        <translation>Intermediär</translation>
     </message>
     <message>
         <location filename="../../src/plugins/soxresampler/soxresamplersettingswidget.cpp" line="101"/>
@@ -24464,7 +24464,7 @@ Håll ned Ctrl och rulla för att ändra antalet kolumner. Automatiskt avstånd 
     <message>
         <location filename="../../src/plugins/soxresampler/soxresamplersettingswidget.cpp" line="104"/>
         <source>Exclude these sample rates</source>
-        <translation>Undanta dessa samplingsfrekvenser</translation>
+        <translation>Exkludera dessa samplingsfrekvenser</translation>
     </message>
     <message>
         <location filename="../../src/plugins/soxresampler/soxresamplersettingswidget.cpp" line="106"/>
@@ -24474,7 +24474,7 @@ Håll ned Ctrl och rulla för att ändra antalet kolumner. Automatiskt avstånd 
     <message>
         <location filename="../../src/plugins/soxresampler/soxresamplersettingswidget.cpp" line="108"/>
         <source>Rate filtering</source>
-        <translation>Filtrera samplingsfrekvenser</translation>
+        <translation>Frekvensfiltrering</translation>
     </message>
     <message>
         <location filename="../../src/plugins/soxresampler/soxresamplersettingswidget.cpp" line="110"/>
@@ -24484,7 +24484,7 @@ Håll ned Ctrl och rulla för att ändra antalet kolumner. Automatiskt avstånd 
     <message>
         <location filename="../../src/plugins/soxresampler/soxresamplersettingswidget.cpp" line="111"/>
         <source>Filtered rates</source>
-        <translation>Samplingsfrekvenser i filtret</translation>
+        <translation>Filtrerade frekvenser</translation>
     </message>
     <message>
         <location filename="../../src/plugins/soxresampler/soxresamplersettingswidget.cpp" line="178"/>
@@ -24520,32 +24520,32 @@ Håll ned Ctrl och rulla för att ändra antalet kolumner. Automatiskt avstånd 
     <message>
         <location filename="../../src/plugins/spectrogram/spectrogramconfigwidget.cpp" line="43"/>
         <source>Top labels</source>
-        <translation>Etiketter upptill</translation>
+        <translation>Toppetiketter</translation>
     </message>
     <message>
         <location filename="../../src/plugins/spectrogram/spectrogramconfigwidget.cpp" line="44"/>
         <source>Bottom labels</source>
-        <translation>Etiketter nedtill</translation>
+        <translation>Bottenetiketter</translation>
     </message>
     <message>
         <location filename="../../src/plugins/spectrogram/spectrogramconfigwidget.cpp" line="45"/>
         <source>Left labels</source>
-        <translation>Etiketter till vänster</translation>
+        <translation>Vänsteretiketter</translation>
     </message>
     <message>
         <location filename="../../src/plugins/spectrogram/spectrogramconfigwidget.cpp" line="46"/>
         <source>Right labels</source>
-        <translation>Etiketter till höger</translation>
+        <translation>Högeretiketter</translation>
     </message>
     <message>
         <location filename="../../src/plugins/spectrogram/spectrogramconfigwidget.cpp" line="47"/>
         <source>Show progress cursor</source>
-        <translation>Visa uppspelningsmarkör</translation>
+        <translation>Visa progressionsmarkör</translation>
     </message>
     <message>
         <location filename="../../src/plugins/spectrogram/spectrogramconfigwidget.cpp" line="56"/>
         <source>Playing</source>
-        <translation>Uppspelning</translation>
+        <translation>Spelande</translation>
     </message>
     <message>
         <location filename="../../src/plugins/spectrogram/spectrogramconfigwidget.cpp" line="57"/>
@@ -24581,12 +24581,12 @@ Håll ned Ctrl och rulla för att ändra antalet kolumner. Automatiskt avstånd 
     <message>
         <location filename="../../src/plugins/spectrogram/spectrogramconfigwidget.cpp" line="70"/>
         <source>Front Only</source>
-        <translation>Endast främre kanaler</translation>
+        <translation>Endast framsida</translation>
     </message>
     <message>
         <location filename="../../src/plugins/spectrogram/spectrogramconfigwidget.cpp" line="71"/>
         <source>Back Only</source>
-        <translation>Endast bakre kanaler</translation>
+        <translation>Endast baksida</translation>
     </message>
     <message>
         <location filename="../../src/plugins/spectrogram/spectrogramconfigwidget.cpp" line="73"/>
@@ -24596,22 +24596,22 @@ Håll ned Ctrl och rulla för att ändra antalet kolumner. Automatiskt avstånd 
     <message>
         <location filename="../../src/plugins/spectrogram/spectrogramconfigwidget.cpp" line="74"/>
         <source>Stationary</source>
-        <translation>Stillastående</translation>
+        <translation>Stationär</translation>
     </message>
     <message>
         <location filename="../../src/plugins/spectrogram/spectrogramconfigwidget.cpp" line="75"/>
         <source>Full Track (Seekbar)</source>
-        <translation>Hela spåret (uppspelningsreglage)</translation>
+        <translation>Fullt spår (spolruta)</translation>
     </message>
     <message>
         <location filename="../../src/plugins/spectrogram/spectrogramconfigwidget.cpp" line="77"/>
         <source>Track preference</source>
-        <translation>Spår som ska visas</translation>
+        <translation>Spårpreferens</translation>
     </message>
     <message>
         <location filename="../../src/plugins/spectrogram/spectrogramconfigwidget.cpp" line="79"/>
         <source>Playing track</source>
-        <translation>Spåret som spelas</translation>
+        <translation>Spelande spår</translation>
     </message>
     <message>
         <location filename="../../src/plugins/spectrogram/spectrogramconfigwidget.cpp" line="80"/>
@@ -24621,17 +24621,17 @@ Håll ned Ctrl och rulla för att ändra antalet kolumner. Automatiskt avstånd 
     <message>
         <location filename="../../src/plugins/spectrogram/spectrogramconfigwidget.cpp" line="81"/>
         <source>Playing (or selected when stopped)</source>
-        <translation>Spåret som spelas (det markerade spåret när uppspelningen har stoppats)</translation>
+        <translation>Spelande (eller valt när stoppad)</translation>
     </message>
     <message>
         <location filename="../../src/plugins/spectrogram/spectrogramconfigwidget.cpp" line="83"/>
         <source>Playing (blank at startup)</source>
-        <translation>Spåret som spelas (tomt vid start)</translation>
+        <translation>Spelande (blank vid uppstart)</translation>
     </message>
     <message>
         <location filename="../../src/plugins/spectrogram/spectrogramconfigwidget.cpp" line="85"/>
         <source>Playing (blank when stopped)</source>
-        <translation>Spåret som spelas (tomt när uppspelningen har stoppats)</translation>
+        <translation>Spelande (blank när stoppad)</translation>
     </message>
     <message>
         <location filename="../../src/plugins/spectrogram/spectrogramconfigwidget.cpp" line="88"/>
@@ -24651,7 +24651,7 @@ Håll ned Ctrl och rulla för att ändra antalet kolumner. Automatiskt avstånd 
     <message>
         <location filename="../../src/plugins/spectrogram/spectrogramconfigwidget.cpp" line="95"/>
         <source>Vertical space between the left and right channel spectrograms.</source>
-        <translation>Lodrätt mellanrum mellan spektrogrammen för vänster och höger kanal.</translation>
+        <translation>Vertikalt mellanrum mellan de vänstra och högra kanalspektrogrammen.</translation>
     </message>
     <message>
         <location filename="../../src/plugins/spectrogram/spectrogramconfigwidget.cpp" line="100"/>
@@ -24797,12 +24797,12 @@ Högre värden ger fler detaljer och kräver mer minne.</translation>
     <message>
         <location filename="../../src/plugins/spectrogram/spectrogramwidget.cpp" line="491"/>
         <source>Top</source>
-        <translation>Överkant</translation>
+        <translation>Topp</translation>
     </message>
     <message>
         <location filename="../../src/plugins/spectrogram/spectrogramwidget.cpp" line="492"/>
         <source>Bottom</source>
-        <translation>Underkant</translation>
+        <translation>Botten</translation>
     </message>
     <message>
         <location filename="../../src/plugins/spectrogram/spectrogramwidget.cpp" line="493"/>
@@ -24837,12 +24837,12 @@ Högre värden ger fler detaljer och kräver mer minne.</translation>
     <message>
         <location filename="../../src/plugins/spectrogram/spectrogramwidget.cpp" line="518"/>
         <source>Front Only</source>
-        <translation>Endast främre kanaler</translation>
+        <translation>Endast framsida</translation>
     </message>
     <message>
         <location filename="../../src/plugins/spectrogram/spectrogramwidget.cpp" line="519"/>
         <source>Back Only</source>
-        <translation>Endast bakre kanaler</translation>
+        <translation>Endast baksida</translation>
     </message>
     <message>
         <location filename="../../src/plugins/spectrogram/spectrogramwidget.cpp" line="521"/>
@@ -24857,12 +24857,12 @@ Högre värden ger fler detaljer och kräver mer minne.</translation>
     <message>
         <location filename="../../src/plugins/spectrogram/spectrogramwidget.cpp" line="536"/>
         <source>Stationary</source>
-        <translation>Stillastående</translation>
+        <translation>Stationär</translation>
     </message>
     <message>
         <location filename="../../src/plugins/spectrogram/spectrogramwidget.cpp" line="537"/>
         <source>Full Track (Seekbar)</source>
-        <translation>Hela spåret (uppspelningsreglage)</translation>
+        <translation>Fullt spår (spolruta)</translation>
     </message>
     <message>
         <location filename="../../src/plugins/spectrogram/spectrogramwidget.cpp" line="539"/>
@@ -24885,27 +24885,27 @@ Högre värden ger fler detaljer och kräver mer minne.</translation>
     <message>
         <location filename="../../src/plugins/spectrum/spectrumconfigwidget.cpp" line="162"/>
         <source>Peaks</source>
-        <translation>Toppnivåer</translation>
+        <translation>Peakar</translation>
     </message>
     <message>
         <location filename="../../src/plugins/spectrum/spectrumconfigwidget.cpp" line="171"/>
         <source>Top labels</source>
-        <translation>Etiketter upptill</translation>
+        <translation>Toppetiketter</translation>
     </message>
     <message>
         <location filename="../../src/plugins/spectrum/spectrumconfigwidget.cpp" line="172"/>
         <source>Bottom labels</source>
-        <translation>Etiketter nedtill</translation>
+        <translation>Bottenetiketter</translation>
     </message>
     <message>
         <location filename="../../src/plugins/spectrum/spectrumconfigwidget.cpp" line="173"/>
         <source>Left labels</source>
-        <translation>Etiketter till vänster</translation>
+        <translation>Vänsteretiketter</translation>
     </message>
     <message>
         <location filename="../../src/plugins/spectrum/spectrumconfigwidget.cpp" line="174"/>
         <source>Right labels</source>
-        <translation>Etiketter till höger</translation>
+        <translation>Högeretiketter</translation>
     </message>
     <message>
         <location filename="../../src/plugins/spectrum/spectrumconfigwidget.cpp" line="175"/>
@@ -24934,7 +24934,7 @@ Högre värden ger fler detaljer och kräver mer minne.</translation>
     <message>
         <location filename="../../src/plugins/spectrum/spectrumconfigwidget.cpp" line="179"/>
         <source>Tooltip</source>
-        <translation>Verktygstips</translation>
+        <translation>Inforuta</translation>
     </message>
     <message>
         <location filename="../../src/plugins/spectrum/spectrumconfigwidget.cpp" line="180"/>
@@ -24965,17 +24965,17 @@ Högre värden ger fler detaljer och kräver mer minne.</translation>
         <location filename="../../src/plugins/spectrum/spectrumconfigwidget.cpp" line="204"/>
         <location filename="../../src/plugins/spectrum/spectrumconfigwidget.cpp" line="508"/>
         <source>Display</source>
-        <translation>Visning</translation>
+        <translation>Visa</translation>
     </message>
     <message>
         <location filename="../../src/plugins/spectrum/spectrumconfigwidget.cpp" line="257"/>
         <source>Duration (sample-rate based)</source>
-        <translation>Tidslängd (beror på samplingsfrekvensen)</translation>
+        <translation>Tidslängd (samplingsfrekvensbaserad)</translation>
     </message>
     <message>
         <location filename="../../src/plugins/spectrum/spectrumconfigwidget.cpp" line="258"/>
         <source>Fixed samples</source>
-        <translation>Fast antal sampel</translation>
+        <translation>Fasta sampel</translation>
     </message>
     <message>
         <location filename="../../src/plugins/spectrum/spectrumconfigwidget.cpp" line="260"/>
@@ -25000,13 +25000,13 @@ Högre värden ger fler detaljer och kräver mer minne.</translation>
     <message>
         <location filename="../../src/plugins/spectrum/spectrumconfigwidget.cpp" line="265"/>
         <source>Notes</source>
-        <translation>Toner</translation>
+        <translation>Noter</translation>
     </message>
     <message>
         <location filename="../../src/plugins/spectrum/spectrumconfigwidget.cpp" line="266"/>
         <location filename="../../src/plugins/spectrum/spectrumconfigwidget.cpp" line="458"/>
         <source>Bars</source>
-        <translation>Staplar</translation>
+        <translation>Stolpar</translation>
     </message>
     <message>
         <location filename="../../src/plugins/spectrum/spectrumconfigwidget.cpp" line="267"/>
@@ -25016,7 +25016,7 @@ Högre värden ger fler detaljer och kräver mer minne.</translation>
     <message>
         <location filename="../../src/plugins/spectrum/spectrumconfigwidget.cpp" line="269"/>
         <source>Choose whether bands are spaced by frequency or by musical note</source>
-        <translation>Välj om banden ska fördelas efter frekvens eller tonhöjd</translation>
+        <translation>Välj om bandens mellanrum beror på frekvens eller musikalisk not</translation>
     </message>
     <message>
         <location filename="../../src/plugins/spectrum/spectrumconfigwidget.cpp" line="270"/>
@@ -25031,22 +25031,22 @@ Högre värden ger fler detaljer och kräver mer minne.</translation>
     <message>
         <location filename="../../src/plugins/spectrum/spectrumconfigwidget.cpp" line="272"/>
         <source>Lowest note shown</source>
-        <translation>Lägsta ton som visas</translation>
+        <translation>Lägsta visade not</translation>
     </message>
     <message>
         <location filename="../../src/plugins/spectrum/spectrumconfigwidget.cpp" line="273"/>
         <source>Highest note shown</source>
-        <translation>Högsta ton som visas</translation>
+        <translation>Högsta visade not</translation>
     </message>
     <message>
         <location filename="../../src/plugins/spectrum/spectrumconfigwidget.cpp" line="274"/>
         <source>Signal level mapped to the bottom of the spectrum</source>
-        <translation>Signalnivå som visas längst ned i spektrumet</translation>
+        <translation>Signalnivå kartlagd till spektrumets botten</translation>
     </message>
     <message>
         <location filename="../../src/plugins/spectrum/spectrumconfigwidget.cpp" line="275"/>
         <source>Signal level mapped to the top of the spectrum</source>
-        <translation>Signalnivå som visas högst upp i spektrumet</translation>
+        <translation>Signalnivå kartlagd till spektrumets topp</translation>
     </message>
     <message>
         <location filename="../../src/plugins/spectrum/spectrumconfigwidget.cpp" line="276"/>
@@ -25056,22 +25056,22 @@ Högre värden ger fler detaljer och kräver mer minne.</translation>
     <message>
         <location filename="../../src/plugins/spectrum/spectrumconfigwidget.cpp" line="277"/>
         <source>Number of samples analysed per spectrum frame; higher values improve frequency detail but respond more slowly</source>
-        <translation>Antal sampel som analyseras per spektrumbild. Högre värden ger bättre frekvensupplösning men långsammare respons.</translation>
+        <translation>Antal sampel analyserade per spektrumbild. Högre värden förbättrar frekvensdetalj men reagerar saktare</translation>
     </message>
     <message>
         <location filename="../../src/plugins/spectrum/spectrumconfigwidget.cpp" line="280"/>
         <source>Length of audio analysed per spectrum frame; the FFT size adapts to the sample rate</source>
-        <translation>Längden på ljudavsnittet som analyseras för varje spektrumbild. FFT-storleken anpassas till samplingsfrekvensen.</translation>
+        <translation>Tidslängd av ljud som analyseras per spektrumbild; FFT-storleken anpassar sig till samplingsfrekvensen</translation>
     </message>
     <message>
         <location filename="../../src/plugins/spectrum/spectrumconfigwidget.cpp" line="282"/>
         <source>Keep the analysis duration consistent across sample rates, or use a fixed number of samples</source>
-        <translation>Använd samma analystid vid alla samplingsfrekvenser eller ett fast antal sampel</translation>
+        <translation>Håll tidslängden för analys lika över alla samplingsfrekvenser, eller använd ett fast antal sampel</translation>
     </message>
     <message>
         <location filename="../../src/plugins/spectrum/spectrumconfigwidget.cpp" line="283"/>
         <source>Window applied before FFT analysis</source>
-        <translation>Fönsterfunktion som används före FFT-analysen</translation>
+        <translation>Fönster tillämpat innan FFT-analys</translation>
     </message>
     <message>
         <location filename="../../src/plugins/spectrum/spectrumconfigwidget.cpp" line="284"/>
@@ -25081,37 +25081,37 @@ Högre värden ger fler detaljer och kräver mer minne.</translation>
     <message>
         <location filename="../../src/plugins/spectrum/spectrumconfigwidget.cpp" line="285"/>
         <source>Shift note labels and note-based bands by semitones</source>
-        <translation>Förskjut tonetiketter och tonbaserade band i halvtonssteg</translation>
+        <translation>Skifta notetiketter och notbaserade band med semitoner</translation>
     </message>
     <message>
         <location filename="../../src/plugins/spectrum/spectrumconfigwidget.cpp" line="286"/>
         <source>Enable smoothing for falling bar levels</source>
-        <translation>Jämna ut staplarna när nivån sjunker</translation>
+        <translation>Sätt på utjämning för fallande stolpivåer</translation>
     </message>
     <message>
         <location filename="../../src/plugins/spectrum/spectrumconfigwidget.cpp" line="287"/>
         <source>How long a raised bar level is held before it starts falling</source>
-        <translation>Hur länge en stapel stannar kvar på en högre nivå innan den börjar sjunka</translation>
+        <translation>Hur länge en förhöjd stolpnivå hålls innan den börjar falla</translation>
     </message>
     <message>
         <location filename="../../src/plugins/spectrum/spectrumconfigwidget.cpp" line="288"/>
         <source>How quickly bar levels fall after the hold time</source>
-        <translation>Hur snabbt staplarna sjunker efter hålltiden</translation>
+        <translation>Hur snabbt stolpnivåer faller efter hållningstiden</translation>
     </message>
     <message>
         <location filename="../../src/plugins/spectrum/spectrumconfigwidget.cpp" line="289"/>
         <source>Show peak markers above the current bar levels</source>
-        <translation>Visa markörer för toppnivåer ovanför staplarna</translation>
+        <translation>Visa peak-markerare ovanför de aktuella stolpnivåerna</translation>
     </message>
     <message>
         <location filename="../../src/plugins/spectrum/spectrumconfigwidget.cpp" line="290"/>
         <source>How long each peak marker is held before it starts falling</source>
-        <translation>Hur länge en toppmarkör stannar kvar innan den börjar sjunka</translation>
+        <translation>Hur länge varje peak-markerare hålls innan den börjar falla</translation>
     </message>
     <message>
         <location filename="../../src/plugins/spectrum/spectrumconfigwidget.cpp" line="291"/>
         <source>How quickly peak markers fall after the hold time</source>
-        <translation>Hur snabbt toppmarkörerna sjunker efter hålltiden</translation>
+        <translation>Hur snabbt peak-markerare faller efter hållningstiden</translation>
     </message>
     <message>
         <location filename="../../src/plugins/spectrum/spectrumconfigwidget.cpp" line="292"/>
@@ -25121,77 +25121,77 @@ Högre värden ger fler detaljer och kräver mer minne.</translation>
     <message>
         <location filename="../../src/plugins/spectrum/spectrumconfigwidget.cpp" line="293"/>
         <source>Highlight white piano-key note ranges behind the spectrum</source>
-        <translation>Markera tonområdena för pianots vita tangenter bakom spektrumet</translation>
+        <translation>Markera vita pianotangenters notintervaller bakom spektrumet</translation>
     </message>
     <message>
         <location filename="../../src/plugins/spectrum/spectrumconfigwidget.cpp" line="294"/>
         <source>Highlight black piano-key note ranges behind the spectrum</source>
-        <translation>Markera tonområdena för pianots svarta tangenter bakom spektrumet</translation>
+        <translation>Markera svarta pianotangenters notintervaller bakom spektrumet</translation>
     </message>
     <message>
         <location filename="../../src/plugins/spectrum/spectrumconfigwidget.cpp" line="295"/>
         <source>Show frequency or note and level when hovering over the spectrum</source>
-        <translation>Visa nivå och frekvens eller ton när pekaren är över spektrumet</translation>
+        <translation>Visa frekvens eller not, och nivå vid hovring över spektrumet</translation>
     </message>
     <message>
         <location filename="../../src/plugins/spectrum/spectrumconfigwidget.cpp" line="296"/>
         <source>Fill the spectrum area instead of drawing only the outline</source>
-        <translation>Fyll hela spektrumytan i stället för att bara rita konturen</translation>
+        <translation>Fyll spektrumytan istället för att bara rita konturen</translation>
     </message>
     <message>
         <location filename="../../src/plugins/spectrum/spectrumconfigwidget.cpp" line="297"/>
         <source>Smooth low-frequency bands when several bands map to the same FFT bin</source>
-        <translation>Jämna ut de låga frekvenserna när flera band hamnar i samma FFT-intervall</translation>
+        <translation>Utjämna lågfrekventa band när flera band mappar till samma FFT-bin</translation>
     </message>
     <message>
         <location filename="../../src/plugins/spectrum/spectrumconfigwidget.cpp" line="298"/>
         <source>Horizontal gap between adjacent bars</source>
-        <translation>Vågrätt avstånd mellan staplarna</translation>
+        <translation>Horistonellt mellanrum mellan intilligande stolpar</translation>
     </message>
     <message>
         <location filename="../../src/plugins/spectrum/spectrumconfigwidget.cpp" line="299"/>
         <source>Split each bar into this many vertical segments</source>
-        <translation>Dela varje stapel i så här många segment på höjden</translation>
+        <translation>Dela varje stolpe i så här många vertikala segment</translation>
     </message>
     <message>
         <location filename="../../src/plugins/spectrum/spectrumconfigwidget.cpp" line="300"/>
         <source>Vertical gap between bar segments</source>
-        <translation>Lodrätt avstånd mellan stapelsegmenten</translation>
+        <translation>Vertikalt mellanrum mellan stolpsegment</translation>
     </message>
     <message>
         <location filename="../../src/plugins/spectrum/spectrumconfigwidget.cpp" line="301"/>
         <source>Choose whether to draw separate bars or a continuous curve</source>
-        <translation>Välj mellan separata staplar och en sammanhängande kurva</translation>
+        <translation>Välj om det ska ritas separata stolpar eller en kontinuerlig kurva</translation>
     </message>
     <message>
         <location filename="../../src/plugins/spectrum/spectrumconfigwidget.cpp" line="302"/>
         <source>Font used for spectrum axis labels</source>
-        <translation>Typsnitt för spektrumets axeletiketter</translation>
+        <translation>Typsnitt använt för spektrumaxelsetiketter</translation>
     </message>
     <message>
         <location filename="../../src/plugins/spectrum/spectrumconfigwidget.cpp" line="303"/>
         <source>Colour gradient used for bars and filled curves</source>
-        <translation>Färgtoning för staplar och fyllda kurvor</translation>
+        <translation>Färggradient använt för stolpar och ifyllda kurvor</translation>
     </message>
     <message>
         <location filename="../../src/plugins/spectrum/spectrumconfigwidget.cpp" line="304"/>
         <source>Colour used for peak markers</source>
-        <translation>Färg på toppmarkörerna</translation>
+        <translation>Färg använt för peak-markerare</translation>
     </message>
     <message>
         <location filename="../../src/plugins/spectrum/spectrumconfigwidget.cpp" line="305"/>
         <source>Colour used for octave gridlines in note mode</source>
-        <translation>Färg på oktavlinjerna i tonläget</translation>
+        <translation>Färg använt för oktavrutnätslinjer i notläge</translation>
     </message>
     <message>
         <location filename="../../src/plugins/spectrum/spectrumconfigwidget.cpp" line="337"/>
         <source>Frequency or note range covered by the spectrum</source>
-        <translation>Frekvens- eller tonintervall som spektrumet visar</translation>
+        <translation>Frekvens- eller notintervall täckt av spektrumet</translation>
     </message>
     <message>
         <location filename="../../src/plugins/spectrum/spectrumconfigwidget.cpp" line="342"/>
         <source>Decibel range mapped to the spectrum height</source>
-        <translation>Decibelintervall som spektrumets höjd motsvarar</translation>
+        <translation>Decibelintervall kartlagt till spektrumets höjd</translation>
     </message>
     <message>
         <location filename="../../src/plugins/spectrum/spectrumconfigwidget.cpp" line="350"/>
@@ -25216,7 +25216,7 @@ Högre värden ger fler detaljer och kräver mer minne.</translation>
     <message>
         <location filename="../../src/plugins/spectrum/spectrumconfigwidget.cpp" line="356"/>
         <source>FFT sizing</source>
-        <translation>Val av FFT-storlek</translation>
+        <translation>FFT-storlek</translation>
     </message>
     <message>
         <location filename="../../src/plugins/spectrum/spectrumconfigwidget.cpp" line="357"/>
@@ -25247,23 +25247,23 @@ Högre värden ger fler detaljer och kräver mer minne.</translation>
         <location filename="../../src/plugins/spectrum/spectrumconfigwidget.cpp" line="395"/>
         <location filename="../../src/plugins/spectrum/spectrumconfigwidget.cpp" line="400"/>
         <source>Hold time</source>
-        <translation>Hålltid</translation>
+        <translation>Hållningstid</translation>
     </message>
     <message>
         <location filename="../../src/plugins/spectrum/spectrumconfigwidget.cpp" line="396"/>
         <location filename="../../src/plugins/spectrum/spectrumconfigwidget.cpp" line="401"/>
         <source>Falloff</source>
-        <translation>Fallhastighet</translation>
+        <translation>Nedgång</translation>
     </message>
     <message>
         <location filename="../../src/plugins/spectrum/spectrumconfigwidget.cpp" line="424"/>
         <source>Update FPS</source>
-        <translation>Uppdateringsfrekvens (bilder/s)</translation>
+        <translation>Uppdateringsfrekvens</translation>
     </message>
     <message>
         <location filename="../../src/plugins/spectrum/spectrumconfigwidget.cpp" line="425"/>
         <source>Bar spacing</source>
-        <translation>Stapelavstånd</translation>
+        <translation>Stolpavstånd</translation>
     </message>
     <message>
         <location filename="../../src/plugins/spectrum/spectrumconfigwidget.cpp" line="426"/>
@@ -25320,7 +25320,7 @@ Högre värden ger fler detaljer och kräver mer minne.</translation>
     <message>
         <location filename="../../src/plugins/spectrum/spectrumconfigwidget.cpp" line="191"/>
         <source>Octave gridlines</source>
-        <translation>Rutnätslinjer vid oktaver</translation>
+        <translation>Oktavrutnät</translation>
     </message>
     <message>
         <location filename="../../src/plugins/spectrum/spectrumconfigwidget.cpp" line="454"/>
@@ -25330,12 +25330,12 @@ Högre värden ger fler detaljer och kräver mer minne.</translation>
     <message>
         <location filename="../../src/plugins/spectrum/spectrumconfigwidget.cpp" line="184"/>
         <source>Bar gradient</source>
-        <translation>Staplarnas färgtoning</translation>
+        <translation>Stolpgradient</translation>
     </message>
     <message>
         <location filename="../../src/plugins/spectrum/spectrumconfigwidget.cpp" line="188"/>
         <source>Peaks colour</source>
-        <translation>Färg för toppnivåer</translation>
+        <translation>Peak-färg</translation>
     </message>
 </context>
 <context>
@@ -25353,7 +25353,7 @@ Högre värden ger fler detaljer och kräver mer minne.</translation>
     <message>
         <location filename="../../src/plugins/spectrum/spectrumplugin.cpp" line="56"/>
         <source>View</source>
-        <translation>Visa</translation>
+        <translation>Vy</translation>
     </message>
     <message>
         <location filename="../../src/plugins/spectrum/spectrumplugin.cpp" line="61"/>
@@ -25384,7 +25384,7 @@ Högre värden ger fler detaljer och kräver mer minne.</translation>
     <message>
         <location filename="../../src/plugins/spectrum/spectrumwidget.cpp" line="156"/>
         <source>Bars</source>
-        <translation>Staplar</translation>
+        <translation>Stolpar</translation>
     </message>
     <message>
         <location filename="../../src/plugins/spectrum/spectrumwidget.cpp" line="159"/>
@@ -25404,7 +25404,7 @@ Högre värden ger fler detaljer och kräver mer minne.</translation>
     <message>
         <location filename="../../src/plugins/spectrum/spectrumwidget.cpp" line="183"/>
         <source>Notes</source>
-        <translation>Toner</translation>
+        <translation>Noter</translation>
     </message>
     <message>
         <location filename="../../src/plugins/spectrum/spectrumwidget.cpp" line="201"/>
@@ -25419,7 +25419,7 @@ Högre värden ger fler detaljer och kräver mer minne.</translation>
     <message>
         <location filename="../../src/plugins/spectrum/spectrumwidget.cpp" line="230"/>
         <source>Show peaks</source>
-        <translation>Visa toppnivåer</translation>
+        <translation>Visa peakar</translation>
     </message>
     <message>
         <location filename="../../src/plugins/spectrum/spectrumwidget.cpp" line="239"/>
@@ -25429,7 +25429,7 @@ Högre värden ger fler detaljer och kräver mer minne.</translation>
     <message>
         <location filename="../../src/plugins/spectrum/spectrumwidget.cpp" line="248"/>
         <source>Show tooltip</source>
-        <translation>Visa verktygstips</translation>
+        <translation>Visa inforuta</translation>
     </message>
     <message>
         <location filename="../../src/plugins/spectrum/spectrumwidget.cpp" line="257"/>
@@ -25439,12 +25439,12 @@ Högre värden ger fler detaljer och kräver mer minne.</translation>
     <message>
         <location filename="../../src/plugins/spectrum/spectrumwidget.cpp" line="259"/>
         <source>Top</source>
-        <translation>Överkant</translation>
+        <translation>Topp</translation>
     </message>
     <message>
         <location filename="../../src/plugins/spectrum/spectrumwidget.cpp" line="268"/>
         <source>Bottom</source>
-        <translation>Underkant</translation>
+        <translation>Botten</translation>
     </message>
     <message>
         <location filename="../../src/plugins/spectrum/spectrumwidget.cpp" line="277"/>
@@ -25487,7 +25487,7 @@ Högre värden ger fler detaljer och kräver mer minne.</translation>
     <message>
         <location filename="../../src/gui/layout/layoutcommands.cpp" line="1071"/>
         <source>Split and move widget</source>
-        <translation>Dela och flytta widgeten</translation>
+        <translation>Splitta och flytta widget</translation>
     </message>
 </context>
 <context>
@@ -25495,12 +25495,12 @@ Högre värden ger fler detaljer och kräver mer minne.</translation>
     <message>
         <location filename="../../src/gui/splitters/splitterwidget.cpp" line="463"/>
         <source>Splitter (Top/Bottom)</source>
-        <translation>Avdelare (över/under)</translation>
+        <translation>Splittrare (topp/botten)</translation>
     </message>
     <message>
         <location filename="../../src/gui/splitters/splitterwidget.cpp" line="465"/>
         <source>Splitter (Left/Right)</source>
-        <translation>Avdelare (vänster/höger)</translation>
+        <translation>Splittrare (vänster/höger)</translation>
     </message>
     <message>
         <location filename="../../src/gui/splitters/splitterwidget.cpp" line="475"/>
@@ -25510,7 +25510,7 @@ Högre värden ger fler detaljer och kräver mer minne.</translation>
     <message>
         <location filename="../../src/gui/splitters/splitterwidget.cpp" line="478"/>
         <source>Splitter</source>
-        <translation>Avdelare</translation>
+        <translation>Splittrare</translation>
     </message>
 </context>
 <context>
@@ -25550,17 +25550,17 @@ Högre värden ger fler detaljer och kräver mer minne.</translation>
     <message>
         <location filename="../../src/gui/widgets/statuswidget.cpp" line="681"/>
         <source>Show selection info</source>
-        <translation>Visa information om markeringen</translation>
+        <translation>Visa selektionsinfo</translation>
     </message>
     <message>
         <location filename="../../src/gui/widgets/statuswidget.cpp" line="688"/>
         <source>Show current playlist info</source>
-        <translation>Visa information om den aktuella spellistan</translation>
+        <translation>Visa aktuell spellistsinfo</translation>
     </message>
     <message>
         <location filename="../../src/gui/widgets/statuswidget.cpp" line="707"/>
         <source>Status bar settings…</source>
-        <translation>Inställningar för statusfältet…</translation>
+        <translation>Statusfältinställningar…</translation>
     </message>
     <message>
         <location filename="../../src/gui/widgets/statuswidget.cpp" line="695"/>
@@ -25616,7 +25616,7 @@ Högre värden ger fler detaljer och kräver mer minne.</translation>
     <message>
         <location filename="../../src/gui/settings/widgets/statuswidgetpage.cpp" line="92"/>
         <source>Open containing folder</source>
-        <translation>Öppna mappen som innehåller filen</translation>
+        <translation>Öppna innehållande mapp</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/widgets/statuswidgetpage.cpp" line="93"/>
@@ -25636,17 +25636,17 @@ Högre värden ger fler detaljer och kräver mer minne.</translation>
     <message>
         <location filename="../../src/gui/settings/widgets/statuswidgetpage.cpp" line="109"/>
         <source>Shown in the status bar when no tracks are selected, or when selection info is disabled.</source>
-        <translation>Visas i statusfältet när inga spår är markerade eller när information om markeringen är avstängd.</translation>
+        <translation>Visas i statusfältet när inga spår är valda, eller när selektionsinfo är av.</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/widgets/statuswidgetpage.cpp" line="112"/>
         <source>Playing track</source>
-        <translation>Spåret som spelas</translation>
+        <translation>Spelande spår</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/widgets/statuswidgetpage.cpp" line="114"/>
         <source>Track selection</source>
-        <translation>Markerade spår</translation>
+        <translation>Spårselektion</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/widgets/statuswidgetpage.cpp" line="116"/>
@@ -25656,17 +25656,17 @@ Högre värden ger fler detaljer och kräver mer minne.</translation>
     <message>
         <location filename="../../src/gui/settings/widgets/statuswidgetpage.cpp" line="78"/>
         <source>Display</source>
-        <translation>Visning</translation>
+        <translation>Visa</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/widgets/statuswidgetpage.cpp" line="69"/>
         <source>Show selection info</source>
-        <translation>Visa information om markeringen</translation>
+        <translation>Visa selektionsinfo</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/widgets/statuswidgetpage.cpp" line="70"/>
         <source>Show current playlist info</source>
-        <translation>Visa information om den aktuella spellistan</translation>
+        <translation>Visa aktuell spellistsinfo</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/widgets/statuswidgetpage.cpp" line="105"/>
@@ -25702,7 +25702,7 @@ Högre värden ger fler detaljer och kräver mer minne.</translation>
     <message>
         <location filename="../../src/gui/splitters/tabstackwidget.cpp" line="72"/>
         <source>Tab Stack</source>
-        <translation>Flikgrupp</translation>
+        <translation>Flikbunt</translation>
     </message>
     <message>
         <location filename="../../src/gui/splitters/tabstackwidget.cpp" line="319"/>
@@ -25732,7 +25732,7 @@ Högre värden ger fler detaljer och kräver mer minne.</translation>
     <message>
         <location filename="../../src/gui/splitters/tabstackwidget.cpp" line="365"/>
         <source>&amp;Rename</source>
-        <translation>&amp;Byt namn</translation>
+        <translation>&amp;Döp om</translation>
     </message>
     <message>
         <location filename="../../src/gui/splitters/tabstackwidget.cpp" line="369"/>
@@ -25742,7 +25742,7 @@ Högre värden ger fler detaljer och kräver mer minne.</translation>
     <message>
         <location filename="../../src/gui/splitters/tabstackwidget.cpp" line="372"/>
         <source>Remember &amp;last tab</source>
-        <translation>Kom ihåg den senaste f&amp;liken</translation>
+        <translation>Kom ihåg senaste f&amp;lik</translation>
     </message>
 </context>
 <context>
@@ -25755,12 +25755,12 @@ Högre värden ger fler detaljer och kräver mer minne.</translation>
     <message>
         <location filename="../../src/plugins/tageditor/tagfilldialog.cpp" line="149"/>
         <source>Auto Capitalisation</source>
-        <translation>Automatiska versaler</translation>
+        <translation>Autoversalisering</translation>
     </message>
     <message>
         <location filename="../../src/plugins/tageditor/tagfilldialog.cpp" line="151"/>
         <source>Automatically Fill Values</source>
-        <translation>Fyll i värden automatiskt</translation>
+        <translation>Fyll in värden automatiskt</translation>
     </message>
     <message>
         <location filename="../../src/plugins/tageditor/tagfilldialog.cpp" line="156"/>
@@ -25776,8 +25776,8 @@ Högre värden ger fler detaljer och kräver mer minne.</translation>
         <location filename="../../src/plugins/tageditor/tagfilldialog.cpp" line="161"/>
         <source>Patterns use literal text and %field% captures.
 This does not support full scripting.</source>
-        <translation>Mönstret kan innehålla vanlig text och %field% för värden som ska läsas in.
-Fullständig skriptsyntax stöds inte.</translation>
+        <translation>Mönster använder litteral text och %field%-fångster.
+Detta stödjer inte fullständig skriptning.</translation>
     </message>
     <message>
         <location filename="../../src/plugins/tageditor/tagfilldialog.cpp" line="167"/>
@@ -25824,7 +25824,7 @@ Fullständig skriptsyntax stöds inte.</translation>
     <message>
         <location filename="../../src/plugins/tageditor/tagfilldialog.cpp" line="340"/>
         <source>Total Tracks</source>
-        <translation>Totalt antal spår</translation>
+        <translation>Totala spår</translation>
     </message>
     <message>
         <location filename="../../src/plugins/tageditor/tagfilldialog.cpp" line="343"/>
@@ -25834,7 +25834,7 @@ Fullständig skriptsyntax stöds inte.</translation>
     <message>
         <location filename="../../src/plugins/tageditor/tagfilldialog.cpp" line="346"/>
         <source>Total Discs</source>
-        <translation>Totalt antal skivor</translation>
+        <translation>Totala skivor</translation>
     </message>
     <message>
         <location filename="../../src/plugins/tageditor/tagfilldialog.cpp" line="349"/>
@@ -25854,7 +25854,7 @@ Fullständig skriptsyntax stöds inte.</translation>
     <message>
         <location filename="../../src/plugins/tageditor/tagfilldialog.cpp" line="358"/>
         <source>Performer</source>
-        <translation>Utövare</translation>
+        <translation>Uppträdande</translation>
     </message>
     <message>
         <location filename="../../src/plugins/tageditor/tagfilldialog.cpp" line="361"/>
@@ -25877,17 +25877,17 @@ Fullständig skriptsyntax stöds inte.</translation>
     <message>
         <location filename="../../src/plugins/tageditor/tageditoreditor.cpp" line="66"/>
         <source>Auto &amp;track number</source>
-        <translation>Numrera s&amp;påren automatiskt</translation>
+        <translation>Au&amp;tospårnummer</translation>
     </message>
     <message>
         <location filename="../../src/plugins/tageditor/tageditoreditor.cpp" line="67"/>
         <source>Automatically &amp;fill values…</source>
-        <translation>&amp;Fyll i värden automatiskt…</translation>
+        <translation>&amp;Fyll in värden automatiskt…</translation>
     </message>
     <message>
         <location filename="../../src/plugins/tageditor/tageditoreditor.cpp" line="68"/>
         <source>&amp;Change default fields…</source>
-        <translation>&amp;Ändra standardfält…</translation>
+        <translation>&amp;Ändra defaultfält…</translation>
     </message>
     <message>
         <location filename="../../src/plugins/tageditor/tageditoreditor.cpp" line="86"/>
@@ -25930,7 +25930,7 @@ Fullständig skriptsyntax stöds inte.</translation>
     <message>
         <location filename="../../src/plugins/tageditor/settings/tageditorfieldregistry.cpp" line="51"/>
         <source>Performer</source>
-        <translation>Utövare</translation>
+        <translation>Uppträdande</translation>
     </message>
     <message>
         <location filename="../../src/plugins/tageditor/settings/tageditorfieldregistry.cpp" line="52"/>
@@ -25945,7 +25945,7 @@ Fullständig skriptsyntax stöds inte.</translation>
     <message>
         <location filename="../../src/plugins/tageditor/settings/tageditorfieldregistry.cpp" line="54"/>
         <source>Total Tracks</source>
-        <translation>Totalt antal spår</translation>
+        <translation>Totala spår</translation>
     </message>
     <message>
         <location filename="../../src/plugins/tageditor/settings/tageditorfieldregistry.cpp" line="55"/>
@@ -25955,7 +25955,7 @@ Fullständig skriptsyntax stöds inte.</translation>
     <message>
         <location filename="../../src/plugins/tageditor/settings/tageditorfieldregistry.cpp" line="56"/>
         <source>Total Discs</source>
-        <translation>Totalt antal skivor</translation>
+        <translation>Totala skivor</translation>
     </message>
     <message>
         <location filename="../../src/plugins/tageditor/settings/tageditorfieldregistry.cpp" line="57"/>
@@ -25965,7 +25965,7 @@ Fullständig skriptsyntax stöds inte.</translation>
     <message>
         <location filename="../../src/plugins/tageditor/settings/tageditorfieldregistry.cpp" line="58"/>
         <source>Love</source>
-        <translation>Favoritmarkering</translation>
+        <translation>Älska</translation>
     </message>
     <message>
         <location filename="../../src/plugins/tageditor/settings/tageditorfieldregistry.cpp" line="59"/>
@@ -25998,12 +25998,12 @@ Fullständig skriptsyntax stöds inte.</translation>
     <message>
         <location filename="../../src/plugins/tageditor/settings/tageditorfieldsmodel.cpp" line="210"/>
         <source>Multi-line</source>
-        <translation>Flera rader</translation>
+        <translation>Multi-rad</translation>
     </message>
     <message>
         <location filename="../../src/plugins/tageditor/settings/tageditorfieldsmodel.cpp" line="212"/>
         <source>Multi-value</source>
-        <translation>Flera värden</translation>
+        <translation>Multivärde</translation>
     </message>
 </context>
 <context>
@@ -26034,7 +26034,7 @@ Fullständig skriptsyntax stöds inte.</translation>
     <message>
         <location filename="../../src/plugins/tageditor/settings/tageditorpage.cpp" line="147"/>
         <source>Use any of ‘%1’ in the editor to enter multiple values.</source>
-        <translation>Använd något av tecknen i ”%1” för att ange flera värden i redigeraren.</translation>
+        <translation>Använd något av ”%1” i redigeraren för att skriva in flera värden.</translation>
     </message>
 </context>
 <context>
@@ -26042,7 +26042,7 @@ Fullständig skriptsyntax stöds inte.</translation>
     <message>
         <location filename="../../src/plugins/tageditor/tageditormodel.cpp" line="687"/>
         <source>Multiple values. Choose a rating to apply it to all selected tracks.</source>
-        <translation>Det finns flera olika betyg. Välj ett betyg för att ge alla markerade spår samma betyg.</translation>
+        <translation>Flera värden. Välj ett betyg för att applicera det på alla valda spår.</translation>
     </message>
 </context>
 <context>
@@ -26060,7 +26060,7 @@ Fullständig skriptsyntax stöds inte.</translation>
     <message>
         <location filename="../../src/plugins/tageditor/tageditorpanel.cpp" line="120"/>
         <source>There are unsaved tag changes. Save before switching tracks?</source>
-        <translation>Det finns osparade taggändringar. Vill du spara dem innan du byter spår?</translation>
+        <translation>Det finns osparade taggändringar. Spara innan spårbyte?</translation>
     </message>
     <message>
         <location filename="../../src/plugins/tageditor/tageditorpanel.cpp" line="142"/>
@@ -26070,7 +26070,7 @@ Fullständig skriptsyntax stöds inte.</translation>
     <message>
         <location filename="../../src/plugins/tageditor/tageditorpanel.cpp" line="143"/>
         <source>Metadata in the associated files will be overwritten.</source>
-        <translation>Metadata i de berörda filerna skrivs över.</translation>
+        <translation>Metadata i de associerade filerna kommer överskrivas.</translation>
     </message>
     <message>
         <location filename="../../src/plugins/tageditor/tageditorpanel.cpp" line="145"/>
@@ -26095,32 +26095,32 @@ Fullständig skriptsyntax stöds inte.</translation>
     <message>
         <location filename="../../src/plugins/tageditor/tageditorplugin.cpp" line="83"/>
         <source>Split manually edited multivalue tags on</source>
-        <translation>Avgränsare när du anger flera taggvärden manuellt</translation>
+        <translation>Splitta manuellt redigerade multivärdestaggar på</translation>
     </message>
     <message>
         <location filename="../../src/plugins/tageditor/tageditorplugin.cpp" line="84"/>
         <source>Whitespace-separated list of separators used when editing multivalue tag fields.</source>
-        <translation>Ange vilka tecken som ska skilja värden åt vid manuell redigering av taggar. Skilj tecknen åt med blanksteg.</translation>
+        <translation>Mellanslagsseparerad lista av separatorer som används när multivärdes-taggfält redigeras.</translation>
     </message>
     <message>
         <location filename="../../src/plugins/tageditor/tageditorplugin.cpp" line="95"/>
         <source>Auto Fill</source>
-        <translation>Automatisk ifyllning</translation>
+        <translation>Autofyll</translation>
     </message>
     <message>
         <location filename="../../src/plugins/tageditor/tageditorplugin.cpp" line="96"/>
         <source>Split auto-filled multivalue tags on</source>
-        <translation>Avgränsare för automatiskt ifyllda taggar med flera värden</translation>
+        <translation>Splitta autofyllda multivärdes-taggar vid</translation>
     </message>
     <message>
         <location filename="../../src/plugins/tageditor/tageditorplugin.cpp" line="97"/>
         <source>Whitespace-separated list of separators used when auto-filling multivalue tag fields.</source>
-        <translation>Ange vilka tecken som ska skilja värden åt när taggar fylls i automatiskt. Skilj tecknen åt med blanksteg.</translation>
+        <translation>Mellanslagsseparerad lista av separatorer som används när multivärdes-taggfält autofylls.</translation>
     </message>
     <message>
         <location filename="../../src/plugins/tageditor/tageditorplugin.cpp" line="114"/>
         <source>Automatically fill values…</source>
-        <translation>Fyll i värden automatiskt…</translation>
+        <translation>Fyll in värden automatiskt…</translation>
     </message>
 </context>
 <context>
@@ -26133,7 +26133,7 @@ Fullständig skriptsyntax stöds inte.</translation>
     <message>
         <location filename="../../src/plugins/tageditor/tageditorpropertiestab.cpp" line="158"/>
         <source>Metadata in the associated files will be overwritten.</source>
-        <translation>Metadata i de berörda filerna skrivs över.</translation>
+        <translation>Metadata i de associerade filerna kommer överskrivas.</translation>
     </message>
     <message>
         <location filename="../../src/plugins/tageditor/tageditorpropertiestab.cpp" line="160"/>
@@ -26146,7 +26146,7 @@ Fullständig skriptsyntax stöds inte.</translation>
     <message>
         <location filename="../../src/plugins/tageditor/tageditorview.cpp" line="53"/>
         <source>Capitalise</source>
-        <translation>Ändra till inledande versaler</translation>
+        <translation>Versalisera</translation>
     </message>
     <message>
         <location filename="../../src/plugins/tageditor/tageditorview.cpp" line="54"/>
@@ -26194,7 +26194,7 @@ Fullständig skriptsyntax stöds inte.</translation>
     <message>
         <location filename="../../src/gui/toolbarmanager.cpp" line="60"/>
         <source>&amp;Place menu bar in a toolbar</source>
-        <translation>&amp;Placera menyraden i ett verktygsfält</translation>
+        <translation>&amp;Placera menyfält i verktygsfält</translation>
     </message>
     <message>
         <location filename="../../src/gui/toolbarmanager.cpp" line="61"/>
@@ -26216,12 +26216,12 @@ Fullständig skriptsyntax stöds inte.</translation>
     <message>
         <location filename="../../src/gui/toolbarmanager.cpp" line="88"/>
         <source>Allow the menu bar to share rows and positions with other toolbars</source>
-        <translation>Låt menyraden dela rad och placering med andra verktygsfält</translation>
+        <translation>Låt menyfältet dela rader och positioner med andra verktygsfält</translation>
     </message>
     <message>
         <location filename="../../src/gui/toolbarmanager.cpp" line="96"/>
         <source>Prevent toolbars from being moved</source>
-        <translation>Lås verktygsfältens placering</translation>
+        <translation>Förhindra verktygsfält från att flyttas</translation>
     </message>
     <message>
         <location filename="../../src/gui/toolbarmanager.cpp" line="193"/>
@@ -26232,7 +26232,7 @@ Fullständig skriptsyntax stöds inte.</translation>
     <message>
         <location filename="../../src/gui/toolbarmanager.cpp" line="432"/>
         <source>Missing Widget: %1</source>
-        <translation>Widget saknas: %1</translation>
+        <translation>Saknar widget: %1</translation>
     </message>
     <message>
         <location filename="../../src/gui/toolbarmanager.cpp" line="522"/>
@@ -26247,12 +26247,12 @@ Fullständig skriptsyntax stöds inte.</translation>
     <message>
         <location filename="../../src/gui/toolbarmanager.cpp" line="586"/>
         <source>Add separator</source>
-        <translation>Lägg till avgränsare</translation>
+        <translation>Lägg till separator</translation>
     </message>
     <message>
         <location filename="../../src/gui/toolbarmanager.cpp" line="595"/>
         <source>Insert widget before</source>
-        <translation>Infoga widget före</translation>
+        <translation>Infoga widget innan</translation>
     </message>
     <message>
         <location filename="../../src/gui/toolbarmanager.cpp" line="598"/>
@@ -26262,17 +26262,17 @@ Fullständig skriptsyntax stöds inte.</translation>
     <message>
         <location filename="../../src/gui/toolbarmanager.cpp" line="601"/>
         <source>Insert separator before</source>
-        <translation>Infoga avgränsare före</translation>
+        <translation>Infoga separator innan</translation>
     </message>
     <message>
         <location filename="../../src/gui/toolbarmanager.cpp" line="605"/>
         <source>Insert separator after</source>
-        <translation>Infoga avgränsare efter</translation>
+        <translation>Infoga separator efter</translation>
     </message>
     <message>
         <location filename="../../src/gui/toolbarmanager.cpp" line="609"/>
         <source>Remove separator</source>
-        <translation>Ta bort avgränsare</translation>
+        <translation>Ta bort separator</translation>
     </message>
     <message>
         <location filename="../../src/gui/toolbarmanager.cpp" line="609"/>
@@ -26300,7 +26300,7 @@ Fullständig skriptsyntax stöds inte.</translation>
     <message>
         <location filename="../../src/gui/settings/context/trackcontextmenupage.cpp" line="41"/>
         <source>Unchecked items will be hidden from track selection context menus.</source>
-        <translation>Avmarkerade alternativ döljs i snabbmenyerna för markerade spår.</translation>
+        <translation>Obockade saker kommer vara dolda från spårselektioners snabbmenyer.</translation>
     </message>
 </context>
 <context>
@@ -26342,32 +26342,32 @@ Fullständig skriptsyntax stöds inte.</translation>
         <location filename="../../src/gui/metadatalookup/trackmatchmodel.cpp" line="160"/>
         <location filename="../../src/gui/metadatalookup/trackmatchmodel.cpp" line="219"/>
         <source>Unmatched</source>
-        <translation>Ingen träff</translation>
+        <translation>Omatchat</translation>
     </message>
     <message>
         <location filename="../../src/gui/metadatalookup/trackmatchmodel.cpp" line="181"/>
         <source>This local track is not matched to a retrieved track.</source>
-        <translation>Det här lokala spåret saknar motsvarighet bland de hämtade spåren.</translation>
+        <translation>Det här lokala spåret är inte matchat med ett hämtad spår.</translation>
     </message>
     <message>
         <location filename="../../src/gui/metadatalookup/trackmatchmodel.cpp" line="184"/>
         <source>This match was set manually.</source>
-        <translation>Den här matchningen gjordes manuellt.</translation>
+        <translation>Den här matchningar var satt manuellt.</translation>
     </message>
     <message>
         <location filename="../../src/gui/metadatalookup/trackmatchmodel.cpp" line="187"/>
         <source>Automatic match confidence: %1%.</source>
-        <translation>Tillförlitlighet för automatisk matchning: %1&#xa0;%.</translation>
+        <translation>Automatisk matchningssäkerhet: %1%.</translation>
     </message>
     <message>
         <location filename="../../src/gui/metadatalookup/trackmatchmodel.cpp" line="191"/>
         <source>The local and retrieved durations differ by more than 10 seconds.</source>
-        <translation>Speltiderna för det lokala och det hämtade spåret skiljer sig med mer än 10 sekunder.</translation>
+        <translation>De lokala och hämtade längderna skiljer med mer är 10&#xa0;sekunder.</translation>
     </message>
     <message>
         <location filename="../../src/gui/metadatalookup/trackmatchmodel.cpp" line="195"/>
         <source>This automatic match is ambiguous.</source>
-        <translation>Det finns flera möjliga träffar för den här automatiska matchningen.</translation>
+        <translation>Den här automatiska matchningen är ambiguös.</translation>
     </message>
     <message>
         <location filename="../../src/gui/metadatalookup/trackmatchmodel.cpp" line="198"/>
@@ -26392,12 +26392,12 @@ Fullständig skriptsyntax stöds inte.</translation>
     <message>
         <location filename="../../src/gui/metadatalookup/trackmatchmodel.cpp" line="248"/>
         <source>Current #</source>
-        <translation>Nuvarande spårnr</translation>
+        <translation>Aktuellt #</translation>
     </message>
     <message>
         <location filename="../../src/gui/metadatalookup/trackmatchmodel.cpp" line="250"/>
         <source>Title / file</source>
-        <translation>Titel/fil</translation>
+        <translation>Titel/Fil</translation>
     </message>
     <message>
         <location filename="../../src/gui/metadatalookup/trackmatchmodel.cpp" line="252"/>
@@ -26415,17 +26415,17 @@ Fullständig skriptsyntax stöds inte.</translation>
     <message>
         <location filename="../../src/gui/trackselectioncontroller.cpp" line="281"/>
         <source>Add to current playlist</source>
-        <translation>Lägg till i den aktuella spellistan</translation>
+        <translation>Lägg till i aktuell spellista</translation>
     </message>
     <message>
         <location filename="../../src/gui/trackselectioncontroller.cpp" line="282"/>
         <source>Add to active playlist</source>
-        <translation>Lägg till i den aktiva spellistan</translation>
+        <translation>Lägg till i aktiv spellista</translation>
     </message>
     <message>
         <location filename="../../src/gui/trackselectioncontroller.cpp" line="283"/>
         <source>Replace current playlist</source>
-        <translation>Ersätt den aktuella spellistan</translation>
+        <translation>Ersätt aktuell spellista</translation>
     </message>
     <message>
         <location filename="../../src/gui/trackselectioncontroller.cpp" line="284"/>
@@ -26435,32 +26435,32 @@ Fullständig skriptsyntax stöds inte.</translation>
     <message>
         <location filename="../../src/gui/trackselectioncontroller.cpp" line="285"/>
         <source>Add to playback queue</source>
-        <translation>Lägg till i uppspelningskön</translation>
+        <translation>Lägg till i uppspelningskö</translation>
     </message>
     <message>
         <location filename="../../src/gui/trackselectioncontroller.cpp" line="286"/>
         <source>Queue to play next</source>
-        <translation>Spela härnäst</translation>
+        <translation>Köa till nästa spelning</translation>
     </message>
     <message>
         <location filename="../../src/gui/trackselectioncontroller.cpp" line="287"/>
         <source>Remove from playback queue</source>
-        <translation>Ta bort från uppspelningskön</translation>
+        <translation>Ta bort från uppspelningskö</translation>
     </message>
     <message>
         <location filename="../../src/gui/trackselectioncontroller.cpp" line="288"/>
         <source>Open containing folder</source>
-        <translation>Öppna mappen som innehåller filen</translation>
+        <translation>Öppna innehållande mapp</translation>
     </message>
     <message>
         <location filename="../../src/gui/trackselectioncontroller.cpp" line="291"/>
         <source>Search for artwork…</source>
-        <translation>Sök efter bilder…</translation>
+        <translation>Sök efter konstverk…</translation>
     </message>
     <message>
         <location filename="../../src/gui/trackselectioncontroller.cpp" line="260"/>
         <source>Track actions</source>
-        <translation>Spåråtgärder</translation>
+        <translation>Spårhandlingar</translation>
     </message>
     <message>
         <location filename="../../src/gui/trackselectioncontroller.cpp" line="268"/>
@@ -26470,7 +26470,7 @@ Fullständig skriptsyntax stöds inte.</translation>
     <message>
         <location filename="../../src/gui/trackselectioncontroller.cpp" line="276"/>
         <source>Playlist actions</source>
-        <translation>Åtgärder för spellistor</translation>
+        <translation>Spellistshandlingar</translation>
     </message>
     <message>
         <location filename="../../src/gui/trackselectioncontroller.cpp" line="289"/>
@@ -26485,17 +26485,17 @@ Fullständig skriptsyntax stöds inte.</translation>
     <message>
         <location filename="../../src/gui/trackselectioncontroller.cpp" line="292"/>
         <source>Auto-extract artwork to files</source>
-        <translation>Spara inbäddade bilder automatiskt som filer</translation>
+        <translation>Autoextrahera konstverk till filer</translation>
     </message>
     <message>
         <location filename="../../src/gui/trackselectioncontroller.cpp" line="293"/>
         <source>Front cover…</source>
-        <translation>Omslagets framsida…</translation>
+        <translation>Framsidsomslag…</translation>
     </message>
     <message>
         <location filename="../../src/gui/trackselectioncontroller.cpp" line="294"/>
         <source>Back cover…</source>
-        <translation>Omslagets baksida…</translation>
+        <translation>Baksidsomslag…</translation>
     </message>
     <message>
         <location filename="../../src/gui/trackselectioncontroller.cpp" line="295"/>
@@ -26505,7 +26505,7 @@ Fullständig skriptsyntax stöds inte.</translation>
     <message>
         <location filename="../../src/gui/trackselectioncontroller.cpp" line="296"/>
         <source>Remove all artwork</source>
-        <translation>Ta bort alla bilder</translation>
+        <translation>Ta bort allt konstverk</translation>
     </message>
     <message>
         <location filename="../../src/gui/trackselectioncontroller.cpp" line="297"/>
@@ -26536,7 +26536,7 @@ Fullständig skriptsyntax stöds inte.</translation>
     <message>
         <location filename="../../src/gui/trackselectioncontroller.cpp" line="340"/>
         <source>Replace contents of the current playlist with the selected tracks</source>
-        <translation>Ersätt innehållet i den aktuella spellistan med de markerade spåren</translation>
+        <translation>Ersätt innehållet av den aktuella spellistan med de valda spåren</translation>
     </message>
     <message>
         <location filename="../../src/gui/trackselectioncontroller.cpp" line="352"/>
@@ -26571,17 +26571,17 @@ Fullständig skriptsyntax stöds inte.</translation>
     <message>
         <location filename="../../src/gui/trackselectioncontroller.cpp" line="430"/>
         <source>Copy the containing directories of the selected tracks</source>
-        <translation>Kopiera sökvägarna till mapparna som innehåller de markerade spåren</translation>
+        <translation>Kopiera de innehållande mapparna av de valda spåren</translation>
     </message>
     <message>
         <location filename="../../src/gui/trackselectioncontroller.cpp" line="447"/>
         <source>Search for artwork for the selected tracks</source>
-        <translation>Sök efter bilder till de markerade spåren</translation>
+        <translation>Sök efter konstverk för de valda spåren</translation>
     </message>
     <message>
         <location filename="../../src/gui/trackselectioncontroller.cpp" line="463"/>
         <source>Extract embedded artwork for the selected tracks to files in their directories without prompting</source>
-        <translation>Spara de markerade spårens inbäddade bilder som filer i respektive mapp utan att fråga</translation>
+        <translation>Extrahera inbäddade konstverk för de valda spåren till filer i dess mappar utan att fråga</translation>
     </message>
     <message>
         <location filename="../../src/gui/trackselectioncontroller.cpp" line="476"/>
@@ -26591,27 +26591,27 @@ Fullständig skriptsyntax stöds inte.</translation>
     <message>
         <location filename="../../src/gui/trackselectioncontroller.cpp" line="478"/>
         <source>Attach an image file as the front cover for the selected tracks</source>
-        <translation>Bifoga en bild som omslagets framsida för de markerade spåren</translation>
+        <translation>Bifoga en bildfil som framsidsomslaget för de valda spåren</translation>
     </message>
     <message>
         <location filename="../../src/gui/trackselectioncontroller.cpp" line="491"/>
         <source>Attach an image file as the back cover for the selected tracks</source>
-        <translation>Bifoga en bild som omslagets baksida för de markerade spåren</translation>
+        <translation>Bifoga en bildfil som baksidsomslaget för de valda spåren</translation>
     </message>
     <message>
         <location filename="../../src/gui/trackselectioncontroller.cpp" line="504"/>
         <source>Attach an image file as the artist picture for the selected tracks</source>
-        <translation>Bifoga en artistbild för de markerade spåren</translation>
+        <translation>Bifoga en bildfil som artistbilden för de valda spåren</translation>
     </message>
     <message>
         <location filename="../../src/gui/trackselectioncontroller.cpp" line="520"/>
         <source>Remove all artwork associated with the selected tracks (embedded, directory)</source>
-        <translation>Ta bort alla bilder för de markerade spåren, både inbäddade bilder och bilder i mapparna</translation>
+        <translation>Ta bort allt konstverk som är associerat med de valda spåren (inbäddade, mapp)</translation>
     </message>
     <message>
         <location filename="../../src/gui/trackselectioncontroller.cpp" line="535"/>
         <source>Open the properties dialog</source>
-        <translation>Öppna egenskapsfönstret</translation>
+        <translation>Öppna egenskapsdialogen</translation>
     </message>
     <message>
         <location filename="../../src/gui/trackselectioncontroller.cpp" line="1033"/>
@@ -26632,7 +26632,7 @@ Fullständig skriptsyntax stöds inte.</translation>
     <message>
         <location filename="../../src/gui/verification/verificationcontroller.cpp" line="78"/>
         <source>OK</source>
-        <translation>OK</translation>
+        <translation>Ok</translation>
     </message>
     <message>
         <location filename="../../src/gui/verification/verificationcontroller.cpp" line="80"/>
@@ -26662,7 +26662,7 @@ Fullständig skriptsyntax stöds inte.</translation>
     <message>
         <location filename="../../src/gui/verification/verificationcontroller.cpp" line="97"/>
         <source>Unsupported format</source>
-        <translation>Formatet stöds inte</translation>
+        <translation>Ostödd format</translation>
     </message>
     <message>
         <location filename="../../src/gui/verification/verificationcontroller.cpp" line="169"/>
@@ -26673,7 +26673,7 @@ Fullständig skriptsyntax stöds inte.</translation>
     <message>
         <location filename="../../src/gui/verification/verificationcontroller.cpp" line="174"/>
         <source>Item: ‘%1’</source>
-        <translation>Objekt: ”%1”</translation>
+        <translation>Föremål: ”%1”</translation>
     </message>
     <message>
         <location filename="../../src/gui/verification/verificationcontroller.cpp" line="175"/>
@@ -26684,12 +26684,12 @@ Fullständig skriptsyntax stöds inte.</translation>
     <message>
         <location filename="../../src/gui/verification/verificationcontroller.cpp" line="177"/>
         <source>Decoded audio MD5: %1</source>
-        <translation>MD5 för avkodat ljud: %1</translation>
+        <translation>Avkodad ljud-MD5: %1</translation>
     </message>
     <message>
         <location filename="../../src/gui/verification/verificationcontroller.cpp" line="178"/>
         <source>Decoded audio CRC32: %1</source>
-        <translation>CRC-32 för avkodat ljud: %1</translation>
+        <translation>Avkodad ljud-CRC-32: %1</translation>
     </message>
     <message>
         <location filename="../../src/gui/verification/verificationcontroller.cpp" line="181"/>
@@ -26704,14 +26704,14 @@ Fullständig skriptsyntax stöds inte.</translation>
     <message>
         <location filename="../../src/gui/verification/verificationcontroller.cpp" line="195"/>
         <source>All items decoded successfully.</source>
-        <translation>Alla objekt avkodades utan fel.</translation>
+        <translation>Alla föremål avkodade med succé.</translation>
     </message>
     <message numerus="yes">
         <location filename="../../src/gui/verification/verificationcontroller.cpp" line="198"/>
         <source>%1 of %Ln item(s) decoded successfully.</source>
         <translation>
-            <numerusform>%1 av %Ln objekt avkodades utan fel.</numerusform>
-            <numerusform>%1 av %Ln objekt avkodades utan fel.</numerusform>
+            <numerusform>%1 av %Ln föremål avkodat med succé.</numerusform>
+            <numerusform>%1 av %Ln föremål avkodade med succé.</numerusform>
         </translation>
     </message>
     <message numerus="yes">
@@ -26719,7 +26719,7 @@ Fullständig skriptsyntax stöds inte.</translation>
         <source>+%Ln sample(s)</source>
         <translation>
             <numerusform>+%Ln sampel</numerusform>
-            <numerusform>+%Ln sampel</numerusform>
+            <numerusform>+%Ln samplel</numerusform>
         </translation>
     </message>
     <message numerus="yes">
@@ -26727,7 +26727,7 @@ Fullständig skriptsyntax stöds inte.</translation>
         <source>%Ln sample(s)</source>
         <translation>
             <numerusform>%Ln sampel</numerusform>
-            <numerusform>%Ln sampel</numerusform>
+            <numerusform>%Ln samplel</numerusform>
         </translation>
     </message>
     <message>
@@ -26783,7 +26783,7 @@ Fullständig skriptsyntax stöds inte.</translation>
     <message>
         <location filename="../../src/gui/verification/verificationcontroller.cpp" line="330"/>
         <source>Confidence: %1</source>
-        <translation>Tillförlitlighet: %1</translation>
+        <translation>Säkerhet: %1</translation>
     </message>
     <message>
         <location filename="../../src/gui/verification/verificationcontroller.cpp" line="333"/>
@@ -26799,7 +26799,7 @@ Fullständig skriptsyntax stöds inte.</translation>
         <location filename="../../src/gui/verification/verificationcontroller.cpp" line="344"/>
         <location filename="../../src/gui/verification/verificationcontroller.cpp" line="474"/>
         <source>Database CRCs: %1</source>
-        <translation>CRC-värden i databasen: %1</translation>
+        <translation>Databas-CRC:n: %1</translation>
     </message>
     <message>
         <location filename="../../src/gui/verification/verificationcontroller.cpp" line="350"/>
@@ -26839,19 +26839,19 @@ Fullständig skriptsyntax stöds inte.</translation>
     <message>
         <location filename="../../src/gui/verification/verificationcontroller.cpp" line="378"/>
         <source>File Integrity Verification</source>
-        <translation>Kontroll av filintegritet</translation>
+        <translation>Filintegritetsverifiering</translation>
     </message>
     <message>
         <location filename="../../src/gui/verification/verificationcontroller.cpp" line="387"/>
         <source>No problems found.</source>
-        <translation>Inga problem hittades.</translation>
+        <translation>Inga problem hittade.</translation>
     </message>
     <message numerus="yes">
         <location filename="../../src/gui/verification/verificationcontroller.cpp" line="388"/>
         <source>Problems found in %Ln item(s).</source>
         <translation>
-            <numerusform>Problem hittades i %Ln objekt.</numerusform>
-            <numerusform>Problem hittades i %Ln objekt.</numerusform>
+            <numerusform>Problem hittade i %1 föremål.</numerusform>
+            <numerusform>Problem hittade i %1 föremål.</numerusform>
         </translation>
     </message>
     <message>
@@ -26895,7 +26895,7 @@ Fullständig skriptsyntax stöds inte.</translation>
     <message>
         <location filename="../../src/gui/verification/verificationcontroller.cpp" line="458"/>
         <source>Confidence</source>
-        <translation>Tillförlitlighet</translation>
+        <translation>Säkerhet</translation>
     </message>
     <message>
         <location filename="../../src/gui/verification/verificationcontroller.cpp" line="459"/>
@@ -26943,7 +26943,7 @@ Fullständig skriptsyntax stöds inte.</translation>
     <message>
         <location filename="../../src/gui/verification/verificationcontroller.cpp" line="544"/>
         <source>File Integrity Verification</source>
-        <translation>Kontroll av filintegritet</translation>
+        <translation>Filintegritetsverifiering</translation>
     </message>
     <message>
         <location filename="../../src/gui/verification/verificationcontroller.cpp" line="545"/>
@@ -26961,27 +26961,27 @@ Fullständig skriptsyntax stöds inte.</translation>
     <message>
         <location filename="../../src/gui/verification/verificationcontroller.cpp" line="663"/>
         <source>Looking up album in AccurateRip…</source>
-        <translation>Söker efter albumet i AccurateRip…</translation>
+        <translation>Söker upp album i AccurateRip…</translation>
     </message>
     <message>
         <location filename="../../src/gui/verification/verificationcontroller.cpp" line="677"/>
         <source>This album is not present in AccurateRip.</source>
-        <translation>Albumet finns inte i AccurateRip.</translation>
+        <translation>Det här albumet är inte närvarande i AccurateRip.</translation>
     </message>
     <message>
         <location filename="../../src/gui/verification/verificationcontroller.cpp" line="678"/>
         <source>AccurateRip lookup failed: %1</source>
-        <translation>Sökningen i AccurateRip misslyckades: %1</translation>
+        <translation>AccurateRip-uppsökning misslyckades: %1</translation>
     </message>
     <message>
         <location filename="../../src/gui/verification/verificationcontroller.cpp" line="685"/>
         <source>AccurateRip returned an unexpectedly large disc record.</source>
-        <translation>AccurateRip returnerade en oväntat stor post för skivan.</translation>
+        <translation>AccurateRip returnerade en oväntad stor skivuppgift.</translation>
     </message>
     <message>
         <location filename="../../src/gui/verification/verificationcontroller.cpp" line="706"/>
         <source>Verifying album at sample offset %1…</source>
-        <translation>Verifierar albumet med sampelförskjutningen %1…</translation>
+        <translation>Verifierar album vid sampelförskjutning %1…</translation>
     </message>
 </context>
 <context>
@@ -26995,12 +26995,12 @@ Fullständig skriptsyntax stöds inte.</translation>
     <message>
         <location filename="../../src/gui/menubar/viewmenu.cpp" line="51"/>
         <source>Quick &amp;setup</source>
-        <translation>S&amp;nabbinställningar</translation>
+        <translation>Snabb-&amp;setup</translation>
     </message>
     <message>
         <location filename="../../src/gui/menubar/viewmenu.cpp" line="53"/>
         <source>Open the quick setup dialog</source>
-        <translation>Öppna snabbinställningarna</translation>
+        <translation>Öpnna snabb-setup-dialogen</translation>
     </message>
     <message>
         <location filename="../../src/gui/menubar/viewmenu.cpp" line="59"/>
@@ -27020,17 +27020,17 @@ Fullständig skriptsyntax stöds inte.</translation>
     <message>
         <location filename="../../src/gui/menubar/viewmenu.cpp" line="69"/>
         <source>Open the script editor dialog</source>
-        <translation>Öppna skriptredigeraren</translation>
+        <translation>Öppna skriptredigerardialogen</translation>
     </message>
     <message>
         <location filename="../../src/gui/menubar/viewmenu.cpp" line="75"/>
         <source>&amp;Playlist Manager</source>
-        <translation>S&amp;pellistehanterare</translation>
+        <translation>S&amp;pellistshanterare</translation>
     </message>
     <message>
         <location filename="../../src/gui/menubar/viewmenu.cpp" line="76"/>
         <source>Open the playlist manager window</source>
-        <translation>Öppna spellistehanteraren</translation>
+        <translation>Öppna spellistshareringsfönstret</translation>
     </message>
     <message>
         <location filename="../../src/gui/menubar/viewmenu.cpp" line="83"/>
@@ -27040,7 +27040,7 @@ Fullständig skriptsyntax stöds inte.</translation>
     <message>
         <location filename="../../src/gui/menubar/viewmenu.cpp" line="84"/>
         <source>Open the library tree window</source>
-        <translation>Öppna biblioteksträdet i ett fönster</translation>
+        <translation>Öppna biblioteksträdsfönstret</translation>
     </message>
     <message>
         <location filename="../../src/gui/menubar/viewmenu.cpp" line="90"/>
@@ -27050,27 +27050,27 @@ Fullständig skriptsyntax stöds inte.</translation>
     <message>
         <location filename="../../src/gui/menubar/viewmenu.cpp" line="91"/>
         <source>Open the playback queue window</source>
-        <translation>Öppna uppspelningskön i ett fönster</translation>
+        <translation>Öppna uppspelningsköfönstret</translation>
     </message>
     <message>
         <location filename="../../src/gui/menubar/viewmenu.cpp" line="103"/>
         <source>Focus Search &amp;Bar</source>
-        <translation>Gå till sök&amp;fältet</translation>
+        <translation>F&amp;okusera på sökruta</translation>
     </message>
     <message>
         <location filename="../../src/gui/menubar/viewmenu.cpp" line="104"/>
         <source>Focus the first Search Bar found in the current layout</source>
-        <translation>Flytta fokus till det första sökfältet i den aktuella layouten</translation>
+        <translation>Fokusera på det första sökfältet hittat i den aktuella layouten</translation>
     </message>
     <message>
         <location filename="../../src/gui/menubar/viewmenu.cpp" line="110"/>
         <source>Show playing &amp;track</source>
-        <translation>&amp;Visa spåret som spelas</translation>
+        <translation>&amp;Visa spelande spår</translation>
     </message>
     <message>
         <location filename="../../src/gui/menubar/viewmenu.cpp" line="111"/>
         <source>Show the currently playing track in the playlist</source>
-        <translation>Visa spåret som spelas i spellistan</translation>
+        <translation>Visa det aktuellt spelande spåret i spellistan</translation>
     </message>
     <message>
         <location filename="../../src/gui/menubar/viewmenu.cpp" line="129"/>
@@ -27103,7 +27103,7 @@ Fullständig skriptsyntax stöds inte.</translation>
     <message>
         <location filename="../../src/gui/controls/volumecontrol.cpp" line="485"/>
         <source>Tooltip</source>
-        <translation>Verktygstips</translation>
+        <translation>Inforuta</translation>
     </message>
     <message>
         <location filename="../../src/gui/controls/volumecontrol.cpp" line="520"/>
@@ -27133,12 +27133,12 @@ Fullständig skriptsyntax stöds inte.</translation>
     <message>
         <location filename="../../src/gui/controls/volumecontrol.cpp" line="563"/>
         <source>Logarithmic dB</source>
-        <translation>Logaritmisk (dB)</translation>
+        <translation>Logaritmisk dB</translation>
     </message>
     <message>
         <location filename="../../src/gui/controls/volumecontrol.cpp" line="564"/>
         <source>Linear dB</source>
-        <translation>Linjär (dB)</translation>
+        <translation>Linjär dB</translation>
     </message>
     <message>
         <location filename="../../src/gui/controls/volumecontrol.cpp" line="565"/>
@@ -27172,12 +27172,12 @@ Fullständig skriptsyntax stöds inte.</translation>
         <location filename="../../src/plugins/vumeter/vumeterconfigwidget.cpp" line="97"/>
         <location filename="../../src/plugins/vumeter/vumeterconfigwidget.cpp" line="120"/>
         <source>Falloff</source>
-        <translation>Fallhastighet</translation>
+        <translation>Nedgång</translation>
     </message>
     <message>
         <location filename="../../src/plugins/vumeter/vumeterconfigwidget.cpp" line="65"/>
         <source>Bar gradient</source>
-        <translation>Staplarnas färgtoning</translation>
+        <translation>Stolpgradient</translation>
     </message>
     <message>
         <location filename="../../src/plugins/vumeter/vumeterconfigwidget.cpp" line="187"/>
@@ -27187,22 +27187,22 @@ Fullständig skriptsyntax stöds inte.</translation>
     <message>
         <location filename="../../src/plugins/vumeter/vumeterconfigwidget.cpp" line="47"/>
         <source>VU Meter Settings</source>
-        <translation>Inställningar för VU-mätaren</translation>
+        <translation>VU-metersinställnigar</translation>
     </message>
     <message>
         <location filename="../../src/plugins/vumeter/vumeterconfigwidget.cpp" line="47"/>
         <source>Peak Meter Settings</source>
-        <translation>Inställningar för toppnivåmätaren</translation>
+        <translation>Peak-meter-inställningar</translation>
     </message>
     <message>
         <location filename="../../src/plugins/vumeter/vumeterconfigwidget.cpp" line="57"/>
         <source>Right-align scale labels</source>
-        <translation>Högerjustera skalans etiketter</translation>
+        <translation>Högerjustera skalaetiketter</translation>
     </message>
     <message>
         <location filename="../../src/plugins/vumeter/vumeterconfigwidget.cpp" line="58"/>
         <source>Peaks</source>
-        <translation>Toppnivåer</translation>
+        <translation>Peakar</translation>
     </message>
     <message>
         <location filename="../../src/plugins/vumeter/vumeterconfigwidget.cpp" line="69"/>
@@ -27222,7 +27222,7 @@ Fullständig skriptsyntax stöds inte.</translation>
     <message>
         <location filename="../../src/plugins/vumeter/vumeterconfigwidget.cpp" line="118"/>
         <source>Hold time</source>
-        <translation>Hålltid</translation>
+        <translation>Hållningstid</translation>
     </message>
     <message>
         <location filename="../../src/plugins/vumeter/vumeterconfigwidget.cpp" line="124"/>
@@ -27237,12 +27237,12 @@ Fullständig skriptsyntax stöds inte.</translation>
     <message>
         <location filename="../../src/plugins/vumeter/vumeterconfigwidget.cpp" line="140"/>
         <source>Bar size</source>
-        <translation>Stapelstorlek</translation>
+        <translation>Stolpstorlek</translation>
     </message>
     <message>
         <location filename="../../src/plugins/vumeter/vumeterconfigwidget.cpp" line="142"/>
         <source>Bar spacing</source>
-        <translation>Stapelavstånd</translation>
+        <translation>Stolpavstånd</translation>
     </message>
     <message>
         <location filename="../../src/plugins/vumeter/vumeterconfigwidget.cpp" line="145"/>
@@ -27267,32 +27267,32 @@ Fullständig skriptsyntax stöds inte.</translation>
     <message>
         <location filename="../../src/plugins/vumeter/vumeterconfigwidget.cpp" line="53"/>
         <source>Top labels</source>
-        <translation>Etiketter upptill</translation>
+        <translation>Toppetiketter</translation>
     </message>
     <message>
         <location filename="../../src/plugins/vumeter/vumeterconfigwidget.cpp" line="54"/>
         <source>Bottom labels</source>
-        <translation>Etiketter nedtill</translation>
+        <translation>Bottenetiketter</translation>
     </message>
     <message>
         <location filename="../../src/plugins/vumeter/vumeterconfigwidget.cpp" line="55"/>
         <source>Left labels</source>
-        <translation>Etiketter till vänster</translation>
+        <translation>Vänsteretiketter</translation>
     </message>
     <message>
         <location filename="../../src/plugins/vumeter/vumeterconfigwidget.cpp" line="56"/>
         <source>Right labels</source>
-        <translation>Etiketter till höger</translation>
+        <translation>Högeretiketter</translation>
     </message>
     <message>
         <location filename="../../src/plugins/vumeter/vumeterconfigwidget.cpp" line="67"/>
         <source>Peak colour</source>
-        <translation>Färg för toppnivåer</translation>
+        <translation>Peak-färg</translation>
     </message>
     <message>
         <location filename="../../src/plugins/vumeter/vumeterconfigwidget.cpp" line="68"/>
         <source>Legend colour</source>
-        <translation>Textfärg för teckenförklaringen</translation>
+        <translation>Förklaringsfärg</translation>
     </message>
     <message>
         <location filename="../../src/plugins/vumeter/vumeterconfigwidget.cpp" line="188"/>
@@ -27317,32 +27317,32 @@ Fullständig skriptsyntax stöds inte.</translation>
     <message>
         <location filename="../../src/plugins/vumeter/vumeterplugin.cpp" line="69"/>
         <source>&amp;VU Meter</source>
-        <translation>&amp;VU-mätare</translation>
+        <translation>&amp;VU-meter</translation>
     </message>
     <message>
         <location filename="../../src/plugins/vumeter/vumeterplugin.cpp" line="69"/>
         <source>Open a VU meter in a separate window</source>
-        <translation>Öppna en VU-mätare i ett separat fönster</translation>
+        <translation>Öppna en VU-meter i ett separat fönster</translation>
     </message>
     <message>
         <location filename="../../src/plugins/vumeter/vumeterplugin.cpp" line="70"/>
         <source>VU Meter</source>
-        <translation>VU-mätare</translation>
+        <translation>VU-meter</translation>
     </message>
     <message>
         <location filename="../../src/plugins/vumeter/vumeterplugin.cpp" line="71"/>
         <source>&amp;Peak Meter</source>
-        <translation>&amp;Toppnivåmätare</translation>
+        <translation>&amp;Peak-meter</translation>
     </message>
     <message>
         <location filename="../../src/plugins/vumeter/vumeterplugin.cpp" line="71"/>
         <source>Open a peak meter in a separate window</source>
-        <translation>Öppna en toppnivåmätare i ett separat fönster</translation>
+        <translation>Öppna en peak-meter i ett separat fönster</translation>
     </message>
     <message>
         <location filename="../../src/plugins/vumeter/vumeterplugin.cpp" line="72"/>
         <source>Peak Meter</source>
-        <translation>Toppnivåmätare</translation>
+        <translation>Peak-meter</translation>
     </message>
 </context>
 <context>
@@ -27350,17 +27350,17 @@ Fullständig skriptsyntax stöds inte.</translation>
     <message>
         <location filename="../../src/plugins/vumeter/vumeterwidget.cpp" line="854"/>
         <source>Peak Meter</source>
-        <translation>Toppnivåmätare</translation>
+        <translation>Peak-meter</translation>
     </message>
     <message>
         <location filename="../../src/plugins/vumeter/vumeterwidget.cpp" line="854"/>
         <source>VU Meter</source>
-        <translation>VU-mätare</translation>
+        <translation>VU-meter</translation>
     </message>
     <message>
         <location filename="../../src/plugins/vumeter/vumeterwidget.cpp" line="886"/>
         <source>Show peaks</source>
-        <translation>Visa toppnivåer</translation>
+        <translation>Visa peakar</translation>
     </message>
     <message>
         <location filename="../../src/plugins/vumeter/vumeterwidget.cpp" line="921"/>
@@ -27380,12 +27380,12 @@ Fullständig skriptsyntax stöds inte.</translation>
     <message>
         <location filename="../../src/plugins/vumeter/vumeterwidget.cpp" line="909"/>
         <source>Top</source>
-        <translation>Överkant</translation>
+        <translation>Topp</translation>
     </message>
     <message>
         <location filename="../../src/plugins/vumeter/vumeterwidget.cpp" line="910"/>
         <source>Bottom</source>
-        <translation>Underkant</translation>
+        <translation>Botten</translation>
     </message>
     <message>
         <location filename="../../src/plugins/vumeter/vumeterwidget.cpp" line="911"/>
@@ -27400,7 +27400,7 @@ Fullständig skriptsyntax stöds inte.</translation>
     <message>
         <location filename="../../src/plugins/vumeter/vumeterwidget.cpp" line="914"/>
         <source>Right-align scale labels</source>
-        <translation>Högerjustera skalans etiketter</translation>
+        <translation>Högerjustera skalaetiketter</translation>
     </message>
     <message>
         <location filename="../../src/plugins/vumeter/vumeterwidget.cpp" line="917"/>
@@ -27464,7 +27464,7 @@ Fullständig skriptsyntax stöds inte.</translation>
     <message>
         <location filename="../../src/plugins/wavebar/wavebarconfigwidget.cpp" line="55"/>
         <source>Show progress cursor</source>
-        <translation>Visa uppspelningsmarkör</translation>
+        <translation>Visa progressionsmarkör</translation>
     </message>
     <message>
         <location filename="../../src/plugins/wavebar/wavebarconfigwidget.cpp" line="62"/>
@@ -27484,7 +27484,7 @@ Fullständig skriptsyntax stöds inte.</translation>
     <message>
         <location filename="../../src/plugins/wavebar/wavebarconfigwidget.cpp" line="86"/>
         <source>Clear Cache</source>
-        <translation>Töm cachen</translation>
+        <translation>Rensa cache</translation>
     </message>
     <message>
         <location filename="../../src/plugins/wavebar/wavebarconfigwidget.cpp" line="117"/>
@@ -27495,7 +27495,7 @@ Fullständig skriptsyntax stöds inte.</translation>
         <location filename="../../src/plugins/wavebar/wavebarconfigwidget.cpp" line="95"/>
         <location filename="../../src/plugins/wavebar/wavebarconfigwidget.cpp" line="122"/>
         <source>Display</source>
-        <translation>Visning</translation>
+        <translation>Visa</translation>
     </message>
     <message>
         <location filename="../../src/plugins/wavebar/wavebarconfigwidget.cpp" line="96"/>
@@ -27510,12 +27510,12 @@ Fullständig skriptsyntax stöds inte.</translation>
     <message>
         <location filename="../../src/plugins/wavebar/wavebarconfigwidget.cpp" line="124"/>
         <source>Draw a line in place of silence</source>
-        <translation>Visa en linje där ljudet är tyst</translation>
+        <translation>Rita en linje över tystnad</translation>
     </message>
     <message>
         <location filename="../../src/plugins/wavebar/wavebarconfigwidget.cpp" line="130"/>
         <source>Downmix</source>
-        <translation>Nedmixning</translation>
+        <translation>Nermixning</translation>
     </message>
     <message>
         <location filename="../../src/plugins/wavebar/wavebarconfigwidget.cpp" line="141"/>
@@ -27534,10 +27534,10 @@ Fullständig skriptsyntax stöds inte.</translation>
 Higher values can improve detail, but may increase CPU usage.
 For best results at higher values, increase Number of samples as well.
 Supersampling is intended for 1 px bars with a 0 px gap; other bar sizes can produce artifacts.</source>
-        <translation>Intern vågrät skala för att rita vågformen.
-Högre värden kan ge fler detaljer men också högre processorbelastning.
-Öka även antalet sampel för bästa resultat vid höga värden.
-Supersampling är avsedd för 1&#xa0;px breda staplar utan mellanrum. Andra bredder kan ge bildfel.</translation>
+        <translation>Intern horisontell renderingsskala för vågformen.
+Högre värden kan förbättra detalj men kan öka CPU-användning.
+För bästa resultat vid högre värden borde antal sampel också ökas.
+Supersampling är tänkt för 1&#xa0;px-stolpar med 0&#xa0;px-mellanrum; andra stolpstorlekar kan orsaka visuella fel.</translation>
     </message>
     <message>
         <location filename="../../src/plugins/wavebar/wavebarconfigwidget.cpp" line="172"/>
@@ -27577,12 +27577,12 @@ Supersampling är avsedd för 1&#xa0;px breda staplar utan mellanrum. Andra bred
     <message>
         <location filename="../../src/plugins/wavebar/wavebarconfigwidget.cpp" line="47"/>
         <source>Show played threshold</source>
-        <translation>Visa gränsen för när ett spår räknas som spelat</translation>
+        <translation>Visa spelad-gräns</translation>
     </message>
     <message>
         <location filename="../../src/plugins/wavebar/wavebarconfigwidget.cpp" line="100"/>
         <source>Playing track</source>
-        <translation>Spåret som spelas</translation>
+        <translation>Spelande spår</translation>
     </message>
     <message>
         <location filename="../../src/plugins/wavebar/wavebarconfigwidget.cpp" line="101"/>
@@ -27592,17 +27592,17 @@ Supersampling är avsedd för 1&#xa0;px breda staplar utan mellanrum. Andra bred
     <message>
         <location filename="../../src/plugins/wavebar/wavebarconfigwidget.cpp" line="102"/>
         <source>Playing (or selected when stopped)</source>
-        <translation>Spåret som spelas (det markerade spåret när uppspelningen har stoppats)</translation>
+        <translation>Spelande (eller valt när stoppad)</translation>
     </message>
     <message>
         <location filename="../../src/plugins/wavebar/wavebarconfigwidget.cpp" line="104"/>
         <source>Playing (blank at startup)</source>
-        <translation>Spåret som spelas (tomt vid start)</translation>
+        <translation>Spelande (blank vid uppstart)</translation>
     </message>
     <message>
         <location filename="../../src/plugins/wavebar/wavebarconfigwidget.cpp" line="106"/>
         <source>Playing (blank when stopped)</source>
-        <translation>Spåret som spelas (tomt när uppspelningen har stoppats)</translation>
+        <translation>Spelande (blank när stoppad)</translation>
     </message>
     <message>
         <location filename="../../src/plugins/wavebar/wavebarconfigwidget.cpp" line="109"/>
@@ -27617,12 +27617,12 @@ Supersampling är avsedd för 1&#xa0;px breda staplar utan mellanrum. Andra bred
     <message>
         <location filename="../../src/plugins/wavebar/wavebarconfigwidget.cpp" line="163"/>
         <source>Scale the displayed waveform so the loudest peak reaches full height</source>
-        <translation>Skala vågformen så att den högsta toppen når hela vägen upp</translation>
+        <translation>Skala den visade vågformen så att den högljuddaste peaken når full höjd</translation>
     </message>
     <message>
         <location filename="../../src/plugins/wavebar/wavebarconfigwidget.cpp" line="164"/>
         <source>Use a decibel scale to make quieter waveform details more visible</source>
-        <translation>Använd en decibelskala så att detaljer i svaga ljud syns bättre</translation>
+        <translation>Använd en decibelskala för att göra tystare vågformers detaljer synligare</translation>
     </message>
     <message>
         <location filename="../../src/plugins/wavebar/wavebarconfigwidget.cpp" line="177"/>
@@ -27642,12 +27642,12 @@ Supersampling är avsedd för 1&#xa0;px breda staplar utan mellanrum. Andra bred
     <message>
         <location filename="../../src/plugins/wavebar/wavebarconfigwidget.cpp" line="180"/>
         <source>How peaks are combined when waveform data is scaled to the current width</source>
-        <translation>Hur toppvärden kombineras när vågformen anpassas till den tillgängliga bredden</translation>
+        <translation>Hur peakar är kombinerade när vågformsdata är skalad till den aktuella bredden</translation>
     </message>
     <message>
         <location filename="../../src/plugins/wavebar/wavebarconfigwidget.cpp" line="184"/>
         <source>Peak display</source>
-        <translation>Visning av toppvärden</translation>
+        <translation>Peak-display</translation>
     </message>
     <message>
         <location filename="../../src/plugins/wavebar/wavebarconfigwidget.cpp" line="198"/>
@@ -27657,17 +27657,17 @@ Supersampling är avsedd för 1&#xa0;px breda staplar utan mellanrum. Andra bred
     <message>
         <location filename="../../src/plugins/wavebar/wavebarconfigwidget.cpp" line="209"/>
         <source>Bar width</source>
-        <translation>Stapelbredd</translation>
+        <translation>Stolpbredd</translation>
     </message>
     <message>
         <location filename="../../src/plugins/wavebar/wavebarconfigwidget.cpp" line="211"/>
         <source>Bar gap</source>
-        <translation>Avstånd mellan staplar</translation>
+        <translation>Stolpmellanrum</translation>
     </message>
     <message>
         <location filename="../../src/plugins/wavebar/wavebarconfigwidget.cpp" line="213"/>
         <source>Centre gap</source>
-        <translation>Mellanrum i mitten</translation>
+        <translation>Mittenmellanrum</translation>
     </message>
     <message>
         <location filename="../../src/plugins/wavebar/wavebarconfigwidget.cpp" line="222"/>
@@ -27682,7 +27682,7 @@ Supersampling är avsedd för 1&#xa0;px breda staplar utan mellanrum. Andra bred
     <message>
         <location filename="../../src/plugins/wavebar/wavebarconfigwidget.cpp" line="224"/>
         <source>Border</source>
-        <translation>Kantlinje</translation>
+        <translation>Bård</translation>
     </message>
     <message>
         <location filename="../../src/plugins/wavebar/wavebarconfigwidget.cpp" line="97"/>
@@ -27713,7 +27713,7 @@ Supersampling är avsedd för 1&#xa0;px breda staplar utan mellanrum. Andra bred
     <message>
         <location filename="../../src/plugins/wavebar/wavebarconfigwidget.cpp" line="244"/>
         <source>Playing</source>
-        <translation>Uppspelning</translation>
+        <translation>Spelar</translation>
     </message>
     <message>
         <location filename="../../src/plugins/wavebar/wavebarconfigwidget.cpp" line="245"/>
@@ -27735,9 +27735,9 @@ Supersampling är avsedd för 1&#xa0;px breda staplar utan mellanrum. Andra bred
         <source>Number of samples (per channel) to use for waveform data.
 Higher values produce a more accurate and detailed waveform, but use more disk space in the cache.
 Higher supersampling values work best with higher sample counts.</source>
-        <translation>Antal sampel per kanal för vågformen.
-Fler sampel ger en mer detaljerad och exakt vågform men tar större plats i cachen.
-Höga värden för supersampling fungerar bäst med många sampel.</translation>
+        <translation>Antal sampel (per kanal) att använda för vågformsdata.
+Högre värden producerar en mer korrekt och detaljerad vågform men använder mer utrymme i cachen.
+Högre supersamplingsvärden fungerar bäst med högre antal sampel.</translation>
     </message>
     <message>
         <location filename="../../src/plugins/wavebar/wavebarconfigwidget.cpp" line="261"/>
@@ -27751,7 +27751,7 @@ Höga värden för supersampling fungerar bäst med många sampel.</translation>
         <location filename="../../src/plugins/wavebar/wavebarplugin.cpp" line="104"/>
         <location filename="../../src/plugins/wavebar/wavebarplugin.cpp" line="116"/>
         <source>Waveform Seekbar</source>
-        <translation>Uppspelningsreglage med vågform</translation>
+        <translation>Vågforms-spolruta</translation>
     </message>
     <message>
         <location filename="../../src/plugins/wavebar/wavebarplugin.cpp" line="105"/>
@@ -27762,12 +27762,12 @@ Höga värden för supersampling fungerar bäst med många sampel.</translation>
     <message>
         <location filename="../../src/plugins/wavebar/wavebarplugin.cpp" line="109"/>
         <source>&amp;Waveform Seekbar</source>
-        <translation>Uppspelningsreglage med v&amp;ågform</translation>
+        <translation>V&amp;ågforms-spolruta</translation>
     </message>
     <message>
         <location filename="../../src/plugins/wavebar/wavebarplugin.cpp" line="110"/>
         <source>Open a waveform seekbar in a separate window</source>
-        <translation>Öppna ett uppspelningsreglage med vågform i ett separat fönster</translation>
+        <translation>Öppna en vågforms-spolruta i ett separat fönster</translation>
     </message>
     <message>
         <location filename="../../src/plugins/wavebar/wavebarplugin.cpp" line="112"/>
@@ -27782,17 +27782,17 @@ Höga värden för supersampling fungerar bäst med många sampel.</translation>
     <message>
         <location filename="../../src/plugins/wavebar/wavebarplugin.cpp" line="125"/>
         <source>Regenerate waveform data</source>
-        <translation>Skapa om vågformsdata</translation>
+        <translation>Regenerera vågformsdata</translation>
     </message>
     <message>
         <location filename="../../src/plugins/wavebar/wavebarplugin.cpp" line="126"/>
         <source>Regenerate waveform data for the selected tracks</source>
-        <translation>Skapa om vågformsdata för de markerade spåren</translation>
+        <translation>Regenerera vågformsdata för de valda spåren</translation>
     </message>
     <message>
         <location filename="../../src/plugins/wavebar/wavebarplugin.cpp" line="132"/>
         <source>Generate missing waveform data</source>
-        <translation>Skapa vågformsdata där de saknas</translation>
+        <translation>Generera saknad vågformsdata</translation>
     </message>
     <message>
         <location filename="../../src/plugins/wavebar/wavebarplugin.cpp" line="133"/>
@@ -27807,7 +27807,7 @@ Höga värden för supersampling fungerar bäst med många sampel.</translation>
     <message>
         <location filename="../../src/plugins/wavebar/wavebarplugin.cpp" line="141"/>
         <source>Remove any existing waveform data for the selected tracks</source>
-        <translation>Ta bort befintliga vågformsdata för de markerade spåren</translation>
+        <translation>Ta bort all existerande vågformsdata för de valda spåren</translation>
     </message>
     <message>
         <location filename="../../src/plugins/wavebar/wavebarplugin.cpp" line="220"/>
@@ -27825,7 +27825,7 @@ Höga värden för supersampling fungerar bäst med många sampel.</translation>
     <message>
         <location filename="../../src/plugins/wavebar/wavebarwidget.cpp" line="543"/>
         <source>Disk cache usage</source>
-        <translation>Använt utrymme i diskcachen</translation>
+        <translation>Diskcacheanvändning</translation>
     </message>
     <message>
         <location filename="../../src/plugins/wavebar/wavebarwidget.cpp" line="588"/>
@@ -27845,7 +27845,7 @@ Höga värden för supersampling fungerar bäst med många sampel.</translation>
     <message>
         <location filename="../../src/plugins/wavebar/wavebarwidget.cpp" line="615"/>
         <source>Show played threshold</source>
-        <translation>Visa gränsen för när ett spår räknas som spelat</translation>
+        <translation>Visa spelad-gräns</translation>
     </message>
     <message>
         <location filename="../../src/plugins/wavebar/wavebarwidget.cpp" line="624"/>
@@ -27860,7 +27860,7 @@ Höga värden för supersampling fungerar bäst med många sampel.</translation>
     <message>
         <location filename="../../src/plugins/wavebar/wavebarwidget.cpp" line="642"/>
         <source>Peak display</source>
-        <translation>Visning av toppvärden</translation>
+        <translation>Peak-display</translation>
     </message>
     <message>
         <location filename="../../src/plugins/wavebar/wavebarwidget.cpp" line="645"/>
@@ -27880,7 +27880,7 @@ Höga värden för supersampling fungerar bäst med många sampel.</translation>
     <message>
         <location filename="../../src/plugins/wavebar/wavebarwidget.cpp" line="681"/>
         <source>Display</source>
-        <translation>Visning</translation>
+        <translation>Visa</translation>
     </message>
     <message>
         <location filename="../../src/plugins/wavebar/wavebarwidget.cpp" line="683"/>
@@ -27900,7 +27900,7 @@ Höga värden för supersampling fungerar bäst med många sampel.</translation>
     <message>
         <location filename="../../src/plugins/wavebar/wavebarwidget.cpp" line="720"/>
         <source>Downmix</source>
-        <translation>Nedmixning</translation>
+        <translation>Nermixning</translation>
     </message>
     <message>
         <location filename="../../src/plugins/wavebar/wavebarwidget.cpp" line="723"/>
@@ -27928,7 +27928,7 @@ Höga värden för supersampling fungerar bäst med många sampel.</translation>
     <message>
         <location filename="../../src/gui/layout/widgetpalette.cpp" line="74"/>
         <source>Dock widget palette</source>
-        <translation>Docka widgetpaletten</translation>
+        <translation>Fäst fast widgetrutan</translation>
     </message>
     <message>
         <location filename="../../src/gui/layout/widgetpalette.cpp" line="112"/>
@@ -27946,7 +27946,7 @@ Håll ned %2 för att dela en widget eller %3 för att ersätta den.</translatio
     <message>
         <location filename="../../src/gui/layout/widgetpalette.cpp" line="138"/>
         <source>Instance limit reached</source>
-        <translation>Högsta antal instanser har nåtts</translation>
+        <translation>Instansgräns nådd</translation>
     </message>
 </context>
 <context>
@@ -27959,34 +27959,34 @@ Håll ned %2 för att dela en widget eller %3 för att ersätta den.</translatio
     <message>
         <location filename="../../src/gui/widgets.cpp" line="197"/>
         <source>Splitter (Top/Bottom)</source>
-        <translation>Avdelare (över/under)</translation>
+        <translation>Splittrare (topp/botten)</translation>
     </message>
     <message>
         <location filename="../../src/gui/widgets.cpp" line="198"/>
         <location filename="../../src/gui/widgets.cpp" line="205"/>
         <location filename="../../src/gui/widgets.cpp" line="284"/>
         <source>Splitters</source>
-        <translation>Avdelare</translation>
+        <translation>Splittrare</translation>
     </message>
     <message>
         <location filename="../../src/gui/widgets.cpp" line="204"/>
         <source>Splitter (Left/Right)</source>
-        <translation>Avdelare (vänster/höger)</translation>
+        <translation>Splittrare (vänster/höger)</translation>
     </message>
     <message>
         <location filename="../../src/gui/widgets.cpp" line="218"/>
         <source>Playlist Switcher</source>
-        <translation>Spellisteväljare</translation>
+        <translation>Spellistsbytare</translation>
     </message>
     <message>
         <location filename="../../src/gui/widgets.cpp" line="239"/>
         <source>Playlist Tabs</source>
-        <translation>Spellisteflikar</translation>
+        <translation>Spellistsflikar</translation>
     </message>
     <message>
         <location filename="../../src/gui/widgets.cpp" line="253"/>
         <source>Playlist Organiser</source>
-        <translation>Ordna spellistor</translation>
+        <translation>Spellistsorganiserare</translation>
     </message>
     <message>
         <location filename="../../src/gui/widgets.cpp" line="279"/>
@@ -27996,7 +27996,7 @@ Håll ned %2 för att dela en widget eller %3 för att ersätta den.</translatio
     <message>
         <location filename="../../src/gui/widgets.cpp" line="283"/>
         <source>Tab Stack</source>
-        <translation>Flikgrupp</translation>
+        <translation>Flikbunt</translation>
     </message>
     <message>
         <location filename="../../src/gui/widgets.cpp" line="287"/>
@@ -28028,7 +28028,7 @@ Håll ned %2 för att dela en widget eller %3 för att ersätta den.</translatio
     <message>
         <location filename="../../src/gui/widgets.cpp" line="270"/>
         <source>Playlist Manager</source>
-        <translation>Spellistehanterare</translation>
+        <translation>Spellistshanterare</translation>
     </message>
     <message>
         <location filename="../../src/gui/widgets.cpp" line="294"/>
@@ -28038,7 +28038,7 @@ Håll ned %2 för att dela en widget eller %3 för att ersätta den.</translatio
     <message>
         <location filename="../../src/gui/widgets.cpp" line="316"/>
         <source>Playlist Controls</source>
-        <translation>Spellistekontroller</translation>
+        <translation>Spellistskontroller</translation>
     </message>
     <message>
         <location filename="../../src/gui/widgets.cpp" line="345"/>
@@ -28048,7 +28048,7 @@ Håll ned %2 för att dela en widget eller %3 för att ersätta den.</translatio
     <message>
         <location filename="../../src/gui/widgets.cpp" line="351"/>
         <source>Seekbar</source>
-        <translation>Uppspelningsreglage</translation>
+        <translation>Spolruta</translation>
     </message>
     <message>
         <location filename="../../src/gui/widgets.cpp" line="356"/>
@@ -28058,12 +28058,12 @@ Håll ned %2 för att dela en widget eller %3 för att ersätta den.</translatio
     <message>
         <location filename="../../src/gui/widgets.cpp" line="376"/>
         <source>Selection Info</source>
-        <translation>Information om markeringen</translation>
+        <translation>Selektionsinfo</translation>
     </message>
     <message>
         <location filename="../../src/gui/widgets.cpp" line="392"/>
         <source>Artwork Panel</source>
-        <translation>Bildpanel</translation>
+        <translation>Konstverkspanel</translation>
     </message>
     <message>
         <location filename="../../src/gui/widgets.cpp" line="219"/>
@@ -28091,7 +28091,7 @@ Håll ned %2 för att dela en widget eller %3 för att ersätta den.</translatio
     <message>
         <location filename="../../src/gui/widgets.cpp" line="340"/>
         <source>Love Control</source>
-        <translation>Favoritreglage</translation>
+        <translation>Älskkontroll</translation>
     </message>
     <message>
         <location filename="../../src/gui/widgets.cpp" line="361"/>
@@ -28127,7 +28127,7 @@ Håll ned %2 för att dela en widget eller %3 för att ersätta den.</translatio
         <location filename="../../src/gui/widgets.cpp" line="433"/>
         <location filename="../../src/gui/widgets.cpp" line="1006"/>
         <source>Script Display</source>
-        <translation>Skriptvisning</translation>
+        <translation>Skriptdisplay</translation>
     </message>
     <message>
         <location filename="../../src/gui/widgets.cpp" line="436"/>
@@ -28151,22 +28151,22 @@ Håll ned %2 för att dela en widget eller %3 för att ersätta den.</translatio
     <message>
         <location filename="../../src/gui/widgets.cpp" line="455"/>
         <source>Saved Filter Tabs</source>
-        <translation>Flikar för sparade filter</translation>
+        <translation>Sparade filterflikar</translation>
     </message>
     <message>
         <location filename="../../src/gui/widgets.cpp" line="462"/>
         <source>Saved Filter Selector</source>
-        <translation>Väljare för sparade filter</translation>
+        <translation>Sparad filterväljare</translation>
     </message>
     <message>
         <location filename="../../src/gui/widgets.cpp" line="634"/>
         <source>Metadata Lookup</source>
-        <translation>Sök efter metadata</translation>
+        <translation>Metadatauppsökning</translation>
     </message>
     <message>
         <location filename="../../src/gui/widgets.cpp" line="635"/>
         <source>Confirm before wiping writable tags</source>
-        <translation>Fråga innan skrivbara taggar rensas</translation>
+        <translation>Bekräfta innan rensning av skrivbara taggar</translation>
     </message>
     <message>
         <location filename="../../src/gui/widgets.cpp" line="597"/>
@@ -28220,7 +28220,7 @@ Med ”Välj endast” anger du namnet i en dialogruta när du sparar.
     <message>
         <location filename="../../src/gui/widgets.cpp" line="622"/>
         <source>Visibility and position of the search bar in the settings dialog</source>
-        <translation>Var sökfältet visas i inställningsfönstret och om det är synligt</translation>
+        <translation>Synlighet och position på sökfältet i inställningsdialogen</translation>
     </message>
     <message>
         <location filename="../../src/gui/widgets.cpp" line="625"/>
@@ -28230,22 +28230,22 @@ Med ”Välj endast” anger du namnet i en dialogruta när du sparar.
     <message>
         <location filename="../../src/gui/widgets.cpp" line="626"/>
         <source>Top</source>
-        <translation>Överkant</translation>
+        <translation>Topp</translation>
     </message>
     <message>
         <location filename="../../src/gui/widgets.cpp" line="628"/>
         <source>Bottom</source>
-        <translation>Underkant</translation>
+        <translation>Botten</translation>
     </message>
     <message>
         <location filename="../../src/gui/widgets.cpp" line="655"/>
         <source>Image allocation limit</source>
-        <translation>Minnesgräns för bilder</translation>
+        <translation>Bildallokeringsgräns</translation>
     </message>
     <message>
         <location filename="../../src/gui/widgets.cpp" line="656"/>
         <source>Maximum image allocation size in MB. Set to 0 to disable the limit.</source>
-        <translation>Högsta tillåtna minnesanvändning per bild i MB. Ange 0 för obegränsad storlek.</translation>
+        <translation>Maximal bildallokeringsstorlek i MB. Sätt till 0 för att stänga av begränsningen.</translation>
     </message>
     <message>
         <location filename="../../src/gui/widgets.cpp" line="665"/>
@@ -28260,27 +28260,27 @@ Med ”Välj endast” anger du namnet i en dialogruta när du sparar.
     <message>
         <location filename="../../src/gui/widgets.cpp" line="673"/>
         <source>Seeking</source>
-        <translation>Spolning</translation>
+        <translation>Letande</translation>
     </message>
     <message>
         <location filename="../../src/gui/widgets.cpp" line="674"/>
         <source>Focus seekbars when clicked</source>
-        <translation>Flytta tangentbordsfokus till uppspelningsreglaget vid klick</translation>
+        <translation>Fokusera på spolrutor när klickad</translation>
     </message>
     <message>
         <location filename="../../src/gui/widgets.cpp" line="688"/>
         <source>Confirm before removing playlists</source>
-        <translation>Fråga innan spellistor tas bort</translation>
+        <translation>Bekräfta innan borttagning av spellistor</translation>
     </message>
     <message>
         <location filename="../../src/gui/widgets.cpp" line="695"/>
         <source>Inline editing delay</source>
-        <translation>Fördröjning före redigering direkt i en cell</translation>
+        <translation>Inline-redigeringsfördröjning</translation>
     </message>
     <message>
         <location filename="../../src/gui/widgets.cpp" line="696"/>
         <source>Delay before starting inline editing after clicking a selected editable cell</source>
-        <translation>Väntetid innan redigeringen börjar när du klickar på en markerad och redigerbar cell</translation>
+        <translation>Fördröjning innan påbörjande av inline-redigering efter att ha klickat på en vald redigerbar cell</translation>
     </message>
     <message>
         <location filename="../../src/gui/widgets.cpp" line="705"/>
@@ -28306,12 +28306,12 @@ Med ”Välj endast” anger du namnet i en dialogruta när du sparar.
     <message>
         <location filename="../../src/gui/widgets.cpp" line="706"/>
         <source>VBR update interval</source>
-        <translation>Uppdateringsintervall för VBR</translation>
+        <translation>VBR-updateringsintervall</translation>
     </message>
     <message>
         <location filename="../../src/gui/widgets.cpp" line="707"/>
         <source>Interval used to refresh VBR playback information. Set to 0 to disable.</source>
-        <translation>Hur ofta uppspelningsinformationen uppdateras vid variabel bithastighet (VBR). Ange 0 för att stänga av uppdateringen.</translation>
+        <translation>Intervall för uppdatering av VBR-uppspelningsinformation. Sätt till 0 för att stänga av.</translation>
     </message>
     <message>
         <location filename="../../src/gui/widgets.cpp" line="716"/>
@@ -28324,24 +28324,24 @@ Med ”Välj endast” anger du namnet i en dialogruta när du sparar.
     <message>
         <location filename="../../src/gui/widgets.cpp" line="717"/>
         <source>Read-ahead for remote streams</source>
-        <translation>Förhandsläsning för nätverksströmmar</translation>
+        <translation>Framåtläsning för fjärrströmmar</translation>
     </message>
     <message>
         <location filename="../../src/gui/widgets.cpp" line="729"/>
         <source>Buffer length for remote streams</source>
-        <translation>Buffertlängd för nätverksströmmar</translation>
+        <translation>Buffertlängd för fjärrströmmar</translation>
     </message>
     <message>
         <location filename="../../src/gui/widgets.cpp" line="740"/>
         <source>Prebuffer for remote streams</source>
-        <translation>Förbuffring för nätverksströmmar</translation>
+        <translation>Förbuffert för fjärrströmmar</translation>
     </message>
     <message>
         <location filename="../../src/gui/widgets.cpp" line="741"/>
         <source>Decoded audio buffered before starting or resuming remote playback.
 Set to 0 to choose automatically from the remote buffer length.</source>
-        <translation>Mängd avkodat ljud som buffras innan en nätverksström börjar spelas eller återupptas.
-Ange 0 för att välja automatiskt utifrån strömmens buffertlängd.</translation>
+        <translation>Avkodat ljud buffrat innan påbörjande eller fortsättning av fjärruppspelning.
+Sätt till 0 för att automatiskt välja från fjärr-buffert-längden.</translation>
     </message>
     <message>
         <location filename="../../src/gui/widgets.cpp" line="747"/>
@@ -28352,24 +28352,24 @@ Ange 0 för att välja automatiskt utifrån strömmens buffertlängd.</translati
     <message>
         <location filename="../../src/gui/widgets.cpp" line="752"/>
         <source>Open timeout for remote streams</source>
-        <translation>Tidsgräns för att öppna nätverksströmmar</translation>
+        <translation>Öppningstimeout för fjärrströmmar</translation>
     </message>
     <message>
         <location filename="../../src/gui/widgets.cpp" line="762"/>
         <location filename="../../src/gui/widgets.cpp" line="777"/>
         <location filename="../../src/gui/widgets.cpp" line="784"/>
         <source>Output</source>
-        <translation>Ljudutgång</translation>
+        <translation>Utmatning</translation>
     </message>
     <message>
         <location filename="../../src/gui/widgets.cpp" line="763"/>
         <source>Device refresh interval</source>
-        <translation>Uppdateringsintervall för enhetslistan</translation>
+        <translation>Enhetsuppdateringsintervall</translation>
     </message>
     <message>
         <location filename="../../src/gui/widgets.cpp" line="764"/>
         <source>Interval used to refresh the list of available output devices. Set to 0 to disable.</source>
-        <translation>Hur ofta listan över tillgängliga ljudutgångar uppdateras. Ange 0 för att stänga av uppdateringen.</translation>
+        <translation>Intervall som används för att uppdatera listan av tillgängliga utgångsenheter. Sätt till 0 för att stänga av.</translation>
     </message>
     <message>
         <location filename="../../src/gui/widgets.cpp" line="769"/>
@@ -28380,22 +28380,22 @@ Ange 0 för att välja automatiskt utifrån strömmens buffertlängd.</translati
     <message>
         <location filename="../../src/gui/widgets.cpp" line="778"/>
         <source>Automatically resample unsupported output rates</source>
-        <translation>Sampla om automatiskt när ljudutgången saknar stöd för samplingsfrekvensen</translation>
+        <translation>Omsampla automatiskt ostödda utgångsfrekvenser</translation>
     </message>
     <message>
         <location filename="../../src/gui/widgets.cpp" line="779"/>
         <source>Resample audio when the selected output device uses a different sample rate</source>
-        <translation>Sampla om ljudet när den valda ljudutgången använder en annan samplingsfrekvens</translation>
+        <translation>Omsampla ljud när den valda utgångsenheten använder en annan samplingsfrekvens</translation>
     </message>
     <message>
         <location filename="../../src/gui/widgets.cpp" line="785"/>
         <source>Automatic resampling preference</source>
-        <translation>Prioritet för automatisk omsampling</translation>
+        <translation>Automatisk omsamplingspreferens</translation>
     </message>
     <message>
         <location filename="../../src/gui/widgets.cpp" line="786"/>
         <source>Preferred resampler DSP names, in order. Other registered resamplers are used as fallbacks.</source>
-        <translation>Namn på omsamplare (DSP) i prioritetsordning. Övriga registrerade omsamplare används som reserv.</translation>
+        <translation>Föredragna omsamplar-DSP-namn, i ordning. Andra registrerade omsamplare används som reserv.</translation>
     </message>
     <message>
         <location filename="../../src/gui/widgets.cpp" line="634"/>
@@ -28448,8 +28448,8 @@ Ange 0 för att stänga av komprimeringen. Ändringarna gäller när du har star
         <location filename="../../src/gui/widgets.cpp" line="820"/>
         <source>Higher levels may reduce memory use at the cost of slower metadata loading and updates.
 Changes take effect after restarting fooyin.</source>
-        <translation>Högre nivåer kan spara minne men göra det långsammare att läsa in och uppdatera metadata.
-Ändringarna gäller när du har startat om fooyin.</translation>
+        <translation>Högre nivåer kan minska minnesanvändning men ökar tiden för inläsning och uppdatering av metadata.
+Ändringar träder i kraft efter att ha startat om fooyin.</translation>
     </message>
     <message>
         <location filename="../../src/gui/widgets.cpp" line="841"/>
@@ -28487,12 +28487,12 @@ Det här valet har företräde framför storleksgränsen och andra undantag för
     <message>
         <location filename="../../src/gui/widgets.cpp" line="877"/>
         <source>Split ID3v2.3 semicolon-separated tags</source>
-        <translation>Dela upp taggvärden i ID3v2.3 vid semikolon</translation>
+        <translation>Splitta ID3v2.3-semikolonseparerade taggar</translation>
     </message>
     <message>
         <location filename="../../src/gui/widgets.cpp" line="878"/>
         <source>Split ID3v2.3 values with non-standard ‘;’ separators when reading tags.</source>
-        <translation>Dela upp ID3v2.3-värden vid läsning om de är åtskilda med semikolon, vilket avviker från standarden.</translation>
+        <translation>Splitta ID3v2.3-värden med icke-standard ”;”-separator när taggar läses.</translation>
     </message>
     <message>
         <location filename="../../src/gui/widgets.cpp" line="885"/>
@@ -28517,12 +28517,12 @@ Det här valet har företräde framför storleksgränsen och andra undantag för
     <message>
         <location filename="../../src/gui/widgets.cpp" line="896"/>
         <source>Tag writing scheme for untagged files</source>
-        <translation>Taggformat för otaggade filer</translation>
+        <translation>Taggskrivningsplan för otaggade filer</translation>
     </message>
     <message>
         <location filename="../../src/gui/widgets.cpp" line="897"/>
         <source>Tag types created when writing an MP3 file that has no existing tags</source>
-        <translation>Taggtyper som skapas när du sparar en MP3-fil som saknar taggar</translation>
+        <translation>Taggtyper som skapas vid skrivning till en MP3-fil som inte har existerande taggar</translation>
     </message>
     <message>
         <location filename="../../src/gui/widgets.cpp" line="901"/>
@@ -28547,7 +28547,7 @@ Det här valet har företräde framför storleksgränsen och andra undantag för
     <message>
         <location filename="../../src/gui/widgets.cpp" line="931"/>
         <source>Opus header gain</source>
-        <translation>Förstärkning i Opus-huvudet</translation>
+        <translation>Opus rubrikförstärkning</translation>
     </message>
     <message>
         <location filename="../../src/gui/widgets.cpp" line="934"/>
@@ -28562,7 +28562,7 @@ Det här valet har företräde framför storleksgränsen och andra undantag för
     <message>
         <location filename="../../src/gui/widgets.cpp" line="938"/>
         <source>Leave null</source>
-        <translation>Sätt förstärkningen till noll</translation>
+        <translation>Lämna som null</translation>
     </message>
     <message>
         <location filename="../../src/gui/widgets.cpp" line="968"/>
@@ -28588,44 +28588,44 @@ Det här valet har företräde framför storleksgränsen och andra undantag för
     <message>
         <location filename="../../src/gui/widgets.cpp" line="675"/>
         <source>Give seekbars keyboard focus after clicking them</source>
-        <translation>Ge uppspelningsreglagen tangentbordsfokus när du klickar på dem</translation>
+        <translation>Ge spolrutor tangentbordsfokus efter att ha klickat på dem</translation>
     </message>
     <message>
         <location filename="../../src/gui/widgets.cpp" line="680"/>
         <source>Selection</source>
-        <translation>Markering</translation>
+        <translation>Selektion</translation>
     </message>
     <message>
         <location filename="../../src/gui/widgets.cpp" line="681"/>
         <source>Drag only after selecting</source>
-        <translation>Markera före dragning</translation>
+        <translation>Dra endast efter väljande</translation>
     </message>
     <message>
         <location filename="../../src/gui/widgets.cpp" line="682"/>
         <source>Require a row to be selected before it can be dragged from item views</source>
-        <translation>Kräv att raden är markerad innan den kan dras från en lista eller ett träd</translation>
+        <translation>Kräv att en rad är vald innan den kan dras från föremålsvyer</translation>
     </message>
     <message>
         <location filename="../../src/gui/widgets.cpp" line="718"/>
         <source>Maximum network data buffered for remote streams.
 Changes apply to newly opened streams.</source>
-        <translation>Största mängd nätverksdata som buffras för nätverksströmmar.
-Ändringen gäller strömmar som öppnas hädanefter.</translation>
+        <translation>Maximal nätverksdata buffrad för fjärrströmmar.
+Ändringar tillämpas på nyöppnade strömmar.</translation>
     </message>
     <message>
         <location filename="../../src/gui/widgets.cpp" line="730"/>
         <source>Maximum decoded audio buffered for remote streams</source>
-        <translation>Största mängd avkodat ljud som buffras för nätverksströmmar</translation>
+        <translation>Maximal avkodat ljud buffrat för fjärrströmmar</translation>
     </message>
     <message>
         <location filename="../../src/gui/widgets.cpp" line="753"/>
         <source>Maximum time spent opening and probing remote streams</source>
-        <translation>Längsta tid för att öppna nätverksströmmar och identifiera deras format</translation>
+        <translation>Maximal tid som spenderas på att öppna och probera fjärrströmmar</translation>
     </message>
     <message>
         <location filename="../../src/gui/widgets.cpp" line="861"/>
         <source>Preserve file access and modification timestamps when updating tags</source>
-        <translation>Bevara filens tidsstämplar för senaste åtkomst och ändring när taggar uppdateras</translation>
+        <translation>Bevara filåtkomst och modifikationstidsstämplar när taggar uppdateras</translation>
     </message>
     <message>
         <location filename="../../src/gui/widgets.cpp" line="687"/>
@@ -28637,42 +28637,42 @@ Changes apply to newly opened streams.</source>
     <message>
         <location filename="../../src/gui/widgets.cpp" line="867"/>
         <source>Text Encoding</source>
-        <translation>Teckenkodning</translation>
+        <translation>Teckenkod</translation>
     </message>
     <message>
         <location filename="../../src/gui/widgets.cpp" line="868"/>
         <source>Preferred fallback encoding</source>
-        <translation>Förvald reservkodning</translation>
+        <translation>Föredragen reservtextkod</translation>
     </message>
     <message>
         <location filename="../../src/gui/widgets.cpp" line="869"/>
         <source>Encoding preferred when the best automatic match is Latin-compatible single-byte text</source>
-        <translation>Kodning att använda när den automatiska identifieringen pekar på en latinbaserad enkelbyteskodning</translation>
+        <translation>Textkod föredragen när den bästa automatiska matchningen är latinkompatibel en-byte-text</translation>
     </message>
     <message>
         <location filename="../../src/gui/widgets.cpp" line="911"/>
         <source>Probe all readers for extensions</source>
-        <translation>Prova alla läsare för dessa filändelser</translation>
+        <translation>Probera alla läsare efter tillägg</translation>
     </message>
     <message>
         <location filename="../../src/gui/widgets.cpp" line="912"/>
         <source>Semicolon-separated extensions where all readers are tried and the reader with the most subsongs or chapters is used.</source>
-        <translation>Ange filändelser åtskilda med semikolon. För de filerna provas alla läsare och den som hittar flest delspår eller kapitel används.</translation>
+        <translation>Semikolonseparerade ändelser där alla läsare prövas och den med mest sublåtar eller kapitel används.</translation>
     </message>
     <message>
         <location filename="../../src/gui/widgets.cpp" line="932"/>
         <source>ReplayGain value written to the Opus header when updating metadata</source>
-        <translation>ReplayGain-värde som skrivs till Opus-huvudet när metadata uppdateras</translation>
+        <translation>ReplayGain-värde skrivet till Opus-rubriken när metadata uppdateras</translation>
     </message>
     <message>
         <location filename="../../src/gui/widgets.cpp" line="984"/>
         <source>Artwork</source>
-        <translation>Bilder</translation>
+        <translation>Konstverk</translation>
     </message>
     <message>
         <location filename="../../src/gui/widgets.cpp" line="1000"/>
         <source>Default</source>
-        <translation>Standard</translation>
+        <translation>Default</translation>
     </message>
     <message>
         <location filename="../../src/gui/widgets.cpp" line="1002"/>
@@ -28682,7 +28682,7 @@ Changes apply to newly opened streams.</source>
     <message>
         <location filename="../../src/gui/widgets.cpp" line="1005"/>
         <source>Playlist column headers</source>
-        <translation>Kolumnrubriker i spellistan</translation>
+        <translation>Spellistskolumnrubriker</translation>
     </message>
     <message>
         <location filename="../../src/gui/widgets.cpp" line="1007"/>
@@ -28715,17 +28715,17 @@ Changes apply to newly opened streams.</source>
     <message>
         <location filename="../../src/gui/contextmenuids.h" line="233"/>
         <source>Add to current playlist</source>
-        <translation>Lägg till i den aktuella spellistan</translation>
+        <translation>Lägg till i aktuell spellista</translation>
     </message>
     <message>
         <location filename="../../src/gui/contextmenuids.h" line="237"/>
         <source>Add to active playlist</source>
-        <translation>Lägg till i den aktiva spellistan</translation>
+        <translation>Lägg till i aktiv spellista</translation>
     </message>
     <message>
         <location filename="../../src/gui/contextmenuids.h" line="241"/>
         <source>Replace current playlist</source>
-        <translation>Ersätt den aktuella spellistan</translation>
+        <translation>Ersätt aktuell spellista</translation>
     </message>
     <message>
         <location filename="../../src/gui/contextmenuids.h" line="245"/>
@@ -28740,17 +28740,17 @@ Changes apply to newly opened streams.</source>
     <message>
         <location filename="../../src/gui/contextmenuids.h" line="253"/>
         <source>Add to playback queue</source>
-        <translation>Lägg till i uppspelningskön</translation>
+        <translation>Lägg till i uppspelningskö</translation>
     </message>
     <message>
         <location filename="../../src/gui/contextmenuids.h" line="257"/>
         <source>Queue to play next</source>
-        <translation>Spela härnäst</translation>
+        <translation>Köa till nästa spelning</translation>
     </message>
     <message>
         <location filename="../../src/gui/contextmenuids.h" line="261"/>
         <source>Remove from playback queue</source>
-        <translation>Ta bort från uppspelningskön</translation>
+        <translation>Ta bort från uppspelningskö</translation>
     </message>
     <message>
         <location filename="../../src/gui/contextmenuids.h" line="265"/>
@@ -28760,7 +28760,7 @@ Changes apply to newly opened streams.</source>
     <message>
         <location filename="../../src/gui/contextmenuids.h" line="268"/>
         <source>Display</source>
-        <translation>Visning</translation>
+        <translation>Visa</translation>
     </message>
     <message>
         <location filename="../../src/gui/contextmenuids.h" line="271"/>
@@ -28785,7 +28785,7 @@ Changes apply to newly opened streams.</source>
     <message>
         <location filename="../../src/gui/widgets.cpp" line="485"/>
         <source>Unchecked items will be hidden from the library tree context menu.</source>
-        <translation>Avmarkerade alternativ döljs i biblioteksträdets snabbmeny.</translation>
+        <translation>Obockade saker kommer vara dolda från bibliotekträdets snabbmeny.</translation>
     </message>
 </context>
 <context>
@@ -28798,7 +28798,7 @@ Changes apply to newly opened streams.</source>
     <message>
         <location filename="../../src/gui/contextmenuids.h" line="110"/>
         <source>Stop after this</source>
-        <translation>Stoppa efter det här spåret</translation>
+        <translation>Stoppa efter den här</translation>
     </message>
     <message>
         <location filename="../../src/gui/contextmenuids.h" line="114"/>
@@ -28808,7 +28808,7 @@ Changes apply to newly opened streams.</source>
     <message>
         <location filename="../../src/gui/contextmenuids.h" line="117"/>
         <source>Crop</source>
-        <translation>Behåll endast markerade spår</translation>
+        <translation>Skär</translation>
     </message>
     <message>
         <location filename="../../src/gui/contextmenuids.h" line="120"/>
@@ -28838,12 +28838,12 @@ Changes apply to newly opened streams.</source>
     <message>
         <location filename="../../src/gui/contextmenuids.h" line="139"/>
         <source>Add to playback queue</source>
-        <translation>Lägg till i uppspelningskön</translation>
+        <translation>Lägg till i uppspelningskö</translation>
     </message>
     <message>
         <location filename="../../src/gui/contextmenuids.h" line="142"/>
         <source>Queue to play next</source>
-        <translation>Spela härnäst</translation>
+        <translation>Köa till nästa spelning</translation>
     </message>
     <message>
         <location filename="../../src/gui/contextmenuids.h" line="146"/>
@@ -28863,7 +28863,7 @@ Changes apply to newly opened streams.</source>
     <message>
         <location filename="../../src/gui/widgets.cpp" line="497"/>
         <source>Unchecked items will be hidden from the playlist context menu.</source>
-        <translation>Avmarkerade alternativ döljs i spellistans snabbmeny.</translation>
+        <translation>Obockade saker kommer vara dolda från spellistans snabbmeny.</translation>
     </message>
 </context>
 <context>
@@ -28891,7 +28891,7 @@ Changes apply to newly opened streams.</source>
     <message>
         <location filename="../../src/app/commandline.cpp" line="287"/>
         <source>urls</source>
-        <translation>webbadresser</translation>
+        <translation>url:er</translation>
     </message>
     <message>
         <location filename="../../src/app/commandline.cpp" line="287"/>
@@ -28901,7 +28901,7 @@ Changes apply to newly opened streams.</source>
     <message>
         <location filename="../../src/app/commandline.cpp" line="288"/>
         <source>Display help on command line options</source>
-        <translation>Visa hjälp om kommandoradsalternativ</translation>
+        <translation>Visa hjälp på kommandotolksalternativ</translation>
     </message>
     <message>
         <location filename="../../src/app/commandline.cpp" line="288"/>
@@ -28916,7 +28916,7 @@ Changes apply to newly opened streams.</source>
     <message>
         <location filename="../../src/app/commandline.cpp" line="289"/>
         <source>Toggle playback</source>
-        <translation>Växla mellan uppspelning och paus</translation>
+        <translation>Tåggla uppspelning</translation>
     </message>
     <message>
         <location filename="../../src/app/commandline.cpp" line="290"/>
@@ -28966,7 +28966,7 @@ Changes apply to newly opened streams.</source>
     <message>
         <location filename="../../src/app/commandline.cpp" line="294"/>
         <source>Seek to position (e.g. 5000, 10s, or 1:30)</source>
-        <translation>Hoppa till en position (t.ex. 5000, 10s eller 1:30)</translation>
+        <translation>Spola till position (t.ex. 5000, 10s eller 1:30)</translation>
     </message>
     <message>
         <location filename="../../src/app/commandline.cpp" line="295"/>
@@ -28986,22 +28986,22 @@ Changes apply to newly opened streams.</source>
     <message>
         <location filename="../../src/app/commandline.cpp" line="297"/>
         <source>Set volume from 0 to 100</source>
-        <translation>Ställ in volymen från 0 till 100</translation>
+        <translation>Sätt volym från 0 till 100</translation>
     </message>
     <message>
         <location filename="../../src/app/commandline.cpp" line="297"/>
         <source>Increase volume by the configured step</source>
-        <translation>Höj volymen med den inställda steglängden</translation>
+        <translation>Höj volym med det konfigurerade steget</translation>
     </message>
     <message>
         <location filename="../../src/app/commandline.cpp" line="298"/>
         <source>Decrease volume by the configured step</source>
-        <translation>Sänk volymen med den inställda steglängden</translation>
+        <translation>Sänk volym med det konfigurerade steget</translation>
     </message>
     <message>
         <location filename="../../src/app/commandline.cpp" line="298"/>
         <source>Toggle mute</source>
-        <translation>Slå av eller på ljudet</translation>
+        <translation>Tåggla tystning</translation>
     </message>
     <message>
         <location filename="../../src/app/commandline.cpp" line="299"/>
@@ -29011,7 +29011,7 @@ Changes apply to newly opened streams.</source>
     <message>
         <location filename="../../src/app/commandline.cpp" line="299"/>
         <source>Set repeat: off, playlist, album, or track</source>
-        <translation>Ange upprepningsläge: off, playlist, album eller track</translation>
+        <translation>Sätt upprepning: av, spellista, album eller spår</translation>
     </message>
     <message>
         <location filename="../../src/app/commandline.cpp" line="301"/>
@@ -29021,12 +29021,12 @@ Changes apply to newly opened streams.</source>
     <message>
         <location filename="../../src/app/commandline.cpp" line="300"/>
         <source>Set shuffle: off, tracks, albums, or random</source>
-        <translation>Ange blandningsläge: off, tracks, albums eller random</translation>
+        <translation>Sätt blanda: av, spår, album eller slumpmässigt</translation>
     </message>
     <message>
         <location filename="../../src/app/commandline.cpp" line="301"/>
         <source>Stop after current track: on, off, or toggle</source>
-        <translation>Stoppa efter aktuellt spår: on, off eller toggle</translation>
+        <translation>Stoppa efter aktuellt spår: på, av eller tåggla</translation>
     </message>
     <message>
         <location filename="../../src/app/commandline.cpp" line="302"/>
@@ -29036,22 +29036,22 @@ Changes apply to newly opened streams.</source>
     <message>
         <location filename="../../src/app/commandline.cpp" line="369"/>
         <source>Invalid seek time: %1</source>
-        <translation>Ogiltig tidsangivelse för spolning: %1</translation>
+        <translation>Ogiltig spoltid: %1</translation>
     </message>
     <message>
         <location filename="../../src/app/commandline.cpp" line="381"/>
         <source>Missing time for seek option.</source>
-        <translation>Tidsangivelse saknas för spolning.</translation>
+        <translation>Saknar tid för spolalternativ.</translation>
     </message>
     <message>
         <location filename="../../src/app/commandline.cpp" line="388"/>
         <source>Volume must be between 0 and 100: %1</source>
-        <translation>Volymen måste vara mellan 0 och 100: %1</translation>
+        <translation>Volym måste vara mellan 0 och 100: %1</translation>
     </message>
     <message>
         <location filename="../../src/app/commandline.cpp" line="414"/>
         <source>The repeat option can only be specified once.</source>
-        <translation>Alternativet --repeat får bara anges en gång.</translation>
+        <translation>Upprepningsalternativet kan endast specificeras en gång.</translation>
     </message>
     <message>
         <location filename="../../src/app/commandline.cpp" line="420"/>
@@ -29061,7 +29061,7 @@ Changes apply to newly opened streams.</source>
     <message>
         <location filename="../../src/app/commandline.cpp" line="428"/>
         <source>The shuffle option can only be specified once.</source>
-        <translation>Alternativet --shuffle får bara anges en gång.</translation>
+        <translation>Blandningsalternativet kan endast specificeras en gång.</translation>
     </message>
     <message>
         <location filename="../../src/app/commandline.cpp" line="434"/>
@@ -29071,17 +29071,17 @@ Changes apply to newly opened streams.</source>
     <message>
         <location filename="../../src/app/commandline.cpp" line="442"/>
         <source>The stop-after-current option can only be specified once.</source>
-        <translation>Alternativet --stop-after-current får bara anges en gång.</translation>
+        <translation>Alternativet stoppa-efter-nuvarande kan specificeras endast en gång.</translation>
     </message>
     <message>
         <location filename="../../src/app/commandline.cpp" line="448"/>
         <source>Invalid stop-after-current mode: %1</source>
-        <translation>Ogiltigt värde för --stop-after-current: %1</translation>
+        <translation>Ogiltigt stoppa-efter-nuvarande-läge: %1</translation>
     </message>
     <message>
         <location filename="../../src/app/commandline.cpp" line="455"/>
         <source>Option requires an argument: %1</source>
-        <translation>Alternativet kräver ett argument: %1</translation>
+        <translation>Alternativ kräver ett argument: %1</translation>
     </message>
     <message>
         <location filename="../../src/app/commandline.cpp" line="458"/>
@@ -29091,74 +29091,74 @@ Changes apply to newly opened streams.</source>
     <message>
         <location filename="../../src/app/commandline.cpp" line="461"/>
         <source>Unable to parse command line options.</source>
-        <translation>Det gick inte att tolka kommandoradsalternativen.</translation>
+        <translation>Kan inte tolka kommandotolksalternativ.</translation>
     </message>
     <message>
         <location filename="../../src/app/commandline.cpp" line="480"/>
         <source>File or URL does not exist or is not supported: %1</source>
-        <translation>Filen eller webbadressen finns inte eller stöds inte: %1</translation>
+        <translation>Fil eller URL existerar eller stöds inte: %1</translation>
     </message>
     <message>
         <location filename="../../src/core/scripting/scriptruntime.cpp" line="373"/>
         <source>Expected %1 to close quote</source>
-        <translation>Det saknas ett avslutande citattecken (%1)</translation>
+        <translation>Förväntade %1 att stänga citat</translation>
     </message>
     <message>
         <location filename="../../src/core/scripting/scriptruntime.cpp" line="397"/>
         <source>Expected %1 to close variable list</source>
-        <translation>%1 saknas efter variabellistan</translation>
+        <translation>Förväntade %1 att stänga variabellista</translation>
     </message>
     <message>
         <location filename="../../src/core/scripting/scriptruntime.cpp" line="406"/>
         <source>Expected %1 to close variable</source>
-        <translation>%1 saknas efter variabeln</translation>
+        <translation>Förväntade %1 att stänga variabel</translation>
     </message>
     <message>
         <location filename="../../src/core/scripting/scriptruntime.cpp" line="426"/>
         <source>Expected %1 after function name</source>
-        <translation>%1 saknas efter funktionsnamnet</translation>
+        <translation>Förväntade %1 efter funktionsnamn</translation>
     </message>
     <message>
         <location filename="../../src/core/scripting/scriptruntime.cpp" line="436"/>
         <source>Expected %1 at end of function</source>
-        <translation>%1 saknas i slutet av funktionen</translation>
+        <translation>Förväntade %1 vid slutet av funktion</translation>
     </message>
     <message>
         <location filename="../../src/core/scripting/scriptruntime.cpp" line="560"/>
         <source>Expected %1 to close conditional</source>
-        <translation>%1 saknas i slutet av villkorsuttrycket</translation>
+        <translation>Förväntade %1 att stänga villkorlighet</translation>
     </message>
     <message>
         <location filename="../../src/core/scripting/scriptruntime.cpp" line="589"/>
         <location filename="../../src/core/scripting/scriptruntime.cpp" line="595"/>
         <source>Expected %1 to close group</source>
-        <translation>%1 saknas i slutet av gruppen</translation>
+        <translation>Förväntade %1 att stänga grupp</translation>
     </message>
     <message>
         <location filename="../../src/core/scripting/scriptruntime.cpp" line="672"/>
         <source>Expected ‘WITH’ after ‘%1’</source>
-        <translation>”WITH” förväntades efter ”%1”</translation>
+        <translation>Förväntade ”WITH” efter ”%1”</translation>
     </message>
     <message>
         <location filename="../../src/core/scripting/scriptruntime.cpp" line="715"/>
         <source>Expected ‘(’ after ‘%1’</source>
-        <translation>”(” förväntades efter ”%1”</translation>
+        <translation>Förväntade ”(” efter ”%1”</translation>
     </message>
     <message>
         <location filename="../../src/core/scripting/scriptruntime.cpp" line="725"/>
         <location filename="../../src/core/scripting/scriptruntime.cpp" line="731"/>
         <source>Expected a value in ‘%1’ list</source>
-        <translation>Ett värde förväntades i listan ”%1”</translation>
+        <translation>Förväntade ett värde i ”%1”-listan</translation>
     </message>
     <message>
         <location filename="../../src/core/scripting/scriptruntime.cpp" line="741"/>
         <source>Expected ‘)’ at end of ‘%1’ list</source>
-        <translation>”)” förväntades i slutet av listan ”%1”</translation>
+        <translation>Förväntade ”)” vid slutet av ”%1”-listan</translation>
     </message>
     <message>
         <location filename="../../src/core/scripting/scriptruntime.cpp" line="879"/>
         <source>Expected a date in ‘BETWEEN’ range</source>
-        <translation>Ett datum förväntades i intervallet ”BETWEEN”</translation>
+        <translation>Förväntade ett datum i ”BETWEEN”-intervallet</translation>
     </message>
     <message>
         <location filename="../../src/core/scripting/scriptruntime.cpp" line="886"/>
@@ -29168,7 +29168,7 @@ Changes apply to newly opened streams.</source>
     <message>
         <location filename="../../src/core/scripting/scriptruntime.cpp" line="893"/>
         <source>Expected ‘AND’ between dates in ‘BETWEEN’ range</source>
-        <translation>”AND” förväntades mellan datumen i intervallet ”BETWEEN”</translation>
+        <translation>Förväntade ”AND” mellan datum i ”BETWEEN”-intervallet</translation>
     </message>
     <message>
         <location filename="../../src/core/scripting/scriptruntime.cpp" line="902"/>
@@ -29179,18 +29179,18 @@ Changes apply to newly opened streams.</source>
         <location filename="../../src/core/scripting/scriptruntime.cpp" line="928"/>
         <location filename="../../src/core/scripting/scriptruntime.cpp" line="933"/>
         <source>Expected %1 after %2</source>
-        <translation>%1 förväntades efter %2</translation>
+        <translation>Förväntade %1 efter %2</translation>
     </message>
     <message>
         <location filename="../../src/core/scripting/scriptruntime.cpp" line="1727"/>
         <location filename="../../src/core/scripting/scriptruntime.cpp" line="1770"/>
         <source>Expected end of script</source>
-        <translation>Skriptet förväntades ta slut här</translation>
+        <translation>Förväntade slutet av skript</translation>
     </message>
     <message>
         <location filename="../../src/gui/dsp/resamplersettingswidget.cpp" line="44"/>
         <source>Prefer SoXR engine (if available)</source>
-        <translation>Använd helst SoXR-motorn om den är tillgänglig</translation>
+        <translation>Föredra SoXR-motor (om tillgänglig)</translation>
     </message>
     <message>
         <location filename="../../src/gui/dsp/resamplersettingswidget.cpp" line="45"/>
@@ -29200,12 +29200,12 @@ Changes apply to newly opened streams.</source>
     <message>
         <location filename="../../src/gui/dsp/resamplersettingswidget.cpp" line="72"/>
         <source>Target sample rate</source>
-        <translation>Önskad samplingsfrekvens</translation>
+        <translation>Målsamplingsfrekvens</translation>
     </message>
     <message>
         <location filename="../../src/gui/dsp/skipsilencesettingswidget.cpp" line="39"/>
         <source>Do not skip initial silence</source>
-        <translation>Behåll tystnad i början</translation>
+        <translation>Hoppa inte över initial tystnad</translation>
     </message>
     <message>
         <location filename="../../src/gui/dsp/skipsilencesettingswidget.cpp" line="40"/>
@@ -29215,7 +29215,7 @@ Changes apply to newly opened streams.</source>
     <message>
         <location filename="../../src/gui/dsp/skipsilencesettingswidget.cpp" line="46"/>
         <source>Minimum silence duration to activate removal:</source>
-        <translation>Minsta längd på tystnad som ska hoppas över:</translation>
+        <translation>Minimal tystnadslängd för att aktivera borttagning:</translation>
     </message>
     <message>
         <location filename="../../src/gui/dsp/skipsilencesettingswidget.cpp" line="55"/>
@@ -29230,7 +29230,7 @@ Changes apply to newly opened streams.</source>
     <message>
         <location filename="../../src/gui/dsp/skipsilencesettingswidget.cpp" line="67"/>
         <source>Silence detection threshold:</source>
-        <translation>Tröskel för att identifiera tystnad:</translation>
+        <translation>Tystandsdetektionsgräns:</translation>
     </message>
     <message>
         <location filename="../../src/gui/dsp/skipsilencesettingswidget.cpp" line="76"/>
@@ -29240,7 +29240,7 @@ Changes apply to newly opened streams.</source>
     <message>
         <location filename="../../src/gui/dsp/skipsilencesettingswidget.cpp" line="78"/>
         <source>Loud</source>
-        <translation>Starkt</translation>
+        <translation>Högljudd</translation>
     </message>
     <message>
         <location filename="../../src/gui/dsp/skipsilencesettingswidget.cpp" line="149"/>
@@ -29265,33 +29265,33 @@ Changes apply to newly opened streams.</source>
     <message>
         <location filename="../../src/gui/artwork/artworkexporter.cpp" line="99"/>
         <source>Extract Artwork</source>
-        <translation>Spara inbäddade bilder</translation>
+        <translation>Extrahera konstverk</translation>
     </message>
     <message>
         <location filename="../../src/gui/artwork/artworkexporter.cpp" line="263"/>
         <source>No embedded artwork found to extract</source>
-        <translation>Inga inbäddade bilder att spara</translation>
+        <translation>Inget inbäddat konstverk för extrahering hittades</translation>
     </message>
     <message numerus="yes">
         <location filename="../../src/gui/artwork/artworkexporter.cpp" line="266"/>
         <source>Extracted artwork to %Ln file(s)</source>
         <translation>
-            <numerusform>Inbäddade bilder sparades i %Ln fil</numerusform>
-            <numerusform>Inbäddade bilder sparades i %Ln filer</numerusform>
+            <numerusform>Extraherade konstverk till %Ln fil</numerusform>
+            <numerusform>Extraherade konstverk till %Ln filer</numerusform>
         </translation>
     </message>
     <message numerus="yes">
         <location filename="../../src/gui/artwork/artworkexporter.cpp" line="271"/>
         <source>Extracted artwork to %Ln file(s); some extractions failed</source>
         <translation>
-            <numerusform>Inbäddade bilder sparades i %Ln fil. Vissa bilder kunde inte sparas.</numerusform>
-            <numerusform>Inbäddade bilder sparades i %Ln filer. Vissa bilder kunde inte sparas.</numerusform>
+            <numerusform>Extraherade konstverk till %Ln fil; vissa extraktioner misslyckades</numerusform>
+            <numerusform>Extraherade konstverk till %Ln filer; vissa extraktioner misslyckades</numerusform>
         </translation>
     </message>
     <message>
         <location filename="../../src/gui/artwork/artworkexporter.cpp" line="269"/>
         <source>Failed to extract artwork</source>
-        <translation>Det gick inte att spara de inbäddade bilderna</translation>
+        <translation>Misslyckades att extrahera konstverk</translation>
     </message>
     <message>
         <location filename="../../src/gui/trackselectioncontroller.cpp" line="95"/>
@@ -29311,12 +29311,12 @@ Changes apply to newly opened streams.</source>
     <message>
         <location filename="../../src/plugins/soundtouch/soundtouchsettingswidget.cpp" line="99"/>
         <source>Pitch shift</source>
-        <translation>Tonhöjdsändring</translation>
+        <translation>Tonhöjdsskifte</translation>
     </message>
     <message>
         <location filename="../../src/plugins/soundtouch/soundtouchsettingswidget.cpp" line="101"/>
         <source>Rate multiplier</source>
-        <translation>Hastighetsfaktor</translation>
+        <translation>Taktmultiplikator</translation>
     </message>
     <message>
         <location filename="../../src/plugins/soundtouch/soundtouchsettingswidget.cpp" line="113"/>
@@ -29331,7 +29331,7 @@ Changes apply to newly opened streams.</source>
     <message>
         <location filename="../../src/plugins/soundtouch/soundtouchsettingswidget.cpp" line="117"/>
         <source>Playback rate</source>
-        <translation>Uppspelningshastighet</translation>
+        <translation>Uppselningstakt</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/context/configurablecontextmenumodel.cpp" line="74"/>
@@ -29342,26 +29342,26 @@ Changes apply to newly opened streams.</source>
         <location filename="../../src/gui/settings/library/libraryratingspage.cpp" line="48"/>
         <location filename="../../src/gui/settings/library/libraryratingspage.cpp" line="61"/>
         <source>Automatic detection</source>
-        <translation>Automatisk identifiering</translation>
+        <translation>Automatisk detektion</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/library/libraryratingspage.cpp" line="91"/>
         <source>Use fooyin’s default POPM byte conversion when reading and writing MP3 ratings.
 This supports intermediate rating steps, but does not treat the POPM byte as a fully linear 0–255 scale.</source>
-        <translation>Använd fooyins standardomvandling av POPM-värdet när MP3-betyg läses och skrivs.
-Den stöder betyg i mellansteg utan att behandla bytevärdet som en helt linjär skala från 0 till 255.</translation>
+        <translation>Använd fooyins förvalda POPM-byte-konvertering när MP3-betyg läses och skrivs.
+Detta stödjer mellanliggande betygssteg men behandlar inte POPM-byten som en helt linjär 0–255-skala.</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/library/libraryratingspage.cpp" line="97"/>
         <source>Use common POPM byte values for whole-star ratings only.
 Intermediate ratings are rounded to one, two, three, four, or five stars.</source>
-        <translation>Använd vanliga POPM-värden för betyg i hela stjärnor.
-Betyg i mellansteg avrundas till en, två, tre, fyra eller fem stjärnor.</translation>
+        <translation>Använd vanliga POPM-bytevärden endast för helstjärnsbetyg.
+Mellanliggande betyg avrundas till en, två, tre, fyra eller fem stjärnor.</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/library/libraryratingspage.cpp" line="101"/>
         <source>Map fooyin ratings directly onto the full POPM byte range.</source>
-        <translation>Fördela fooyins betyg linjärt över POPM-fältets hela byteintervall.</translation>
+        <translation>Kartlägg fooyin-betyg direkt på hela POPM-byte-intervallet.</translation>
     </message>
     <message>
         <location filename="../../src/plugins/quicktagger/quicktaggerpage.cpp" line="112"/>
@@ -29377,27 +29377,27 @@ Betyg i mellansteg avrundas till en, två, tre, fyra eller fem stjärnor.</trans
     <message>
         <location filename="../../src/plugins/radiobrowser/radiostationm3u.cpp" line="79"/>
         <source>Unable to open file.</source>
-        <translation>Det gick inte att öppna filen.</translation>
+        <translation>Kan inte öppna fil.</translation>
     </message>
     <message>
         <location filename="../../src/plugins/radiobrowser/radiostationm3u.cpp" line="114"/>
         <source>No stations found in file.</source>
-        <translation>Filen innehåller inga stationer.</translation>
+        <translation>Inga stationer hittade i fil.</translation>
     </message>
     <message>
         <location filename="../../src/plugins/radiobrowser/radiostationm3u.cpp" line="126"/>
         <source>Unable to create destination folder.</source>
-        <translation>Det gick inte att skapa målmappen.</translation>
+        <translation>Kan inte skapa destinationsmapp.</translation>
     </message>
     <message>
         <location filename="../../src/plugins/radiobrowser/radiostationm3u.cpp" line="134"/>
         <source>Unable to open file for writing.</source>
-        <translation>Det gick inte att öppna filen för skrivning.</translation>
+        <translation>Kan inte öppna fil för skrivning.</translation>
     </message>
     <message>
         <location filename="../../src/plugins/radiobrowser/radiostationm3u.cpp" line="160"/>
         <source>Unable to write file.</source>
-        <translation>Det gick inte att skriva till filen.</translation>
+        <translation>Kan inte skriva fil.</translation>
     </message>
     <message>
         <location filename="../../src/plugins/runservices/runservicespage.cpp" line="326"/>
@@ -29420,12 +29420,12 @@ Betyg i mellansteg avrundas till en, två, tre, fyra eller fem stjärnor.</trans
     <message>
         <location filename="../../src/gui/contextmenuids.h" line="181"/>
         <source>Queue next</source>
-        <translation>Spela härnäst</translation>
+        <translation>Köa som nästa</translation>
     </message>
     <message>
         <location filename="../../src/gui/contextmenuids.h" line="184"/>
         <source>Stop after this</source>
-        <translation>Stoppa efter det här spåret</translation>
+        <translation>Stoppa efter den här</translation>
     </message>
     <message>
         <location filename="../../src/gui/contextmenuids.h" line="188"/>
@@ -29465,7 +29465,7 @@ Betyg i mellansteg avrundas till en, två, tre, fyra eller fem stjärnor.</trans
     <message>
         <location filename="../../src/gui/widgets.cpp" line="518"/>
         <source>Unchecked items will be hidden from the playback queue context menu.</source>
-        <translation>Avmarkerade alternativ döljs i uppspelningsköns snabbmeny.</translation>
+        <translation>Obockade saker kommer vara dolda från uppspelningsköns snabbmeny.</translation>
     </message>
 </context>
 <context>
@@ -29486,17 +29486,17 @@ Betyg i mellansteg avrundas till en, två, tre, fyra eller fem stjärnor.</trans
     <message>
         <location filename="../../src/plugins/radiobrowser/radiobrowsercontextmenu.h" line="67"/>
         <source>Add to current playlist</source>
-        <translation>Lägg till i den aktuella spellistan</translation>
+        <translation>Lägg till i aktuell spellista</translation>
     </message>
     <message>
         <location filename="../../src/plugins/radiobrowser/radiobrowsercontextmenu.h" line="71"/>
         <source>Add to active playlist</source>
-        <translation>Lägg till i den aktiva spellistan</translation>
+        <translation>Lägg till i aktiv spellista</translation>
     </message>
     <message>
         <location filename="../../src/plugins/radiobrowser/radiobrowsercontextmenu.h" line="75"/>
         <source>Replace current playlist</source>
-        <translation>Ersätt den aktuella spellistan</translation>
+        <translation>Ersätt aktuell spellista</translation>
     </message>
     <message>
         <location filename="../../src/plugins/radiobrowser/radiobrowsercontextmenu.h" line="79"/>
@@ -29511,27 +29511,27 @@ Betyg i mellansteg avrundas till en, två, tre, fyra eller fem stjärnor.</trans
     <message>
         <location filename="../../src/plugins/radiobrowser/radiobrowsercontextmenu.h" line="88"/>
         <source>Add to playback queue</source>
-        <translation>Lägg till i uppspelningskön</translation>
+        <translation>Lägg till i uppspelningskö</translation>
     </message>
     <message>
         <location filename="../../src/plugins/radiobrowser/radiobrowsercontextmenu.h" line="92"/>
         <source>Queue to play next</source>
-        <translation>Spela härnäst</translation>
+        <translation>Köa till nästa spelning</translation>
     </message>
     <message>
         <location filename="../../src/plugins/radiobrowser/radiobrowsercontextmenu.h" line="96"/>
         <source>Remove from playback queue</source>
-        <translation>Ta bort från uppspelningskön</translation>
+        <translation>Ta bort från uppspelningskö</translation>
     </message>
     <message>
         <location filename="../../src/plugins/radiobrowser/radiobrowsercontextmenu.h" line="101"/>
         <source>Add to My Stations</source>
-        <translation>Lägg till i Mina stationer</translation>
+        <translation>Lägg till i mina stationer</translation>
     </message>
     <message>
         <location filename="../../src/plugins/radiobrowser/radiobrowsercontextmenu.h" line="105"/>
         <source>Remove from My Stations</source>
-        <translation>Ta bort från Mina stationer</translation>
+        <translation>Ta bort från mina stationer</translation>
     </message>
     <message>
         <location filename="../../src/plugins/radiobrowser/radiobrowsercontextmenu.h" line="108"/>
@@ -29546,22 +29546,22 @@ Betyg i mellansteg avrundas till en, två, tre, fyra eller fem stjärnor.</trans
     <message>
         <location filename="../../src/plugins/radiobrowser/radiobrowsercontextmenu.h" line="116"/>
         <source>Copy stream URL</source>
-        <translation>Kopiera strömmens webbadress</translation>
+        <translation>Kopiera ström-URL</translation>
     </message>
     <message>
         <location filename="../../src/plugins/radiobrowser/radiobrowsercontextmenu.h" line="119"/>
         <source>Open homepage</source>
-        <translation>Öppna webbplatsen</translation>
+        <translation>Öppna hemsida</translation>
     </message>
     <message>
         <location filename="../../src/plugins/radiobrowser/radiobrowsercontextmenu.h" line="123"/>
         <source>Open radio-browser.info page</source>
-        <translation>Öppna sidan på radio-browser.info</translation>
+        <translation>Öppna radio-browser.info-sida</translation>
     </message>
     <message>
         <location filename="../../src/plugins/radiobrowser/radiobrowsercontextmenu.h" line="127"/>
         <source>Display</source>
-        <translation>Visning</translation>
+        <translation>Visa</translation>
     </message>
     <message>
         <location filename="../../src/plugins/radiobrowser/radiobrowsercontextmenu.h" line="130"/>
@@ -29576,7 +29576,7 @@ Betyg i mellansteg avrundas till en, två, tre, fyra eller fem stjärnor.</trans
     <message>
         <location filename="../../src/plugins/radiobrowser/radiobrowserplugin.cpp" line="89"/>
         <source>Unchecked items will be hidden from the radio browser context menu.</source>
-        <translation>Avmarkerade alternativ döljs i radiobläddrarens snabbmeny.</translation>
+        <translation>Obockade saker kommer vara dolda från radiobläddrarens snabbmeny.</translation>
     </message>
 </context>
 <context>
@@ -29589,17 +29589,17 @@ Betyg i mellansteg avrundas till en, två, tre, fyra eller fem stjärnor.</trans
     <message>
         <location filename="../../src/plugins/runservices/runservices.cpp" line="124"/>
         <source>Google Artist</source>
-        <translation>Sök efter artisten på Google</translation>
+        <translation>Googla artist</translation>
     </message>
     <message>
         <location filename="../../src/plugins/runservices/runservices.cpp" line="128"/>
         <source>Google Artist + Title</source>
-        <translation>Sök efter artist och titel på Google</translation>
+        <translation>Googla artist&#x202f;+&#x202f;titel</translation>
     </message>
     <message>
         <location filename="../../src/plugins/runservices/runservices.cpp" line="132"/>
         <source>Wikipedia Artist</source>
-        <translation>Sök efter artisten på Wikipedia</translation>
+        <translation>Wikipedia artist</translation>
     </message>
 </context>
 <context>
@@ -29607,27 +29607,27 @@ Betyg i mellansteg avrundas till en, två, tre, fyra eller fem stjärnor.</trans
     <message>
         <location filename="../../src/gui/trackselectioncontroller.cpp" line="445"/>
         <source>Artwork</source>
-        <translation>Bilder</translation>
+        <translation>Konstverk</translation>
     </message>
     <message>
         <location filename="../../src/gui/trackselectioncontroller.cpp" line="1903"/>
         <source>Add to current playlist</source>
-        <translation>Lägg till i den aktuella spellistan</translation>
+        <translation>Lägg till i aktuell spellista</translation>
     </message>
     <message>
         <location filename="../../src/gui/trackselectioncontroller.cpp" line="1906"/>
         <source>Add to current playlist and play if stopped</source>
-        <translation>Lägg till i den aktuella spellistan och starta uppspelningen om den har stoppats</translation>
+        <translation>Lägg till i aktuell spellista och spela om stoppad</translation>
     </message>
     <message>
         <location filename="../../src/gui/trackselectioncontroller.cpp" line="1908"/>
         <source>Add to active playlist</source>
-        <translation>Lägg till i den aktiva spellistan</translation>
+        <translation>Lägg till i aktiv spellista</translation>
     </message>
     <message>
         <location filename="../../src/gui/trackselectioncontroller.cpp" line="1910"/>
         <source>Replace current playlist</source>
-        <translation>Ersätt den aktuella spellistan</translation>
+        <translation>Ersätt aktuell spellista</translation>
     </message>
     <message>
         <location filename="../../src/gui/trackselectioncontroller.cpp" line="1912"/>
@@ -29637,17 +29637,17 @@ Betyg i mellansteg avrundas till en, två, tre, fyra eller fem stjärnor.</trans
     <message>
         <location filename="../../src/gui/trackselectioncontroller.cpp" line="1917"/>
         <source>Add to playback queue</source>
-        <translation>Lägg till i uppspelningskön</translation>
+        <translation>Lägg till i uppspelningskö</translation>
     </message>
     <message>
         <location filename="../../src/gui/trackselectioncontroller.cpp" line="1919"/>
         <source>Add to front of playback queue</source>
-        <translation>Lägg först i uppspelningskön</translation>
+        <translation>Lägg till längst fram i uppspelningskö</translation>
     </message>
     <message>
         <location filename="../../src/gui/trackselectioncontroller.cpp" line="1921"/>
         <source>Replace playback queue</source>
-        <translation>Ersätt uppspelningskön</translation>
+        <translation>Ersätt uppspelningskö</translation>
     </message>
 </context>
 </TS>
