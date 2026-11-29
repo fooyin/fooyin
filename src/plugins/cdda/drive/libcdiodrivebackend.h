@@ -44,6 +44,7 @@ public:
 
     std::expected<CdToc, CdError> readToc() override;
     CdText readCdText(const CdToc& toc) override;
+    std::expected<QByteArray, CdError> readSubchannelQ(int sector) override;
     std::expected<CdSectorRead, CdError> readAudioSectors(int firstSector, int count) override;
     std::expected<CdSectorRead, CdError> readAudioSectorsSecure(int firstSector, int count,
                                                                 CdRippingSecurity security) override;

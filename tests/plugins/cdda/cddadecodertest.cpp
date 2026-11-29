@@ -86,13 +86,13 @@ public:
             m_state->condition.wait(lock, [&] { return !m_state->blockAudio || m_state->cancelled; });
 
             if(m_state->cancelled) {
-                return std::unexpected(
-                    CdError{.code = CdDriveError::Cancelled, .message = u"Cancelled by test"_s, .platformCode = 0});
+                return std::unexpected{
+                    CdError{.code = CdDriveError::Cancelled, .message = u"Cancelled by test"_s, .platformCode = 0}};
             }
         }
 
         if(m_state->audioError) {
-            return std::unexpected(*m_state->audioError);
+            return std::unexpected{*m_state->audioError};
         }
         if(m_state->returnInvalidBuffer) {
             return CdSectorRead{.pcm = QByteArray(BytesPerSector, '\0'), .sectorsRead = count};
@@ -148,8 +148,8 @@ public:
     std::expected<OpenedDrive, CdError> open(const QString& driveId) override
     {
         if(driveId != u"drive-a"_s) {
-            return std::unexpected(
-                CdError{.code = CdDriveError::Unsupported, .message = u"Unknown drive"_s, .platformCode = 0});
+            return std::unexpected{
+                CdError{.code = CdDriveError::Unsupported, .message = u"Unknown drive"_s, .platformCode = 0}};
         }
 
         ++m_state->openCalls;

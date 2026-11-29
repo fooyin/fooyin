@@ -62,6 +62,8 @@ public:
     [[nodiscard]] QString askFolder() const;
     [[nodiscard]] bool showReport() const;
     [[nodiscard]] bool showOutputFiles() const;
+    [[nodiscard]] bool writeCueSheet() const;
+    [[nodiscard]] bool embedCueSheet() const;
 
     void applySuggestedFilenamePattern(const QString& pattern);
 
@@ -138,6 +140,8 @@ private:
     QLineEdit* m_filenamePattern;
     QComboBox* m_existingFileMode;
     QComboBox* m_outputStyle;
+    QCheckBox* m_writeCueSheet;
+    QCheckBox* m_embedCueSheet;
     QListWidget* m_preview;
     QCheckBox* m_transferMetadata;
     QCheckBox* m_transferRating;

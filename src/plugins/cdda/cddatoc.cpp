@@ -40,7 +40,7 @@ namespace {
 std::expected<uint64_t, QString> checkedMultiply(uint64_t value, uint64_t multiplier)
 {
     if(multiplier != 0 && value > std::numeric_limits<uint64_t>::max() / multiplier) {
-        return std::unexpected(QCoreApplication::translate("Fooyin::Cdda::CdToc", "CD sector conversion overflow"));
+        return std::unexpected{QCoreApplication::translate("Fooyin::Cdda::CdToc", "CD sector conversion overflow")};
     }
     return value * multiplier;
 }
@@ -80,7 +80,7 @@ const char* cdTocErrorDescription(CdTocError error)
 std::unexpected<CdTocError> invalidToc(CdTocError error)
 {
     qCWarning(CDDA_TOC) << "Invalid CD TOC:" << cdTocErrorDescription(error);
-    return std::unexpected(error);
+    return std::unexpected{error};
 }
 } // namespace
 
@@ -181,7 +181,7 @@ std::expected<uint64_t, QString> durationForSectors(uint64_t sectors)
 {
     const auto milliseconds = checkedMultiply(sectors, 1000);
     if(!milliseconds) {
-        return std::unexpected(milliseconds.error());
+        return std::unexpected{milliseconds.error()};
     }
     return *milliseconds / SectorsPerSecond;
 }
@@ -189,7 +189,7 @@ std::expected<uint64_t, QString> durationForSectors(uint64_t sectors)
 std::expected<QString, CdTocError> musicBrainzDiscId(const CdToc& toc)
 {
     if(const auto valid = validateToc(toc); !valid) {
-        return std::unexpected(valid.error());
+        return std::unexpected{valid.error()};
     }
 
     // MusicBrainz stores the leadout at offset 0 and track offsets at their
@@ -220,7 +220,7 @@ std::expected<QString, CdTocError> musicBrainzDiscId(const CdToc& toc)
 std::expected<QString, CdTocError> musicBrainzToc(const CdToc& toc)
 {
     if(const auto valid = validateToc(toc); !valid) {
-        return std::unexpected(valid.error());
+        return std::unexpected{valid.error()};
     }
 
     QStringList parts{QString::number(toc.firstTrackNumber), QString::number(toc.lastTrackNumber),

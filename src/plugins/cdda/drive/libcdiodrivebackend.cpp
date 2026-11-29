@@ -24,6 +24,7 @@
 
 #include <cdio/cdtext.h>
 #include <cdio/device.h>
+#include <cdio/mmc_ll_cmds.h>
 #include <cdio/paranoia/paranoia.h>
 #include <cdio/read.h>
 
@@ -258,17 +259,17 @@ std::vector<CdDriveInfo> LibcdioDriveBackend::drives()
 std::expected<CdDriveBackend::OpenedDrive, CdError> LibcdioDriveBackend::open(const QString& driveId)
 {
     if(driveId.isEmpty()) {
-        return std::unexpected(CdError{.code         = CdDriveError::Unsupported,
+        return std::unexpected{CdError{.code         = CdDriveError::Unsupported,
                                        .message      = tr("The selected optical drive is unavailable"),
-                                       .platformCode = 0});
+                                       .platformCode = 0}};
     }
 
     const QByteArray device = driveId.toLocal8Bit();
     CdIo_t* cdio            = cdio_open(device.constData(), DRIVER_UNKNOWN);
     if(!cdio) {
-        return std::unexpected(CdError{.code         = CdDriveError::Unsupported,
+        return std::unexpected{CdError{.code         = CdDriveError::Unsupported,
                                        .message      = tr("The selected optical drive is unavailable: %1").arg(driveId),
-                                       .platformCode = 0});
+                                       .platformCode = 0}};
     }
     return OpenedDrive{.drive   = driveInfo(cdio, driveId),
                        .session = std::make_unique<LibcdioDriveSession>(cdio, driveId)};
@@ -299,12 +300,12 @@ LibcdioDriveSession::~LibcdioDriveSession()
 std::expected<CdToc, CdError> LibcdioDriveSession::readToc()
 {
     if(m_cancelled.load()) {
-        return std::unexpected(cancelledError());
+        return std::unexpected{cancelledError()};
     }
 
     const CdIo_t* cdio = cdioHandle();
     if(!cdio) {
-        return std::unexpected(cdioError(DRIVER_OP_ERROR, tr("Failed to access audio CD drive %1").arg(m_device)));
+        return std::unexpected{cdioError(DRIVER_OP_ERROR, tr("Failed to access audio CD drive %1").arg(m_device))};
     }
 
     CdToc toc;
@@ -314,8 +315,8 @@ std::expected<CdToc, CdError> LibcdioDriveSession::readToc()
     const lsn_t leadout = cdio_get_track_lsn(cdio, CDIO_CDROM_LEADOUT_TRACK);
     if(toc.firstTrackNumber == CDIO_INVALID_TRACK || toc.lastTrackNumber == CDIO_INVALID_TRACK
        || leadout == CDIO_INVALID_LSN) {
-        return std::unexpected(cdioError(DRIVER_OP_ERROR, tr("Failed to read the CD TOC from %1").arg(m_device),
-                                         takeDriveMessages(m_drive)));
+        return std::unexpected{cdioError(DRIVER_OP_ERROR, tr("Failed to read the CD TOC from %1").arg(m_device),
+                                         takeDriveMessages(m_drive))};
     }
 
     toc.leadoutSector = leadout;
@@ -326,8 +327,8 @@ std::expected<CdToc, CdError> LibcdioDriveSession::readToc()
         const lsn_t nextSector
             = number < toc.lastTrackNumber ? cdio_get_track_lsn(cdio, static_cast<track_t>(number + 1)) : leadout;
         if(firstSector == CDIO_INVALID_LSN || nextSector == CDIO_INVALID_LSN) {
-            return std::unexpected(
-                cdioError(DRIVER_OP_ERROR, tr("Failed to read a CD track boundary from %1").arg(m_device)));
+            return std::unexpected{
+                cdioError(DRIVER_OP_ERROR, tr("Failed to read a CD track boundary from %1").arg(m_device))};
         }
         toc.tracks.push_back({.number             = number,
                               .firstSector        = firstSector,
@@ -336,8 +337,8 @@ std::expected<CdToc, CdError> LibcdioDriveSession::readToc()
     }
 
     if(const auto valid = validateToc(toc); !valid) {
-        return std::unexpected(
-            CdError{.code = CdDriveError::NotAudioDisc, .message = invalidTocUserMessage(), .platformCode = 0});
+        return std::unexpected{
+            CdError{.code = CdDriveError::NotAudioDisc, .message = invalidTocUserMessage(), .platformCode = 0}};
     }
 
     return toc;
@@ -368,13 +369,42 @@ CdText LibcdioDriveSession::readCdText(const CdToc& toc)
     return result;
 }
 
+std::expected<QByteArray, CdError> LibcdioDriveSession::readSubchannelQ(int sector)
+{
+    if(m_cancelled.load()) {
+        return std::unexpected{cancelledError()};
+    }
+    if(const auto valid = validateSectorReadRequest(sector, 1, 1); !valid) {
+        return std::unexpected{valid.error()};
+    }
+
+    const CdIo_t* cdio = cdioHandle();
+    if(!cdio) {
+        return std::unexpected{cdioError(DRIVER_OP_ERROR, tr("Failed to access audio CD drive %1").arg(m_device))};
+    }
+
+    // Request audio as well as Q data: some drives reject subchannel-only reads.
+    static constexpr auto SubchannelBytes = 16;
+    QByteArray block{BytesPerSector + SubchannelBytes, '\0'};
+    const driver_return_code_t status
+        = mmc_read_cd(cdio, block.data(), sector, 1, false, false, 0, true, false, 0, 2, block.size(), 1);
+    if(m_cancelled.load()) {
+        return std::unexpected{cancelledError()};
+    }
+    if(status != DRIVER_OP_SUCCESS) {
+        return std::unexpected{cdioError(status, tr("Failed to read CD Q subchannel data from %1").arg(m_device))};
+    }
+
+    return block.right(SubchannelBytes);
+}
+
 std::expected<CdSectorRead, CdError> LibcdioDriveSession::readAudioSectors(int firstSector, int count)
 {
     if(m_cancelled.load()) {
-        return std::unexpected(cancelledError());
+        return std::unexpected{cancelledError()};
     }
     if(const auto valid = validateSectorReadRequest(firstSector, count, MaxSectorsPerRead); !valid) {
-        return std::unexpected(valid.error());
+        return std::unexpected{valid.error()};
     }
     if(count == 0) {
         return CdSectorRead{};
@@ -382,7 +412,7 @@ std::expected<CdSectorRead, CdError> LibcdioDriveSession::readAudioSectors(int f
 
     const CdIo_t* cdio = cdioHandle();
     if(!cdio) {
-        return std::unexpected(cdioError(DRIVER_OP_ERROR, tr("Failed to access audio CD drive %1").arg(m_device)));
+        return std::unexpected{cdioError(DRIVER_OP_ERROR, tr("Failed to access audio CD drive %1").arg(m_device))};
     }
 
     CdSectorRead result{.pcm = QByteArray(count * BytesPerSector, Qt::Uninitialized), .sectorsRead = count};
@@ -390,7 +420,7 @@ std::expected<CdSectorRead, CdError> LibcdioDriveSession::readAudioSectors(int f
     const driver_return_code_t status
         = cdio_read_audio_sectors(cdio, result.pcm.data(), firstSector, static_cast<uint32_t>(count));
     if(status != DRIVER_OP_SUCCESS) {
-        return std::unexpected(cdioError(status, tr("Failed to read CD audio sectors from %1").arg(m_device)));
+        return std::unexpected{cdioError(status, tr("Failed to read CD audio sectors from %1").arg(m_device))};
     }
 
     return result;
@@ -403,24 +433,24 @@ std::expected<CdSectorRead, CdError> LibcdioDriveSession::readAudioSectorsSecure
         return readAudioSectors(firstSector, count);
     }
     if(m_cancelled.load()) {
-        return std::unexpected(cancelledError());
+        return std::unexpected{cancelledError()};
     }
     if(const auto valid = validateSectorReadRequest(firstSector, count, MaxSectorsPerRead); !valid) {
-        return std::unexpected(valid.error());
+        return std::unexpected{valid.error()};
     }
     if(count == 0) {
         return CdSectorRead{};
     }
     if(const auto initialized = ensureParanoiaDrive(); !initialized) {
-        return std::unexpected(initialized.error());
+        return std::unexpected{initialized.error()};
     }
 
     if(!m_paranoia) {
         m_paranoia = cdio_paranoia_init(m_drive);
         if(!m_paranoia) {
-            return std::unexpected(cdioError(DRIVER_OP_ERROR,
+            return std::unexpected{cdioError(DRIVER_OP_ERROR,
                                              tr("Failed to initialise secure CD extraction for %1").arg(m_device),
-                                             takeDriveMessages(m_drive)));
+                                             takeDriveMessages(m_drive))};
         }
     }
 
@@ -433,9 +463,9 @@ std::expected<CdSectorRead, CdError> LibcdioDriveSession::readAudioSectorsSecure
     }
     if(policyChanged || m_nextParanoiaSector != firstSector) {
         if(cdio_paranoia_seek(m_paranoia, firstSector, SEEK_SET) < 0) {
-            return std::unexpected(cdioError(DRIVER_OP_ERROR,
+            return std::unexpected{cdioError(DRIVER_OP_ERROR,
                                              tr("Failed to seek the secure CD reader for %1").arg(m_device),
-                                             takeDriveMessages(m_drive)));
+                                             takeDriveMessages(m_drive))};
         }
     }
 
@@ -449,13 +479,13 @@ std::expected<CdSectorRead, CdError> LibcdioDriveSession::readAudioSectorsSecure
         const ScopedParanoiaDiagnostics scopedDiagnostics{diagnostics};
         for(int index{0}; index < count; ++index) {
             if(m_cancelled.load()) {
-                return std::unexpected(cancelledError());
+                return std::unexpected{cancelledError()};
             }
             const int16_t* pcm = cdio_paranoia_read_limited(m_paranoia, ScopedParanoiaDiagnostics::callback, retries);
             if(!pcm) {
-                return std::unexpected(cdioError(DRIVER_OP_ERROR,
+                return std::unexpected{cdioError(DRIVER_OP_ERROR,
                                                  tr("Failed to read securely from audio CD drive %1").arg(m_device),
-                                                 takeDriveMessages(m_drive)));
+                                                 takeDriveMessages(m_drive))};
             }
             result.pcm.append(reinterpret_cast<const char*>(pcm), BytesPerSector);
             ++result.sectorsRead;
@@ -481,20 +511,20 @@ std::expected<CdSectorRead, CdError> LibcdioDriveSession::readAudioSectorsSecure
 std::expected<void, CdError> LibcdioDriveSession::setReadSpeed(int speed)
 {
     if(speed <= 0) {
-        return std::unexpected(CdError{.code         = CdDriveError::Unsupported,
+        return std::unexpected{CdError{.code         = CdDriveError::Unsupported,
                                        .message      = tr("The requested CD read-speed limit is invalid"),
-                                       .platformCode = EINVAL});
+                                       .platformCode = EINVAL}};
     }
 
     const CdIo_t* cdio = cdioHandle();
     if(!cdio) {
-        return std::unexpected(
-            cdioError(DRIVER_OP_ERROR, tr("Failed to limit the CD read speed for %1").arg(m_device)));
+        return std::unexpected{
+            cdioError(DRIVER_OP_ERROR, tr("Failed to limit the CD read speed for %1").arg(m_device))};
     }
 
     const driver_return_code_t status = cdio_set_speed(cdio, speed);
     if(status != DRIVER_OP_SUCCESS) {
-        return std::unexpected(cdioError(status, tr("Failed to limit the CD read speed for %1").arg(m_device)));
+        return std::unexpected{cdioError(status, tr("Failed to limit the CD read speed for %1").arg(m_device))};
     }
 
     return {};
@@ -521,7 +551,7 @@ std::expected<void, CdError> LibcdioDriveSession::ensureParanoiaDrive()
         return {};
     }
     if(!m_cdio) {
-        return std::unexpected(cdioError(DRIVER_OP_ERROR, tr("Failed to access audio CD drive %1").arg(m_device)));
+        return std::unexpected{cdioError(DRIVER_OP_ERROR, tr("Failed to access audio CD drive %1").arg(m_device))};
     }
 
     char* messages{nullptr};
@@ -531,8 +561,8 @@ std::expected<void, CdError> LibcdioDriveSession::ensureParanoiaDrive()
         cdio_cddap_free_messages(messages);
     }
     if(!drive) {
-        return std::unexpected(
-            cdioError(DRIVER_OP_ERROR, tr("Failed to initialise secure CD extraction for %1").arg(m_device), detail));
+        return std::unexpected{
+            cdioError(DRIVER_OP_ERROR, tr("Failed to initialise secure CD extraction for %1").arg(m_device), detail)};
     }
 
     // The cdda drive owns the CdIo handle after successfully identifying
@@ -542,8 +572,8 @@ std::expected<void, CdError> LibcdioDriveSession::ensureParanoiaDrive()
     if(opened != 0) {
         const QString openDetail = takeDriveMessages(drive);
         cdio_cddap_close(drive);
-        return std::unexpected(
-            cddaError(opened, tr("Failed to initialise secure CD extraction for %1").arg(m_device), openDetail));
+        return std::unexpected{
+            cddaError(opened, tr("Failed to initialise secure CD extraction for %1").arg(m_device), openDetail)};
     }
 
     m_drive = drive;

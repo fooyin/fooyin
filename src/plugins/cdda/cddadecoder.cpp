@@ -19,6 +19,7 @@
 
 #include "cddadecoder.h"
 
+#include "cddapregap.h"
 #include "cddatoc.h"
 #include "cddaurl.h"
 
@@ -302,6 +303,32 @@ QStringList CddaDecoder::takeWarnings()
         m_warnings.append(m_sectorReader->takeWarnings());
     }
     return std::exchange(m_warnings, {});
+}
+
+std::expected<CueTrackInfo, QString> CddaDecoder::cueTrackInfo(const std::function<bool()>& shouldCancel)
+{
+    if(!m_initialised || !m_forConversion) {
+        return std::unexpected{tr("CD pregap discovery requires an initialised ripping decoder")};
+    }
+    if(!acquireLease()) {
+        return std::unexpected{m_error};
+    }
+
+    const auto pregap = discoverPregap(*m_lease->session(), m_toc, m_track.number, [&] {
+        return abortToken().stop_requested() || (shouldCancel && shouldCancel());
+    });
+    if(!pregap) {
+        return std::unexpected{pregap.error().message};
+    }
+
+    CueTrackInfo info{.sourceId    = m_discId,
+                      .firstFrame  = static_cast<uint64_t>(m_track.firstSector) * FramesPerSector,
+                      .endFrame    = static_cast<uint64_t>(m_track.endSectorExclusive) * FramesPerSector,
+                      .pregapFrame = {}};
+    if(*pregap) {
+        info.pregapFrame = static_cast<uint64_t>(**pregap) * FramesPerSector;
+    }
+    return info;
 }
 
 void CddaDecoder::interruptRead()

@@ -786,11 +786,11 @@ set(SOURCES
     theme/tabappearance.h
     theme/themeappearance.cpp
     theme/themeappearance.h
-    theme/toolbarappearance.cpp
-    theme/toolbarappearance.h
     theme/themepreset.cpp
     theme/themepreset.h
     theme/themeregistry.cpp
+    theme/toolbarappearance.cpp
+    theme/toolbarappearance.h
     theme/toolbuttonappearance.cpp
     theme/toolbuttonappearance.h
     theme/tooltipappearance.cpp

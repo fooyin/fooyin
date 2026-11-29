@@ -23,6 +23,7 @@
 #include "cddadrivesettings.h"
 
 #include <core/engine/audioinput.h>
+#include <core/engine/conversion/cueprovider.h>
 
 #include <QByteArray>
 
@@ -31,7 +32,8 @@
 #include <optional>
 
 namespace Fooyin::Cdda {
-class CddaDecoder : public AudioDecoder
+class CddaDecoder : public AudioDecoder,
+                    public ConversionCueProvider
 {
     Q_DECLARE_TR_FUNCTIONS(Fooyin::Cdda::CddaDecoder)
 
@@ -52,6 +54,8 @@ public:
     ReadResult readAudio(size_t bytes) override;
     AudioBuffer readBuffer(size_t bytes) override;
     [[nodiscard]] QStringList takeWarnings() override;
+
+    std::expected<CueTrackInfo, QString> cueTrackInfo(const std::function<bool()>& shouldCancel) override;
 
 protected:
     void interruptRead() override;

@@ -91,6 +91,8 @@ public:
 
     virtual std::expected<CdToc, CdError> readToc() = 0;
     virtual CdText readCdText(const CdToc& toc);
+    //! Reads the 16-byte MMC Q subchannel block for one audio sector, without drive-offset correction.
+    virtual std::expected<QByteArray, CdError> readSubchannelQ(int sector);
     virtual std::expected<CdSectorRead, CdError> readAudioSectors(int firstSector, int count) = 0;
     /*! Reads sectors using the requested extraction policy.
      *  Backends without an error-correcting reader support Disabled only.

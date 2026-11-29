@@ -61,7 +61,7 @@ public:
     {
         ++m_state->tocCalls;
         if(m_state->error) {
-            return std::unexpected(*m_state->error);
+            return std::unexpected{*m_state->error};
         }
         return m_state->toc;
     }
@@ -103,8 +103,8 @@ public:
     std::expected<OpenedDrive, CdError> open(const QString& driveId) override
     {
         if(driveId != u"drive-a"_s) {
-            return std::unexpected(
-                CdError{.code = CdDriveError::Unsupported, .message = u"Unknown drive"_s, .platformCode = 0});
+            return std::unexpected{
+                CdError{.code = CdDriveError::Unsupported, .message = u"Unknown drive"_s, .platformCode = 0}};
         }
         ++m_state->openCalls;
         return OpenedDrive{.drive = drives().front(), .session = std::make_unique<FakeSession>(m_state)};

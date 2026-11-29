@@ -21,6 +21,8 @@
 
 #include "ffmpeg/ffmpeginput.h"
 
+#include <core/engine/conversion/cueprovider.h>
+
 #include <QByteArray>
 #include <QIODevice>
 #include <QLoggingCategory>
@@ -289,6 +291,11 @@ std::optional<AudioDecoder::TimedTrackChange> CarrierDecoder::takeTimedTrackChan
 int CarrierDecoder::bitrate() const
 {
     return p->activeDecoder()->bitrate();
+}
+
+ConversionCueProvider* CarrierDecoder::cueProvider() const
+{
+    return p->secondary ? nullptr : dynamic_cast<ConversionCueProvider*>(p->primary.get());
 }
 
 std::optional<AudioFormat> CarrierDecoder::init(const AudioSource& source, const Track& track, DecoderOptions options)

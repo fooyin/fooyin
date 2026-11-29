@@ -58,10 +58,19 @@ public:
                      std::shared_ptr<ConversionInputObserver> sourceObserver,
                      std::function<void(const std::vector<ConversionTrackResult>&)> completion) override;
 
-    void start(ConversionJob job, QString askFolder, bool showReport, bool showOutputFiles);
-    void start(ConversionJob job, QString askFolder, bool showReport, bool showOutputFiles,
-               std::shared_ptr<ConversionInputObserver> sourceObserver,
-               std::function<void(const std::vector<ConversionTrackResult>&)> completion);
+    struct StartOptions
+    {
+        ConversionJob job;
+        QString askFolder;
+        bool showReport{true};
+        bool showOutputFiles{false};
+        std::shared_ptr<ConversionInputObserver> sourceObserver;
+        std::function<void(const std::vector<ConversionTrackResult>&)> completion;
+        bool writeCueSheet{true};
+        bool embedCueSheet{false};
+    };
+
+    void start(StartOptions options);
 
 Q_SIGNALS:
     void conversionPresetsChanged();

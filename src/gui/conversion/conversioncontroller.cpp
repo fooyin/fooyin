@@ -181,9 +181,7 @@ class ConversionSession : public QObject
 
 public:
     ConversionSession(std::shared_ptr<AudioLoader> audioLoader, AudioEncoderRegistry* encoderRegistry,
-                      DspRegistry* dspRegistry, ConversionJob job, QString askFolder, bool showReport,
-                      bool showOutputFiles, std::shared_ptr<ConversionInputObserver> sourceObserver,
-                      std::function<void(const std::vector<ConversionTrackResult>&)> completion, QWidget* parentWindow,
+                      DspRegistry* dspRegistry, ConversionController::StartOptions options, QWidget* parentWindow,
                       QObject* parent);
 
     void start();
@@ -199,6 +197,8 @@ private:
     QString m_askFolder;
     bool m_showReport;
     bool m_showOutputFiles;
+    bool m_writeCueSheet;
+    bool m_embedCueSheet;
     std::shared_ptr<ConversionInputObserver> m_sourceObserver;
     std::function<void(const std::vector<ConversionTrackResult>&)> m_completion;
     QWidget* m_parentWindow;
@@ -211,20 +211,20 @@ Q_SIGNALS:
 };
 
 ConversionSession::ConversionSession(std::shared_ptr<AudioLoader> audioLoader, AudioEncoderRegistry* encoderRegistry,
-                                     DspRegistry* dspRegistry, ConversionJob job, QString askFolder, bool showReport,
-                                     bool showOutputFiles, std::shared_ptr<ConversionInputObserver> sourceObserver,
-                                     std::function<void(const std::vector<ConversionTrackResult>&)> completion,
+                                     DspRegistry* dspRegistry, ConversionController::StartOptions options,
                                      QWidget* parentWindow, QObject* parent)
     : QObject{parent}
     , m_audioLoader{std::move(audioLoader)}
     , m_encoderRegistry{encoderRegistry}
     , m_dspRegistry{dspRegistry}
-    , m_job{std::move(job)}
-    , m_askFolder{std::move(askFolder)}
-    , m_showReport{showReport}
-    , m_showOutputFiles{showOutputFiles}
-    , m_sourceObserver{std::move(sourceObserver)}
-    , m_completion{std::move(completion)}
+    , m_job{std::move(options.job)}
+    , m_askFolder{std::move(options.askFolder)}
+    , m_showReport{options.showReport}
+    , m_showOutputFiles{options.showOutputFiles}
+    , m_writeCueSheet{options.writeCueSheet}
+    , m_embedCueSheet{options.embedCueSheet}
+    , m_sourceObserver{std::move(options.sourceObserver)}
+    , m_completion{std::move(options.completion)}
     , m_parentWindow{parentWindow}
     , m_cancelled{std::make_shared<std::atomic_bool>(false)}
     , m_progress{new ElapsedProgressDialog(tr("Preparing conversion…"), tr("Cancel"), 0, 100, parentWindow)}
@@ -249,7 +249,8 @@ void ConversionSession::start()
     const auto future = Utils::asyncExec([audioLoader = m_audioLoader, encoderRegistry = m_encoderRegistry,
                                           dspRegistry = m_dspRegistry, job = m_job, askFolder = m_askFolder,
                                           cancelled = m_cancelled, progress = m_progress, session = this,
-                                          sourceObserver         = m_sourceObserver,
+                                          sourceObserver = m_sourceObserver, writeCueSheet = m_writeCueSheet,
+                                          embedCueSheet          = m_embedCueSheet,
                                           maxParallelConversions = ConverterSettings::maxParallelConversions()]() {
         ConversionRunner::Request request;
         request.audioLoader     = audioLoader.get();
@@ -347,7 +348,7 @@ void ConversionSession::start()
                 Qt::QueuedConnection);
             return invoked ? decisionFuture.get() : ExistingFileMode::Ask;
         };
-        return ConversionRunner::run(request);
+        return ConversionRunner::run(request, writeCueSheet, embedCueSheet);
     });
 
     m_watcher->setFuture(future);
@@ -454,10 +455,20 @@ void ConversionController::showSetup(const TrackList& tracks, const QString& sug
                              .preset          = job.preset,
                              .showReport      = showReport,
                              .showOutputFiles = showOutputFiles,
+                             .writeCueSheet   = setup->writeCueSheet(),
+                             .embedCueSheet   = setup->embedCueSheet(),
                          });
                          Q_EMIT conversionPresetsChanged();
-                         start(std::move(job), setup->askFolder(), showReport, showOutputFiles,
-                               std::move(sourceObserver), std::move(completion));
+                         start({
+                             .job             = std::move(job),
+                             .askFolder       = setup->askFolder(),
+                             .showReport      = showReport,
+                             .showOutputFiles = showOutputFiles,
+                             .sourceObserver  = std::move(sourceObserver),
+                             .completion      = std::move(completion),
+                             .writeCueSheet   = setup->writeCueSheet(),
+                             .embedCueSheet   = setup->embedCueSheet(),
+                         });
                      });
 
     setup->show();
@@ -520,35 +531,27 @@ bool ConversionController::startPreset(const QString& presetId, const TrackList&
     ConverterSettings::setCurrentConversionPreset(lastUsed);
     Q_EMIT conversionPresetsChanged();
 
-    start({.tracks = tracks, .preset = std::move(selected.preset)}, std::move(askFolder), selected.showReport,
-          selected.showOutputFiles, std::move(sourceObserver), std::move(completion));
+    start({
+        .job             = {.tracks = tracks, .preset = std::move(selected.preset)},
+        .askFolder       = std::move(askFolder),
+        .showReport      = selected.showReport,
+        .showOutputFiles = selected.showOutputFiles,
+        .sourceObserver  = std::move(sourceObserver),
+        .completion      = std::move(completion),
+        .writeCueSheet   = selected.writeCueSheet,
+        .embedCueSheet   = selected.embedCueSheet,
+    });
     return true;
 }
 
-void ConversionController::start(ConversionJob job, QString askFolder, bool showReport, bool showOutputFiles)
+void ConversionController::start(StartOptions options)
 {
-    start(std::move(job), std::move(askFolder), showReport, showOutputFiles, {}, {});
-}
-
-void ConversionController::start(ConversionJob job, QString askFolder, bool showReport, bool showOutputFiles,
-                                 std::shared_ptr<ConversionInputObserver> sourceObserver,
-                                 std::function<void(const std::vector<ConversionTrackResult>&)> completion)
-{
-    if(job.tracks.empty()) {
+    if(options.job.tracks.empty()) {
         return;
     }
 
-    auto* session = new ConversionSession{m_audioLoader,
-                                          m_encoderRegistry,
-                                          m_dspRegistry,
-                                          std::move(job),
-                                          std::move(askFolder),
-                                          showReport,
-                                          showOutputFiles,
-                                          std::move(sourceObserver),
-                                          std::move(completion),
-                                          m_parentWindow,
-                                          this};
+    auto* session = new ConversionSession{m_audioLoader,      m_encoderRegistry, m_dspRegistry,
+                                          std::move(options), m_parentWindow,    this};
     QObject::connect(session, &ConversionSession::convertedFilesReady, this,
                      &ConversionController::convertedFilesReady);
     session->start();

@@ -54,10 +54,10 @@ std::expected<CdSectorRead, CdError> CddaSectorReader::readAudioSectors(int firs
         qCWarning(CDDA_SECTOR_READER) << "Rejected invalid sector request:"
                                       << "firstSector=" << firstSector << "count=" << count
                                       << "maximum=" << MaximumSectorsPerPolicyRead;
-        return std::unexpected(internalReadError());
+        return std::unexpected{internalReadError()};
     }
     if(const auto cancelled = cancellationError()) {
-        return std::unexpected(*cancelled);
+        return std::unexpected{*cancelled};
     }
     if(count == 0) {
         return CdSectorRead{};
@@ -71,8 +71,8 @@ std::expected<CdFrameRead, CdError> CddaSectorReader::readCorrectedFrames(const 
                                                                           int readOffsetFrames)
 {
     if(const auto valid = validateToc(toc); !valid) {
-        return std::unexpected(
-            CdError{.code = CdDriveError::NotAudioDisc, .message = invalidTocUserMessage(), .platformCode = 0});
+        return std::unexpected{
+            CdError{.code = CdDriveError::NotAudioDisc, .message = invalidTocUserMessage(), .platformCode = 0}};
     }
 
     const auto trackIt = std::ranges::find(toc.tracks, track);
@@ -81,7 +81,7 @@ std::expected<CdFrameRead, CdError> CddaSectorReader::readCorrectedFrames(const 
                                       << "track=" << track.number << "isAudio=" << track.isAudio
                                       << "inToc=" << (trackIt != toc.tracks.end()) << "frameCount=" << frameCount
                                       << "maximum=" << MaximumFramesPerPolicyRead;
-        return std::unexpected(internalReadError());
+        return std::unexpected{internalReadError()};
     }
 
     const uint64_t trackFrames = static_cast<uint64_t>(track.endSectorExclusive - track.firstSector) * FramesPerSector;
@@ -89,10 +89,10 @@ std::expected<CdFrameRead, CdError> CddaSectorReader::readCorrectedFrames(const 
         qCWarning(CDDA_SECTOR_READER) << "Rejected out-of-range track-frame request:"
                                       << "track=" << track.number << "firstFrame=" << firstFrame
                                       << "frameCount=" << frameCount << "trackFrames=" << trackFrames;
-        return std::unexpected(internalReadError());
+        return std::unexpected{internalReadError()};
     }
     if(const auto cancelled = cancellationError()) {
-        return std::unexpected(*cancelled);
+        return std::unexpected{*cancelled};
     }
     if(frameCount == 0) {
         return CdFrameRead{};
@@ -146,7 +146,7 @@ std::expected<CdFrameRead, CdError> CddaSectorReader::readCorrectedFrames(const 
             const int sectorCount = std::min(endSectorExclusive - sector, MaximumSectorsPerPolicyRead);
             auto read             = readAudioSectors(sector, sectorCount);
             if(!read) {
-                return std::unexpected(read.error());
+                return std::unexpected{read.error()};
             }
             sectorPcm.append(read->pcm);
             sector += read->sectorsRead;
@@ -158,7 +158,7 @@ std::expected<CdFrameRead, CdError> CddaSectorReader::readCorrectedFrames(const 
             qCWarning(CDDA_SECTOR_READER)
                 << "Corrected CD read produced an invalid PCM window:"
                 << "bufferBytes=" << sectorPcm.size() << "byteOffset=" << byteOffset << "byteCount=" << byteCount;
-            return std::unexpected(internalReadError());
+            return std::unexpected{internalReadError()};
         }
 
         output.pcm.append(sectorPcm.constData() + byteOffset, byteCount);
@@ -175,7 +175,7 @@ std::expected<CdFrameRead, CdError> CddaSectorReader::readCorrectedFrames(const 
         qCWarning(CDDA_SECTOR_READER) << "Corrected CD read produced an incomplete PCM buffer:"
                                       << "actualBytes=" << output.pcm.size()
                                       << "expectedBytes=" << static_cast<qsizetype>(frameCount) * BytesPerPcmFrame;
-        return std::unexpected(internalReadError());
+        return std::unexpected{internalReadError()};
     }
 
     output.framesRead = frameCount;
@@ -195,7 +195,7 @@ std::expected<CdSectorRead, CdError> CddaSectorReader::readExact(int firstSector
 
     while(output.sectorsRead < count) {
         if(const auto cancelled = cancellationError()) {
-            return std::unexpected(*cancelled);
+            return std::unexpected{*cancelled};
         }
 
         const int remaining = count - output.sectorsRead;
@@ -203,19 +203,19 @@ std::expected<CdSectorRead, CdError> CddaSectorReader::readExact(int firstSector
 
         auto read = m_session->readAudioSectorsSecure(firstSector + output.sectorsRead, requested, m_security);
         if(!read) {
-            return std::unexpected(read.error());
+            return std::unexpected{read.error()};
         }
         if(const auto valid = validateSectorRead(*read, requested); !valid) {
-            return std::unexpected(valid.error());
+            return std::unexpected{valid.error()};
         }
         if(const auto cancelled = cancellationError()) {
-            return std::unexpected(*cancelled);
+            return std::unexpected{*cancelled};
         }
         if(read->sectorsRead == 0) {
             qCWarning(CDDA_SECTOR_READER) << "CD drive made no progress while completing a sector request:"
                                           << "firstSector=" << firstSector << "requestedSectors=" << count
                                           << "completedSectors=" << output.sectorsRead;
-            return std::unexpected(internalReadError());
+            return std::unexpected{internalReadError()};
         }
 
         output.pcm.append(read->pcm);

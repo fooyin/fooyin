@@ -46,12 +46,12 @@ QString normalisedDriveName(QString value)
 std::expected<AccurateRip::DiscLayout, QString> accurateRipLayout(const CdToc& toc)
 {
     if(const auto valid = validateToc(toc); !valid) {
-        return std::unexpected(invalidTocUserMessage());
+        return std::unexpected{invalidTocUserMessage()};
     }
 
     if(!std::ranges::all_of(toc.tracks, &CdTocTrack::isAudio)) {
-        return std::unexpected(QCoreApplication::translate(
-            "Fooyin::Cdda::AccurateRip", "AccurateRip verification of mixed-mode discs is not supported"));
+        return std::unexpected{QCoreApplication::translate(
+            "Fooyin::Cdda::AccurateRip", "AccurateRip verification of mixed-mode discs is not supported")};
     }
 
     AccurateRip::DiscLayout layout;
@@ -64,7 +64,7 @@ std::expected<AccurateRip::DiscLayout, QString> accurateRipLayout(const CdToc& t
     }
 
     if(const auto valid = AccurateRip::validateLayout(layout); !valid) {
-        return std::unexpected(valid.error());
+        return std::unexpected{valid.error()};
     }
 
     return layout;
@@ -73,7 +73,7 @@ std::expected<AccurateRip::DiscLayout, QString> accurateRipLayout(const CdToc& t
 std::expected<AccurateRip::DiscId, QString> accurateRipDiscId(const CdToc& toc)
 {
     const auto layout = accurateRipLayout(toc);
-    return layout ? AccurateRip::discId(*layout) : std::unexpected(layout.error());
+    return layout ? AccurateRip::discId(*layout) : std::unexpected{layout.error()};
 }
 
 QUrl accurateRipDiscUrl(const AccurateRip::DiscId& id)

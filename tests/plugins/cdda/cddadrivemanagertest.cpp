@@ -79,7 +79,7 @@ public:
         }
         ++m_state->tocCalls;
         if(m_state->error) {
-            return std::unexpected(*m_state->error);
+            return std::unexpected{*m_state->error};
         }
         return m_state->toc;
     }
@@ -135,8 +135,8 @@ public:
     {
         const auto it = m_drives.find(driveId);
         if(it == m_drives.end()) {
-            return std::unexpected(
-                CdError{.code = CdDriveError::Unsupported, .message = u"Missing drive"_s, .platformCode = 0});
+            return std::unexpected{
+                CdError{.code = CdDriveError::Unsupported, .message = u"Missing drive"_s, .platformCode = 0}};
         }
         ++it->second->openCalls;
         return OpenedDrive{.drive = it->second->info, .session = std::make_unique<FakeSession>(it->second)};

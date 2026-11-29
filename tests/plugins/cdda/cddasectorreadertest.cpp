@@ -57,8 +57,8 @@ public:
 
     std::expected<CdToc, CdError> readToc() override
     {
-        return std::unexpected(CdError{
-            .code = CdDriveError::Unsupported, .message = u"Not used by sector reader tests"_s, .platformCode = 0});
+        return std::unexpected{CdError{
+            .code = CdDriveError::Unsupported, .message = u"Not used by sector reader tests"_s, .platformCode = 0}};
     }
 
     std::expected<CdSectorRead, CdError> readAudioSectors(int firstSector, int count) override
@@ -204,8 +204,8 @@ TEST(CddaSectorReaderTest, DelegatesSecurityPolicyAndWarningsToBackend)
 TEST(CddaSectorReaderTest, PropagatesBackendPolicyFailureWithoutRetrying)
 {
     auto session = std::make_unique<FakeSession>([](int, int, int) -> std::expected<CdSectorRead, CdError> {
-        return std::unexpected(
-            CdError{.code = CdDriveError::ReadFailed, .message = u"Secure reader failed"_s, .platformCode = 5});
+        return std::unexpected{
+            CdError{.code = CdDriveError::ReadFailed, .message = u"Secure reader failed"_s, .platformCode = 5}};
     });
     CddaSectorReader reader{session.get(), CdRippingSecurity::Paranoid};
 

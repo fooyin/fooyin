@@ -20,14 +20,17 @@
 #include <core/engine/conversion/conversionrunner.h>
 
 #include "audioutils.h"
+#include "cueprovider.h"
 #include "output/postprocessor/replaygainprocessor.h"
 #include "outputtransaction.h"
+#include "playlist/cuewriter.h"
 
 #include <core/engine/audioconverter.h>
 #include <core/engine/dsp/dspchain.h>
 #include <core/engine/dsp/dspregistry.h>
 #include <core/engine/dsp/processingbuffer.h>
 #include <core/engine/dsp/processingbufferlist.h>
+#include <core/engine/input/carrierdecoder.h>
 #include <core/engine/verification/audioverifier.h>
 #include <utils/scopeguard.h>
 
@@ -485,6 +488,8 @@ struct TrackEncodingResult
     AudioFormat encoderInputFormat;
     QString error;
     QStringList warnings;
+    uint64_t framesWritten{0};
+    std::optional<CueTrackInfo> cueInfo{};
 };
 
 struct SharedProcessingContext
@@ -506,10 +511,20 @@ TrackEncodingResult trackEncodingFailure(QString error, const AudioFormat& forma
     };
 }
 
-TrackEncodingResult encodeTrack(const ConversionRunner::Request& request, const Track& track, int index,
-                                const QString& outputPath, const QString& encoderOutputPath, AudioEncoder& encoder,
-                                bool initialiseEncoder, const AudioFormat& requiredFormat,
-                                SharedProcessingContext* sharedProcessing = nullptr, bool flushProcessingAtEnd = true)
+struct TrackEncodingOptions
+{
+    int index{0};
+    QString outputPath;
+    QString encoderOutputPath;
+    bool initialiseEncoder{true};
+    AudioFormat requiredFormat{};
+    SharedProcessingContext* sharedProcessing{nullptr};
+    bool flushProcessingAtEnd{true};
+    bool createCueSheet{true};
+};
+
+TrackEncodingResult encodeTrack(const ConversionRunner::Request& request, const Track& track, AudioEncoder& encoder,
+                                const TrackEncodingOptions& options)
 {
     std::optional<uint64_t> previewDuration;
     if(request.job.preset.preview.enabled) {
@@ -541,7 +556,7 @@ TrackEncodingResult encodeTrack(const ConversionRunner::Request& request, const 
         loaded.decoder->seek(track.offset());
     }
 
-    reportProgress(request, index, track, outputPath, 0);
+    reportProgress(request, options.index, track, options.outputPath, 0);
 
     const bool hasReplayGain = request.job.preset.processing.replayGainMode != ConversionReplayGainMode::None;
     const bool hasDsp        = !request.job.preset.processing.dspChain.empty();
@@ -573,6 +588,7 @@ TrackEncodingResult encodeTrack(const ConversionRunner::Request& request, const 
     QString dspError;
     AudioFormat encoderInputFormat;
 
+    auto* sharedProcessing{options.sharedProcessing};
     if(sharedProcessing && hasDsp) {
         if(!sharedProcessing->prepared) {
             sharedProcessing->processingInputFormat = processingInputFormat;
@@ -623,14 +639,14 @@ TrackEncodingResult encodeTrack(const ConversionRunner::Request& request, const 
         encoderInputFormat = dspChain ? dspChain->outputFormat() : processingInputFormat;
     }
 
-    if(requiredFormat.isValid() && encoderInputFormat != requiredFormat) {
+    if(options.requiredFormat.isValid() && encoderInputFormat != options.requiredFormat) {
         return trackEncodingFailure(u"Merged tracks must have matching processed audio formats"_s, encoderInputFormat);
     }
 
-    if(initialiseEncoder) {
+    if(options.initialiseEncoder) {
         const AudioEncoderSettings encoderSettings
             = encoderSettingsForTrack(request.job.preset.encoder, track, encoderInputFormat);
-        const auto result = encoder.init(encoderOutputPath, encoderInputFormat, encoderSettings);
+        const auto result = encoder.init(options.encoderOutputPath, encoderInputFormat, encoderSettings);
         if(!result.ok) {
             return trackEncodingFailure(result.error, encoderInputFormat);
         }
@@ -638,8 +654,27 @@ TrackEncodingResult encodeTrack(const ConversionRunner::Request& request, const 
 
     bool failed{false};
     bool sourceComplete{false};
+    uint64_t framesWritten{0};
     QString error;
     AudioEncoder::Result encoderResult;
+    std::optional<CueTrackInfo> cueInfo;
+    QStringList cueWarnings;
+
+    const QString extension = QFileInfo{options.outputPath}.suffix().toLower();
+    if(options.createCueSheet && request.job.preset.destination.outputStyle != OutputStyle::IndividualFiles && !hasDsp
+       && !previewDuration && track.offset() == 0 && (extension == "wav"_L1 || extension == "flac"_L1)) {
+        const auto* carrier = dynamic_cast<CarrierDecoder*>(loaded.decoder.get());
+        if(auto* provider
+           = carrier ? carrier->cueProvider() : dynamic_cast<ConversionCueProvider*>(loaded.decoder.get())) {
+            if(const auto info = provider->cueTrackInfo([&request] { return shouldCancel(request); })) {
+                cueInfo = *info;
+            }
+            else {
+                cueWarnings.append(
+                    u"CUE pregap information is incomplete for ‘%1’: %2"_s.arg(track.effectiveTitle(), info.error()));
+            }
+        }
+    }
 
     if(request.sourceObserver) {
         request.sourceObserver->trackStarted(track, *loaded.format);
@@ -704,7 +739,8 @@ TrackEncodingResult encodeTrack(const ConversionRunner::Request& request, const 
                     error  = encoderResult.error;
                 }
                 else {
-                    reportProgress(request, index, track, outputPath, inputBuffer.endTime());
+                    framesWritten += static_cast<uint64_t>(inputBuffer.frameCount());
+                    reportProgress(request, options.index, track, options.outputPath, inputBuffer.endTime());
                 }
 
                 break;
@@ -725,7 +761,7 @@ TrackEncodingResult encodeTrack(const ConversionRunner::Request& request, const 
         }
     }
 
-    if(!failed && dspChain && flushProcessingAtEnd) {
+    if(!failed && dspChain && options.flushProcessingAtEnd) {
         ProcessingBufferList tailChunks;
         dspChain->flush(tailChunks, DspNode::FlushMode::EndOfTrack);
         encoderResult = writeProcessingChunks(encoder, tailChunks);
@@ -740,7 +776,9 @@ TrackEncodingResult encodeTrack(const ConversionRunner::Request& request, const 
         .cancelled          = false,
         .encoderInputFormat = encoderInputFormat,
         .error              = error,
-        .warnings           = loaded.decoder->takeWarnings(),
+        .warnings           = cueWarnings + loaded.decoder->takeWarnings(),
+        .framesWritten      = framesWritten,
+        .cueInfo            = std::move(cueInfo),
     };
 }
 
@@ -831,6 +869,21 @@ QString transferMetadata(const ConversionRunner::Request& request, const Track& 
     return {};
 }
 
+QString writeEmbeddedCue(const AudioLoader& loader, const QString& outputPath, const QByteArray& cue)
+{
+    Track outputTrack{outputPath};
+    if(!loader.readTrackMetadata(outputTrack)) {
+        return u"Failed to read output metadata"_s;
+    }
+
+    outputTrack.replaceExtraTag(u"CUESHEET"_s, QString::fromUtf8(cue));
+    if(!loader.writeTrackMetadata(outputTrack, AudioReader::Metadata)) {
+        return u"Failed to write the CUESHEET tag"_s;
+    }
+
+    return {};
+}
+
 void appendGroupedResults(std::vector<ConversionTrackResult>& results, const TrackList& tracks,
                           const QString& outputPath, ConversionResultStatus status, const QString& error,
                           const QStringList& firstTrackWarnings = {})
@@ -846,9 +899,16 @@ void appendGroupedResults(std::vector<ConversionTrackResult>& results, const Tra
     }
 }
 
+struct OutputOptions
+{
+    bool supportsPictures{false};
+    bool writeCueSheet{true};
+    bool embedCueSheet{false};
+};
+
 std::vector<ConversionTrackResult> runGroupedOutput(const ConversionRunner::Request& request,
                                                     const ConversionPathResult& pathResult, int groupStartIndex,
-                                                    bool supportsPictures)
+                                                    const OutputOptions& options)
 {
     const TrackList& groupTracks = pathResult.tracks;
     const auto makeResults       = [&](ConversionResultStatus status, const QString& error,
@@ -872,6 +932,37 @@ std::vector<ConversionTrackResult> runGroupedOutput(const ConversionRunner::Requ
         return makeResults(pathDecision.status, pathDecision.error);
     }
 
+    const QString cuePath   = pathResult.outputPath + u".cue"_s;
+    const QString extension = QFileInfo{pathResult.outputPath}.suffix().toLower();
+
+    const bool embedCue  = options.embedCueSheet && extension == "flac"_L1;
+    const bool createCue = options.writeCueSheet || embedCue;
+
+    if(options.writeCueSheet && !request.job.preset.preview.enabled && request.job.preset.processing.dspChain.empty()
+       && (extension == "wav"_L1 || extension == "flac"_L1) && groupTracks.size() <= 99) {
+        ConversionPathResult cuePathResult;
+        cuePathResult.outputPath = cuePath;
+        cuePathResult.status     = ConversionPathStatus::Ready;
+
+        if(QFileInfo::exists(cuePath)) {
+            switch(request.job.preset.destination.existingFileMode) {
+                case ExistingFileMode::Ask:
+                    cuePathResult.status = ConversionPathStatus::NeedsOverwriteDecision;
+                    break;
+                case ExistingFileMode::Skip:
+                    cuePathResult.status = ConversionPathStatus::Skipped;
+                    break;
+                case ExistingFileMode::Overwrite:
+                    break;
+            }
+        }
+
+        const auto cueDecision = prepareOutputPath(request, cuePathResult);
+        if(!cueDecision.ready) {
+            return makeResults(cueDecision.status, cueDecision.error);
+        }
+    }
+
     OutputTransaction output{pathResult.outputPath};
     QString outputError;
     if(!output.prepare(outputError)) {
@@ -888,18 +979,54 @@ std::vector<ConversionTrackResult> runGroupedOutput(const ConversionRunner::Requ
     AudioFormat combinedFormat;
     TrackEncodingResult encoding;
     QStringList sourceWarnings;
+    std::vector<uint64_t> startFrames;
+    startFrames.reserve(groupTracks.size());
+    uint64_t totalFrames{0};
+    std::vector<std::optional<uint64_t>> pregapFrames(groupTracks.size());
+    std::optional<CueTrackInfo> previousCue;
 
     for(int i{0}; std::cmp_less(i, groupTracks.size()); ++i) {
         const Track& track           = groupTracks[i];
         const bool finalTrackInGroup = std::cmp_equal(i + 1, groupTracks.size());
 
-        encoding = encodeTrack(request, track, groupStartIndex + i, pathResult.outputPath, output.path(), *encoder,
-                               i == 0, combinedFormat, preserveProcessingState ? &sharedProcessing : nullptr,
-                               !preserveProcessingState || finalTrackInGroup);
+        startFrames.push_back(totalFrames);
+        encoding = encodeTrack(request, track, *encoder,
+                               {
+                                   .index                = groupStartIndex + i,
+                                   .outputPath           = pathResult.outputPath,
+                                   .encoderOutputPath    = output.path(),
+                                   .initialiseEncoder    = i == 0,
+                                   .requiredFormat       = combinedFormat,
+                                   .sharedProcessing     = preserveProcessingState ? &sharedProcessing : nullptr,
+                                   .flushProcessingAtEnd = !preserveProcessingState || finalTrackInGroup,
+                                   .createCueSheet       = createCue,
+                               });
         sourceWarnings.append(encoding.warnings);
         if(!encoding.ok) {
             break;
         }
+
+        if(encoding.cueInfo && encoding.cueInfo->pregapFrame) {
+            const auto& info   = *encoding.cueInfo;
+            const uint64_t gap = *info.pregapFrame;
+            if(previousCue && !info.sourceId.isEmpty() && previousCue->sourceId == info.sourceId
+               && previousCue->endFrame == info.firstFrame && gap >= previousCue->firstFrame && gap < info.firstFrame
+               && info.firstFrame - gap <= totalFrames) {
+                pregapFrames[i] = totalFrames - (info.firstFrame - gap);
+            }
+            else {
+                sourceWarnings.append(
+                    u"CUE pregap information is incomplete for ‘%1’: the preceding source audio is not present"_s.arg(
+                        track.effectiveTitle()));
+            }
+        }
+
+        previousCue.reset();
+        if(encoding.cueInfo && encoding.cueInfo->endFrame > encoding.cueInfo->firstFrame
+           && encoding.framesWritten == encoding.cueInfo->endFrame - encoding.cueInfo->firstFrame) {
+            previousCue = encoding.cueInfo;
+        }
+        totalFrames += encoding.framesWritten;
 
         if(i == 0) {
             combinedFormat = encoding.encoderInputFormat;
@@ -923,18 +1050,71 @@ std::vector<ConversionTrackResult> runGroupedOutput(const ConversionRunner::Requ
     }
 
     QStringList warnings{sourceWarnings};
-    const QString metadataError = transferMetadata(request, groupTracks.front(), output.path(), false);
+    Track metadataSource{groupTracks.front()};
+    for(const auto& [tag, values] : metadataSource.extraTags()) {
+        if(tag.compare(u"CUESHEET"_s, Qt::CaseInsensitive) == 0
+           || tag.startsWith(u"CUE_TRACK"_s, Qt::CaseInsensitive)) {
+            metadataSource.removeExtraTag(tag);
+        }
+    }
+    const QString metadataError = transferMetadata(request, metadataSource, output.path(), false);
     if(!metadataError.isEmpty()) {
         warnings.append(metadataError);
     }
-    const QString pictureError = transferPictures(request, supportsPictures, groupTracks.front(), output.path());
+    const QString pictureError
+        = transferPictures(request, options.supportsPictures, groupTracks.front(), output.path());
     if(!pictureError.isEmpty()) {
         warnings.append(pictureError);
     }
 
+    if(shouldCancel(request)) {
+        return makeResults(ConversionResultStatus::Cancelled, u"Conversion cancelled"_s, warnings);
+    }
+
+    std::unique_ptr<QSaveFile> cueFile;
+    QString cueError;
+    if(createCue && (request.job.preset.preview.enabled || !request.job.preset.processing.dspChain.empty())) {
+        cueError = u"CUE creation is unavailable with DSP or preview processing"_s;
+    }
+    else if(createCue) {
+        auto data = CueWriter::generate(QFileInfo{pathResult.outputPath}.fileName(), groupTracks, startFrames,
+                                        combinedFormat.sampleRate(), request.job.preset.processing.transferMetadata,
+                                        pregapFrames);
+        if(!data && std::ranges::any_of(pregapFrames, [](const auto& gap) { return gap.has_value(); })) {
+            warnings.append(u"CUE pregap information is incomplete: %1"_s.arg(data.error()));
+            data = CueWriter::generate(QFileInfo{pathResult.outputPath}.fileName(), groupTracks, startFrames,
+                                       combinedFormat.sampleRate(), request.job.preset.processing.transferMetadata);
+        }
+
+        if(!data) {
+            cueError = data.error();
+        }
+        else {
+            if(embedCue) {
+                if(const QString error = writeEmbeddedCue(*request.audioLoader, output.path(), *data);
+                   !error.isEmpty()) {
+                    warnings.append(u"Could not embed CUE sheet in ‘%1’: %2"_s.arg(pathResult.outputPath, error));
+                }
+            }
+            if(options.writeCueSheet) {
+                cueFile = std::make_unique<QSaveFile>(cuePath);
+                cueFile->setDirectWriteFallback(false);
+                if(!cueFile->open(QIODevice::WriteOnly) || cueFile->write(*data) != data->size()) {
+                    cueError = cueFile->errorString();
+                    (*cueFile).reset();
+                }
+            }
+        }
+    }
+
+    if(!cueError.isEmpty()) {
+        warnings.append(u"Could not create CUE sheet for ‘%1’: %2"_s.arg(pathResult.outputPath, cueError));
+    }
+    if(shouldCancel(request)) {
+        return makeResults(ConversionResultStatus::Cancelled, u"Conversion cancelled"_s, warnings);
+    }
     if(request.job.preset.other.verifyOutput) {
-        const QString verificationError = verifyOutput(request, output.path());
-        if(!verificationError.isEmpty()) {
+        if(const QString verificationError = verifyOutput(request, output.path()); !verificationError.isEmpty()) {
             return makeResults(shouldCancel(request) ? ConversionResultStatus::Cancelled
                                                      : ConversionResultStatus::Failed,
                                verificationError, warnings);
@@ -946,6 +1126,9 @@ std::vector<ConversionTrackResult> runGroupedOutput(const ConversionRunner::Requ
     }
     if(!output.commit(outputError)) {
         return makeResults(ConversionResultStatus::Failed, outputError, warnings);
+    }
+    if(cueFile && !cueFile->commit()) {
+        warnings.append(u"Could not save CUE sheet ‘%1’: %2"_s.arg(cuePath, cueFile->errorString()));
     }
 
     return makeResults(ConversionResultStatus::Succeeded, {}, warnings);
@@ -988,8 +1171,12 @@ ConversionTrackResult runIndividualOutput(const ConversionRunner::Request& reque
         return failedResult(track, pathResult.outputPath, u"No encoder available"_s);
     }
 
-    const TrackEncodingResult encoding
-        = encodeTrack(request, track, static_cast<int>(i), pathResult.outputPath, output.path(), *encoder, true, {});
+    const TrackEncodingResult encoding = encodeTrack(request, track, *encoder,
+                                                     {
+                                                         .index             = static_cast<int>(i),
+                                                         .outputPath        = pathResult.outputPath,
+                                                         .encoderOutputPath = output.path(),
+                                                     });
 
     AudioEncoder::Result finishResult = AudioEncoder::Result::success();
     if(encoding.ok) {
@@ -1111,7 +1298,7 @@ int parallelConversionCount(const ConversionRunner::Request& request,
 
 std::vector<ConversionTrackResult> runOutputs(const ConversionRunner::Request& request,
                                               const std::vector<ConversionPathResult>& pathResults,
-                                              bool supportsPictures)
+                                              const OutputOptions& options)
 {
     const bool individualOutputs = request.job.preset.destination.outputStyle == OutputStyle::IndividualFiles;
     std::vector<std::vector<ConversionTrackResult>> outputResults(pathResults.size());
@@ -1161,10 +1348,11 @@ std::vector<ConversionTrackResult> runOutputs(const ConversionRunner::Request& r
             }
 
             if(individualOutputs) {
-                outputResults[i].push_back(runIndividualOutput(workerRequest, pathResults[i], i, supportsPictures));
+                outputResults[i].push_back(
+                    runIndividualOutput(workerRequest, pathResults[i], i, options.supportsPictures));
             }
             else {
-                outputResults[i] = runGroupedOutput(workerRequest, pathResults[i], trackOffsets[i], supportsPictures);
+                outputResults[i] = runGroupedOutput(workerRequest, pathResults[i], trackOffsets[i], options);
             }
 
             for(int j{0}; std::cmp_less(j, outputResults[i].size()); ++j) {
@@ -1215,6 +1403,16 @@ std::vector<ConversionTrackResult> runOutputs(const ConversionRunner::Request& r
 namespace ConversionRunner {
 std::vector<ConversionTrackResult> run(const Request& request)
 {
+    return run(request, true);
+}
+
+std::vector<ConversionTrackResult> run(const Request& request, bool writeCueSheet)
+{
+    return run(request, writeCueSheet, false);
+}
+
+std::vector<ConversionTrackResult> run(const Request& request, bool writeCueSheet, bool embedCueSheet)
+{
     std::vector<ConversionTrackResult> results;
     results.reserve(request.job.tracks.size());
 
@@ -1244,7 +1442,12 @@ std::vector<ConversionTrackResult> run(const Request& request)
 
     const bool supportsPictures
         = profileSupportsPictures(*request.encoderRegistry, request.job.preset.encoder.profile.id);
-    return runOutputs(request, pathResults, supportsPictures);
+    return runOutputs(request, pathResults,
+                      {
+                          .supportsPictures = supportsPictures,
+                          .writeCueSheet    = writeCueSheet,
+                          .embedCueSheet    = embedCueSheet,
+                      });
 }
 } // namespace ConversionRunner
 } // namespace Fooyin

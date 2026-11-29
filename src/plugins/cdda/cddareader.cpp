@@ -38,7 +38,7 @@ std::expected<void, QString> populateTrack(Track& track, const CdTocTrack& tocTr
     const auto sectors  = static_cast<uint64_t>(tocTrack.endSectorExclusive - tocTrack.firstSector);
     const auto duration = durationForSectors(sectors);
     if(!duration) {
-        return std::unexpected(duration.error());
+        return std::unexpected{duration.error()};
     }
 
     const QString physicalTrackNumber = QString::number(tocTrack.number);
@@ -107,12 +107,12 @@ std::expected<void, QString> populateTrack(Track& track, const CdTocTrack& tocTr
 std::expected<TrackList, QString> tracksForDisc(const CdToc& toc, const QString& discId, const CdText& cdText)
 {
     if(const auto valid = validateToc(toc); !valid) {
-        return std::unexpected(invalidTocUserMessage());
+        return std::unexpected{invalidTocUserMessage()};
     }
 
     const QString filepath = cddaUrl(discId);
     if(filepath.isEmpty()) {
-        return std::unexpected(CddaReader::tr("Invalid audio CD identity"));
+        return std::unexpected{CddaReader::tr("Invalid audio CD identity")};
     }
 
     const std::vector<CdTocTrack> tocTracks = audioTracks(toc);
@@ -127,7 +127,7 @@ std::expected<TrackList, QString> tracksForDisc(const CdToc& toc, const QString&
 
         if(const auto result = populateTrack(track, tocTracks.at(subsong), trackTotal, discId, discToc, cdText);
            !result) {
-            return std::unexpected(result.error());
+            return std::unexpected{result.error()};
         }
 
         track.setMetadataWasRead(true);

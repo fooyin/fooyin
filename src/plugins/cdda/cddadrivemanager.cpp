@@ -167,7 +167,7 @@ std::expected<DriveReservation, CdError> reserveDrive(const std::shared_ptr<CdDr
     const std::scoped_lock lock{state->mutex};
 
     if(state->reservedDrives.contains(driveId)) {
-        return std::unexpected(driveBusyError());
+        return std::unexpected{driveBusyError()};
     }
 
     state->reservedDrives.emplace(driveId);
@@ -178,7 +178,7 @@ std::expected<ReservedDriveSession, CdError> openReserved(CdDriveManagerPrivate&
 {
     auto reservation = reserveDrive(manager.m_accessState, driveId);
     if(!reservation) {
-        return std::unexpected(reservation.error());
+        return std::unexpected{reservation.error()};
     }
 
     return ReservedDriveSession{std::move(*reservation), manager.m_backend->open(driveId)};
@@ -352,28 +352,28 @@ CdDriveObservation CdDriveManager::observeDrive(const CdDriveInfo& drive)
 std::expected<CdText, CdError> CdDriveManager::readCdText(const CdDriveObservation& observation)
 {
     if(!observation.toc || observation.discId.isEmpty()) {
-        return std::unexpected(CdError{
-            .code = CdDriveError::NotAudioDisc, .message = tr("Audio CD identity is unavailable"), .platformCode = 0});
+        return std::unexpected{CdError{
+            .code = CdDriveError::NotAudioDisc, .message = tr("Audio CD identity is unavailable"), .platformCode = 0}};
     }
 
     auto reserved = openReserved(*p, observation.drive.id);
     if(!reserved) {
-        return std::unexpected(reserved.error());
+        return std::unexpected{reserved.error()};
     }
     if(!reserved->opened()) {
-        return std::unexpected(reserved->opened().error());
+        return std::unexpected{reserved->opened().error()};
     }
 
     auto toc = reserved->opened()->session->readToc();
     if(!toc) {
-        return std::unexpected(toc.error());
+        return std::unexpected{toc.error()};
     }
 
     const auto discId = musicBrainzDiscId(*toc);
     if(!discId || *discId != observation.discId) {
-        return std::unexpected(CdError{.code         = CdDriveError::MediaChanged,
+        return std::unexpected{CdError{.code         = CdDriveError::MediaChanged,
                                        .message      = tr("The disc in the CD drive has changed"),
-                                       .platformCode = 0});
+                                       .platformCode = 0}};
     }
 
     CdText cdText = reserved->opened()->session->readCdText(*toc);
@@ -463,8 +463,8 @@ std::vector<CdDriveObservation> CdDriveManager::observations(bool forceRefresh)
 std::expected<CdDriveObservation, CdError> CdDriveManager::resolveDisc(const QString& discId, bool forceRefresh)
 {
     if(!isValidDiscId(discId)) {
-        return std::unexpected(
-            CdError{.code = CdDriveError::NotAudioDisc, .message = tr("Invalid CD disc identity"), .platformCode = 0});
+        return std::unexpected{
+            CdError{.code = CdDriveError::NotAudioDisc, .message = tr("Invalid CD disc identity"), .platformCode = 0}};
     }
 
     std::vector<CdDriveObservation> observed;
@@ -495,8 +495,8 @@ std::expected<CdDriveObservation, CdError> CdDriveManager::resolveDisc(const QSt
     }
 
     if(matches.empty()) {
-        return std::unexpected(CdError{
-            .code = CdDriveError::NoMedia, .message = tr("The requested audio CD is not inserted"), .platformCode = 0});
+        return std::unexpected{CdError{
+            .code = CdDriveError::NoMedia, .message = tr("The requested audio CD is not inserted"), .platformCode = 0}};
     }
 
     QString preferred;
@@ -518,8 +518,8 @@ std::expected<CdDriveObservation, CdError> CdDriveManager::resolveDisc(const QSt
 std::expected<CdDriveLease, CdError> CdDriveManager::acquire(const QString& discId)
 {
     if(!isValidDiscId(discId)) {
-        return std::unexpected(
-            CdError{.code = CdDriveError::NotAudioDisc, .message = tr("Invalid CD disc identity"), .platformCode = 0});
+        return std::unexpected{
+            CdError{.code = CdDriveError::NotAudioDisc, .message = tr("Invalid CD disc identity"), .platformCode = 0}};
     }
 
     std::optional<CdError> firstFailure;
@@ -601,13 +601,13 @@ std::expected<CdDriveLease, CdError> CdDriveManager::acquire(const QString& disc
     }
 
     if(firstFailure) {
-        return std::unexpected(*firstFailure);
+        return std::unexpected{*firstFailure};
     }
     if(sawBusy) {
-        return std::unexpected(driveBusyError());
+        return std::unexpected{driveBusyError()};
     }
-    return std::unexpected(CdError{
-        .code = CdDriveError::NoMedia, .message = tr("The requested audio CD is not inserted"), .platformCode = 0});
+    return std::unexpected{CdError{
+        .code = CdDriveError::NoMedia, .message = tr("The requested audio CD is not inserted"), .platformCode = 0}};
 }
 
 void CdDriveManager::setPreferredDrive(const QString& discId, const QString& driveId)

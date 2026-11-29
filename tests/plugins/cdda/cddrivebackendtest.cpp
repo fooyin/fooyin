@@ -47,8 +47,8 @@ public:
     std::expected<CdToc, CdError> readToc() override
     {
         if(m_cancelled) {
-            return std::unexpected(
-                CdError{.code = CdDriveError::Cancelled, .message = u"Cancelled"_s, .platformCode = 0});
+            return std::unexpected{
+                CdError{.code = CdDriveError::Cancelled, .message = u"Cancelled"_s, .platformCode = 0}};
         }
         return m_toc;
     }
@@ -56,12 +56,12 @@ public:
     std::expected<CdSectorRead, CdError> readAudioSectors(int firstSector, int count) override
     {
         if(m_cancelled) {
-            return std::unexpected(
-                CdError{.code = CdDriveError::Cancelled, .message = u"Cancelled"_s, .platformCode = 0});
+            return std::unexpected{
+                CdError{.code = CdDriveError::Cancelled, .message = u"Cancelled"_s, .platformCode = 0}};
         }
         if(firstSector < 0 || count < 0 || firstSector > m_toc.leadoutSector) {
-            return std::unexpected(
-                CdError{.code = CdDriveError::ReadFailed, .message = u"Invalid range"_s, .platformCode = 0});
+            return std::unexpected{
+                CdError{.code = CdDriveError::ReadFailed, .message = u"Invalid range"_s, .platformCode = 0}};
         }
 
         const int available = std::max(m_toc.leadoutSector - firstSector, 0);
@@ -96,8 +96,8 @@ public:
     std::expected<OpenedDrive, CdError> open(const QString& driveId) override
     {
         if(driveId != u"drive-0"_s) {
-            return std::unexpected(
-                CdError{.code = CdDriveError::Unsupported, .message = u"Unknown drive"_s, .platformCode = 404});
+            return std::unexpected{
+                CdError{.code = CdDriveError::Unsupported, .message = u"Unknown drive"_s, .platformCode = 404}};
         }
         return OpenedDrive{.drive = drives().front(), .session = std::make_unique<FakeDriveSession>(testToc())};
     }
@@ -131,6 +131,10 @@ TEST(CdDriveBackendTest, OpenedSessionReadsTocAndAudioUntilCancelled)
     const auto secure = session->readAudioSectorsSecure(0, 1, CdRippingSecurity::Standard);
     ASSERT_FALSE(secure.has_value());
     EXPECT_EQ(CdDriveError::Unsupported, secure.error().code);
+
+    const auto subchannel = session->readSubchannelQ(0);
+    ASSERT_FALSE(subchannel.has_value());
+    EXPECT_EQ(CdDriveError::Unsupported, subchannel.error().code);
 
     const auto speed = session->setReadSpeed(4);
     ASSERT_FALSE(speed.has_value());

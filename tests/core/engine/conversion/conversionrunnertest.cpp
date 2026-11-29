@@ -19,12 +19,15 @@
 
 #include <core/engine/audioconverter.h>
 #include <core/engine/conversion/conversionrunner.h>
+#include <core/engine/conversion/cueprovider.h>
 #include <core/engine/dsp/dspregistry.h>
 #include <core/engine/input/ffmpeg/ffmpegencoder.h>
 #include <core/engine/input/ffmpeg/ffmpeginput.h>
 #include <core/engine/input/taglibparser.h>
+#include <core/playlist/parsers/cueparser.h>
 #include <utils/scopeguard.h>
 
+#include <QBuffer>
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
@@ -228,9 +231,12 @@ struct WarningDecoderState
 {
     AudioDecoder::DecoderOptions options{AudioDecoder::None};
     int warningDrains{0};
+    int cueCalls{0};
+    bool cueUnavailable{false};
 };
 
-class WarningDecoder : public AudioDecoder
+class WarningDecoder : public AudioDecoder,
+                       public ConversionCueProvider
 {
 public:
     explicit WarningDecoder(std::shared_ptr<WarningDecoderState> state)
@@ -247,12 +253,12 @@ public:
         return true;
     }
 
-    std::optional<AudioFormat> init(const AudioSource& /*source*/, const Track& /*track*/,
-                                    DecoderOptions options) override
+    std::optional<AudioFormat> init(const AudioSource& /*source*/, const Track& track, DecoderOptions options) override
     {
         m_state->options = options;
         m_emitted        = false;
         m_warningPending = true;
+        m_firstFrame     = static_cast<uint64_t>(std::max(track.subsong(), 0)) * 2352;
         return m_format;
     }
 
@@ -266,7 +272,7 @@ public:
         }
         m_emitted = true;
         AudioBuffer buffer{m_format, 0};
-        buffer.resize(100 * static_cast<size_t>(m_format.bytesPerFrame()));
+        buffer.resize(2352 * static_cast<size_t>(m_format.bytesPerFrame()));
         buffer.fillSilence();
         return buffer;
     }
@@ -277,8 +283,22 @@ public:
         return std::exchange(m_warningPending, false) ? QStringList{u"Recovered source read"_s} : QStringList{};
     }
 
+    std::expected<CueTrackInfo, QString> cueTrackInfo(const std::function<bool()>& /*shouldCancel*/) override
+    {
+        ++m_state->cueCalls;
+
+        if(m_state->cueUnavailable) {
+            return std::unexpected{u"Q subchannel reading is unavailable"_s};
+        }
+        return CueTrackInfo{.sourceId    = u"warning-disc"_s,
+                            .firstFrame  = m_firstFrame,
+                            .endFrame    = m_firstFrame + 2352,
+                            .pregapFrame = m_firstFrame > 0 ? std::optional{m_firstFrame - 588} : std::nullopt};
+    }
+
 private:
     std::shared_ptr<WarningDecoderState> m_state;
+    uint64_t m_firstFrame{0};
     AudioFormat m_format{SampleFormat::S16, 44100, 2};
     bool m_emitted{false};
     bool m_warningPending{false};
@@ -384,6 +404,61 @@ public:
 
     void prepare(const AudioFormat& /*format*/) override { }
     void process(ProcessingBufferList& /*chunks*/) override { }
+};
+
+class ConversionCueTest : public ::testing::Test
+{
+protected:
+    void SetUp() override
+    {
+        ASSERT_TRUE(outputDir.isValid());
+
+        const QString sourcePath = outputDir.filePath(u"source.warning"_s);
+        QFile source{sourcePath};
+        ASSERT_TRUE(source.open(QIODevice::WriteOnly));
+
+        source.close();
+        loader.addDecoder(u"Warning"_s, [state = decoderState] { return std::make_unique<WarningDecoder>(state); });
+        encoderRegistry.addEncoderBackend(u"capture"_s, u"Capture"_s, [modes = ditherModes] {
+            return std::make_unique<CapturingAudioEncoder>(modes);
+        });
+        request.audioLoader     = &loader;
+        request.encoderRegistry = &encoderRegistry;
+
+        Track first{sourcePath, 0};
+        first.setTitle(u"CUE Source"_s);
+        Track second{sourcePath, 1};
+        second.setTitle(u"Second"_s);
+
+        request.job.tracks = {first, second};
+
+        auto& preset                         = request.job.preset;
+        preset.encoder.profile.id            = u"capture-wav"_s;
+        preset.encoder.profile.extension     = u"wav"_s;
+        preset.encoder.profile.containerName = u"wav"_s;
+        preset.encoder.profile.codecName     = u"capture"_s;
+        preset.destination.mode              = DestinationMode::FixedFolder;
+        preset.destination.fixedFolder       = outputDir.path();
+        preset.destination.filenamePattern   = u"%title%"_s;
+        preset.destination.existingFileMode  = ExistingFileMode::Overwrite;
+        preset.destination.outputStyle       = OutputStyle::MergeTracks;
+        preset.processing.transferMetadata   = false;
+    }
+
+    QByteArray readCue(const QString& outputPath)
+    {
+        QFile cue{outputPath + u".cue"_s};
+        const bool opened = cue.open(QIODevice::ReadOnly);
+        EXPECT_TRUE(opened);
+        return opened ? cue.readAll() : QByteArray{};
+    }
+
+    QTemporaryDir outputDir;
+    std::shared_ptr<WarningDecoderState> decoderState{std::make_shared<WarningDecoderState>()};
+    std::shared_ptr<std::vector<DitherMode>> ditherModes{std::make_shared<std::vector<DitherMode>>()};
+    AudioLoader loader;
+    AudioEncoderRegistry encoderRegistry;
+    ConversionRunner::Request request;
 };
 } // namespace
 
@@ -635,6 +710,102 @@ TEST(ConversionRunnerTest, MarksSourceAsConversionAndForwardsDecoderWarnings)
     EXPECT_TRUE(decoderState->options.testFlag(AudioDecoder::NoLooping));
     EXPECT_EQ(1, results.front().warnings.count(u"Recovered source read"_s));
     EXPECT_EQ(1, decoderState->warningDrains);
+    EXPECT_EQ(0, decoderState->cueCalls);
+}
+
+TEST_F(ConversionCueTest, WritesPregapForContiguousSourceAudioThroughDecoderWrapper)
+{
+    const auto results = ConversionRunner::run(request);
+    ASSERT_EQ(results.size(), 2);
+    ASSERT_EQ(results[0].status, ConversionResultStatus::Succeeded);
+    ASSERT_EQ(results[1].status, ConversionResultStatus::Succeeded);
+    EXPECT_EQ(decoderState->cueCalls, 2);
+
+    const auto cue = readCue(results[0].outputPath);
+    EXPECT_TRUE(cue.contains("INDEX 00 00:00:03\r\n    INDEX 01 00:00:04"));
+    EXPECT_EQ(results[0].warnings.size(), 2);
+    EXPECT_TRUE(results[1].warnings.isEmpty());
+}
+
+TEST_F(ConversionCueTest, KeepsTrackStartsAndReportsUnavailablePregapDiscovery)
+{
+    decoderState->cueUnavailable = true;
+    const auto results           = ConversionRunner::run(request);
+    ASSERT_EQ(results.size(), 2);
+    ASSERT_EQ(results[0].status, ConversionResultStatus::Succeeded);
+    EXPECT_TRUE(QFileInfo::exists(results[0].outputPath));
+    EXPECT_GT(results[0].warnings.size(), 2);
+
+    const auto cue = readCue(results[0].outputPath);
+    EXPECT_FALSE(cue.contains("INDEX 00"));
+    EXPECT_TRUE(cue.contains("INDEX 01 00:00:04"));
+}
+
+TEST_F(ConversionCueTest, DisablingCueOutputSkipsDiscoveryAndCreatesOnlyAudio)
+{
+    decoderState->cueUnavailable = true;
+    const auto results           = ConversionRunner::run(request, false);
+    ASSERT_EQ(results.size(), 2);
+    ASSERT_EQ(results[0].status, ConversionResultStatus::Succeeded);
+    EXPECT_TRUE(QFileInfo::exists(results[0].outputPath));
+    EXPECT_FALSE(QFileInfo::exists(results[0].outputPath + u".cue"_s));
+    EXPECT_EQ(decoderState->cueCalls, 0);
+    EXPECT_EQ(results[0].warnings.size(), 2);
+    EXPECT_TRUE(results[1].warnings.isEmpty());
+}
+
+TEST_F(ConversionCueTest, DisablingCueOutputLeavesExistingSheetUntouchedWithoutPrompting)
+{
+    const QString cuePath = outputDir.filePath(u"CUE Source.wav.cue"_s);
+    QFile cue{cuePath};
+    ASSERT_TRUE(cue.open(QIODevice::WriteOnly));
+    ASSERT_EQ(cue.write("existing sheet"), 14);
+    cue.close();
+
+    request.job.preset.destination.existingFileMode = ExistingFileMode::Ask;
+    request.existingFileCallback                    = [](const QString&) {
+        ADD_FAILURE() << "Disabled CUE output must not prompt about an existing sheet";
+        return ExistingFileMode::Skip;
+    };
+
+    const auto results = ConversionRunner::run(request, false);
+    ASSERT_EQ(results.size(), 2);
+    ASSERT_EQ(results[0].status, ConversionResultStatus::Succeeded);
+    EXPECT_EQ(decoderState->cueCalls, 0);
+    ASSERT_TRUE(cue.open(QIODevice::ReadOnly));
+    EXPECT_EQ(cue.readAll(), QByteArray{"existing sheet"});
+}
+
+TEST_F(ConversionCueTest, EmbeddingIsIgnoredForWav)
+{
+    const auto results = ConversionRunner::run(request, false, true);
+    ASSERT_EQ(results.size(), 2);
+    EXPECT_EQ(results[0].status, ConversionResultStatus::Succeeded);
+    EXPECT_EQ(decoderState->cueCalls, 0);
+    EXPECT_FALSE(QFileInfo::exists(results[0].outputPath + u".cue"_s));
+    EXPECT_EQ(results[0].warnings.size(), 2);
+    EXPECT_TRUE(results[1].warnings.isEmpty());
+}
+
+TEST_F(ConversionCueTest, OmitsPregapsForReorderedTracks)
+{
+    std::ranges::reverse(request.job.tracks);
+    const auto results = ConversionRunner::run(request);
+    ASSERT_EQ(results.size(), 2);
+    ASSERT_EQ(results[0].status, ConversionResultStatus::Succeeded);
+    EXPECT_FALSE(readCue(results[0].outputPath).contains("INDEX 00"));
+    EXPECT_GT(results[0].warnings.size(), 2);
+}
+
+TEST_F(ConversionCueTest, OmitsPregapsWhoseAudioBelongsToAnOmittedTrack)
+{
+    request.job.tracks[1].setSubsong(2);
+    const auto results = ConversionRunner::run(request);
+    ASSERT_EQ(results.size(), 2);
+    ASSERT_EQ(results[0].status, ConversionResultStatus::Succeeded);
+    const auto cue = readCue(results[0].outputPath);
+    EXPECT_FALSE(cue.contains("INDEX 00"));
+    EXPECT_TRUE(cue.contains("INDEX 01 00:00:04"));
 }
 
 TEST(ConversionRunnerTest, CancelsAtTrackBoundary)
@@ -1062,6 +1233,43 @@ TEST(ConversionRunnerTest, GeneratesGroupedMultiTrackOutputs)
     ASSERT_TRUE(loader.readTrackMetadata(groupedTrack));
     EXPECT_LT(groupedTrack.rating(), 0.0F);
     EXPECT_EQ(groupedTrack.playCount(), 0);
+
+    QFile cueFile{results[0].outputPath + u".cue"_s};
+    ASSERT_TRUE(cueFile.open(QIODevice::ReadOnly));
+    const QByteArray cueData = cueFile.readAll();
+    EXPECT_TRUE(cueData.contains("FILE \"Album A.flac\" WAVE\r\n"));
+    EXPECT_TRUE(cueData.contains("INDEX 01 00:00:00\r\n"));
+    EXPECT_TRUE(cueData.contains("INDEX 01 00:01:63\r\n"));
+    cueFile.seek(0);
+
+    CueParser parser;
+    PlaylistParser::ReadPlaylistEntry readEntry;
+    readEntry.readTrack = [&loader](const Track& track) {
+        Track loaded{track};
+        EXPECT_TRUE(loader.readTrackMetadata(loaded));
+        return loaded;
+    };
+
+    const auto cueTracks = parser.readPlaylist(&cueFile, cueFile.fileName(), QDir{outputDir.path()}, readEntry, false);
+    ASSERT_EQ(cueTracks.size(), 2);
+    EXPECT_EQ(cueTracks[0].title(), first.title());
+    EXPECT_EQ(cueTracks[1].title(), second.title());
+    EXPECT_EQ(cueTracks[1].offset(), 1840);
+    cueFile.close();
+
+    ASSERT_TRUE(QFile::remove(results[0].outputPath));
+    request.job.preset.destination.existingFileMode = ExistingFileMode::Skip;
+
+    const auto skipped = ConversionRunner::run(request);
+    ASSERT_EQ(skipped.size(), 3);
+    EXPECT_EQ(skipped[0].status, ConversionResultStatus::Skipped);
+    EXPECT_FALSE(QFileInfo::exists(results[0].outputPath));
+
+    request.job.preset.destination.existingFileMode = ExistingFileMode::Overwrite;
+    const auto overwritten                          = ConversionRunner::run(request);
+    ASSERT_EQ(overwritten.size(), 3);
+    EXPECT_EQ(overwritten[0].status, ConversionResultStatus::Succeeded);
+    EXPECT_TRUE(QFileInfo::exists(results[0].outputPath));
 }
 
 TEST(ConversionRunnerTest, ConvertsIndependentGroupsInParallelAndKeepsMergedOutputSequential)
@@ -1153,7 +1361,12 @@ TEST(ConversionRunnerTest, ConvertsIndependentGroupsInParallelAndKeepsMergedOutp
         EXPECT_TRUE(finished[i]);
         ASSERT_EQ(results[i].status, ConversionResultStatus::Succeeded) << results[i].error.toStdString();
         EXPECT_EQ(results[i].sourceTrack.title(), expectedTitles[i]);
-        EXPECT_TRUE(results[i].warnings.isEmpty());
+        if(i == 0 || i == 2 || i == 4) {
+            ASSERT_EQ(results[i].warnings.size(), 1);
+        }
+        else {
+            EXPECT_TRUE(results[i].warnings.isEmpty());
+        }
         EXPECT_EQ(outputTitle(results[i].outputPath), i < 2 ? u"A1"_s : i < 4 ? u"B1"_s : u"C1"_s);
         EXPECT_NEAR(static_cast<double>(audioDurationMs(results[i].outputPath)), i < 4 ? 3669.0 : 1834.0, 5.0);
     }

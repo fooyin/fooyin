@@ -12,6 +12,7 @@ endif()
 create_fooyin_plugin_internal(
     cdda
     DEPENDS #
+        Fooyin::CorePrivate
         Fooyin::Gui
         Fooyin::GuiPrivate
         Cdio::Cdio
@@ -28,6 +29,8 @@ create_fooyin_plugin_internal(
         cddadrivesettingsdialog.h
         cddaplugin.cpp
         cddaplugin.h
+        cddapregap.cpp
+        cddapregap.h
         cddareader.cpp
         cddareader.h
         cddasectorreader.cpp

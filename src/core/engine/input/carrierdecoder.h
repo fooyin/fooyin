@@ -25,6 +25,7 @@
 
 namespace Fooyin {
 class CarrierDecoderPrivate;
+class ConversionCueProvider;
 
 class FYCORE_EXPORT CarrierDecoder final : public AudioDecoder
 {
@@ -46,6 +47,8 @@ public:
     [[nodiscard]] Track changedTrack() const override;
     [[nodiscard]] std::optional<TimedTrackChange> takeTimedTrackChange() override;
     [[nodiscard]] int bitrate() const override;
+
+    [[nodiscard]] ConversionCueProvider* cueProvider() const;
 
     std::optional<AudioFormat> init(const AudioSource& source, const Track& track, DecoderOptions options) override;
     void start() override;

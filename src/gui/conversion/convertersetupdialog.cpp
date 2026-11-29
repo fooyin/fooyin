@@ -99,6 +99,8 @@ ConverterSetupDialog::ConverterSetupDialog(AudioEncoderRegistry* registry, DspCh
     , m_filenamePattern{new QLineEdit(u"%filename%"_s, this)}
     , m_existingFileMode{new QComboBox(this)}
     , m_outputStyle{new QComboBox(this)}
+    , m_writeCueSheet{new QCheckBox(tr("Write CUE file"), this)}
+    , m_embedCueSheet{new QCheckBox(tr("Embed CUE sheet"), this)}
     , m_preview{new QListWidget(this)}
     , m_transferMetadata{new QCheckBox(tr("Transfer metadata (tags)"), this)}
     , m_transferRating{new QCheckBox(tr("Transfer rating"), this)}
@@ -169,6 +171,8 @@ ConverterSetupDialog::ConverterSetupDialog(AudioEncoderRegistry* registry, DspCh
             .preset          = job().preset,
             .showReport      = showReport(),
             .showOutputFiles = showOutputFiles(),
+            .writeCueSheet   = writeCueSheet(),
+            .embedCueSheet   = embedCueSheet(),
         });
     });
 }
@@ -225,6 +229,16 @@ bool ConverterSetupDialog::showReport() const
 bool ConverterSetupDialog::showOutputFiles() const
 {
     return m_showOutputFiles->isChecked();
+}
+
+bool ConverterSetupDialog::writeCueSheet() const
+{
+    return m_writeCueSheet->isChecked();
+}
+
+bool ConverterSetupDialog::embedCueSheet() const
+{
+    return m_embedCueSheet->isChecked();
 }
 
 void ConverterSetupDialog::applySuggestedFilenamePattern(const QString& pattern)
@@ -382,6 +396,11 @@ QWidget* ConverterSetupDialog::createDestinationPage()
     m_outputStyle->addItem(tr("Generate one multi-track file per name group"),
                            static_cast<int>(OutputStyle::MultiTrackFiles));
     m_outputStyle->addItem(tr("Merge all tracks into one output file"), static_cast<int>(OutputStyle::MergeTracks));
+    m_writeCueSheet->setToolTip(tr("Write a CUE sheet beside each joined WAV or FLAC output. DSP and preview "
+                                   "processing must be disabled."));
+    m_writeCueSheet->setChecked(true);
+    m_embedCueSheet->setToolTip(
+        tr("Store the CUE sheet in the joined FLAC file’s CUESHEET tag. DSP and preview processing must be disabled."));
 
     auto* folderLayout = new QHBoxLayout();
     folderLayout->addWidget(m_folder, 1);
@@ -397,6 +416,8 @@ QWidget* ConverterSetupDialog::createDestinationPage()
     form->addLayout(folderLayout, row++, 1);
     form->addWidget(new QLabel(tr("Output style") + ":"_L1, page), row, 0);
     form->addWidget(m_outputStyle, row++, 1);
+    form->addWidget(m_writeCueSheet, row++, 1);
+    form->addWidget(m_embedCueSheet, row++, 1);
     form->addWidget(new QLabel(tr("Name format") + ":"_L1, page), row, 0);
     form->addWidget(m_filenamePattern, row++, 1);
     form->addWidget(new QLabel(tr("If file already exists") + ":"_L1, page), row, 0);
@@ -412,6 +433,8 @@ QWidget* ConverterSetupDialog::createDestinationPage()
     QObject::connect(m_destinationMode, &QComboBox::currentIndexChanged, this, &ConverterSetupDialog::updateState);
     QObject::connect(m_existingFileMode, &QComboBox::currentIndexChanged, this, &ConverterSetupDialog::updateOverview);
     QObject::connect(m_outputStyle, &QComboBox::currentIndexChanged, this, &ConverterSetupDialog::updateState);
+    QObject::connect(m_writeCueSheet, &QCheckBox::toggled, this, &ConverterSetupDialog::updateOverview);
+    QObject::connect(m_embedCueSheet, &QCheckBox::toggled, this, &ConverterSetupDialog::updateOverview);
     QObject::connect(m_folder, &QLineEdit::textChanged, this, &ConverterSetupDialog::updateState);
     QObject::connect(m_filenamePattern, &QLineEdit::textChanged, this, &ConverterSetupDialog::updateState);
     return page;
@@ -885,6 +908,8 @@ void ConverterSetupDialog::savePreset()
     stored.preset.name     = name;
     stored.showReport      = m_showReport->isChecked();
     stored.showOutputFiles = m_showOutputFiles->isChecked();
+    stored.writeCueSheet   = writeCueSheet();
+    stored.embedCueSheet   = embedCueSheet();
 
     if(existing != m_presets.end()) {
         *existing = std::move(stored);
@@ -1075,6 +1100,8 @@ void ConverterSetupDialog::applyPreset(const StoredConversionPreset& stored)
     m_verifyOutput->setChecked(stored.preset.other.verifyOutput);
     m_showReport->setChecked(stored.showReport);
     m_showOutputFiles->setChecked(stored.showOutputFiles);
+    m_writeCueSheet->setChecked(stored.writeCueSheet);
+    m_embedCueSheet->setChecked(stored.embedCueSheet);
 
     updateState();
 }
@@ -1115,6 +1142,8 @@ void ConverterSetupDialog::applyDefaultPreset()
     m_verifyOutput->setChecked(false);
     m_showReport->setChecked(true);
     m_showOutputFiles->setChecked(false);
+    m_writeCueSheet->setChecked(true);
+    m_embedCueSheet->setChecked(false);
     updateState();
 }
 
@@ -1195,6 +1224,9 @@ void ConverterSetupDialog::updateState()
     m_replayGainWithoutInfoPreamp->setEnabled(applyReplayGain);
 
     m_previewPercentage->setEnabled(m_generatePreview->isChecked());
+    const QString extension = encoder ? encoder->profile.extension.toLower() : QString{};
+    m_writeCueSheet->setEnabled(!individualOutput && (extension == "wav"_L1 || extension == "flac"_L1));
+    m_embedCueSheet->setEnabled(!individualOutput && extension == "flac"_L1);
     m_editProfile->setEnabled(encoder);
     m_profileTable->addRowAction()->setEnabled(!m_runtimeEncoders.empty());
 
@@ -1293,6 +1325,12 @@ void ConverterSetupDialog::updateOverview()
             break;
     }
     const QString filenamePattern = m_filenamePattern->text().trimmed();
+    if(m_writeCueSheet->isEnabled() && m_writeCueSheet->isChecked()) {
+        destinationParts.push_back(tr("write CUE file"));
+    }
+    if(m_embedCueSheet->isEnabled() && m_embedCueSheet->isChecked()) {
+        destinationParts.push_back(tr("embed CUE sheet"));
+    }
     destinationParts.push_back(filenamePattern.isEmpty() ? tr("No name format") : filenamePattern);
 
     m_destinationSummary->setText(destinationParts.join(u", "_s));

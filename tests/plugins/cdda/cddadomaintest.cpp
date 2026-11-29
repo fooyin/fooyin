@@ -96,21 +96,21 @@ TEST(CddaTocTest, RejectsMalformedTocs)
 {
     CdToc toc            = simpleToc();
     toc.tracks[1].number = 1;
-    EXPECT_EQ(std::unexpected(CdTocError::InvalidTrackNumbers), validateToc(toc));
+    EXPECT_EQ(std::unexpected{CdTocError::InvalidTrackNumbers}, validateToc(toc));
 
     toc                       = simpleToc();
     toc.tracks[1].firstSector = 101;
-    EXPECT_EQ(std::unexpected(CdTocError::NoncontiguousTrackSectorRanges), validateToc(toc));
+    EXPECT_EQ(std::unexpected{CdTocError::NoncontiguousTrackSectorRanges}, validateToc(toc));
 
     toc               = simpleToc();
     toc.leadoutSector = 301;
-    EXPECT_EQ(std::unexpected(CdTocError::FinalTrackBeforeLeadout), validateToc(toc));
+    EXPECT_EQ(std::unexpected{CdTocError::FinalTrackBeforeLeadout}, validateToc(toc));
 
     toc = simpleToc();
     for(auto& track : toc.tracks) {
         track.isAudio = false;
     }
-    EXPECT_EQ(std::unexpected(CdTocError::NoAudioTracks), validateToc(toc));
+    EXPECT_EQ(std::unexpected{CdTocError::NoAudioTracks}, validateToc(toc));
 }
 
 TEST(CddaTocTest, ConvertsSectorUnitsAndDetectsOverflow)

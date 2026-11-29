@@ -1772,7 +1772,14 @@ void GuiApplication::startConversionPreset(const StoredConversionPreset& stored,
     }
 
     ConversionJob job{.tracks = tracks, .preset = stored.preset};
-    m_conversionController->start(std::move(job), std::move(askFolder), stored.showReport, stored.showOutputFiles);
+    m_conversionController->start({
+        .job             = std::move(job),
+        .askFolder       = std::move(askFolder),
+        .showReport      = stored.showReport,
+        .showOutputFiles = stored.showOutputFiles,
+        .writeCueSheet   = stored.writeCueSheet,
+        .embedCueSheet   = stored.embedCueSheet,
+    });
 }
 
 void GuiApplication::startDefaultConversion(const TrackList& tracks)

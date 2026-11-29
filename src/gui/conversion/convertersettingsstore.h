@@ -46,6 +46,8 @@ struct StoredConversionPreset
     ConversionPreset preset;
     bool showReport{true};
     bool showOutputFiles{false};
+    bool writeCueSheet{true};
+    bool embedCueSheet{false};
 };
 
 namespace ConverterSettings {

@@ -129,6 +129,7 @@ set(SOURCES
     engine/control/trackloadplanner.h
     engine/conversion/conversionpathresolver.cpp
     engine/conversion/conversionrunner.cpp
+    engine/conversion/cueprovider.h
     engine/conversion/outputtransaction.cpp
     engine/conversion/outputtransaction.h
     engine/decode/decodercontext.cpp
@@ -317,6 +318,8 @@ set(SOURCES
     playback/playlistnavigator.cpp
     playback/playlistnavigator.h
     playback/trackplaybacksettings.h
+    playlist/cuewriter.cpp
+    playlist/cuewriter.h
     playlist/parsers/cueparser.cpp
     playlist/parsers/cueparser.h
     playlist/parsers/m3uparser.cpp

@@ -89,5 +89,9 @@ struct Request
 };
 
 FYCORE_EXPORT std::vector<ConversionTrackResult> run(const Request& request);
+//! Disabling CUE output also skips pregap discovery and CUE overwrite decisions.
+FYCORE_EXPORT std::vector<ConversionTrackResult> run(const Request& request, bool writeCueSheet);
+//! Embedded CUE output applies only to joined FLAC files.
+FYCORE_EXPORT std::vector<ConversionTrackResult> run(const Request& request, bool writeCueSheet, bool embedCueSheet);
 }; // namespace ConversionRunner
 } // namespace Fooyin

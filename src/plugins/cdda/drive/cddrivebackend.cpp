@@ -31,22 +31,29 @@ CdText CdDriveSession::readCdText(const CdToc& /*toc*/)
     return {};
 }
 
+std::expected<QByteArray, CdError> CdDriveSession::readSubchannelQ(int /*sector*/)
+{
+    return std::unexpected{CdError{.code         = CdDriveError::Unsupported,
+                                   .message      = tr("CD Q subchannel reading is unavailable for this drive backend"),
+                                   .platformCode = 0}};
+}
+
 std::expected<CdSectorRead, CdError> CdDriveSession::readAudioSectorsSecure(int firstSector, int count,
                                                                             CdRippingSecurity security)
 {
     if(security == CdRippingSecurity::Disabled) {
         return readAudioSectors(firstSector, count);
     }
-    return std::unexpected(CdError{.code         = CdDriveError::Unsupported,
+    return std::unexpected{CdError{.code         = CdDriveError::Unsupported,
                                    .message      = tr("Secure CD extraction is unavailable for this drive backend"),
-                                   .platformCode = 0});
+                                   .platformCode = 0}};
 }
 
 std::expected<void, CdError> CdDriveSession::setReadSpeed(int /*speed*/)
 {
-    return std::unexpected(CdError{.code         = CdDriveError::Unsupported,
+    return std::unexpected{CdError{.code         = CdDriveError::Unsupported,
                                    .message      = tr("CD read speed control is unavailable for this drive backend"),
-                                   .platformCode = 0});
+                                   .platformCode = 0}};
 }
 
 QStringList CdDriveSession::takeWarnings()
@@ -59,7 +66,7 @@ std::expected<void, CdError> validateSectorRead(const CdSectorRead& read, int re
     if(requestedSectors < 0 || read.sectorsRead < 0 || read.sectorsRead > requestedSectors) {
         qCWarning(CDDA_DRIVE_BACKEND) << "CD drive returned an invalid sector count:"
                                       << "requested=" << requestedSectors << "returned=" << read.sectorsRead;
-        return std::unexpected(CdError{.code = CdDriveError::ReadFailed, .message = {}, .platformCode = 0});
+        return std::unexpected{CdError{.code = CdDriveError::ReadFailed, .message = {}, .platformCode = 0}};
     }
 
     const auto expectedBytes = static_cast<qsizetype>(read.sectorsRead) * BytesPerSector;
@@ -67,7 +74,7 @@ std::expected<void, CdError> validateSectorRead(const CdSectorRead& read, int re
         qCWarning(CDDA_DRIVE_BACKEND) << "CD drive returned an invalid sector buffer:"
                                       << "sectors=" << read.sectorsRead << "actualBytes=" << read.pcm.size()
                                       << "expectedBytes=" << expectedBytes;
-        return std::unexpected(CdError{.code = CdDriveError::ReadFailed, .message = {}, .platformCode = 0});
+        return std::unexpected{CdError{.code = CdDriveError::ReadFailed, .message = {}, .platformCode = 0}};
     }
 
     return {};
@@ -80,7 +87,7 @@ std::expected<void, CdError> validateSectorReadRequest(int firstSector, int coun
         qCWarning(CDDA_DRIVE_BACKEND) << "Rejected invalid backend sector request:"
                                       << "firstSector=" << firstSector << "count=" << count
                                       << "maximum=" << maximumSectors;
-        return std::unexpected(CdError{.code = CdDriveError::ReadFailed, .message = {}, .platformCode = EINVAL});
+        return std::unexpected{CdError{.code = CdDriveError::ReadFailed, .message = {}, .platformCode = EINVAL}};
     }
 
     return {};
