@@ -8348,7 +8348,7 @@ Effekter här bearbetar den slutgiltiga kombinerade utgången.</translation>
     <message>
         <location filename="../../src/gui/filters/coverflowconfigwidget.cpp" line="106"/>
         <source>Artwork arrangement</source>
-        <translation>Placering av omslagsbilder</translation>
+        <translation>Konstverksarrangemang</translation>
     </message>
     <message>
         <location filename="../../src/gui/filters/coverflowconfigwidget.cpp" line="107"/>
@@ -8363,7 +8363,7 @@ Effekter här bearbetar den slutgiltiga kombinerade utgången.</translation>
     <message>
         <location filename="../../src/gui/filters/coverflowconfigwidget.cpp" line="109"/>
         <source>Side artwork tilt</source>
-        <translation>Sidobildernas lutning</translation>
+        <translation>Sidokonstverkslutning</translation>
     </message>
     <message>
         <location filename="../../src/gui/filters/coverflowconfigwidget.cpp" line="110"/>
@@ -8385,7 +8385,7 @@ Negativa värden vänder lutningen; 0° håller konstverk platt.</translation>
     <message>
         <location filename="../../src/gui/filters/coverflowconfigwidget.cpp" line="115"/>
         <source>Side spacing</source>
-        <translation>Avstånd mellan sidobilder</translation>
+        <translation>Sidomellanrum</translation>
     </message>
     <message>
         <location filename="../../src/gui/filters/coverflowconfigwidget.cpp" line="116"/>
@@ -8405,7 +8405,7 @@ Negativa värden vänder lutningen; 0° håller konstverk platt.</translation>
     <message>
         <location filename="../../src/gui/filters/coverflowconfigwidget.cpp" line="123"/>
         <source>Depth effects</source>
-        <translation>Djupeffekter</translation>
+        <translation>Skärpedjupseffekter</translation>
     </message>
     <message>
         <location filename="../../src/gui/filters/coverflowconfigwidget.cpp" line="124"/>
@@ -8422,12 +8422,12 @@ Vid 100&#xa0;% stannar konstverken vid samma storlek.</translation>
     <message>
         <location filename="../../src/gui/filters/coverflowconfigwidget.cpp" line="127"/>
         <source>Minimum artwork size</source>
-        <translation>Minsta storlek på omslagsbilder</translation>
+        <translation>Minimal konstverksstorlek</translation>
     </message>
     <message>
         <location filename="../../src/gui/filters/coverflowconfigwidget.cpp" line="128"/>
         <source>Smallest side artwork size as a percentage of the current artwork size</source>
-        <translation>Sidobildernas minsta storlek i procent av den aktuella omslagsbildens storlek</translation>
+        <translation>Minsta sidokonstverksstorlek som en procent av det aktuella konstverkets storlek</translation>
     </message>
     <message>
         <location filename="../../src/gui/filters/coverflowconfigwidget.cpp" line="129"/>
@@ -8437,7 +8437,7 @@ Vid 100&#xa0;% stannar konstverken vid samma storlek.</translation>
     <message>
         <location filename="../../src/gui/filters/coverflowconfigwidget.cpp" line="130"/>
         <source>Adjust the depth effect of tilted artwork. At 0%, tilted artwork has no perspective distortion.</source>
-        <translation>Justera djupeffekten för lutande omslagsbilder. Vid 0 % visas de utan perspektivförvrängning.</translation>
+        <translation>Justera skärpedjupseffekten på lutat konstverk. Vid 0&#xa0;% har lutat konstverk ingen perspektivförvrängning.</translation>
     </message>
     <message>
         <location filename="../../src/gui/filters/coverflowconfigwidget.cpp" line="131"/>
