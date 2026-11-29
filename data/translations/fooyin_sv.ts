@@ -5656,7 +5656,7 @@ Automatisk använder de tillgängliga processortrådarna.</translation>
     <message>
         <location filename="../../src/gui/widgets/coverwidgetconfigwidget.cpp" line="125"/>
         <source>Open containing folder</source>
-        <translation>Öppna innehållande mapp</translation>
+        <translation>Öppna dess mapp</translation>
     </message>
     <message>
         <location filename="../../src/gui/widgets/coverwidgetconfigwidget.cpp" line="126"/>
@@ -25616,7 +25616,7 @@ Högre värden ger fler detaljer och kräver mer minne.</translation>
     <message>
         <location filename="../../src/gui/settings/widgets/statuswidgetpage.cpp" line="92"/>
         <source>Open containing folder</source>
-        <translation>Öppna innehållande mapp</translation>
+        <translation>Öppna dess mapp</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/widgets/statuswidgetpage.cpp" line="93"/>
@@ -26450,7 +26450,7 @@ Detta stödjer inte fullständig skriptning.</translation>
     <message>
         <location filename="../../src/gui/trackselectioncontroller.cpp" line="288"/>
         <source>Open containing folder</source>
-        <translation>Öppna innehållande mapp</translation>
+        <translation>Öppna dess mapp</translation>
     </message>
     <message>
         <location filename="../../src/gui/trackselectioncontroller.cpp" line="291"/>
