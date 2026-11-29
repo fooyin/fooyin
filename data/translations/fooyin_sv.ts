@@ -620,7 +620,7 @@
     <message>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="586"/>
         <source>Returns 1 for a suspected livestream</source>
-        <translation>Returnerar 1 om källan verkar vara en direktsändning</translation>
+        <translation>Returnerar 1 för en misstänkt direktsändning</translation>
     </message>
     <message>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="595"/>
@@ -1927,7 +1927,7 @@
     <message>
         <location filename="../../src/gui/settings/artwork/artworkgeneralpage.cpp" line="90"/>
         <source>Thumbnails</source>
-        <translation>Minibilder</translation>
+        <translation>Miniatyrbilder</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/artwork/artworkgeneralpage.cpp" line="93"/>
@@ -1937,7 +1937,7 @@
     <message>
         <location filename="../../src/gui/settings/artwork/artworkgeneralpage.cpp" line="94"/>
         <source>Groups artwork thumbnails that should share the same cached image</source>
-        <translation>Grupperar konstverksminibilder som borde dela samma cachade bild</translation>
+        <translation>Grupperar konstverksminiatyrbilder som borde dela samma cachade bild</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/artwork/artworkgeneralpage.cpp" line="102"/>
@@ -2174,12 +2174,12 @@
     <message>
         <location filename="../../src/gui/settings/artwork/artworksearchingpage.cpp" line="84"/>
         <source>Finder thumbnail size</source>
-        <translation>Hittar-minibild-storlek</translation>
+        <translation>Miniatyrbildstorlek i hittare</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/artwork/artworksearchingpage.cpp" line="90"/>
         <source>Size of thumbnails in Artwork Finder when searching for artwork</source>
-        <translation>Storlek på minibilder i konstverkshittaren vid sökning efter konstverk</translation>
+        <translation>Storlek på miniatyrbilder i konstverkshittaren vid sökning efter konstverk</translation>
     </message>
 </context>
 <context>
@@ -7035,7 +7035,7 @@ Effekter här bearbetar den slutgiltiga kombinerade utgången.</translation>
     <message>
         <location filename="../../src/gui/conversion/encoderprofiletablemodel.cpp" line="91"/>
         <source>~%1 kbps</source>
-        <translation>Ungefär %1&#xa0;kb/s</translation>
+        <translation>Ca %1&#xa0;kb/s</translation>
     </message>
     <message>
         <location filename="../../src/gui/conversion/encoderprofiletablemodel.cpp" line="114"/>
@@ -17528,7 +17528,7 @@ Högre värden förbättrar stabilitet men ökar latens och må göra visualiser
     <message>
         <location filename="../../src/gui/settings/playlist/playlistgeneralpage.cpp" line="80"/>
         <source>Open search bar instead of pop-up playlist search</source>
-        <translation>Öppna sökruta istället för popup-spellistssökning</translation>
+        <translation>Öppna sökfält istället för popup-spellistssökning</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/playlist/playlistgeneralpage.cpp" line="84"/>
@@ -20424,7 +20424,7 @@ Högre värden förbättrar stabilitet men ökar latens och må göra visualiser
     <message>
         <location filename="../../src/plugins/radiobrowser/radiobrowserconfigdialog.cpp" line="47"/>
         <source>Show search bar</source>
-        <translation>Visa sökruta</translation>
+        <translation>Visa sökfält</translation>
     </message>
     <message>
         <location filename="../../src/plugins/radiobrowser/radiobrowserconfigdialog.cpp" line="50"/>
@@ -20928,7 +20928,7 @@ Håll ned Ctrl och rulla för att ändra antalet kolumner. Automatiskt avstånd 
     <message>
         <location filename="../../src/plugins/radiobrowser/radiobrowserwidget.cpp" line="212"/>
         <source>Show search bar</source>
-        <translation>Visa sökruta</translation>
+        <translation>Visa sökfält</translation>
     </message>
     <message>
         <location filename="../../src/plugins/radiobrowser/radiobrowserwidget.cpp" line="213"/>
@@ -23710,7 +23710,7 @@ Håll ned Ctrl och rulla för att ändra antalet kolumner. Automatiskt avstånd 
     <message>
         <location filename="../../src/gui/search/searchwidget.cpp" line="550"/>
         <source>Delete a word in the search box</source>
-        <translation>Radera ett ord i sökrutan</translation>
+        <translation>Radera ett ord i sökfältet</translation>
     </message>
     <message>
         <location filename="../../src/gui/search/searchwidget.cpp" line="159"/>
@@ -27055,7 +27055,7 @@ Detta stödjer inte fullständig skriptning.</translation>
     <message>
         <location filename="../../src/gui/menubar/viewmenu.cpp" line="103"/>
         <source>Focus Search &amp;Bar</source>
-        <translation>F&amp;okusera på sökruta</translation>
+        <translation>F&amp;okusera på sökfält</translation>
     </message>
     <message>
         <location filename="../../src/gui/menubar/viewmenu.cpp" line="104"/>
@@ -28871,12 +28871,12 @@ Changes apply to newly opened streams.</source>
     <message>
         <location filename="../../src/app/commandline.cpp" line="262"/>
         <source>Only one player option can be used at a time.</source>
-        <translation>Endast ett spelaralternativ kan användas åt gången.</translation>
+        <translation>Endast ett spelaralternativ kan användas i taget.</translation>
     </message>
     <message>
         <location filename="../../src/app/commandline.cpp" line="271"/>
         <source>Only one volume option can be used at a time.</source>
-        <translation>Endast ett volymalternativ kan användas åt gången.</translation>
+        <translation>Endast ett volymalternativ kan användas i taget.</translation>
     </message>
     <message>
         <location filename="../../src/app/commandline.cpp" line="287"/>
