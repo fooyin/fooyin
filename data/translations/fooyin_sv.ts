@@ -722,12 +722,12 @@
     <message>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="801"/>
         <source>Returns a parent directory name. Level defaults to 1; negative levels count from the root.</source>
-        <translation>Returnerar namnet på en överordnad mapp. Standardnivån är 1. Negativa nivåer räknas från roten.</translation>
+        <translation>Returnerar en föräldramapps namn. Nivå är initialt 1; negativa nivåer räknar från roten.</translation>
     </message>
     <message>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="806"/>
         <source>Returns an absolute parent directory path. Level defaults to 1; negative levels count from the root.</source>
-        <translation>Returnerar den absoluta sökvägen till en överordnad mapp. Standardnivån är 1. Negativa nivåer räknas från roten.</translation>
+        <translation>Returnerar ett absolut föräldramappsökväg. Nivå är initialt 1; negativa nivåer räknar från roten.</translation>
     </message>
     <message>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="835"/>
@@ -4547,7 +4547,7 @@ Paranoid: utför de noggrannaste tillgängliga kontroller och additionella åter
     <message>
         <location filename="../../src/gui/controls/commandbuttonconfigdialog.cpp" line="115"/>
         <source>Choose a built-in icon or custom image. If none is set, the button uses the command’s default icon.</source>
-        <translation>Välj en inbyggd ikon eller en egen bild. Om inget är valt kommer knappen använda kommandots standardikon.</translation>
+        <translation>Välj en inbyggd ikon eller en egen bild. Om inget är valt använder knappen kommandots defaultikon.</translation>
     </message>
     <message>
         <location filename="../../src/gui/controls/commandbuttonconfigdialog.cpp" line="122"/>
@@ -8886,8 +8886,8 @@ Högre värden gör sidobilderna svagare.</translation>
         <location filename="../../src/gui/filters/expansionconfigwidget.cpp" line="264"/>
         <source>The minimum column width is relative to the default width at the current font size.
 Longer content can exceed this minimum.</source>
-        <translation>Minsta kolumnbredd anges i förhållande till standardbredden vid den aktuella textstorleken.
-Längre innehåll kan göra kolumnen bredare.</translation>
+        <translation>Minimala kolumnbredden relativt mot defaultbredden på det aktuella typsnittsstorleken.
+Längre innehåll kan överstiga detta minimum.</translation>
     </message>
     <message>
         <location filename="../../src/gui/filters/expansionconfigwidget.cpp" line="268"/>
@@ -9380,7 +9380,7 @@ Håll ned Ctrl och rulla för att ändra antalet kolumner.</translation>
     <message>
         <location filename="../../src/gui/filters/filtercontroller.cpp" line="1685"/>
         <source>Filter Results</source>
-        <translation>Filtrera resultat</translation>
+        <translation>Filterresultat</translation>
     </message>
 </context>
 <context>
@@ -18630,7 +18630,7 @@ Högre värden förbättrar stabilitet men ökar latens och må göra visualiser
     <message>
         <location filename="../../src/gui/playlist/playlistwidget.cpp" line="1504"/>
         <source>Use current layout as default</source>
-        <translation>Använd aktuell layout som standard</translation>
+        <translation>Använd aktuell layout som default</translation>
     </message>
     <message>
         <location filename="../../src/gui/playlist/playlistwidget.cpp" line="1506"/>
@@ -18640,12 +18640,12 @@ Högre värden förbättrar stabilitet men ökar latens och må göra visualiser
     <message>
         <location filename="../../src/gui/playlist/playlistwidget.cpp" line="1514"/>
         <source>Use default playlist layout</source>
-        <translation>Använd standardlayout för spellistor</translation>
+        <translation>Använd default-spellistslayout</translation>
     </message>
     <message>
         <location filename="../../src/gui/playlist/playlistwidget.cpp" line="1516"/>
         <source>Clear this playlist’s preset assignment and local columns, then use the shared default</source>
-        <translation>Ta bort spellistans val av förinställning och dess lokala kolumninställningar och använd den gemensamma standardlayouten</translation>
+        <translation>Rensa den här spellistans förinställningstilldelning och lokala kolumner, använd sedan den delade defaulten</translation>
     </message>
     <message>
         <location filename="../../src/gui/playlist/playlistwidget.cpp" line="1531"/>
@@ -18705,7 +18705,7 @@ Högre värden förbättrar stabilitet men ökar latens och må göra visualiser
     <message>
         <location filename="../../src/gui/playlist/editableplaylistsession.cpp" line="130"/>
         <source>Playlist empty</source>
-        <translation>Spellista tom</translation>
+        <translation>Spellistan är tom</translation>
     </message>
     <message>
         <location filename="../../src/gui/playlist/editableplaylistsession.cpp" line="135"/>
