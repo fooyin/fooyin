@@ -3467,12 +3467,12 @@ Rensa för att stänga av sortering.</translation>
     <message>
         <location filename="../../src/gui/widgets/backgroundconfigwidget.cpp" line="187"/>
         <source>Fit the whole image inside the panel area without cropping</source>
-        <translation>Anpassa hela bilden till panelen utan att beskära den</translation>
+        <translation>Passa hela bilden inuti panelytan utan skärning</translation>
     </message>
     <message>
         <location filename="../../src/gui/widgets/backgroundconfigwidget.cpp" line="188"/>
         <source>Original size</source>
-        <translation>Originell storlek</translation>
+        <translation>Originalstorlek</translation>
     </message>
     <message>
         <location filename="../../src/gui/widgets/backgroundconfigwidget.cpp" line="189"/>
@@ -3553,17 +3553,17 @@ Rensa för att stänga av sortering.</translation>
     <message>
         <location filename="../../src/gui/widgets/backgroundconfigwidget.cpp" line="217"/>
         <source>Controls how the background image is scaled to the panel area</source>
-        <translation>Styr hur bakgrundsbilden skalas för att passa panelen</translation>
+        <translation>Styr hur bakgrundsbilden skalas till panelytan</translation>
     </message>
     <message>
         <location filename="../../src/gui/widgets/backgroundconfigwidget.cpp" line="218"/>
         <source>Alignment for original-size background images</source>
-        <translation>Positionering av original-storleks-bakgrunds-bilder</translation>
+        <translation>Position för bakgrundsbilder i originalstorlek</translation>
     </message>
     <message>
         <location filename="../../src/gui/widgets/backgroundconfigwidget.cpp" line="219"/>
         <source>Maximum width or height for original-size background images</source>
-        <translation>Maximal bredd eller höjd för original-storleks-bakgrunds-bilder</translation>
+        <translation>Maxbredd eller maxhöjd för bakgrundsbilder i originalstorlek</translation>
     </message>
     <message>
         <location filename="../../src/gui/widgets/backgroundconfigwidget.cpp" line="220"/>
@@ -3573,7 +3573,7 @@ Rensa för att stänga av sortering.</translation>
     <message>
         <location filename="../../src/gui/widgets/backgroundconfigwidget.cpp" line="221"/>
         <source>Controls how strongly the background image is shown</source>
-        <translation>Kontrollerar hur starkt bakgrundsbilden visas</translation>
+        <translation>Styr hur starkt bakgrundsbilden visas</translation>
     </message>
     <message>
         <location filename="../../src/gui/widgets/backgroundconfigwidget.cpp" line="222"/>
@@ -3710,7 +3710,7 @@ Använd AccurateRip för att se korrigeringen för denna enhetsmodell, eller skr
 Disabled: direct reads with no verification (fastest).
 Standard: verifies overlapping reads and retries inconsistencies (slower).
 Paranoid: performs the most thorough available checking and additional retries (slowest).</source>
-        <translation>Kontrollerar feldetektion och korrigering under rippning; uppspelning är opåverkad.
+        <translation>Styr feldetektion och korrigering under rippning; uppspelning är opåverkad.
 Av: direktläser utan verifiering (snabbast).
 Standard: verifierar överlappande läsningar och återförsöker oförenligheter (saktare).
 Paranoid: utför de noggrannaste tillgängliga kontroller och additionella återförsök (saktast).</translation>
@@ -7648,7 +7648,7 @@ Effekter här bearbetar den slutgiltiga kombinerade utgången.</translation>
     <message>
         <location filename="../../src/gui/settings/playback/fadingpage.cpp" line="238"/>
         <source>Controls when the UI switches tracks during automatic crossfade transitions</source>
-        <translation>Kontrollerar när UI:n byter spår under automatiska korstoningsövergångar</translation>
+        <translation>Styr när UI:n byter spår under automatiska korstoningsövergångar</translation>
     </message>
 </context>
 <context>
@@ -8534,7 +8534,7 @@ Högre värden gör sidobilderna svagare.</translation>
     <message>
         <location filename="../../src/gui/filters/coverflowconfigwidget.cpp" line="159"/>
         <source>Draw labels in the reflection area when positioned below the artwork.</source>
-        <translation>Visa etiketterna i speglingen när de har placerats under omslagsbilden.</translation>
+        <translation>Rita etiketter i reflektionsarean när placerad under konstverket.</translation>
     </message>
     <message>
         <location filename="../../src/gui/filters/coverflowconfigwidget.cpp" line="160"/>
@@ -10294,7 +10294,7 @@ Håll ned Ctrl och rulla för att ändra antalet kolumner.</translation>
     <message>
         <location filename="../../src/gui/guiapplication.cpp" line="1108"/>
         <source>Toggle Sidebar</source>
-        <translation>Växla sidruta</translation>
+        <translation>Tåggla sidopanel</translation>
     </message>
     <message>
         <location filename="../../src/gui/guiapplication.cpp" line="1188"/>
@@ -11475,7 +11475,7 @@ eller valda rader</translation>
     <message>
         <location filename="../../src/gui/settings/guitrackdisplaypage.cpp" line="98"/>
         <source>Use custom love symbols</source>
-        <translation>Använd egna favoritsymboler</translation>
+        <translation>Använd egna älsksymboler</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/guitrackdisplaypage.cpp" line="107"/>
@@ -11525,7 +11525,7 @@ eller valda rader</translation>
     <message>
         <location filename="../../src/gui/settings/guitrackdisplaypage.cpp" line="125"/>
         <source>Controls how individual tracks are labelled in the properties sidebar.</source>
-        <translation>Kontrollerar hur individuella spår är etiketterade i egenskaps-sidrutan.</translation>
+        <translation>Styr hur individuella spår är etiketterade i egenskapspanelen.</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/guitrackdisplaypage.cpp" line="161"/>
@@ -11546,44 +11546,44 @@ eller valda rader</translation>
     <message>
         <location filename="../../src/gui/settings/guitrackdisplaypage.cpp" line="190"/>
         <source>Size of the heart or custom symbol in love editors</source>
-        <translation>Storlek på hjärtat eller den egna symbolen i favoritreglaget</translation>
+        <translation>Storlek på hjärtat eller egna symbolen i älskredigerare</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/guitrackdisplaypage.cpp" line="191"/>
         <source>Use the configured loved and unloved symbols in love editors.
 When disabled, love editors use the default heart shape.</source>
-        <translation>Använd de valda symbolerna för favoritmarkerade och omarkerade spår.
-När inställningen är avstängd visas ett vanligt hjärta i favoritreglaget.</translation>
+        <translation>Använd de konfigurerade älskad- och oälskadsymbolerna i älskredigerare.
+När av, använder älskredigerare defaulthjärtformen.</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/guitrackdisplaypage.cpp" line="193"/>
         <source>Symbol shown for loved tracks when custom love symbols are enabled</source>
-        <translation>Symbol för favoritmarkerade spår när egna favoritsymboler används</translation>
+        <translation>Symbol som visas för älskade spår när egna älsksymboler är på</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/guitrackdisplaypage.cpp" line="194"/>
         <source>Symbol shown for unloved tracks when custom love symbols are enabled</source>
-        <translation>Symbol för omarkerade spår när egna favoritsymboler används</translation>
+        <translation>Symbol som visas för oälskade spår när egna älsksymboler är på</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/guitrackdisplaypage.cpp" line="195"/>
         <source>Font used for custom symbols in love editors. Heart size controls the symbol size.</source>
-        <translation>Typsnitt för egna symboler i favoritreglaget. Hjärtstorleken bestämmer symbolens storlek.</translation>
+        <translation>Typsnitt som används för egna symboler i älskredigerare. Hjärtstorlek styr symbolstorleken.</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/guitrackdisplaypage.cpp" line="198"/>
         <source>Love Symbols</source>
-        <translation>Favoritsymboler</translation>
+        <translation>Älsksymboler</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/guitrackdisplaypage.cpp" line="202"/>
         <source>Loved symbol</source>
-        <translation>Symbol för favoritmarkerat spår</translation>
+        <translation>Älskad-symbol</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/guitrackdisplaypage.cpp" line="204"/>
         <source>Unloved symbol</source>
-        <translation>Symbol för omarkerat spår</translation>
+        <translation>Oälskad-symbol</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/guitrackdisplaypage.cpp" line="209"/>
@@ -11614,39 +11614,39 @@ När inställningen är avstängd visas ett vanligt hjärta i favoritreglaget.</
         <location filename="../../src/gui/settings/guitrackdisplaypage.cpp" line="134"/>
         <source>Use the configured full, half and empty symbols in rating editors.
 When disabled, rating editors use the default star shapes.</source>
-        <translation>Använd de valda symbolerna för hela, halva och tomma stjärnor i betygsreglaget.
-När inställningen är avstängd visas vanliga stjärnor.</translation>
+        <translation>Använd de konfigurerade hel-, halv- och tomsymboler i betygsredigerare.
+När av, använder betygsredigerare defaultstjärnformerna.</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/guitrackdisplaypage.cpp" line="136"/>
         <source>Font used for custom symbols in rating editors. Star size controls the symbol size.</source>
-        <translation>Typsnitt för egna symboler i betygsreglaget. Stjärnstorleken bestämmer symbolens storlek.</translation>
+        <translation>Typsnitt som används för egna symboler i betygsredigerare. Stjärnstorlek styr symbolstorleken.</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/guitrackdisplaypage.cpp" line="138"/>
         <source>Size of each star or custom symbol in rating editors</source>
-        <translation>Storlek på varje stjärna eller egen symbol i betygsreglaget</translation>
+        <translation>Storlek på varje stjärna eller egen symbol i betygsredigerare</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/guitrackdisplaypage.cpp" line="139"/>
         <source>Symbol used for full stars in %rating_stars% and %rating_stars_padded%.
 Also used in rating editors when ‘Use custom rating symbols’ is enabled.</source>
-        <translation>Symbol för hela stjärnor i %rating_stars% och %rating_stars_padded%.
-Används också i betygsreglaget när ”Använd egna betygssymboler” är aktiverat.</translation>
+        <translation>Symbol som används för hela stjärnor i %rating_stars% och %rating_stars_padded%.
+Också använt i betygsredigerare när ”Använd egna betygsymboler” är på.</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/guitrackdisplaypage.cpp" line="141"/>
         <source>Symbol used for half stars in %rating_stars% and %rating_stars_padded%.
 Also used in rating editors when ‘Use custom rating symbols’ is enabled.</source>
-        <translation>Symbol för halva stjärnor i %rating_stars% och %rating_stars_padded%.
-Används också i betygsreglaget när ”Använd egna betygssymboler” är aktiverat.</translation>
+        <translation>Symbol som används för halvstjärnor i %rating_stars% och %rating_stars_padded%.
+Också använt i betygsredigerare när ”Använd egna betygsymboler” är på.</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/guitrackdisplaypage.cpp" line="143"/>
         <source>Symbol used for empty stars in %rating_stars_padded%.
 Also used in rating editors when ‘Use custom rating symbols’ is enabled.</source>
-        <translation>Symbol för tomma stjärnor i %rating_stars_padded%.
-Används också i betygsreglaget när ”Använd egna betygssymboler” är aktiverat.</translation>
+        <translation>Symbol som används för tomma stjärnor i %rating_stars% och %rating_stars_padded%.
+Också använt i betygsredigerare när ”Använd egna betygsymboler” är på.</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/guitrackdisplaypage.cpp" line="145"/>
@@ -11661,7 +11661,7 @@ Används också i betygsreglaget när ”Använd egna betygssymboler” är akti
     <message>
         <location filename="../../src/gui/settings/guitrackdisplaypage.cpp" line="153"/>
         <source>Half star symbol</source>
-        <translation>Halv stjärnsymboil</translation>
+        <translation>Halv stjärnsymbol</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/guitrackdisplaypage.cpp" line="155"/>
@@ -12322,14 +12322,14 @@ Används också i betygsreglaget när ”Använd egna betygssymboler” är akti
     <message>
         <location filename="../../src/gui/layout/layoututils.cpp" line="229"/>
         <source>Fill empty area</source>
-        <translation>Fyll tom area</translation>
+        <translation>Fyll tom yta</translation>
     </message>
     <message>
         <location filename="../../src/gui/layout/layoututils.cpp" line="247"/>
         <location filename="../../src/gui/layout/layoututils.cpp" line="316"/>
         <location filename="../../src/gui/layout/layoututils.cpp" line="324"/>
         <source>Move into empty area</source>
-        <translation>Flytta till tom area</translation>
+        <translation>Flytta till tom yta</translation>
     </message>
     <message>
         <location filename="../../src/gui/layout/layoututils.cpp" line="257"/>
@@ -14063,7 +14063,7 @@ Detta förbättrar kompatibilitet med andra spelare men lagrar endast hela stjä
     <message>
         <location filename="../../src/plugins/lyrics/lyricsconfigwidget.cpp" line="220"/>
         <source>Controls whether playback progress is shown for line-synced lyrics, word-synced lyrics, or both.</source>
-        <translation>Kontrollerar om uppspelningsförlopp visas för radsynkade låttexter, ordsynkade låttexter eller båda.</translation>
+        <translation>Styr om uppspelningsförlopp visas för radsynkade låttexter, ordsynkade låttexter eller båda.</translation>
     </message>
     <message>
         <location filename="../../src/plugins/lyrics/lyricsconfigwidget.cpp" line="254"/>
@@ -19709,7 +19709,7 @@ Högre värden förbättrar stabilitet men ökar latens och må göra visualiser
         <location filename="../../src/gui/dialog/propertiesdialog.cpp" line="418"/>
         <location filename="../../src/gui/dialog/propertiesdialog.cpp" line="1295"/>
         <source>Toggle Sidebar</source>
-        <translation>Växla sidruta</translation>
+        <translation>Tåggla sidopanel</translation>
     </message>
     <message>
         <location filename="../../src/gui/dialog/propertiesdialog.cpp" line="419"/>
@@ -20511,7 +20511,7 @@ Högre värden förbättrar stabilitet men ökar latens och må göra visualiser
     <message>
         <location filename="../../src/plugins/radiobrowser/radiobrowserconfigdialog.cpp" line="93"/>
         <source>Fit station icons into equally sized areas while preserving their proportions</source>
-        <translation>Anpassa stationsikonerna till lika stora ytor utan att ändra deras proportioner</translation>
+        <translation>Passa stationsikoner till lika stora ytor medan dess proportioner behålls</translation>
     </message>
     <message>
         <location filename="../../src/plugins/radiobrowser/radiobrowserconfigdialog.cpp" line="105"/>
@@ -28193,9 +28193,9 @@ Håll ned %2 för att dela en widget eller %3 för att ersätta den.</translatio
         <source>‘Editable’ allows preset names to be entered directly.
 ‘Selection only’ opens a naming dialog when saving.
 Applies when preset controls are next opened.</source>
-        <translation>Med ”Redigerbar” kan du skriva in namnet på förinställningen direkt.
-Med ”Välj endast” anger du namnet i en dialogruta när du sparar.
-Ändringen gäller nästa gång du öppnar reglagen för förinställningar.</translation>
+        <translation>”Redigerbar” låter förinställningsnamn att skrivas in direkt.
+”Endast selektion” öppnar en döpningsdialog vid sparande.
+Tillämpas nästa gång förinställningskontroller öppnas.</translation>
     </message>
     <message>
         <location filename="../../src/gui/widgets.cpp" line="602"/>
