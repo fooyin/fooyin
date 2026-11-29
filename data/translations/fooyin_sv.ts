@@ -1596,7 +1596,7 @@
     <message>
         <location filename="../../src/gui/filters/filterscripting.cpp" line="64"/>
         <source>Filter column value at a one-based index; empty outside the current range</source>
-        <translation type="unfinished">Filtrerkolumnvärde vid ett ett-baserat index; tomt utanför det aktuella intervallet</translation>
+        <translation>Filtrera kolumnvärde vid ett index som börjar med ett; tomt utanför det aktuella intervallet</translation>
     </message>
 </context>
 <context>
@@ -3932,7 +3932,7 @@ Paranoid: utför de noggrannaste tillgängliga kontroller och additionella åter
     <message>
         <location filename="../../src/plugins/cdda/drive/libcdiodrivebackend.cpp" line="105"/>
         <source>Check the disk drive device permissions.</source>
-        <translation type="unfinished">Kontrollera skivenhetens enhetsrättigheter.</translation>
+        <translation>Kontrollera behörigheterna för diskenheten.</translation>
     </message>
     <message>
         <location filename="../../src/plugins/cdda/drive/libcdiodrivebackend.cpp" line="307"/>
