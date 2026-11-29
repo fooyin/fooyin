@@ -513,7 +513,7 @@
     <message>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="506"/>
         <source>Subsong index</source>
-        <translation>Sublåts-index</translation>
+        <translation>Dellåts-index</translation>
     </message>
     <message>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="508"/>
@@ -677,22 +677,22 @@
     <message>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="725"/>
         <source>Finds the first substring position (1-based)</source>
-        <translation>Hittar den första substrängspositionen (1-baserad)</translation>
+        <translation>Hittar den första delsträngspositionen (1-baserad)</translation>
     </message>
     <message>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="728"/>
         <source>Finds the first substring position ignoring case (1-based)</source>
-        <translation>Hittar den första substrängspositionen utan åtanke på stora och små bokstäver (1-baserad)</translation>
+        <translation>Hittar den första delsträngspositionen utan åtanke på stora och små bokstäver (1-baserad)</translation>
     </message>
     <message>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="731"/>
         <source>Finds the last substring position (1-based)</source>
-        <translation>Hittar den sista substrängspositionen (1-baserad)</translation>
+        <translation>Hittar den sista delsträngspositionen (1-baserad)</translation>
     </message>
     <message>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="734"/>
         <source>Finds the last substring position ignoring case (1-based)</source>
-        <translation>Hittar den sista substrängspositionen utan åtanke på stora och små bokstäver (1-baserad)</translation>
+        <translation>Hittar den sista delsträngspositionen utan åtanke på stora och små bokstäver (1-baserad)</translation>
     </message>
     <message>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="749"/>
@@ -1248,7 +1248,7 @@
     <message>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="723"/>
         <source>Returns a substring</source>
-        <translation>Returnerar en substräng</translation>
+        <translation>Returnerar en delsträng</translation>
     </message>
     <message>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="737"/>
@@ -12042,7 +12042,7 @@ Också använt i betygsredigerare när ”Använd egna betygsymboler” är på.
     <message>
         <location filename="../../src/gui/selectioninfo/infopopulator.cpp" line="225"/>
         <source>Subsong Index</source>
-        <translation>Sublåts-index</translation>
+        <translation>Dellåts-index</translation>
     </message>
     <message>
         <location filename="../../src/gui/selectioninfo/infopopulator.cpp" line="232"/>
@@ -28657,7 +28657,7 @@ Changes apply to newly opened streams.</source>
     <message>
         <location filename="../../src/gui/widgets.cpp" line="912"/>
         <source>Semicolon-separated extensions where all readers are tried and the reader with the most subsongs or chapters is used.</source>
-        <translation>Semikolonseparerade ändelser där alla läsare prövas och den med mest sublåtar eller kapitel används.</translation>
+        <translation>Semikolonseparerade ändelser där alla läsare prövas och den med mest dellåtar eller kapitel används.</translation>
     </message>
     <message>
         <location filename="../../src/gui/widgets.cpp" line="932"/>
