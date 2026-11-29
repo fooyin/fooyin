@@ -69,6 +69,8 @@ protected:
     void TearDown() override
     {
         QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+        // Deleting replies and preparation objects can schedule the network manager for deletion
+        QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
     }
 
     QTemporaryDir m_tempDir;
