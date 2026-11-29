@@ -249,6 +249,10 @@ LayoutDropTarget LayoutUtils::resolveDropTarget(FyWidget* source, WidgetContaine
         }
     }
 
+    //: %1 and %2 are native names or symbols for the split and replace modifier keys.
+    const auto modifierHint
+        = tr("%1 to split • %2 to replace").arg(modifierName(Qt::ShiftModifier), modifierName(Qt::ControlModifier));
+
     for(const bool expanded : {false, true}) {
         if(expanded && (modifiers != Qt::NoModifier || hovered == source || source->isAncestorOf(hovered))) {
             break;
@@ -277,6 +281,9 @@ LayoutDropTarget LayoutUtils::resolveDropTarget(FyWidget* source, WidgetContaine
                     tryTarget(splitter, gap, marker,
                               vertical ? (after ? tr("Place below %1") : tr("Place above %1")).arg(current->name())
                                        : (after ? tr("Place after %1") : tr("Place before %1")).arg(current->name()));
+                    if(expanded && SplitTransferWidgetCommand::canSplit(source, hovered)) {
+                        target.description += QLatin1Char{'\n'} + modifierHint;
+                    }
                     return target;
                 }
             }
@@ -296,9 +303,7 @@ LayoutDropTarget LayoutUtils::resolveDropTarget(FyWidget* source, WidgetContaine
         }
 
         if(!modifiers.testFlag(Qt::ShiftModifier)) {
-            //: %1 and %2 are native names or symbols for the split and replace modifier keys.
-            target.description = tr("%1 to split • %2 to replace")
-                                     .arg(modifierName(Qt::ShiftModifier), modifierName(Qt::ControlModifier));
+            target.description = modifierHint;
             return target;
         }
 
