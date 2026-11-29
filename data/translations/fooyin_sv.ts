@@ -844,37 +844,37 @@
     <message>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="549"/>
         <source>Sample rate entering the active output</source>
-        <translation>Samplingsfrekvens för signalen till den aktiva ljudutgången</translation>
+        <translation>Samplingsfrekvensen som går in i den aktiva utgången</translation>
     </message>
     <message>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="551"/>
         <source>Number of channels entering the active output</source>
-        <translation>Antal kanaler i signalen till den aktiva ljudutgången</translation>
+        <translation>Antal kanaler som går in i den aktiva utgången</translation>
     </message>
     <message>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="553"/>
         <source>Channel layout entering the active output</source>
-        <translation>Kanaluppställning för signalen till den aktiva ljudutgången</translation>
+        <translation>Kanallayout som går in i den aktiva utgången</translation>
     </message>
     <message>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="555"/>
         <source>Bit depth used by the active output</source>
-        <translation>Bitdjup för den aktiva ljudutgången</translation>
+        <translation>Bitdjup som används av den aktiva utgången</translation>
     </message>
     <message>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="557"/>
         <source>Active output device</source>
-        <translation>Aktiv utmatningsenhet</translation>
+        <translation>Aktiv utgångsenhet</translation>
     </message>
     <message>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="559"/>
         <source>Enabled DSPs in processing order</source>
-        <translation>Aktiverade DSP-moduler i bearbetningsordning</translation>
+        <translation>Påsatta DSP:n i bearbetningsordning</translation>
     </message>
     <message>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="561"/>
         <source>Explicitly selected DSP chain preset</source>
-        <translation>Uttryckligen vald förinställning för DSP-kedjan</translation>
+        <translation>Uttryckligen vald DSP-kedjeförinställning</translation>
     </message>
     <message>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="563"/>
@@ -909,7 +909,7 @@
     <message>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="575"/>
         <source>Active output buffer length in milliseconds</source>
-        <translation>Buffertlängd för den aktiva ljudutgången i millisekunder</translation>
+        <translation>Aktiv utmaningsbuffertlängd i millisekunder</translation>
     </message>
     <message>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="577"/>
@@ -6456,7 +6456,7 @@ Effekter här bearbetar den slutgiltiga kombinerade utgången.</translation>
     <message>
         <location filename="../../src/gui/settings/playback/dspmanagerpage.cpp" line="1057"/>
         <source>Enable</source>
-        <translation>­Sätt på</translation>
+        <translation>Sätt på</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/playback/dspmanagerpage.cpp" line="1065"/>
@@ -28926,7 +28926,7 @@ Changes apply to newly opened streams.</source>
     <message>
         <location filename="../../src/app/commandline.cpp" line="290"/>
         <source>Start playback or restart the current track</source>
-        <translation>Starta uppspelningen eller spela det aktuella spåret från början</translation>
+        <translation>Starta uppspelning eller börja om det aktuella spåret</translation>
     </message>
     <message>
         <location filename="../../src/app/commandline.cpp" line="291"/>
@@ -29011,7 +29011,7 @@ Changes apply to newly opened streams.</source>
     <message>
         <location filename="../../src/app/commandline.cpp" line="299"/>
         <source>Set repeat: off, playlist, album, or track</source>
-        <translation>Sätt upprepning: av, spellista, album eller spår</translation>
+        <translation>Sätt upprepning: off, playlist, album eller track</translation>
     </message>
     <message>
         <location filename="../../src/app/commandline.cpp" line="301"/>
@@ -29021,12 +29021,12 @@ Changes apply to newly opened streams.</source>
     <message>
         <location filename="../../src/app/commandline.cpp" line="300"/>
         <source>Set shuffle: off, tracks, albums, or random</source>
-        <translation>Sätt blanda: av, spår, album eller slumpmässigt</translation>
+        <translation>Sätt blanda: off, track, album eller random</translation>
     </message>
     <message>
         <location filename="../../src/app/commandline.cpp" line="301"/>
         <source>Stop after current track: on, off, or toggle</source>
-        <translation>Stoppa efter aktuellt spår: på, av eller tåggla</translation>
+        <translation>Stoppa efter aktuellt spår: on, off eller toggle</translation>
     </message>
     <message>
         <location filename="../../src/app/commandline.cpp" line="302"/>
