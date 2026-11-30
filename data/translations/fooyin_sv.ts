@@ -8529,7 +8529,7 @@ Högre värden gör sidokonstverken svagare.</translation>
     <message>
         <location filename="../../src/gui/filters/coverflowconfigwidget.cpp" line="158"/>
         <source>Overlay labels on reflections</source>
-        <translation>Visa etiketter ovanpå speglingen</translation>
+        <translation>Överlägg etiketter på reflektioner</translation>
     </message>
     <message>
         <location filename="../../src/gui/filters/coverflowconfigwidget.cpp" line="159"/>
@@ -22816,7 +22816,7 @@ Håll ned Ctrl och rulla för att ändra antalet kolumner. Automatiskt avstånd 
         <location filename="../../src/gui/scriptdisplay/scriptdisplayconfigdialog.cpp" line="82"/>
         <location filename="../../src/gui/scriptdisplay/scriptdisplayconfigdialog.cpp" line="86"/>
         <source>Centre</source>
-        <translation>Centrerad</translation>
+        <translation>Mitten</translation>
     </message>
     <message>
         <location filename="../../src/gui/scriptdisplay/scriptdisplayconfigdialog.cpp" line="83"/>
@@ -25096,7 +25096,7 @@ Högre värden ger fler detaljer och kräver mer minne.</translation>
     <message>
         <location filename="../../src/plugins/spectrum/spectrumconfigwidget.cpp" line="288"/>
         <source>How quickly bar levels fall after the hold time</source>
-        <translation>Hur snabbt stolpnivåer faller efter hållningstiden</translation>
+        <translation>Hur snabbt stolpnivåer faller efter hålltiden</translation>
     </message>
     <message>
         <location filename="../../src/plugins/spectrum/spectrumconfigwidget.cpp" line="289"/>
@@ -25111,7 +25111,7 @@ Högre värden ger fler detaljer och kräver mer minne.</translation>
     <message>
         <location filename="../../src/plugins/spectrum/spectrumconfigwidget.cpp" line="291"/>
         <source>How quickly peak markers fall after the hold time</source>
-        <translation>Hur snabbt peak-markerare faller efter hållningstiden</translation>
+        <translation>Hur snabbt peak-markerare faller efter hålltiden</translation>
     </message>
     <message>
         <location filename="../../src/plugins/spectrum/spectrumconfigwidget.cpp" line="292"/>
@@ -25247,7 +25247,7 @@ Högre värden ger fler detaljer och kräver mer minne.</translation>
         <location filename="../../src/plugins/spectrum/spectrumconfigwidget.cpp" line="395"/>
         <location filename="../../src/plugins/spectrum/spectrumconfigwidget.cpp" line="400"/>
         <source>Hold time</source>
-        <translation>Hållningstid</translation>
+        <translation>Hålltid</translation>
     </message>
     <message>
         <location filename="../../src/plugins/spectrum/spectrumconfigwidget.cpp" line="396"/>
@@ -25464,12 +25464,12 @@ Högre värden ger fler detaljer och kräver mer minne.</translation>
     <message>
         <location filename="../../src/plugins/spectrum/spectrumwidget.cpp" line="302"/>
         <source>Horizontal</source>
-        <translation>Horisontell</translation>
+        <translation>Horisontella</translation>
     </message>
     <message>
         <location filename="../../src/plugins/spectrum/spectrumwidget.cpp" line="311"/>
         <source>Vertical</source>
-        <translation>Vertikal</translation>
+        <translation>Vertikala</translation>
     </message>
     <message>
         <location filename="../../src/plugins/spectrum/spectrumwidget.cpp" line="320"/>
@@ -27222,7 +27222,7 @@ Detta stödjer inte fullständig skriptning.</translation>
     <message>
         <location filename="../../src/plugins/vumeter/vumeterconfigwidget.cpp" line="118"/>
         <source>Hold time</source>
-        <translation>Hållningstid</translation>
+        <translation>Hålltid</translation>
     </message>
     <message>
         <location filename="../../src/plugins/vumeter/vumeterconfigwidget.cpp" line="124"/>
