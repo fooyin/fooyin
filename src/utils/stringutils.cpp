@@ -217,14 +217,19 @@ std::optional<QString> decodeText(const QByteArray& content, const QByteArray& e
 
 QString decodeTextWithDetection(const QByteArray& content, const DetectEncodingOptions& options)
 {
+    return decodeTextWithDetection(content, options, true);
+}
+
+QString decodeTextWithDetection(const QByteArray& content, const DetectEncodingOptions& options,
+                                bool normaliseLineEndings)
+{
     if(content.isEmpty()) {
         return {};
     }
 
     QStringDecoder toUtf16;
 
-    auto encoding = QStringConverter::encodingForData(content);
-    if(encoding) {
+    if(auto encoding = QStringConverter::encodingForData(content)) {
         toUtf16 = QStringDecoder{encoding.value()};
     }
     else {
@@ -247,8 +252,10 @@ QString decodeTextWithDetection(const QByteArray& content, const DetectEncodingO
     }
 
     QString string = toUtf16(content);
-    string.replace("\n\n"_L1, "\n"_L1);
-    string.replace('\r'_L1, '\n'_L1);
+    if(normaliseLineEndings) {
+        string.replace("\r\n"_L1, "\n"_L1);
+        string.replace('\r'_L1, '\n'_L1);
+    }
 
     return string;
 }

@@ -46,6 +46,8 @@ FYUTILS_EXPORT QString capitalise(const QString& str);
 FYUTILS_EXPORT QByteArray detectEncoding(const QByteArray& content, const DetectEncodingOptions& options = {});
 FYUTILS_EXPORT std::optional<QString> decodeText(const QByteArray& content, const QByteArray& encoding);
 FYUTILS_EXPORT QString decodeTextWithDetection(const QByteArray& content, const DetectEncodingOptions& options = {});
+FYUTILS_EXPORT QString decodeTextWithDetection(const QByteArray& content, const DetectEncodingOptions& options,
+                                               bool normaliseLineEndings);
 FYUTILS_EXPORT QString foldForSearch(QStringView text);
 FYUTILS_EXPORT bool containsWord(QStringView text, QStringView word);
 
