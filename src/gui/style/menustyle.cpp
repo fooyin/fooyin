@@ -29,6 +29,7 @@
 #include <QPainterPath>
 #include <QStyleOptionMenuItem>
 #include <QVariant>
+#include <QWindow>
 
 #include <array>
 #include <cmath>
@@ -36,6 +37,19 @@
 constexpr auto BackgroundAttributesProperty = "_fooyin_menu_background";
 
 namespace {
+void setTranslucentBackground(QWidget* widget, bool enabled)
+{
+    if(widget->testAttribute(Qt::WA_TranslucentBackground) == enabled) {
+        return;
+    }
+
+    if(const auto* window = widget->windowHandle(); window && window->handle()) {
+        widget->hide();
+        delete window;
+    }
+    widget->setAttribute(Qt::WA_TranslucentBackground, enabled);
+}
+
 bool hasCheck(const QStyleOptionMenuItem& option, const QWidget* widget)
 {
     const bool combo = qobject_cast<const QComboBox*>(widget);
@@ -555,7 +569,7 @@ void polish(QWidget* widget)
     }
     // Menubar popups can inherit an opaque fill. Clear it even if translucency was already enabled.
     widget->setAutoFillBackground(false);
-    widget->setAttribute(Qt::WA_TranslucentBackground, true);
+    setTranslucentBackground(widget, true);
     widget->setAttribute(Qt::WA_NoSystemBackground, true);
     widget->setAttribute(Qt::WA_OpaquePaintEvent, false);
 }
@@ -564,7 +578,7 @@ void unpolish(QWidget* widget)
 {
     if(const auto saved = widget->property(BackgroundAttributesProperty); saved.isValid()) {
         const int attributes = saved.toInt();
-        widget->setAttribute(Qt::WA_TranslucentBackground, attributes & 8);
+        setTranslucentBackground(widget, attributes & 8);
         widget->setAutoFillBackground(attributes & 4);
         widget->setAttribute(Qt::WA_NoSystemBackground, attributes & 1);
         widget->setAttribute(Qt::WA_OpaquePaintEvent, attributes & 2);
