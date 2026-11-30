@@ -1777,6 +1777,8 @@ void GuiApplication::startConversionPreset(const StoredConversionPreset& stored,
         .askFolder       = std::move(askFolder),
         .showReport      = stored.showReport,
         .showOutputFiles = stored.showOutputFiles,
+        .sourceObserver  = {},
+        .completion      = {},
         .writeCueSheet   = stored.writeCueSheet,
         .embedCueSheet   = stored.embedCueSheet,
     });

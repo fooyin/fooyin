@@ -66,9 +66,7 @@ QString DbConnection::name() const
 
 bool DbConnection::open()
 {
-    auto db = this->db();
-
-    if(!db.open()) {
+    if(auto db = this->db(); !db.open()) {
         qCWarning(DB_CON) << "Failed to open connection:" << m_name << db.lastError();
         return false;
     }
@@ -78,8 +76,7 @@ bool DbConnection::open()
 
 void DbConnection::close()
 {
-    auto db = this->db();
-    if(db.isOpen()) {
+    if(auto db = QSqlDatabase::database(m_name, false); db.isOpen()) {
         if(db.rollback()) {
             qCWarning(DB_CON) << "Rolled back open transaction before closing connection:" << m_name;
         }
@@ -89,7 +86,7 @@ void DbConnection::close()
 
 bool DbConnection::isOpen() const
 {
-    return db().isOpen();
+    return QSqlDatabase::database(m_name, false).isOpen();
 }
 
 QSqlDatabase DbConnection::db() const

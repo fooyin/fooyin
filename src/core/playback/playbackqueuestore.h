@@ -19,26 +19,33 @@
 
 #pragma once
 
+#include "fycore_export.h"
+
 #include "core/database/playbackqueuedatabase.h"
 
 #include <core/player/playbackqueue.h>
 #include <utils/database/dbconnectionpool.h>
+#include <utils/database/dbexecutor.h>
 
 namespace Fooyin {
 class MusicLibrary;
 class PlaylistHandler;
 
-class PlaybackQueueStore
+class FYCORE_EXPORT PlaybackQueueStore
 {
 public:
+    using LoadResult = std::expected<std::vector<PlaybackQueueInfo>, QSqlError>;
+
     PlaybackQueueStore(DbConnectionPoolPtr dbPool, MusicLibrary* library, PlaylistHandler* playlistHandler);
 
-    void save(const PlaybackQueue& queue) const;
-    [[nodiscard]] PlaybackQueueSnapshot load() const;
+    void save(const PlaybackQueue& queue);
+    QFuture<LoadResult> load();
+    [[nodiscard]] PlaybackQueueSnapshot resolve(const std::vector<PlaybackQueueInfo>& savedQueue) const;
+    void shutdown();
 
 private:
     MusicLibrary* m_library;
     PlaylistHandler* m_playlistHandler;
-    PlaybackQueueDatabase m_database;
+    DbExecutor m_executor;
 };
 } // namespace Fooyin

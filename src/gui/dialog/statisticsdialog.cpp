@@ -188,7 +188,7 @@ StatisticsDialog::StatisticsDialog(PlaybackHistoryService* historyService, Music
     breakdownMenu->addAction(m_updateBreakdown);
     breakdownMenu->addAction(m_deleteBreakdown);
     Gui::setThemeIcon(m_breakdownActions, Constants::Icons::MainMenu);
-    auto* editorAction = m_breakdownScript->actions().front();
+    auto* editorAction = m_breakdownScript->actions().constFirst();
     m_breakdownScript->removeAction(editorAction);
     m_breakdownScript->addAction(m_breakdownActions, QLineEdit::TrailingPosition);
     m_breakdownScript->addAction(editorAction, QLineEdit::TrailingPosition);
@@ -327,7 +327,9 @@ StatisticsDialog::StatisticsDialog(PlaybackHistoryService* historyService, Music
     QObject::connect(manageMenu, &QMenu::aboutToShow, this,
                      [library, resetStatistics]() { resetStatistics->setEnabled(!library->libraryTracks().empty()); });
     manageMenu->addSeparator();
-    manageMenu->addAction(tr("Clear listening history…"), this, [this]() {
+
+    auto* clearHistory = manageMenu->addAction(tr("Clear listening history…"));
+    QObject::connect(clearHistory, &QAction::triggered, this, [this, clearHistory]() {
         const auto answer = QMessageBox::question(
             this, tr("Clear listening history"),
             tr("Permanently delete all recorded listening history and listening-time statistics? "
@@ -336,10 +338,14 @@ StatisticsDialog::StatisticsDialog(PlaybackHistoryService* historyService, Music
         if(answer != QMessageBox::Yes) {
             return;
         }
-        if(!m_historyService->clearHistory()) {
-            QMessageBox::warning(this, tr("Clear listening history"), tr("Listening history could not be cleared."));
-            return;
-        }
+        clearHistory->setEnabled(false);
+        m_historyService->clearHistory().then(this, [this, clearHistory](bool cleared) {
+            clearHistory->setEnabled(true);
+            if(!cleared) {
+                QMessageBox::warning(this, tr("Clear listening history"),
+                                     tr("Listening history could not be cleared."));
+            }
+        });
     });
 
     QObject::connect(buttons, &QDialogButtonBox::rejected, this, &QDialog::reject);

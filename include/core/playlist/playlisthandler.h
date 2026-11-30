@@ -145,6 +145,7 @@ public:
     void prepareUpcomingTrack();
 
     void savePlaylists();
+    void savePlaylistsAsync();
     void savePlaylist(const UId& id);
     /** Completes pending autoplaylist updates and stops scheduling workers before shutdown. */
     void finishPendingUpdates();

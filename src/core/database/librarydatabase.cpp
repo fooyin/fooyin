@@ -25,6 +25,7 @@
 
 #include <QDataStream>
 #include <QIODevice>
+#include <QSqlError>
 #include <QStringList>
 
 using namespace Qt::StringLiterals;
@@ -79,7 +80,7 @@ bool LibraryDatabase::getAllLibraries(LibraryInfoMap& libraries)
         libraries.emplace(id, LibraryInfo{.name = name, .path = path, .id = id});
     }
 
-    return true;
+    return !query.lastError().isValid();
 }
 
 int LibraryDatabase::insertLibrary(const QString& path, const QString& name)

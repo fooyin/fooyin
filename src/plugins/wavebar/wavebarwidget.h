@@ -25,7 +25,6 @@
 #include <gui/fywidget.h>
 #include <gui/trackdisplay.h>
 #include <gui/widgets/backgroundconfig.h>
-#include <utils/database/dbconnectionpool.h>
 
 #include <QVariant>
 
@@ -42,6 +41,7 @@ class SettingsManager;
 class TrackSelectionController;
 
 namespace WaveBar {
+class WaveBarCache;
 class WaveformBuilder;
 class WaveSeekBar;
 
@@ -50,9 +50,10 @@ class WaveBarWidget : public FyWidget
     Q_OBJECT
 
 public:
-    WaveBarWidget(std::shared_ptr<AudioLoader> audioLoader, DbConnectionPoolPtr dbPool, ActionManager* actionManager,
-                  PlayerController* playerController, TrackSelectionController* trackSelection,
-                  CoverRepository* coverRepository, SettingsManager* settings, QWidget* parent = nullptr);
+    WaveBarWidget(std::shared_ptr<AudioLoader> audioLoader, std::shared_ptr<WaveBarCache> cache,
+                  ActionManager* actionManager, PlayerController* playerController,
+                  TrackSelectionController* trackSelection, CoverRepository* coverRepository, SettingsManager* settings,
+                  QWidget* parent = nullptr);
 
     [[nodiscard]] QString name() const override;
     [[nodiscard]] QString layoutName() const override;
@@ -102,6 +103,7 @@ public:
 Q_SIGNALS:
     void configChanged();
     void clearCacheRequested();
+    void cacheClearFinished();
 
 protected:
     void openConfigDialog() override;

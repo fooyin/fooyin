@@ -14,6 +14,7 @@ set(SOURCES
     ${CMAKE_SOURCE_DIR}/include/utils/database/dbconnectionhandler.h
     ${CMAKE_SOURCE_DIR}/include/utils/database/dbconnectionpool.h
     ${CMAKE_SOURCE_DIR}/include/utils/database/dbconnectionprovider.h
+    ${CMAKE_SOURCE_DIR}/include/utils/database/dbexecutor.h
     ${CMAKE_SOURCE_DIR}/include/utils/database/dbmodule.h
     ${CMAKE_SOURCE_DIR}/include/utils/database/dbquery.h
     ${CMAKE_SOURCE_DIR}/include/utils/database/dbtransaction.h
@@ -69,6 +70,7 @@ set(SOURCES
     database/dbconnectionhandler.cpp
     database/dbconnectionpool.cpp
     database/dbconnectionprovider.cpp
+    database/dbexecutor.cpp
     database/dbquery.cpp
     database/dbtransaction.cpp
     datastream.cpp

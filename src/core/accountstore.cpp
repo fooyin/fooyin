@@ -22,6 +22,7 @@
 #include "database/accountdatabase.h"
 
 #include <core/coresettings.h>
+#include <utils/database/dbexecutor.h>
 
 #include <QJsonDocument>
 #include <QJsonObject>
@@ -32,22 +33,61 @@ Q_LOGGING_CATEGORY(ACCOUNT_STORE, "fy.accounts")
 using namespace Qt::StringLiterals;
 
 namespace Fooyin {
-AccountStore::AccountStore(DbConnectionPoolPtr pool)
-    : m_database{std::make_unique<AccountDatabase>()}
+class AccountStorePrivate
 {
-    m_database->initialise(DbConnectionProvider{std::move(pool)});
+public:
+    explicit AccountStorePrivate(DbConnectionPoolPtr pool)
+        : executor{std::move(pool)}
+    { }
+
+    DbExecutor executor;
+};
+
+namespace {
+bool removeLegacyAccountValues(const QString& account, const std::vector<QString>& fields)
+{
+    FySettings legacy;
+
+    bool removedValues{false};
+    for(const auto& field : fields) {
+        const QString key = account + '/'_L1 + field;
+        if(legacy.contains(key)) {
+            legacy.remove(key);
+            removedValues = true;
+        }
+    }
+
+    if(removedValues) {
+        legacy.sync();
+    }
+    return true;
 }
 
-AccountStore::~AccountStore() = default;
+bool saveAccount(const AccountDatabase& database, const QString& account, const AccountStore::Values& values)
+{
+    QJsonObject object;
+    std::vector<QString> fields;
 
-std::optional<AccountStore::Values> AccountStore::load(const QString& account, const std::vector<QString>& fields) const
+    for(const auto& [field, value] : values) {
+        object.insert(field, value);
+        fields.emplace_back(field);
+    }
+
+    if(!database.save(account, QString::fromUtf8(QJsonDocument{object}.toJson(QJsonDocument::Compact)))) {
+        return false;
+    }
+    return removeLegacyAccountValues(account, fields);
+}
+
+std::optional<AccountStore::Values> loadAccount(const AccountDatabase& database, const QString& account,
+                                                const std::vector<QString>& fields)
 {
     std::optional<QString> storedValue;
-    if(!m_database->load(account, storedValue)) {
+    if(!database.load(account, storedValue)) {
         return {};
     }
 
-    Values values;
+    AccountStore::Values values;
     if(storedValue) {
         const auto document = QJsonDocument::fromJson(storedValue->toUtf8());
         if(!document.isObject()) {
@@ -65,7 +105,7 @@ std::optional<AccountStore::Values> AccountStore::load(const QString& account, c
             values.emplace(field, value.toString());
         }
 
-        removeLegacyValues(account, fields);
+        removeLegacyAccountValues(account, fields);
         return values;
     }
 
@@ -78,60 +118,75 @@ std::optional<AccountStore::Values> AccountStore::load(const QString& account, c
         values.emplace(field, legacy.value(key).toString());
     }
     if(!hasLegacyValues) {
-        return Values{};
+        return AccountStore::Values{};
     }
 
-    if(!save(account, values)) {
+    if(!saveAccount(database, account, values)) {
         // Keep the imported values usable in memory even when persistence fails
         qCWarning(ACCOUNT_STORE) << "Account migration failed; retaining legacy config:" << account;
     }
 
     return values;
 }
+} // namespace
+
+AccountStore::AccountStore(DbConnectionPoolPtr pool)
+    : p{std::make_unique<AccountStorePrivate>(std::move(pool))}
+{ }
+
+AccountStore::~AccountStore() = default;
+
+std::optional<AccountStore::Values> AccountStore::load(const QString& account, const std::vector<QString>& fields) const
+{
+    return loadAsync(account, fields).result();
+}
 
 bool AccountStore::save(const QString& account, const Values& values) const
 {
-    QJsonObject object;
-    std::vector<QString> fields;
-
-    for(const auto& [field, value] : values) {
-        object.insert(field, value);
-        fields.emplace_back(field);
-    }
-
-    if(!m_database->save(account, QString::fromUtf8(QJsonDocument{object}.toJson(QJsonDocument::Compact)))) {
-        return false;
-    }
-
-    return removeLegacyValues(account, fields);
+    return saveAsync(account, values).result();
 }
 
 bool AccountStore::remove(const QString& account, const std::vector<QString>& fields) const
+{
+    return removeAsync(account, fields).result();
+}
+
+QFuture<std::optional<AccountStore::Values>> AccountStore::loadAsync(const QString& account,
+                                                                     const std::vector<QString>& fields) const
+{
+    return p->executor
+        .submit([account, fields](const DbConnectionProvider& provider) {
+            AccountDatabase database;
+            database.initialise(provider);
+            return loadAccount(database, account, fields);
+        })
+        .onFailed([account] {
+            qCWarning(ACCOUNT_STORE) << "Unable to access database account:" << account;
+            return std::optional<Values>{};
+        });
+}
+
+QFuture<bool> AccountStore::saveAsync(const QString& account, const Values& values) const
+{
+    return p->executor
+        .submit([account, values](const DbConnectionProvider& provider) {
+            AccountDatabase database;
+            database.initialise(provider);
+            return saveAccount(database, account, values);
+        })
+        .onFailed([account] {
+            qCWarning(ACCOUNT_STORE) << "Unable to save database account:" << account;
+            return false;
+        });
+}
+
+QFuture<bool> AccountStore::removeAsync(const QString& account, const std::vector<QString>& fields) const
 {
     // Retain an empty account so leftover config credentials can't be imported again
     Values values;
     for(const auto& field : fields) {
         values.emplace(field, QString{});
     }
-    return save(account, values);
-}
-
-bool AccountStore::removeLegacyValues(const QString& account, const std::vector<QString>& fields) const
-{
-    FySettings legacy;
-
-    bool removedValues{false};
-    for(const auto& field : fields) {
-        const QString key = account + '/'_L1 + field;
-        if(legacy.contains(key)) {
-            legacy.remove(key);
-            removedValues = true;
-        }
-    }
-
-    if(removedValues) {
-        legacy.sync();
-    }
-    return true;
+    return saveAsync(account, values);
 }
 } // namespace Fooyin

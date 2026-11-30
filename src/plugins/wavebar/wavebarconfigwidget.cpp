@@ -304,10 +304,8 @@ WaveBarConfigDialog::WaveBarConfigDialog(WaveBarWidget* waveBar, QWidget* parent
     layout->setColumnStretch(0, 1);
     layout->setRowStretch(0, 1);
 
-    QObject::connect(m_clearCacheButton, &QPushButton::clicked, this, [this]() {
-        widget()->requestClearCache();
-        updateCacheSize();
-    });
+    QObject::connect(m_clearCacheButton, &QPushButton::clicked, waveBar, &WaveBarWidget::requestClearCache);
+    QObject::connect(waveBar, &WaveBarWidget::cacheClearFinished, this, &WaveBarConfigDialog::updateCacheSize);
 
     QObject::connect(waveBar, &WaveBarWidget::configChanged, this, &WaveBarConfigDialog::syncCurrentConfig);
 

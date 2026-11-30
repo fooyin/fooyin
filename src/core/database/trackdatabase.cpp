@@ -150,6 +150,22 @@ std::expected<void, QString> TrackDatabase::writeScanBatch(TrackList& tracksToSt
         return std::unexpected{tr("Could not start the scan database transaction.")};
     }
 
+    std::set<int> libraryIds;
+    for(const auto* tracks : {&tracksToStore, &tracksToUpdate}) {
+        for(const auto& track : *tracks) {
+            if(track.isInLibrary()) {
+                libraryIds.emplace(track.libraryId());
+            }
+        }
+    }
+    for(const int id : libraryIds) {
+        DbQuery library{db(), u"SELECT 1 FROM Libraries WHERE LibraryID = :id;"_s};
+        library.bindValue(u":id"_s, id);
+        if(!library.exec() || !library.next()) {
+            return std::unexpected{tr("Could not write scanned tracks because their library is unavailable.")};
+        }
+    }
+
     auto storedTracks{tracksToStore};
     auto updatedTracks{tracksToUpdate};
     auto pendingMigrations{migratedGroups};
@@ -490,6 +506,11 @@ bool TrackDatabase::deleteTracks(const TrackList& tracks)
 
 std::set<int> TrackDatabase::deleteLibraryTracks(int libraryId)
 {
+    return deleteLibraryTracksChecked(libraryId).value_or(std::set<int>{});
+}
+
+std::expected<std::set<int>, QSqlError> TrackDatabase::deleteLibraryTracksChecked(int libraryId)
+{
     std::set<int> tracksToRemove;
 
     {
@@ -501,11 +522,14 @@ std::set<int> TrackDatabase::deleteLibraryTracks(int libraryId)
         query.bindValue(u":libraryId"_s, libraryId);
 
         if(!query.exec()) {
-            return {};
+            return std::unexpected{query.lastError()};
         }
 
         while(query.next()) {
             tracksToRemove.emplace(query.value(0).toInt());
+        }
+        if(query.lastError().isValid()) {
+            return std::unexpected{query.lastError()};
         }
     }
 
@@ -518,7 +542,7 @@ std::set<int> TrackDatabase::deleteLibraryTracks(int libraryId)
         query.bindValue(u":libraryId"_s, libraryId);
 
         if(!query.exec()) {
-            return {};
+            return std::unexpected{query.lastError()};
         }
     }
 
@@ -530,7 +554,7 @@ std::set<int> TrackDatabase::deleteLibraryTracks(int libraryId)
     query.bindValue(u":libraryId"_s, libraryId);
 
     if(!query.exec()) {
-        return {};
+        return std::unexpected{query.lastError()};
     }
 
     return tracksToRemove;

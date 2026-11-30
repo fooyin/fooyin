@@ -166,9 +166,11 @@ void ListenBrainzService::saveSession()
     if(isCustom()) {
         account.emplace(u"URL"_s, details().url.toString(QUrl::FullyEncoded));
     }
-    if(!accountStore().save(accountName(), account)) {
-        qCWarning(SCROBBLER) << "Unable to persist account:" << name();
-    }
+    accountStore().saveAsync(accountName(), account).then([serviceName = name()](bool saved) {
+        if(!saved) {
+            qCWarning(SCROBBLER) << "Unable to persist account:" << serviceName;
+        }
+    });
 
     settings.endGroup();
 }
@@ -209,9 +211,11 @@ void ListenBrainzService::deleteSession()
     if(isCustom()) {
         fields.emplace_back(u"URL"_s);
     }
-    if(!accountStore().remove(accountName(), fields)) {
-        qCWarning(SCROBBLER) << "Unable to delete account:" << name();
-    }
+    accountStore().removeAsync(accountName(), fields).then([serviceName = name()](bool removed) {
+        if(!removed) {
+            qCWarning(SCROBBLER) << "Unable to delete account:" << serviceName;
+        }
+    });
 
     settings.endGroup();
 }

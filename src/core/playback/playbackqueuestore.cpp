@@ -23,9 +23,15 @@
 #include <core/playlist/playlisthandler.h>
 #include <utils/database/dbconnectionprovider.h>
 
+#include <QLoggingCategory>
+
 #include <optional>
 #include <unordered_map>
 #include <unordered_set>
+
+Q_LOGGING_CATEGORY(QUEUE_STORE, "fy.playbackqueue")
+
+using namespace Qt::StringLiterals;
 
 namespace Fooyin {
 namespace {
@@ -62,12 +68,10 @@ PlaybackQueueStore::PlaybackQueueStore(DbConnectionPoolPtr dbPool, MusicLibrary*
                                        PlaylistHandler* playlistHandler)
     : m_library{library}
     , m_playlistHandler{playlistHandler}
-{
-    const DbConnectionProvider dbProvider{std::move(dbPool)};
-    m_database.initialise(dbProvider);
-}
+    , m_executor{std::move(dbPool)}
+{ }
 
-void PlaybackQueueStore::save(const PlaybackQueue& queue) const
+void PlaybackQueueStore::save(const PlaybackQueue& queue)
 {
     const auto& queueItems = queue.items();
     const int currentIndex = queue.currentIndex();
@@ -89,7 +93,7 @@ void PlaybackQueueStore::save(const PlaybackQueue& queue) const
         item.isCurrent   = queueIndex == currentIndex;
 
         if(track.playlistId.isValid()) {
-            if(auto* playlist = m_playlistHandler->playlistById(track.playlistId);
+            if(const auto* playlist = m_playlistHandler->playlistById(track.playlistId);
                playlist && !playlist->isTemporary()) {
                 item.playlistDbId       = playlist->dbId();
                 item.playlistTrackIndex = track.indexInPlaylist;
@@ -100,13 +104,37 @@ void PlaybackQueueStore::save(const PlaybackQueue& queue) const
         ++queueIndex;
     }
 
-    m_database.replaceQueue(items);
+    m_executor
+        .submit([items = std::move(items)](const DbConnectionProvider& provider) {
+            PlaybackQueueDatabase database;
+            database.initialise(provider);
+            if(!database.replaceQueue(items)) {
+                qCWarning(QUEUE_STORE) << "Unable to save playback queue";
+            }
+        })
+        .onFailed([] { qCWarning(QUEUE_STORE) << "Unable to save playback queue"; });
 }
 
-PlaybackQueueSnapshot PlaybackQueueStore::load() const
+void PlaybackQueueStore::shutdown()
 {
-    const auto savedQueue = m_database.queue();
+    m_executor.shutdown();
+}
 
+QFuture<PlaybackQueueStore::LoadResult> PlaybackQueueStore::load()
+{
+    return m_executor
+        .submit([](const DbConnectionProvider& provider) {
+            PlaybackQueueDatabase database;
+            database.initialise(provider);
+            return database.queue();
+        })
+        .onFailed([]() -> LoadResult {
+            return std::unexpected{QSqlError{u"Could not load playback queue"_s, {}, QSqlError::UnknownError}};
+        });
+}
+
+PlaybackQueueSnapshot PlaybackQueueStore::resolve(const std::vector<PlaybackQueueInfo>& savedQueue) const
+{
     TrackIds trackIds;
     trackIds.reserve(savedQueue.size());
 
@@ -139,7 +167,7 @@ PlaybackQueueSnapshot PlaybackQueueStore::load() const
         PlaylistTrack queueTrack{.track = *trackIt->second, .playlistId = {}, .entryId = {}, .indexInPlaylist = -1};
 
         if(item.playlistDbId >= 0 && item.playlistTrackIndex >= 0) {
-            if(auto* playlist = m_playlistHandler->playlistByDbId(item.playlistDbId)) {
+            if(const auto* playlist = m_playlistHandler->playlistByDbId(item.playlistDbId)) {
                 if(const auto playlistTrack = findPlaylistTrack(*playlist, item.trackId, item.playlistTrackIndex)) {
                     queueTrack.playlistId      = playlist->id();
                     queueTrack.entryId         = playlistTrack->entryId;

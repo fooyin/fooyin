@@ -25,7 +25,7 @@
 using namespace Qt::StringLiterals;
 
 namespace Fooyin {
-std::vector<PlaybackQueueInfo> PlaybackQueueDatabase::queue() const
+std::expected<std::vector<PlaybackQueueInfo>, QSqlError> PlaybackQueueDatabase::queue() const
 {
     static const QString statement
         = u"SELECT QueueIndex, TrackID, PlaylistID, PlaylistTrackIndex, Origin, SourceOrder, IsCurrent "
@@ -33,7 +33,7 @@ std::vector<PlaybackQueueInfo> PlaybackQueueDatabase::queue() const
 
     DbQuery query{db(), statement};
     if(!query.exec()) {
-        return {};
+        return std::unexpected{query.lastError()};
     }
 
     std::vector<PlaybackQueueInfo> queue;
@@ -48,6 +48,10 @@ std::vector<PlaybackQueueInfo> PlaybackQueueDatabase::queue() const
         item.sourceOrder        = query.value(5).toInt();
         item.isCurrent          = query.value(6).toBool();
         queue.emplace_back(item);
+    }
+
+    if(query.lastError().isValid()) {
+        return std::unexpected{query.lastError()};
     }
 
     return queue;

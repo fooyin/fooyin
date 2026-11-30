@@ -80,7 +80,7 @@ int normaliseSupersampleFactor(int factor)
 }
 } // namespace
 
-WaveBarWidget::WaveBarWidget(std::shared_ptr<AudioLoader> audioLoader, DbConnectionPoolPtr dbPool,
+WaveBarWidget::WaveBarWidget(std::shared_ptr<AudioLoader> audioLoader, std::shared_ptr<WaveBarCache> cache,
                              ActionManager* actionManager, PlayerController* playerController,
                              TrackSelectionController* trackSelection, CoverRepository* coverRepository,
                              SettingsManager* settings, QWidget* parent)
@@ -93,7 +93,7 @@ WaveBarWidget::WaveBarWidget(std::shared_ptr<AudioLoader> audioLoader, DbConnect
                                                    trackSelection, this)}
     , m_container{new SeekContainer(m_playerController, this)}
     , m_seekbar{new WaveSeekBar(playerController, settings, this)}
-    , m_builder{std::make_unique<WaveformBuilder>(std::move(audioLoader), std::move(dbPool), settings, this)}
+    , m_builder{std::make_unique<WaveformBuilder>(std::move(audioLoader), std::move(cache), settings, this)}
 {
     setMinimumSize(100, 20);
     resize(100, 100);

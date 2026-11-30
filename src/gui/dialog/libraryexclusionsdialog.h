@@ -26,7 +26,10 @@
 
 #include <QDialog>
 
+#include <optional>
+
 class QTreeWidget;
+class QDialogButtonBox;
 
 namespace Fooyin {
 class MusicLibrary;
@@ -44,15 +47,21 @@ public:
                               QWidget* parent, bool folders = false);
 
     void accept() override;
+    void reject() override;
 
 private:
     void addPaths(const QStringList& paths, bool folders);
     void populate();
+    void setEditorEnabled(bool enabled);
 
     LibraryInfo m_libraryInfo;
     MusicLibrary* m_library;
     LibraryManager* m_libraryManager;
     LibraryExclusions m_exclusions;
+    std::optional<LibraryExclusions> m_initialExclusions;
+    bool m_saving;
+    QWidget* m_tools;
+    QDialogButtonBox* m_buttons;
     QTreeWidget* m_paths;
 };
 } // namespace Fooyin

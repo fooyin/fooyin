@@ -22,8 +22,12 @@
 #include <core/player/playercontroller.h>
 
 #include <core/coresettings.h>
+#include <core/database/dbschema.h>
+#include <core/database/playbackhistorydatabase.h>
 #include <core/engine/audioloader.h>
 #include <core/internalcoresettings.h>
+#include <core/playback/playbackqueuestore.h>
+#include <core/player/playbackhistoryservice.h>
 #include <core/player/playerdefs.h>
 #include <core/playlist/playlisthandler.h>
 #include <core/scripting/scripttypes.h>
@@ -31,15 +35,18 @@
 #include <utils/database/dbconnectionhandler.h>
 #include <utils/database/dbconnectionpool.h>
 #include <utils/database/dbconnectionprovider.h>
+#include <utils/database/dbexecutor.h>
 #include <utils/database/dbquery.h>
 #include <utils/enum.h>
 #include <utils/settings/settingsmanager.h>
 
 #include <QCoreApplication>
+#include <QDateTime>
 #include <QDir>
 #include <QSignalSpy>
 #include <QStandardPaths>
 #include <QTemporaryDir>
+#include <QTest>
 
 #include <gtest/gtest.h>
 
@@ -51,6 +58,23 @@ constexpr auto ActiveTrackIndexKey      = "Playlist/ActiveTrackIndex"_L1;
 constexpr auto LastPlaybackPosition     = "Player/LastPosition"_L1;
 constexpr auto LastPlaybackTimeListened = "Player/LastTimeListened"_L1;
 constexpr auto LastPlaybackState        = "Player/LastState"_L1;
+
+DbConnectionPoolPtr createHistoryPool(const QString& path)
+{
+    DbConnection::DbParams params;
+    params.type     = u"QSQLITE"_s;
+    params.filePath = path;
+    auto pool       = DbConnectionPool::create(params, u"playback_history_test"_s);
+    DbExecutor setup{pool};
+    const auto upgraded = setup
+                              .submit([](const DbConnectionProvider& provider) {
+                                  DbSchema schema{provider};
+                                  return schema.upgradeDatabase(25, u"://dbschema.xml"_s);
+                              })
+                              .result();
+    EXPECT_EQ(upgraded, DbSchema::UpgradeResult::Success);
+    return pool;
+}
 
 void registerControllerSettings(SettingsManager& settings)
 {
@@ -115,6 +139,15 @@ bool createPlaylistTables(const DbConnectionPoolPtr& dbPool)
                                                   "TrackID INTEGER NOT NULL, "
                                                   "TrackIndex INTEGER NOT NULL);"_s};
     return createPlaylistTracks.exec();
+}
+
+bool createPlaybackQueueTable(const DbConnectionPoolPtr& dbPool)
+{
+    DbQuery query{DbConnectionProvider{dbPool}.db(),
+                  u"CREATE TABLE PlaybackQueue ("
+                  "QueueIndex INTEGER PRIMARY KEY, TrackID INTEGER NOT NULL, PlaylistID INTEGER, "
+                  "PlaylistTrackIndex INTEGER, Origin INTEGER, SourceOrder INTEGER, IsCurrent INTEGER);"_s};
+    return query.exec();
 }
 
 struct PlaylistHandlerHarness
@@ -535,7 +568,7 @@ TEST(PlayerControllerTest, RestoringStartupTrackRequestsEngineLoadWithoutPrecomm
     ASSERT_TRUE(QMetaObject::invokeMethod(&harness.handler, "playlistsPopulated", Qt::DirectConnection));
 
     ASSERT_EQ(requestSpy.count(), 1);
-    const auto request = requestSpy.takeFirst().front().value<Player::TrackChangeRequest>();
+    const auto request = requestSpy.takeFirst().constFirst().value<Player::TrackChangeRequest>();
     EXPECT_EQ(request.context.reason, Player::AdvanceReason::StartupRestore);
     EXPECT_FALSE(request.context.userInitiated);
     EXPECT_EQ(request.track.indexInPlaylist, 1);
@@ -626,7 +659,7 @@ TEST(PlayerControllerTest, RandomTrackRequestsDifferentTrackWhenPossible)
     controller.randomTrack();
 
     ASSERT_EQ(requestSpy.count(), 1);
-    const auto request = requestSpy.takeFirst().front().value<Player::TrackChangeRequest>();
+    const auto request = requestSpy.takeFirst().constFirst().value<Player::TrackChangeRequest>();
     EXPECT_EQ(request.track.indexInPlaylist, 1);
     EXPECT_EQ(request.context.reason, Player::AdvanceReason::ManualSelection);
     EXPECT_TRUE(request.context.userInitiated);
@@ -662,7 +695,7 @@ TEST(PlayerControllerTest, RepeatTrackPublishesFreshUpcomingOccurrenceAfterEachC
     });
 
     ASSERT_EQ(upcomingSpy.count(), 1);
-    const auto firstUpcoming = upcomingSpy.takeFirst().front().value<Player::UpcomingTrack>();
+    const auto firstUpcoming = upcomingSpy.takeFirst().constFirst().value<Player::UpcomingTrack>();
     EXPECT_EQ(firstUpcoming.track, *track);
     EXPECT_NE(firstUpcoming.itemId, 0);
     EXPECT_NE(firstUpcoming.itemId, 101);
@@ -675,7 +708,7 @@ TEST(PlayerControllerTest, RepeatTrackPublishesFreshUpcomingOccurrenceAfterEachC
     });
 
     ASSERT_EQ(upcomingSpy.count(), 1);
-    const auto secondUpcoming = upcomingSpy.takeFirst().front().value<Player::UpcomingTrack>();
+    const auto secondUpcoming = upcomingSpy.takeFirst().constFirst().value<Player::UpcomingTrack>();
     EXPECT_EQ(secondUpcoming.track, *track);
     EXPECT_NE(secondUpcoming.itemId, 0);
     EXPECT_NE(secondUpcoming.itemId, firstUpcoming.itemId);
@@ -707,7 +740,7 @@ TEST(PlayerControllerTest, RandomAlbumRequestsDifferentAlbumWhenPossible)
     controller.randomAlbum();
 
     ASSERT_EQ(requestSpy.count(), 1);
-    const auto request = requestSpy.takeFirst().front().value<Player::TrackChangeRequest>();
+    const auto request = requestSpy.takeFirst().constFirst().value<Player::TrackChangeRequest>();
     EXPECT_EQ(request.track.indexInPlaylist, 2);
     EXPECT_EQ(request.context.reason, Player::AdvanceReason::ManualSelection);
     EXPECT_TRUE(request.context.userInitiated);
@@ -740,7 +773,7 @@ TEST(PlayerControllerTest, PreviousAlbumRequestsFirstTrackOfPreviousAlbum)
     controller.previousAlbum();
 
     ASSERT_EQ(requestSpy.count(), 1);
-    const auto request = requestSpy.takeFirst().front().value<Player::TrackChangeRequest>();
+    const auto request = requestSpy.takeFirst().constFirst().value<Player::TrackChangeRequest>();
     EXPECT_EQ(request.track.indexInPlaylist, 0);
     EXPECT_EQ(request.context.reason, Player::AdvanceReason::ManualPrevious);
     EXPECT_TRUE(request.context.userInitiated);
@@ -773,7 +806,7 @@ TEST(PlayerControllerTest, NextAlbumRequestsFirstTrackOfNextAlbum)
     controller.nextAlbum();
 
     ASSERT_EQ(requestSpy.count(), 1);
-    const auto request = requestSpy.takeFirst().front().value<Player::TrackChangeRequest>();
+    const auto request = requestSpy.takeFirst().constFirst().value<Player::TrackChangeRequest>();
     EXPECT_EQ(request.track.indexInPlaylist, 2);
     EXPECT_EQ(request.context.reason, Player::AdvanceReason::ManualNext);
     EXPECT_TRUE(request.context.userInitiated);
@@ -869,7 +902,7 @@ TEST(PlayerControllerTest, StopAfterCurrentNaturalEndAdvancesPlaylistPositionBef
     controller.play();
 
     ASSERT_EQ(requestSpy.count(), 1);
-    const auto request = requestSpy.takeFirst().front().value<Player::TrackChangeRequest>();
+    const auto request = requestSpy.takeFirst().constFirst().value<Player::TrackChangeRequest>();
     EXPECT_EQ(request.track.indexInPlaylist, 1);
     EXPECT_EQ(request.track.track.id(), 72);
 }
@@ -909,7 +942,7 @@ TEST(PlayerControllerTest, NextAfterStopAfterCurrentAdvancesPastResumeTrack)
     controller.next();
 
     ASSERT_EQ(requestSpy.count(), 1);
-    const auto request = requestSpy.takeFirst().front().value<Player::TrackChangeRequest>();
+    const auto request = requestSpy.takeFirst().constFirst().value<Player::TrackChangeRequest>();
     EXPECT_EQ(request.track.indexInPlaylist, 2);
     EXPECT_EQ(request.track.track.id(), 75);
 }
@@ -953,7 +986,7 @@ TEST(PlayerControllerTest, QueueAddedAfterStopAfterCurrentTakesPrecedenceOnPlay)
     controller.play();
 
     ASSERT_EQ(requestSpy.count(), 1);
-    const auto request = requestSpy.takeFirst().front().value<Player::TrackChangeRequest>();
+    const auto request = requestSpy.takeFirst().constFirst().value<Player::TrackChangeRequest>();
     EXPECT_EQ(request.track, *queuedTrack);
     EXPECT_TRUE(request.isQueueTrack);
 }
@@ -998,7 +1031,7 @@ TEST(PlayerControllerTest, NormalScheduleSupersedesStopAfterCurrentResumeAndQueu
     controller.play();
 
     ASSERT_EQ(requestSpy.count(), 1);
-    const auto request = requestSpy.takeFirst().front().value<Player::TrackChangeRequest>();
+    const auto request = requestSpy.takeFirst().constFirst().value<Player::TrackChangeRequest>();
     EXPECT_EQ(request.track, *scheduledTrack);
     EXPECT_FALSE(request.isQueueTrack);
 }
@@ -1275,7 +1308,7 @@ TEST(PlayerControllerTest, FollowPlaybackQueuePreviousUsesQueuedTrackPlaylist)
     controller.advance(Player::AdvanceReason::NaturalEnd);
 
     ASSERT_EQ(requestSpy.count(), 1);
-    const auto queuedRequest = requestSpy.takeFirst().front().value<Player::TrackChangeRequest>();
+    const auto queuedRequest = requestSpy.takeFirst().constFirst().value<Player::TrackChangeRequest>();
     EXPECT_EQ(queuedRequest.track, *queuedTrack);
     EXPECT_TRUE(queuedRequest.isQueueTrack);
 
@@ -1287,7 +1320,7 @@ TEST(PlayerControllerTest, FollowPlaybackQueuePreviousUsesQueuedTrackPlaylist)
     controller.previous();
 
     ASSERT_EQ(requestSpy.count(), 1);
-    const auto previousRequest = requestSpy.takeFirst().front().value<Player::TrackChangeRequest>();
+    const auto previousRequest = requestSpy.takeFirst().constFirst().value<Player::TrackChangeRequest>();
     EXPECT_EQ(previousRequest.track, *previousToQueued);
     EXPECT_FALSE(previousRequest.isQueueTrack);
     EXPECT_EQ(previousRequest.context.reason, Player::AdvanceReason::ManualPrevious);
@@ -1341,7 +1374,7 @@ TEST(PlayerControllerTest, FollowPlaybackQueueDoesNotFallBackAtQueuedTrackBounda
     controller.advance(Player::AdvanceReason::NaturalEnd);
 
     ASSERT_EQ(requestSpy.count(), 1);
-    controller.commitCurrentTrack(requestSpy.takeFirst().front().value<Player::TrackChangeRequest>());
+    controller.commitCurrentTrack(requestSpy.takeFirst().constFirst().value<Player::TrackChangeRequest>());
 
     EXPECT_FALSE(controller.hasPreviousTrack());
 
@@ -1360,7 +1393,7 @@ TEST(PlayerControllerTest, FollowPlaybackQueueDoesNotFallBackAtQueuedTrackBounda
     controller.advance(Player::AdvanceReason::NaturalEnd);
 
     ASSERT_EQ(requestSpy.count(), 1);
-    controller.commitCurrentTrack(requestSpy.takeFirst().front().value<Player::TrackChangeRequest>());
+    controller.commitCurrentTrack(requestSpy.takeFirst().constFirst().value<Player::TrackChangeRequest>());
 
     EXPECT_FALSE(controller.hasNextTrack());
 
@@ -1498,7 +1531,7 @@ TEST(PlayerControllerTest, ReplacingOtherPlaylistTracksDoesNotAffectCurrentPlayb
     controller.next();
 
     ASSERT_EQ(requestSpy.count(), 1);
-    const auto nextRequest = requestSpy.takeFirst().front().value<Player::TrackChangeRequest>();
+    const auto nextRequest = requestSpy.takeFirst().constFirst().value<Player::TrackChangeRequest>();
     EXPECT_EQ(nextRequest.track.entryId, nextTrack->entryId);
     EXPECT_EQ(nextRequest.track.playlistId, firstPlaylist->id());
     EXPECT_EQ(nextRequest.track.indexInPlaylist, 4);
@@ -1617,7 +1650,7 @@ TEST(PlayerControllerTest, QueueSourceStartMaterialisesPlaylistAndRetainsCommitt
     controller.startPlayback(playlist);
 
     ASSERT_EQ(requestSpy.count(), 1);
-    const auto request = requestSpy.takeFirst().front().value<Player::TrackChangeRequest>();
+    const auto request = requestSpy.takeFirst().constFirst().value<Player::TrackChangeRequest>();
     EXPECT_TRUE(request.isQueueTrack);
     EXPECT_NE(request.queueItemId, 0);
     EXPECT_EQ(request.track.entryId, playlist->playlistTrack(1)->entryId);
@@ -1649,12 +1682,12 @@ TEST(PlayerControllerTest, QueueSourcePreviousUsesDisplayedOccurrence)
     QSignalSpy requestSpy{&controller, &PlayerController::trackChangeRequested};
     controller.startPlayback(playlist);
     ASSERT_EQ(requestSpy.count(), 1);
-    controller.commitCurrentTrack(requestSpy.takeFirst().front().value<Player::TrackChangeRequest>());
+    controller.commitCurrentTrack(requestSpy.takeFirst().constFirst().value<Player::TrackChangeRequest>());
 
     controller.previous();
 
     ASSERT_EQ(requestSpy.count(), 1);
-    const auto previous = requestSpy.takeFirst().front().value<Player::TrackChangeRequest>();
+    const auto previous = requestSpy.takeFirst().constFirst().value<Player::TrackChangeRequest>();
     EXPECT_EQ(previous.track.entryId, playlist->playlistTrack(0)->entryId);
     EXPECT_EQ(previous.queueItemId, controller.playbackQueue().item(0)->id);
 }
@@ -1678,18 +1711,18 @@ TEST(PlayerControllerTest, QueueSourceRandomTrackAdvancesFromSelectedQueueItem)
     QSignalSpy requestSpy{&controller, &PlayerController::trackChangeRequested};
     controller.startPlayback(playlist);
     ASSERT_EQ(requestSpy.count(), 1);
-    controller.commitCurrentTrack(requestSpy.takeFirst().front().value<Player::TrackChangeRequest>());
+    controller.commitCurrentTrack(requestSpy.takeFirst().constFirst().value<Player::TrackChangeRequest>());
 
     QSignalSpy positionSpy{&controller, &PlayerController::playbackQueuePositionChanged};
     controller.randomTrack();
 
     ASSERT_EQ(requestSpy.count(), 1);
-    const auto random = requestSpy.takeFirst().front().value<Player::TrackChangeRequest>();
+    const auto random = requestSpy.takeFirst().constFirst().value<Player::TrackChangeRequest>();
     EXPECT_TRUE(random.isQueueTrack);
     EXPECT_NE(random.queueItemId, 0);
     controller.commitCurrentTrack(random);
     ASSERT_EQ(positionSpy.count(), 1);
-    EXPECT_EQ(positionSpy.takeFirst().front().value<PlaybackQueueItemId>(), random.queueItemId);
+    EXPECT_EQ(positionSpy.takeFirst().constFirst().value<PlaybackQueueItemId>(), random.queueItemId);
 
     const int selectedQueueIndex = controller.playbackQueue().currentIndex();
     ASSERT_GT(selectedQueueIndex, 0);
@@ -1697,7 +1730,7 @@ TEST(PlayerControllerTest, QueueSourceRandomTrackAdvancesFromSelectedQueueItem)
     controller.next();
 
     ASSERT_EQ(requestSpy.count(), 1);
-    const auto next          = requestSpy.takeFirst().front().value<Player::TrackChangeRequest>();
+    const auto next          = requestSpy.takeFirst().constFirst().value<Player::TrackChangeRequest>();
     const int nextQueueIndex = (selectedQueueIndex + 1) % controller.playbackQueue().trackCount();
     EXPECT_EQ(next.queueItemId, controller.playbackQueue().item(nextQueueIndex)->id);
 }
@@ -1721,24 +1754,24 @@ TEST(PlayerControllerTest, QueueSourceNextAlbumAdvancesFromSelectedQueueItem)
     QSignalSpy requestSpy{&controller, &PlayerController::trackChangeRequested};
     controller.startPlayback(playlist);
     ASSERT_EQ(requestSpy.count(), 1);
-    controller.commitCurrentTrack(requestSpy.takeFirst().front().value<Player::TrackChangeRequest>());
+    controller.commitCurrentTrack(requestSpy.takeFirst().constFirst().value<Player::TrackChangeRequest>());
 
     QSignalSpy positionSpy{&controller, &PlayerController::playbackQueuePositionChanged};
     controller.nextAlbum();
 
     ASSERT_EQ(requestSpy.count(), 1);
-    const auto nextAlbum = requestSpy.takeFirst().front().value<Player::TrackChangeRequest>();
+    const auto nextAlbum = requestSpy.takeFirst().constFirst().value<Player::TrackChangeRequest>();
     EXPECT_TRUE(nextAlbum.isQueueTrack);
     EXPECT_EQ(nextAlbum.queueItemId, controller.playbackQueue().item(2)->id);
     controller.commitCurrentTrack(nextAlbum);
     EXPECT_EQ(controller.playbackQueue().currentIndex(), 2);
     ASSERT_EQ(positionSpy.count(), 1);
-    EXPECT_EQ(positionSpy.takeFirst().front().value<PlaybackQueueItemId>(), nextAlbum.queueItemId);
+    EXPECT_EQ(positionSpy.takeFirst().constFirst().value<PlaybackQueueItemId>(), nextAlbum.queueItemId);
 
     controller.next();
 
     ASSERT_EQ(requestSpy.count(), 1);
-    const auto next = requestSpy.takeFirst().front().value<Player::TrackChangeRequest>();
+    const auto next = requestSpy.takeFirst().constFirst().value<Player::TrackChangeRequest>();
     EXPECT_EQ(next.queueItemId, controller.playbackQueue().item(3)->id);
 }
 
@@ -1762,19 +1795,19 @@ TEST(PlayerControllerTest, QueueSourceRandomAlbumSelectsQueueItem)
     QSignalSpy requestSpy{&controller, &PlayerController::trackChangeRequested};
     controller.startPlayback(playlist);
     ASSERT_EQ(requestSpy.count(), 1);
-    controller.commitCurrentTrack(requestSpy.takeFirst().front().value<Player::TrackChangeRequest>());
+    controller.commitCurrentTrack(requestSpy.takeFirst().constFirst().value<Player::TrackChangeRequest>());
 
     QSignalSpy positionSpy{&controller, &PlayerController::playbackQueuePositionChanged};
     controller.randomAlbum();
 
     ASSERT_EQ(requestSpy.count(), 1);
-    const auto randomAlbum = requestSpy.takeFirst().front().value<Player::TrackChangeRequest>();
+    const auto randomAlbum = requestSpy.takeFirst().constFirst().value<Player::TrackChangeRequest>();
     EXPECT_TRUE(randomAlbum.isQueueTrack);
     EXPECT_EQ(randomAlbum.queueItemId, controller.playbackQueue().item(2)->id);
     controller.commitCurrentTrack(randomAlbum);
     EXPECT_EQ(controller.playbackQueue().currentIndex(), 2);
     ASSERT_EQ(positionSpy.count(), 1);
-    EXPECT_EQ(positionSpy.takeFirst().front().value<PlaybackQueueItemId>(), randomAlbum.queueItemId);
+    EXPECT_EQ(positionSpy.takeFirst().constFirst().value<PlaybackQueueItemId>(), randomAlbum.queueItemId);
 }
 
 TEST(PlayerControllerTest, QueueSourceShuffleShowsStableOrder)
@@ -1829,7 +1862,7 @@ TEST(PlayerControllerTest, QueueSourceRepeatPlaylistWrapsDisplayedOrder)
     QSignalSpy requestSpy{&controller, &PlayerController::trackChangeRequested};
     controller.startPlayback(playlist);
     ASSERT_EQ(requestSpy.count(), 1);
-    controller.commitCurrentTrack(requestSpy.takeFirst().front().value<Player::TrackChangeRequest>());
+    controller.commitCurrentTrack(requestSpy.takeFirst().constFirst().value<Player::TrackChangeRequest>());
 
     ASSERT_TRUE(controller.hasNextTrack());
     EXPECT_EQ(controller.upcomingPlaylistTrack().entryId, playlist->playlistTrack(0)->entryId);
@@ -1853,12 +1886,12 @@ TEST(PlayerControllerTest, QueueSourceIgnoresTransientQueueStopSetting)
     QSignalSpy requestSpy{&controller, &PlayerController::trackChangeRequested};
     controller.startPlayback(playlist);
     ASSERT_EQ(requestSpy.count(), 1);
-    controller.commitCurrentTrack(requestSpy.takeFirst().front().value<Player::TrackChangeRequest>());
+    controller.commitCurrentTrack(requestSpy.takeFirst().constFirst().value<Player::TrackChangeRequest>());
 
     controller.next();
 
     ASSERT_EQ(requestSpy.count(), 1);
-    const auto next = requestSpy.takeFirst().front().value<Player::TrackChangeRequest>();
+    const auto next = requestSpy.takeFirst().constFirst().value<Player::TrackChangeRequest>();
     EXPECT_TRUE(next.isQueueTrack);
     EXPECT_EQ(next.track.entryId, playlist->playlistTrack(1)->entryId);
 }
@@ -1882,7 +1915,7 @@ TEST(PlayerControllerTest, QueueSourceStopAfterCurrentResumesAtNextItem)
     QSignalSpy requestSpy{&controller, &PlayerController::trackChangeRequested};
     controller.startPlayback(playlist);
     ASSERT_EQ(requestSpy.count(), 1);
-    controller.commitCurrentTrack(requestSpy.takeFirst().front().value<Player::TrackChangeRequest>());
+    controller.commitCurrentTrack(requestSpy.takeFirst().constFirst().value<Player::TrackChangeRequest>());
 
     controller.stopAfterQueueItem(controller.currentQueueItemId());
     controller.advance(Player::AdvanceReason::NaturalEnd);
@@ -1894,7 +1927,7 @@ TEST(PlayerControllerTest, QueueSourceStopAfterCurrentResumesAtNextItem)
     controller.play();
 
     ASSERT_EQ(requestSpy.count(), 1);
-    const auto resumed = requestSpy.takeFirst().front().value<Player::TrackChangeRequest>();
+    const auto resumed = requestSpy.takeFirst().constFirst().value<Player::TrackChangeRequest>();
     EXPECT_TRUE(resumed.isQueueTrack);
     EXPECT_EQ(resumed.track.entryId, playlist->playlistTrack(1)->entryId);
 }
@@ -1919,7 +1952,7 @@ TEST(PlayerControllerTest, QueueSourcePlayModeChangeReordersOnlyUpcomingGenerate
     QSignalSpy requestSpy{&controller, &PlayerController::trackChangeRequested};
     controller.startPlayback(playlist);
     ASSERT_EQ(requestSpy.count(), 1);
-    controller.commitCurrentTrack(requestSpy.takeFirst().front().value<Player::TrackChangeRequest>());
+    controller.commitCurrentTrack(requestSpy.takeFirst().constFirst().value<Player::TrackChangeRequest>());
     controller.queueTrackNext(makeTrack(u"/tmp/source-mode-manual.flac"_s, 568, 1000));
 
     const auto currentId = controller.currentQueueItemId();
@@ -2003,7 +2036,7 @@ TEST(PlayerControllerTest, QueueSourceRepeatAlbumWrapsWithinDisplayedAlbum)
     QSignalSpy requestSpy{&controller, &PlayerController::trackChangeRequested};
     controller.startPlayback(playlist);
     ASSERT_EQ(requestSpy.count(), 1);
-    controller.commitCurrentTrack(requestSpy.takeFirst().front().value<Player::TrackChangeRequest>());
+    controller.commitCurrentTrack(requestSpy.takeFirst().constFirst().value<Player::TrackChangeRequest>());
 
     ASSERT_TRUE(controller.hasNextTrack());
     EXPECT_EQ(controller.upcomingPlaylistTrack().entryId, playlist->playlistTrack(0)->entryId);
@@ -2057,7 +2090,7 @@ TEST(PlayerControllerTest, ChangingToOverrideModeDropsGeneratedSequenceItems)
     QSignalSpy requestSpy{&controller, &PlayerController::trackChangeRequested};
     controller.startPlayback(playlist);
     ASSERT_EQ(requestSpy.count(), 1);
-    controller.commitCurrentTrack(requestSpy.takeFirst().front().value<Player::TrackChangeRequest>());
+    controller.commitCurrentTrack(requestSpy.takeFirst().constFirst().value<Player::TrackChangeRequest>());
     controller.queueTrack(makeTrack(u"/tmp/runtime-manual.flac"_s, 612, 1000));
 
     settings.set<Settings::Core::PlaybackQueueMode>(static_cast<int>(PlaybackQueueMode::PlaylistWithOverrides));
@@ -2083,7 +2116,7 @@ TEST(PlayerControllerTest, ClearingPlaybackSequenceLeavesPlayingTrackDetached)
     QSignalSpy requestSpy{&controller, &PlayerController::trackChangeRequested};
     controller.startPlayback(playlist);
     ASSERT_EQ(requestSpy.count(), 1);
-    controller.commitCurrentTrack(requestSpy.takeFirst().front().value<Player::TrackChangeRequest>());
+    controller.commitCurrentTrack(requestSpy.takeFirst().constFirst().value<Player::TrackChangeRequest>());
     controller.clearQueue();
 
     EXPECT_TRUE(controller.playbackQueue().empty());
@@ -2138,12 +2171,12 @@ TEST(PlayerControllerTest, AdvancingPlayingTracksPrunesHistory)
     QSignalSpy requestSpy{&controller, &PlayerController::trackChangeRequested};
     controller.startPlayback(playlist);
     ASSERT_EQ(requestSpy.count(), 1);
-    controller.commitCurrentTrack(requestSpy.takeFirst().front().value<Player::TrackChangeRequest>());
+    controller.commitCurrentTrack(requestSpy.takeFirst().constFirst().value<Player::TrackChangeRequest>());
 
     for(int i{0}; i < 3; ++i) {
         controller.next();
         ASSERT_EQ(requestSpy.count(), 1);
-        controller.commitCurrentTrack(requestSpy.takeFirst().front().value<Player::TrackChangeRequest>());
+        controller.commitCurrentTrack(requestSpy.takeFirst().constFirst().value<Player::TrackChangeRequest>());
     }
 
     ASSERT_EQ(controller.playbackQueue().trackCount(), 2);
@@ -2151,6 +2184,317 @@ TEST(PlayerControllerTest, AdvancingPlayingTracksPrunesHistory)
     EXPECT_EQ(controller.playbackQueue().track(1).track.id(), 643);
     EXPECT_EQ(controller.playbackQueue().currentIndex(), 1);
 }
+TEST(PlaybackHistoryServiceTest, ShutdownPersistsProgressBeforeQueuedAcknowledgements)
+{
+    SettingsManager settings{QDir::tempPath() + u"/fooyin_history_shutdown_ack.ini"_s};
+    registerControllerSettings(settings);
+    PlayerController controller{&settings, nullptr};
+    const QTemporaryDir historyDir;
+    ASSERT_TRUE(historyDir.isValid());
+    const auto pool = createHistoryPool(historyDir.filePath(u"history.db"_s));
+    PlaybackHistoryService history{&controller, pool};
+    controller.commitCurrentTrack(makeTrack(u"/tmp/played.flac"_s, 13, 1000));
+    controller.setCurrentPosition(100);
+    controller.setCurrentPosition(500);
+    controller.setCurrentPosition(800);
+
+    history.shutdown();
+    DbExecutor reader{pool};
+    const auto stored = reader
+                            .submit([](const DbConnectionProvider& provider) {
+                                PlaybackHistoryDatabase database;
+                                database.initialise(provider);
+                                return database.history({});
+                            })
+                            .result();
+    ASSERT_EQ(stored.entries.size(), 1);
+    EXPECT_EQ(stored.entries.front().event.listeningTimeMs, controller.currentTimeListened());
+    EXPECT_TRUE(stored.entries.front().event.playedAt.has_value());
+    EXPECT_FALSE(stored.entries.front().event.isOpen());
+}
+
+TEST(PlaybackHistoryServiceTest, FailedClearKeepsActiveEventAndAllowsRetry)
+{
+    SettingsManager settings{QDir::tempPath() + u"/fooyin_history_clear_retry.ini"_s};
+    registerControllerSettings(settings);
+    PlayerController controller{&settings, nullptr};
+    const QTemporaryDir historyDir;
+    ASSERT_TRUE(historyDir.isValid());
+    const auto pool = createHistoryPool(historyDir.filePath(u"history.db"_s));
+    PlaybackHistoryService history{&controller, pool};
+    controller.commitCurrentTrack(makeTrack(u"/tmp/retained.flac"_s, 23, 1000));
+    controller.setCurrentPosition(600);
+    const auto original = history.queryHistory({}).result();
+    ASSERT_EQ(original.entries.size(), 1);
+    DbExecutor maintenance{pool};
+    ASSERT_TRUE(maintenance
+                    .submit([](const DbConnectionProvider& provider) {
+                        DbQuery trigger{provider.db(),
+                                        u"CREATE TRIGGER PreventHistoryClear BEFORE DELETE ON PlaybackSources "
+                                        "BEGIN SELECT RAISE(ABORT, 'History clear rejected'); END;"_s};
+                        return trigger.exec();
+                    })
+                    .result());
+
+    const auto failed = history.clearHistory();
+    ASSERT_TRUE(QTest::qWaitFor([&] { return failed.isFinished(); }));
+    EXPECT_FALSE(failed.result());
+    const auto retained = history.queryHistory({}).result();
+    ASSERT_EQ(retained.entries.size(), 1);
+    EXPECT_TRUE(retained.entries.front().event.isOpen());
+    EXPECT_EQ(retained.entries.front().event.id, original.entries.front().event.id);
+    ASSERT_TRUE(maintenance
+                    .submit([](const DbConnectionProvider& provider) {
+                        DbQuery drop{provider.db(), u"DROP TRIGGER PreventHistoryClear"_s};
+                        return drop.exec();
+                    })
+                    .result());
+    const auto retry = history.clearHistory();
+    ASSERT_TRUE(QTest::qWaitFor([&] { return retry.isFinished(); }));
+    EXPECT_TRUE(retry.result());
+    EXPECT_TRUE(history.queryHistory({}).result().entries.empty());
+}
+
+TEST(PlaybackHistoryServiceTest, AsyncClearPreservesProgressRecordedWhilePending)
+{
+    SettingsManager settings{QDir::tempPath() + u"/fooyin_history_async_clear_progress.ini"_s};
+    registerControllerSettings(settings);
+    settings.set<Settings::Core::PlayedThreshold>(0.9);
+    settings.set<Settings::Core::PlayedThresholdTime>(30000);
+    PlayerController controller{&settings, nullptr};
+    const QTemporaryDir historyDir;
+    ASSERT_TRUE(historyDir.isValid());
+    const auto pool = createHistoryPool(historyDir.filePath(u"history.db"_s));
+    PlaybackHistoryService history{&controller, pool};
+    controller.commitCurrentTrack(makeTrack(u"/tmp/clear-progress.flac"_s, 23, 120000));
+    controller.setCurrentPosition(29000);
+    controller.setCurrentPosition(30000);
+    ASSERT_EQ(history.queryHistory({}).result().entries.size(), 1);
+    const QSignalSpy clearedSpy{&history, &PlaybackHistoryService::historyCleared};
+
+    const auto cleared = history.clearHistory();
+    controller.setCurrentPosition(31000);
+    controller.syncPlayStateFromEngine(Player::PlayState::Paused);
+    ASSERT_TRUE(QTest::qWaitFor([&] { return cleared.isFinished(); }));
+    EXPECT_TRUE(cleared.result());
+    EXPECT_EQ(clearedSpy.count(), 1);
+    EXPECT_TRUE(history.queryHistory({}).result().entries.empty());
+    EXPECT_EQ(history.queryOverview(PlaybackHistoryScope::All).result().lifetime.listeningTimeMs, 1000);
+}
+
+TEST(PlaybackHistoryServiceTest, ClearRejectsOverlapAndPublishesBeforeFutureFinishes)
+{
+    SettingsManager settings{QDir::tempPath() + u"/fooyin_history_clear_overlap.ini"_s};
+    registerControllerSettings(settings);
+    PlayerController controller{&settings, nullptr};
+    const QTemporaryDir historyDir;
+    ASSERT_TRUE(historyDir.isValid());
+    const auto pool = createHistoryPool(historyDir.filePath(u"history.db"_s));
+    PlaybackHistoryService history{&controller, pool};
+    EXPECT_TRUE(history.queryHistory({}).result().entries.empty());
+    DbExecutor blocker{pool};
+    ASSERT_TRUE(blocker
+                    .submit([](const DbConnectionProvider& provider) {
+                        DbQuery transaction{provider.db(), u"BEGIN IMMEDIATE"_s};
+                        return transaction.exec();
+                    })
+                    .result());
+    const QSignalSpy clearedSpy{&history, &PlaybackHistoryService::historyCleared};
+
+    auto clear          = history.clearHistory();
+    const auto rejected = history.clearHistory();
+    EXPECT_FALSE(clear.isFinished());
+    ASSERT_TRUE(rejected.isFinished());
+    EXPECT_FALSE(rejected.result());
+    auto published = clear.then([&clearedSpy](bool cleared) { return cleared && clearedSpy.count() == 1; });
+    ASSERT_TRUE(blocker.submit([](const DbConnectionProvider& provider) { return provider.db().rollback(); }).result());
+    ASSERT_TRUE(QTest::qWaitFor([&] { return published.isFinished(); }));
+    EXPECT_TRUE(published.result());
+}
+
+TEST(PlaybackHistoryServiceTest, ClearAfterShutdownReturnsFinishedFailure)
+{
+    SettingsManager settings{QDir::tempPath() + u"/fooyin_history_clear_after_shutdown.ini"_s};
+    registerControllerSettings(settings);
+    PlayerController controller{&settings, nullptr};
+    const QTemporaryDir historyDir;
+    ASSERT_TRUE(historyDir.isValid());
+    const auto pool = createHistoryPool(historyDir.filePath(u"history.db"_s));
+    PlaybackHistoryService history{&controller, pool};
+    const QSignalSpy clearedSpy{&history, &PlaybackHistoryService::historyCleared};
+    history.shutdown();
+
+    const auto clear = history.clearHistory();
+    ASSERT_TRUE(clear.isFinished());
+    EXPECT_FALSE(clear.result());
+    EXPECT_TRUE(clearedSpy.isEmpty());
+}
+
+TEST(PlaybackHistoryServiceTest, TotalsOnlyOverlaySubtractsCommittedCheckpointBeforeAcknowledgement)
+{
+    SettingsManager settings{QDir::tempPath() + u"/fooyin_history_totals_overlay.ini"_s};
+    registerControllerSettings(settings);
+    PlayerController controller{&settings, nullptr};
+    const QTemporaryDir historyDir;
+    ASSERT_TRUE(historyDir.isValid());
+    const auto pool = createHistoryPool(historyDir.filePath(u"history.db"_s));
+    PlaybackHistoryService history{&controller, pool};
+    history.setTrackingMode(static_cast<int>(ListeningHistoryMode::TotalsOnly));
+    controller.commitCurrentTrack(makeTrack(u"/tmp/totals.flac"_s, 19, 1000));
+    controller.syncPlayStateFromEngine(Player::PlayState::Playing);
+    controller.setCurrentPosition(100);
+    const auto firstSessionMs = controller.currentTimeListened();
+    controller.syncPlayStateFromEngine(Player::PlayState::Stopped);
+    controller.syncPlayStateFromEngine(Player::PlayState::Playing);
+    controller.setCurrentPosition(100);
+    controller.setCurrentPosition(500);
+    controller.syncPlayStateFromEngine(Player::PlayState::Paused);
+
+    const auto expectedMs = firstSessionMs + controller.currentTimeListened();
+    EXPECT_EQ(history.queryOverview(PlaybackHistoryScope::All).result().lifetime.listeningTimeMs, expectedMs);
+    EXPECT_TRUE(history.queryHistory({}).result().entries.empty());
+}
+
+TEST(PlaybackHistoryServiceTest, ShutdownCompletesPendingTotalsOnlyClear)
+{
+    SettingsManager settings{QDir::tempPath() + u"/fooyin_history_totals_clear_shutdown.ini"_s};
+    registerControllerSettings(settings);
+    PlayerController controller{&settings, nullptr};
+    const QTemporaryDir historyDir;
+    ASSERT_TRUE(historyDir.isValid());
+    const auto pool = createHistoryPool(historyDir.filePath(u"history.db"_s));
+    PlaybackHistoryService history{&controller, pool};
+    history.setTrackingMode(static_cast<int>(ListeningHistoryMode::TotalsOnly));
+    controller.commitCurrentTrack(makeTrack(u"/tmp/totals-clear.flac"_s, 19, 1000));
+    controller.syncPlayStateFromEngine(Player::PlayState::Playing);
+    controller.setCurrentPosition(500);
+    controller.syncPlayStateFromEngine(Player::PlayState::Paused);
+    const auto beforeClearMs = controller.currentTimeListened();
+    const auto clear         = history.clearHistory();
+    controller.syncPlayStateFromEngine(Player::PlayState::Playing);
+    controller.setCurrentPosition(650);
+    const auto afterClearMs = controller.currentTimeListened() - beforeClearMs;
+    ASSERT_GT(afterClearMs, 0);
+
+    history.shutdown();
+    DbExecutor reader{pool};
+    const auto stored
+        = reader
+              .submit([](const DbConnectionProvider& provider) {
+                  PlaybackHistoryDatabase database;
+                  database.initialise(provider);
+                  return database.overview(PlaybackHistoryScope::All, QDateTime::currentMSecsSinceEpoch());
+              })
+              .result();
+    EXPECT_EQ(stored.lifetime.listeningTimeMs, afterClearMs);
+    QCoreApplication::processEvents();
+    ASSERT_TRUE(clear.isFinished());
+    EXPECT_TRUE(clear.result());
+}
+
+TEST(PlaybackHistoryServiceTest, ShutdownClosesStreamMetadataSpans)
+{
+    SettingsManager settings{QDir::tempPath() + u"/fooyin_history_stream_spans.ini"_s};
+    registerControllerSettings(settings);
+    PlayerController controller{&settings, nullptr};
+    const QTemporaryDir historyDir;
+    ASSERT_TRUE(historyDir.isValid());
+    const auto pool = createHistoryPool(historyDir.filePath(u"history.db"_s));
+    PlaybackHistoryService history{&controller, pool};
+    auto stream = makeTrack(u"https://example.invalid/radio"_s, 123, 0);
+    stream.setTitle(u"First song"_s);
+    stream.setArtists({u"Artist"_s});
+    controller.commitCurrentTrack(stream);
+    controller.syncPlayStateFromEngine(Player::PlayState::Playing);
+    controller.setCurrentPosition(1000);
+    stream.setTitle(u"Second song"_s);
+    controller.updateCurrentTrack(stream);
+    controller.setCurrentPosition(2000);
+
+    history.shutdown();
+    DbExecutor reader{pool};
+    const auto spans = reader
+                           .submit([](const DbConnectionProvider& provider) {
+                               PlaybackHistoryDatabase database;
+                               database.initialise(provider);
+                               PlaybackHistoryQuery query;
+                               query.scope     = PlaybackHistoryScope::RemoteStreams;
+                               const auto page = database.history(query);
+                               return page.entries.empty() ? std::vector<StreamMetadataSpan>{}
+                                                           : database.metadataSpans(page.entries.front().event.id);
+                           })
+                           .result();
+    ASSERT_EQ(spans.size(), 2);
+    EXPECT_EQ(spans[0].title, u"First song"_s);
+    EXPECT_EQ(spans[0].startedOffsetMs, 0);
+    EXPECT_EQ(spans[0].endedOffsetMs, 1000);
+    EXPECT_EQ(spans[1].title, u"Second song"_s);
+    EXPECT_EQ(spans[1].startedOffsetMs, 1000);
+    EXPECT_EQ(spans[1].endedOffsetMs, 2000);
+}
+
+TEST(PlaybackQueueStoreTest, RoundTripPreservesDetachedSequenceAndCurrentIndex)
+{
+    SettingsManager settings{QDir::tempPath() + u"/fooyin_queue_store_roundtrip.ini"_s};
+    registerControllerSettings(settings);
+    PlaylistHandlerHarness harness{settings};
+    ASSERT_TRUE(harness.dbInitialised);
+    ASSERT_TRUE(createPlaybackQueueTable(harness.dbPool));
+    TrackList tracks;
+    for(int i{0}; i < 5; ++i) {
+        tracks.push_back(makeTrack(u"/tmp/queue-store-%1.flac"_s.arg(i), 570 + i, 1000));
+    }
+    harness.library.setTracks(tracks);
+
+    PlaybackQueueStore store{harness.dbPool, &harness.library, &harness.handler};
+    static const std::vector order{0, 1, 4, 2, 3};
+    PlaybackQueueSnapshot snapshot;
+    for(const int sourceOrder : order) {
+        snapshot.items.push_back(
+            {.track       = {.track = tracks.at(sourceOrder), .playlistId = {}, .entryId = {}, .indexInPlaylist = -1},
+             .origin      = PlaybackQueueItemOrigin::PlaylistGenerated,
+             .sourceOrder = sourceOrder});
+    }
+    snapshot.currentIndex = 1;
+
+    PlaybackQueue queue;
+    queue.restore(std::move(snapshot));
+
+    store.save(queue);
+    const auto saved = store.load().result();
+    ASSERT_TRUE(saved) << saved.error().text().toStdString();
+    const auto restored = store.resolve(*saved);
+    ASSERT_EQ(restored.items.size(), order.size());
+    EXPECT_EQ(restored.currentIndex, 1);
+    for(size_t i{0}; i < order.size(); ++i) {
+        EXPECT_EQ(restored.items.at(i).sourceOrder, order.at(i));
+        EXPECT_EQ(restored.items.at(i).origin, PlaybackQueueItemOrigin::PlaylistGenerated);
+        EXPECT_EQ(restored.items.at(i).track.track.id(), tracks.at(order.at(i)).id());
+        EXPECT_FALSE(restored.items.at(i).track.playlistId.isValid());
+    }
+}
+
+TEST(PlaybackQueueStoreTest, ReadFailureIsDistinctFromEmptyQueue)
+{
+    SettingsManager settings{QDir::tempPath() + u"/fooyin_queue_store_read_failure.ini"_s};
+    registerControllerSettings(settings);
+    PlaylistHandlerHarness harness{settings};
+    ASSERT_TRUE(harness.dbInitialised);
+    ASSERT_TRUE(createPlaybackQueueTable(harness.dbPool));
+    PlaybackQueueStore store{harness.dbPool, &harness.library, &harness.handler};
+    const auto empty = store.load().result();
+    ASSERT_TRUE(empty);
+    EXPECT_TRUE(empty->empty());
+    {
+        DbQuery drop{DbConnectionProvider{harness.dbPool}.db(), u"DROP TABLE PlaybackQueue"_s};
+        ASSERT_TRUE(drop.exec());
+    }
+
+    const auto failure = store.load().result();
+    ASSERT_FALSE(failure);
+    EXPECT_TRUE(failure.error().isValid());
+}
+
 } // namespace Fooyin::Testing
 
 int main(int argc, char* argv[])

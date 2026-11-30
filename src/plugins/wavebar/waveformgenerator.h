@@ -19,13 +19,11 @@
 
 #pragma once
 
-#include "wavebardatabase.h"
+#include "waveformdata.h"
 
 #include <core/engine/audioinput.h>
 #include <core/engine/audioloader.h>
 #include <core/track.h>
-#include <utils/database/dbconnectionhandler.h>
-#include <utils/database/dbconnectionpool.h>
 #include <utils/worker.h>
 
 #include <QLoggingCategory>
@@ -36,12 +34,14 @@ namespace Fooyin {
 class AudioLoader;
 
 namespace WaveBar {
+class WaveBarCache;
+
 class WaveformGenerator : public Worker
 {
     Q_OBJECT
 
 public:
-    explicit WaveformGenerator(std::shared_ptr<AudioLoader> audioLoader, DbConnectionPoolPtr dbPool,
+    explicit WaveformGenerator(std::shared_ptr<AudioLoader> audioLoader, std::shared_ptr<WaveBarCache> cache,
                                QObject* parent = nullptr);
 
 Q_SIGNALS:
@@ -50,17 +50,15 @@ Q_SIGNALS:
                            std::stop_token token);
 
 public Q_SLOTS:
-    void initialiseThread() override;
-    void generate(const Fooyin::Track& track, int samplesPerChannel, bool render, bool update, std::stop_token token);
+    void generate(const Fooyin::Track& track, int samplesPerChannel, bool render, bool update, uint64_t cacheGeneration,
+                  std::stop_token token);
 
 private:
     QString setup(const Track& track, int samplesPerChannel);
 
     std::shared_ptr<AudioLoader> m_audioLoader;
     LoadedDecoder m_loadedDecoder;
-    DbConnectionPoolPtr m_dbPool;
-    std::unique_ptr<DbConnectionHandler> m_dbHandler;
-    WaveBarDatabase m_waveDb;
+    std::shared_ptr<WaveBarCache> m_cache;
 
     Track m_track;
     AudioFormat m_format;

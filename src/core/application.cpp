@@ -138,6 +138,9 @@ Application::Application(QObject* parent)
                           m_networkManager,
                           m_database->connectionPool(),
                           m_scriptContext}
+    , m_playbackQueueReady{false}
+    , m_playbackQueueChanged{false}
+    , m_shuttingDown{false}
 {
     m_audioLoader->setRemoteSourceProvider(m_remoteIo);
     m_translations.initialiseTranslations(m_settings->value<Settings::Core::Language>());
@@ -154,16 +157,8 @@ Application::Application(QObject* parent)
     QObject::connect(m_playlistHandler, &PlaylistHandler::tracksChanged, this, &Application::startSaveTimer);
     QObject::connect(m_playlistHandler, &PlaylistHandler::tracksUpdated, this, &Application::startSaveTimer);
     QObject::connect(m_playlistHandler, &PlaylistHandler::tracksRemoved, this, &Application::startSaveTimer);
-    QObject::connect(
-        m_playlistHandler, &PlaylistHandler::playlistsPopulated, this,
-        [this]() {
-            if(m_settings->value<Settings::Core::ClearPlaybackQueueOnStartup>()) {
-                m_playbackQueueStore.save(PlaybackQueue{});
-                return;
-            }
-            m_playerController->restorePlaybackQueue(m_playbackQueueStore.load());
-        },
-        Qt::SingleShotConnection);
+    QObject::connect(m_playlistHandler, &PlaylistHandler::playlistsPopulated, this, &Application::restorePlaybackQueue,
+                     Qt::SingleShotConnection);
     QObject::connect(m_playerController, &PlayerController::tracksQueued, this,
                      &Application::startPlaybackQueueSaveTimer);
     QObject::connect(m_playerController, &PlayerController::tracksDequeued, this,
@@ -234,6 +229,8 @@ void Application::completeStartup()
 
 void Application::shutdown()
 {
+    m_shuttingDown = true;
+    m_libraryManager->finishPendingUpdates();
     m_playlistHandler->finishPendingUpdates();
     m_playbackHistoryService->shutdown();
     m_playbackQueueSaveTimer.stop();
@@ -243,7 +240,10 @@ void Application::shutdown()
         exportAllPlaylists(true);
     }
 
-    m_playbackQueueStore.save(m_playerController->playbackQueue());
+    if(m_playbackQueueChanged) {
+        m_playbackQueueStore.save(m_playerController->playbackQueue());
+    }
+    m_playbackQueueStore.shutdown();
 
     m_playlistHandler->savePlaylists();
     m_scriptContext->shutdown();
@@ -253,6 +253,7 @@ void Application::shutdown()
     m_settings->storeSettings();
     m_library->flushPendingWrites();
     m_library->cleanupTracks();
+    m_database->executor().shutdown();
 }
 
 void Application::quit()
@@ -327,6 +328,11 @@ PlaylistHandler* Application::playlistHandler() const
     return m_playlistHandler;
 }
 
+bool Application::isPlaybackQueueReady() const
+{
+    return m_playbackQueueReady;
+}
+
 SettingsManager* Application::settingsManager() const
 {
     return m_settings;
@@ -384,16 +390,14 @@ void Application::timerEvent(QTimerEvent* event)
         if(m_settings->fileValue(Settings::Core::Internal::AutoExportPlaylists).toBool()) {
             exportAllPlaylists(false);
         }
-        m_playlistHandler->savePlaylists();
+        m_playlistHandler->savePlaylistsAsync();
     }
     else if(event->timerId() == m_playbackQueueSaveTimer.timerId()) {
         m_playbackQueueSaveTimer.stop();
         m_playbackQueueStore.save(m_playerController->playbackQueue());
     }
-    else if(event->timerId() == m_settingsSaveTimer.timerId()) {
-        if(m_settings->settingsHaveChanged()) {
-            m_settings->storeSettings();
-        }
+    else if((event->timerId() == m_settingsSaveTimer.timerId()) && (m_settings->settingsHaveChanged())) {
+        m_settings->storeSettings();
     }
 
     QObject::timerEvent(event);
@@ -469,7 +473,7 @@ void Application::markTrack(const Track& track) const
         return;
     }
 
-    auto updateTrack = [this, &track](bool enable) {
+    const auto updateTrack = [this, &track](bool enable) {
         Track markedTrack{track};
         markedTrack.setIsEnabled(enable);
         m_library->updateTrack(markedTrack);
@@ -531,8 +535,7 @@ void Application::loadPlugins()
     });
 
     m_pluginManager->initialisePlugins<EncoderPlugin>([this](EncoderPlugin* plugin) {
-        const auto creator = plugin->encoderCreator();
-        if(creator) {
+        if(const auto creator = plugin->encoderCreator()) {
             m_audioEncoderRegistry->addEncoderBackend(plugin->encoderName(), plugin->encoderName(), creator);
         }
     });
@@ -556,7 +559,52 @@ void Application::startSaveTimer()
 
 void Application::startPlaybackQueueSaveTimer()
 {
+    m_playbackQueueChanged = true;
+    if(!m_playbackQueueReady || m_shuttingDown) {
+        return;
+    }
     m_playbackQueueSaveTimer.start(PlaybackQueueSaveInterval, this);
+}
+
+void Application::restorePlaybackQueue()
+{
+    if(m_shuttingDown) {
+        return;
+    }
+
+    if(m_settings->value<Settings::Core::ClearPlaybackQueueOnStartup>()) {
+        if(!m_playbackQueueChanged) {
+            m_playbackQueueStore.save(PlaybackQueue{});
+        }
+        finishPlaybackQueueRestore();
+        return;
+    }
+
+    m_playbackQueueStore.load().then(this, [this](const PlaybackQueueStore::LoadResult& result) {
+        if(m_shuttingDown) {
+            return;
+        }
+        if(!result) {
+            qCWarning(APP) << "Unable to restore playback queue:" << result.error();
+        }
+        else if(!m_playbackQueueChanged) {
+            m_playerController->restorePlaybackQueue(m_playbackQueueStore.resolve(*result));
+        }
+        finishPlaybackQueueRestore();
+    });
+}
+
+void Application::finishPlaybackQueueRestore()
+{
+    if(m_shuttingDown || m_playbackQueueReady) {
+        return;
+    }
+
+    m_playbackQueueReady = true;
+    if(m_playbackQueueChanged) {
+        startPlaybackQueueSaveTimer();
+    }
+    Q_EMIT playbackQueueReady();
 }
 
 bool Application::exportPlaylist(const Playlist& playlist, const QString& filepath, const QString& extension) const
@@ -640,11 +688,17 @@ void Application::exportAllPlaylists(bool shutdown)
 
 void Application::loadDatabaseSettings() const
 {
-    const DbConnectionProvider dbProvider{m_database->connectionPool()};
-    SettingsDatabase settingsDb;
-    settingsDb.initialise(dbProvider);
-
-    const QString version = settingsDb.value(u"Version"_s, {});
+    const QString version = m_database->executor()
+                                .submit([](const DbConnectionProvider& provider) {
+                                    SettingsDatabase settingsDb;
+                                    settingsDb.initialise(provider);
+                                    return settingsDb.value(u"Version"_s, {});
+                                })
+                                .onFailed([] {
+                                    qCWarning(APP) << "Unable to load database settings";
+                                    return QString{};
+                                })
+                                .result();
     if(!version.isEmpty()) {
         m_settings->set<Settings::Core::Version>(version);
     }
@@ -652,11 +706,15 @@ void Application::loadDatabaseSettings() const
 
 void Application::saveDatabaseSettings() const
 {
-    const DbConnectionProvider dbProvider{m_database->connectionPool()};
-    SettingsDatabase settingsDb;
-    settingsDb.initialise(dbProvider);
-
-    settingsDb.set(u"Version"_s, QString::fromLatin1(VERSION));
+    m_database->executor()
+        .submit([version = QString::fromLatin1(VERSION)](const DbConnectionProvider& provider) {
+            SettingsDatabase settingsDb;
+            settingsDb.initialise(provider);
+            if(!settingsDb.set(u"Version"_s, version)) {
+                qCWarning(APP) << "Unable to save database settings";
+            }
+        })
+        .onFailed([] { qCWarning(APP) << "Unable to access the database when saving settings"; });
 }
 } // namespace Fooyin
 

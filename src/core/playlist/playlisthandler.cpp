@@ -33,6 +33,8 @@
 #include <core/scripting/trackqueryfilter.h>
 #include <utils/async.h>
 #include <utils/crypto.h>
+#include <utils/database/dbexecutor.h>
+#include <utils/database/dbtransaction.h>
 #include <utils/helpers.h>
 #include <utils/settings/settingsmanager.h>
 #include <utils/stringcollator.h>
@@ -146,6 +148,39 @@ bool playlistTracksSameData(const PlaylistTrackList& lhs, const PlaylistTrackLis
             && left.indexInPlaylist == right.indexInPlaylist && left.track.sameDataAs(right.track);
     });
 }
+
+PlaylistInfo playlistInfo(const Playlist& playlist)
+{
+    return {.dbId            = playlist.dbId(),
+            .name            = playlist.name(),
+            .index           = playlist.index(),
+            .isAutoPlaylist  = playlist.isAutoPlaylist(),
+            .query           = playlist.query(),
+            .sortQuery       = playlist.sortQuery(),
+            .forceSorted     = playlist.forceSorted(),
+            .extraProperties = playlist.serialiseExtraProperties()};
+}
+
+struct InitialPlaylistTracks
+{
+    std::vector<int> ids;
+    uint64_t revision{0};
+};
+
+struct PlaylistSaveAcknowledgement
+{
+    UId id;
+    PlaylistInfo info;
+    uint64_t revision{0};
+    bool metadataModified{false};
+    bool tracksModified{false};
+};
+
+struct PendingPlaylistSave
+{
+    std::vector<PlaylistSaveAcknowledgement> acknowledgements;
+    QFuture<bool> work;
+};
 } // namespace
 
 using PlaylistPtrList = std::vector<std::shared_ptr<Playlist>>;
@@ -175,7 +210,24 @@ public:
     void resetShuffleOrder();
     void updateIndices();
     void savePlaylists();
-    PlaylistTrackList ensureDatabaseTracks(Playlist* playlist, const PlaylistTrackList& tracks) const;
+    void queuePlaylistSaves(const PlaylistList& playlists);
+    void applyFinishedSaves();
+    void finishPendingSaves();
+    int insertPlaylist(const PlaylistInfo& info);
+    bool renamePlaylist(int id, const QString& name);
+    bool removePlaylist(int id);
+
+    template <typename Func>
+    auto databaseTask(Func task)
+    {
+        return m_dbExecutor.submit([task = std::move(task)](const DbConnectionProvider& provider) mutable {
+            PlaylistDatabase database;
+            database.initialise(provider);
+            return task(database);
+        });
+    }
+
+    PlaylistTrackList ensureDatabaseTracks(Playlist* playlist, const PlaylistTrackList& tracks);
     void replacePlaylistTracks(Playlist* playlist, const PlaylistTrackList& tracks,
                                PlaylistTrackChangeSource source           = PlaylistTrackChangeSource::External,
                                const TrackEntryIdSet& updatedTrackEntries = {});
@@ -195,11 +247,14 @@ public:
 
     PlaylistHandler* m_self;
 
-    DbConnectionPoolPtr m_dbPool;
+    DbExecutor m_dbExecutor;
     PlaylistNavigator m_playlistNavigator;
     MusicLibrary* m_library;
     SettingsManager* m_settings;
-    PlaylistDatabase m_playlistConnector;
+    bool m_databaseReady{false};
+    bool m_populated{false};
+    std::unordered_map<int, InitialPlaylistTracks> m_initialTracks;
+    std::deque<PendingPlaylistSave> m_pendingSaves;
 
     PlaylistPtrList m_playlists;
     PlaylistPtrList m_removedPlaylists;
@@ -218,35 +273,42 @@ PlaylistHandlerPrivate::PlaylistHandlerPrivate(PlaylistHandler* self, DbConnecti
                                                std::shared_ptr<AudioLoader> audioLoader, MusicLibrary* library,
                                                SettingsManager* settings)
     : m_self{self}
-    , m_dbPool{std::move(dbPool)}
+    , m_dbExecutor{std::move(dbPool)}
     , m_playlistNavigator{std::move(audioLoader)}
     , m_library{library}
     , m_settings{settings}
-{
-    const DbConnectionProvider dbProvider{m_dbPool};
-    m_playlistConnector.initialise(dbProvider);
-}
+{ }
 
 void PlaylistHandlerPrivate::reloadPlaylists()
 {
-    const std::vector<PlaylistInfo> infos = m_playlistConnector.getAllPlaylists();
+    const auto loaded
+        = databaseTask([](PlaylistDatabase& database) { return database.loadPlaylists(); })
+              .onFailed([]() -> std::expected<std::vector<StoredPlaylist>, QSqlError> {
+                  return std::unexpected{QSqlError{u"Could not load playlists"_s, {}, QSqlError::UnknownError}};
+              })
+              .result();
+    if(!loaded) {
+        qCWarning(PL_HANDLER) << "Failed to load playlists:" << loaded.error();
+        return;
+    }
+    m_databaseReady = true;
 
-    for(const auto& info : infos) {
-        Playlist* playlist{nullptr};
+    for(const auto& stored : *loaded) {
+        const auto& info{stored.info};
 
+        std::shared_ptr<Playlist> playlist;
         if(info.isAutoPlaylist) {
-            playlist = m_playlists
-                           .emplace_back(Playlist::createAuto(info.dbId, info.name, info.index, info.query,
-                                                              info.sortQuery, info.forceSorted, m_settings))
-                           .get();
+            playlist = Playlist::createAuto(info.dbId, info.name, info.index, info.query, info.sortQuery,
+                                            info.forceSorted, m_settings);
         }
         else {
-            playlist = m_playlists.emplace_back(Playlist::create(info.dbId, info.name, info.index, m_settings)).get();
+            playlist = Playlist::create(info.dbId, info.name, info.index, m_settings);
         }
+        playlist->storeExtraProperties(info.extraProperties);
 
-        if(playlist) {
-            playlist->storeExtraProperties(info.extraProperties);
-        }
+        m_initialTracks.emplace(info.dbId,
+                                InitialPlaylistTracks{.ids = stored.trackIds, .revision = playlist->contentRevision()});
+        m_playlists.push_back(std::move(playlist));
     }
 }
 
@@ -260,27 +322,37 @@ void PlaylistHandlerPrivate::populatePlaylists()
     const TrackList libraryTracks = m_library->libraryTracks();
 
     std::unordered_map<int, Track> idTracks;
-    for(const Track& track : tracks) {
+    for(const auto& track : tracks) {
         idTracks.emplace(track.id(), track);
     }
 
     for(const auto& playlist : m_playlists) {
-        if(playlist->isAutoPlaylist()) {
-            if(!playlist->forceSorted()) {
-                const TrackList playlistTracks = m_playlistConnector.getPlaylistTracks(*playlist, idTracks);
-                playlist->replaceTracks(playlistTracks);
+        const auto initial = m_initialTracks.find(playlist->dbId());
+        if(initial != m_initialTracks.end() && playlist->contentRevision() == initial->second.revision
+           && !playlist->tracksModified() && (!playlist->isAutoPlaylist() || !playlist->forceSorted())) {
+            TrackList restored;
+            restored.reserve(initial->second.ids.size());
+            for(const int id : initial->second.ids) {
+                if(const auto it = idTracks.find(id); it != idTracks.end()) {
+                    restored.push_back(it->second);
+                }
+            }
+            playlist->replaceTracks(restored);
+            if(playlist->isAutoPlaylist()) {
                 playlist->setTracksModified(false);
             }
+        }
+        if(playlist->isAutoPlaylist()) {
             playlist->regenerateTracks(libraryTracks);
         }
-        else {
-            const TrackList playlistTracks = m_playlistConnector.getPlaylistTracks(*playlist, idTracks);
-            playlist->replaceTracks(playlistTracks);
-        }
     }
+    handleTracksChanged(tracks);
+    m_initialTracks.clear();
 
-    restoreActivePlaylist();
-
+    if(!m_populated && !m_activePlaylist) {
+        restoreActivePlaylist();
+    }
+    m_populated = true;
     Q_EMIT m_self->playlistsPopulated();
 }
 
@@ -580,16 +652,10 @@ void PlaylistHandlerPrivate::updateIndices()
 void PlaylistHandlerPrivate::savePlaylists()
 {
     PlaylistList playlistsToSave;
-
     for(const auto& playlist : m_playlists) {
-        if(!playlist->isTemporary() && (playlist->modified() || playlist->tracksModified())) {
-            playlistsToSave.emplace_back(playlist.get());
-        }
+        playlistsToSave.push_back(playlist.get());
     }
-
-    if(!m_playlistConnector.saveModifiedPlaylists(playlistsToSave)) {
-        qCWarning(PL_HANDLER) << "Failed to save modified playlists";
-    }
+    queuePlaylistSaves(playlistsToSave);
 
     if(!m_activePlaylist) {
         return;
@@ -603,18 +669,135 @@ void PlaylistHandlerPrivate::savePlaylists()
     }
 }
 
-PlaylistTrackList PlaylistHandlerPrivate::ensureDatabaseTracks(Playlist* playlist,
-                                                               const PlaylistTrackList& tracks) const
+void PlaylistHandlerPrivate::queuePlaylistSaves(const PlaylistList& playlists)
 {
-    if(!playlist || playlist->isTemporary()) {
+    if(!m_databaseReady) {
+        return;
+    }
+    std::vector<PlaylistSave> snapshots;
+    std::vector<PlaylistSaveAcknowledgement> acknowledgements;
+    for(const auto* playlist : playlists) {
+        if(playlist->isTemporary() || (!playlist->modified() && !playlist->tracksModified())) {
+            continue;
+        }
+        const auto info = playlistInfo(*playlist);
+        snapshots.push_back({info, playlist->tracksModified() ? playlist->tracks() : TrackList{}, playlist->modified(),
+                             playlist->tracksModified()});
+        acknowledgements.push_back(
+            {playlist->id(), info, playlist->contentRevision(), playlist->modified(), playlist->tracksModified()});
+    }
+    if(snapshots.empty()) {
+        return;
+    }
+
+    auto work = databaseTask([snapshots = std::move(snapshots)](PlaylistDatabase& database) {
+                    return database.savePlaylists(snapshots);
+                }).onFailed([] { return false; });
+    m_pendingSaves.push_back({std::move(acknowledgements), work});
+    work.then(QtFuture::Launch::Sync, [this](bool saved) {
+        if(!saved) {
+            qCWarning(PL_HANDLER) << "Failed to save modified playlists";
+        }
+        QMetaObject::invokeMethod(m_self, [this] { applyFinishedSaves(); }, Qt::QueuedConnection);
+    });
+}
+
+void PlaylistHandlerPrivate::applyFinishedSaves()
+{
+    while(!m_pendingSaves.empty() && m_pendingSaves.front().work.isFinished()) {
+        auto pending = std::move(m_pendingSaves.front());
+        m_pendingSaves.pop_front();
+        if(!pending.work.result()) {
+            continue;
+        }
+        for(const auto& saved : pending.acknowledgements) {
+            auto* playlist = m_self->playlistById(saved.id);
+            if(!playlist || playlist->dbId() != saved.info.dbId) {
+                continue;
+            }
+            if(saved.metadataModified && playlistInfo(*playlist) == saved.info) {
+                playlist->setModified(false);
+            }
+            if(saved.tracksModified && playlist->contentRevision() == saved.revision) {
+                playlist->setTracksModified(false);
+            }
+        }
+    }
+}
+
+void PlaylistHandlerPrivate::finishPendingSaves()
+{
+    while(!m_pendingSaves.empty()) {
+        m_pendingSaves.back().work.waitForFinished();
+        applyFinishedSaves();
+    }
+}
+
+int PlaylistHandlerPrivate::insertPlaylist(const PlaylistInfo& info)
+{
+    if(!m_databaseReady) {
+        return -1;
+    }
+    return databaseTask([info](PlaylistDatabase& database) {
+               return database.insertPlaylist(info.name, info.index, info.isAutoPlaylist, info.query, info.sortQuery,
+                                              info.forceSorted, info.extraProperties);
+           })
+        .onFailed([] {
+            qCWarning(PL_HANDLER) << "Failed to create playlist";
+            return -1;
+        })
+        .result();
+}
+
+bool PlaylistHandlerPrivate::renamePlaylist(int id, const QString& name)
+{
+    return m_databaseReady
+        && databaseTask([id, name](PlaylistDatabase& database) { return database.renamePlaylist(id, name); })
+               .onFailed([] {
+                   qCWarning(PL_HANDLER) << "Failed to rename playlist";
+                   return false;
+               })
+               .result();
+}
+
+bool PlaylistHandlerPrivate::removePlaylist(int id)
+{
+    return m_databaseReady
+        && databaseTask([id](PlaylistDatabase& database) { return database.removePlaylist(id); })
+               .onFailed([] {
+                   qCWarning(PL_HANDLER) << "Failed to remove playlist";
+                   return false;
+               })
+               .result();
+}
+
+PlaylistTrackList PlaylistHandlerPrivate::ensureDatabaseTracks(Playlist* playlist, const PlaylistTrackList& tracks)
+{
+    if(!playlist || playlist->isTemporary() || !m_databaseReady || std::ranges::all_of(tracks, [](const auto& track) {
+           return !track.track.isValid() || track.track.id() >= 0;
+       })) {
         return tracks;
     }
 
-    PlaylistTrackList persistentTracks{tracks};
-    for(PlaylistTrack& track : persistentTracks) {
-        track.track = m_playlistConnector.ensureTrack(track.track);
-    }
-    return persistentTracks;
+    return databaseTask([tracks](PlaylistDatabase& database) {
+               DbTransaction transaction{database.db()};
+               if(!transaction) {
+                   return tracks;
+               }
+               auto persistent = tracks;
+               for(auto& track : persistent) {
+                   track.track = database.ensureTrack(track.track);
+                   if(track.track.isValid() && !track.track.isInDatabase()) {
+                       return tracks;
+                   }
+               }
+               return transaction.commit() ? persistent : tracks;
+           })
+        .onFailed([tracks] {
+            qCWarning(PL_HANDLER) << "Failed to persist playlist tracks";
+            return tracks;
+        })
+        .result();
 }
 
 void PlaylistHandlerPrivate::replacePlaylistTracks(Playlist* playlist, const PlaylistTrackList& tracks,
@@ -625,9 +808,15 @@ void PlaylistHandlerPrivate::replacePlaylistTracks(Playlist* playlist, const Pla
         return;
     }
 
+    const bool supersededRestore = m_initialTracks.erase(playlist->dbId()) > 0;
+
     const PlaylistTrackList oldTracks = playlist->playlistTracks();
     const PlaylistTrackList newTracks = PlaylistTrack::updateIndexes(ensureDatabaseTracks(playlist, tracks));
     if(playlistTracksSameData(oldTracks, newTracks)) {
+        if(supersededRestore) {
+            playlist->setTracksModified(true);
+            Q_EMIT m_self->tracksChanged(playlist, {}, source);
+        }
         return;
     }
 
@@ -755,8 +944,10 @@ Playlist* PlaylistHandlerPrivate::addNewPlaylist(const QString& name, bool isTem
     cancelPendingRemovedPlaylist(playlistName);
 
     const int index = nextValidIndex();
-    const int dbId  = m_playlistConnector.insertPlaylist(playlistName, index, false, {});
-
+    PlaylistInfo info;
+    info.name      = playlistName;
+    info.index     = index;
+    const int dbId = insertPlaylist(info);
     if(dbId >= 0) {
         auto* playlist = m_playlists.emplace_back(Playlist::create(dbId, playlistName, index, m_settings)).get();
         return playlist;
@@ -778,8 +969,14 @@ Playlist* PlaylistHandlerPrivate::addNewAutoPlaylist(const QString& name, const 
     cancelPendingRemovedPlaylist(playlistName);
 
     const int index = nextValidIndex();
-    const int dbId  = m_playlistConnector.insertPlaylist(playlistName, index, true, query, sortQuery, forceSorted);
-
+    PlaylistInfo info;
+    info.name           = playlistName;
+    info.index          = index;
+    info.isAutoPlaylist = true;
+    info.query          = query;
+    info.sortQuery      = sortQuery;
+    info.forceSorted    = forceSorted;
+    const int dbId      = insertPlaylist(info);
     if(dbId >= 0) {
         auto* playlist = m_playlists
                              .emplace_back(Playlist::createAuto(dbId, playlistName, index, query, sortQuery,
@@ -798,7 +995,7 @@ PlaylistHandler::PlaylistHandler(DbConnectionPoolPtr dbPool, std::shared_ptr<Aud
 {
     p->reloadPlaylists();
 
-    if(p->noConcretePlaylists()) {
+    if(p->m_databaseReady && p->noConcretePlaylists()) {
         PlaylistHandler::createPlaylist(u"Default"_s, {});
     }
 
@@ -823,6 +1020,7 @@ PlaylistHandler::~PlaylistHandler()
     p->m_stopping = true;
     p->m_autoPlaylistStop.request_stop();
     p->m_autoPlaylistFuture.waitForFinished();
+    p->m_dbExecutor.shutdown();
     p->m_playlists.clear();
 }
 
@@ -1323,7 +1521,7 @@ void PlaylistHandler::renamePlaylist(const UId& id, const QString& name)
 
     const QString newName = p->findUniqueName(name.isEmpty() ? u"Playlist"_s : name);
 
-    if(!playlist->isTemporary() && !p->m_playlistConnector.renamePlaylist(playlist->dbId(), newName)) {
+    if(!playlist->isTemporary() && !p->renamePlaylist(playlist->dbId(), newName)) {
         qCDebug(PL_HANDLER) << "Playlist could not be renamed to" << name;
         return;
     }
@@ -1363,7 +1561,7 @@ void PlaylistHandler::removePlaylist(const UId& id)
         }
     };
 
-    if(!playlist->isTemporary() && !p->m_playlistConnector.removePlaylist(playlist->dbId())) {
+    if(!playlist->isTemporary() && !p->removePlaylist(playlist->dbId())) {
         createDefaultIfEmpty();
         return;
     }
@@ -1405,10 +1603,11 @@ Playlist* PlaylistHandler::restorePlaylist(const UId& id)
     const QString oldName = playlist->name();
     const QString newName = p->findUniqueName(oldName.isEmpty() ? u"Playlist"_s : oldName);
     const int index       = p->nextValidIndex();
-    const int dbId        = p->m_playlistConnector.insertPlaylist(
-        newName, index, playlist->isAutoPlaylist(), playlist->query(), playlist->sortQuery(), playlist->forceSorted(),
-        playlist->serialiseExtraProperties());
 
+    auto info      = playlistInfo(*playlist);
+    info.name      = newName;
+    info.index     = index;
+    const int dbId = p->insertPlaylist(info);
     if(dbId < 0) {
         return nullptr;
     }
@@ -1427,7 +1626,8 @@ Playlist* PlaylistHandler::restorePlaylist(const UId& id)
     if(playlist->isAutoPlaylist()) {
         p->regenerateAutoPlaylists();
     }
-    p->m_playlistConnector.savePlaylist(*playlist);
+    p->queuePlaylistSaves({playlist});
+    p->finishPendingSaves();
 
     Q_EMIT playlistAdded(playlist);
 
@@ -1471,6 +1671,12 @@ void PlaylistHandler::prepareUpcomingTrack()
 
 void PlaylistHandler::savePlaylists()
 {
+    savePlaylistsAsync();
+    p->finishPendingSaves();
+}
+
+void PlaylistHandler::savePlaylistsAsync()
+{
     p->updateIndices();
     p->savePlaylists();
 }
@@ -1479,9 +1685,8 @@ void PlaylistHandler::savePlaylist(const UId& id)
 {
     if(auto* playlistToSave = playlistById(id); playlistToSave && !playlistToSave->isTemporary()) {
         p->updateIndices();
-        if(!p->m_playlistConnector.savePlaylist(*playlistToSave)) {
-            qCWarning(PL_HANDLER) << "Failed to save playlist" << playlistToSave->name();
-        }
+        p->queuePlaylistSaves({playlistToSave});
+        p->finishPendingSaves();
     }
 }
 
@@ -1494,6 +1699,7 @@ void PlaylistHandler::finishPendingUpdates()
     if(pending) {
         p->regenerateAutoPlaylists();
     }
+    p->finishPendingSaves();
 }
 } // namespace Fooyin
 

@@ -81,6 +81,7 @@ public:
     bool deleteTrack(int id);
     bool deleteTracks(const TrackList& tracks);
     std::set<int> deleteLibraryTracks(int libraryId);
+    std::expected<std::set<int>, QSqlError> deleteLibraryTracksChecked(int libraryId);
 
     void cleanupTracks();
 

@@ -36,6 +36,7 @@
 #include <QFileInfo>
 #include <QStandardPaths>
 #include <QTemporaryDir>
+#include <QTest>
 
 #include <gtest/gtest.h>
 
@@ -268,6 +269,161 @@ TEST(PlaylistHandlerTest, LockedPlaylistRejectsContentChangesAndPersistsState)
 
     harness.handler.clearPlaylistTracks(playlist->id());
     EXPECT_EQ(playlist->trackCount(), 0);
+}
+
+TEST(PlaylistHandlerTest, FailedStartupReadDoesNotCreateOrOverwritePlaylists)
+{
+    SettingsManager settings{QDir::tempPath() + u"/fooyin_playlist_failed_startup.ini"_s};
+    registerCoreSettings(settings);
+    PlaylistHandlerHarness harness{settings};
+    ASSERT_TRUE(harness.dbInitialised);
+    {
+        DbQuery drop{DbConnectionProvider{harness.dbPool}.db(), u"DROP TABLE PlaylistTracks"_s};
+        ASSERT_TRUE(drop.exec());
+    }
+    {
+        PlaylistHandler failedLoad{harness.dbPool, harness.audioLoader, &harness.library, &settings};
+        EXPECT_EQ(failedLoad.playlistCount(), 0);
+        EXPECT_EQ(failedLoad.createEmptyPlaylist(), nullptr);
+        failedLoad.savePlaylists();
+    }
+    DbQuery count{DbConnectionProvider{harness.dbPool}.db(), u"SELECT COUNT(*) FROM Playlists"_s};
+    ASSERT_TRUE(count.exec());
+    ASSERT_TRUE(count.next());
+    EXPECT_EQ(count.value(0).toInt(), 1);
+}
+
+TEST(PlaylistHandlerTest, AsyncSaveKeepsLaterMetadataChangesDirty)
+{
+    SettingsManager settings{QDir::tempPath() + u"/fooyin_playlist_metadata_ack.ini"_s};
+    registerCoreSettings(settings);
+    PlaylistHandlerHarness harness{settings};
+    ASSERT_TRUE(harness.dbInitialised);
+    auto* playlist
+        = harness.handler.createPlaylist(u"Metadata acknowledgement"_s, {makeTrack(u"/tmp/metadata.flac"_s, 1)});
+    ASSERT_NE(playlist, nullptr);
+    playlist->setExtraProperty(u"snapshot/value"_s, u"before"_s);
+    harness.handler.savePlaylistsAsync();
+    playlist->setExtraProperty(u"snapshot/value"_s, u"after"_s);
+
+    ASSERT_TRUE(QTest::qWaitFor([playlist] { return !playlist->tracksModified(); }));
+    EXPECT_TRUE(playlist->modified());
+    EXPECT_EQ(playlist->extraProperties().value(u"snapshot/value"_s), u"after"_s);
+    harness.handler.savePlaylists();
+    EXPECT_FALSE(playlist->modified());
+}
+
+TEST(PlaylistHandlerTest, AsyncSaveKeepsLaterTrackChangesDirty)
+{
+    SettingsManager settings{QDir::tempPath() + u"/fooyin_playlist_tracks_ack.ini"_s};
+    registerCoreSettings(settings);
+    PlaylistHandlerHarness harness{settings};
+    ASSERT_TRUE(harness.dbInitialised);
+    const auto original = makeTrack(u"/tmp/original.flac"_s, 1);
+    const auto latest   = makeTrack(u"/tmp/latest.flac"_s, 2);
+    auto* playlist      = harness.handler.createPlaylist(u"Track acknowledgement"_s, {original});
+    ASSERT_NE(playlist, nullptr);
+    harness.handler.savePlaylistsAsync();
+    harness.handler.replacePlaylistTracks(playlist->id(), {latest});
+
+    ASSERT_TRUE(QTest::qWaitFor([playlist] { return !playlist->modified(); }));
+    EXPECT_TRUE(playlist->tracksModified());
+    ASSERT_EQ(playlist->trackCount(), 1);
+    EXPECT_EQ(playlist->tracks().front().id(), latest.id());
+    harness.handler.savePlaylists();
+    EXPECT_FALSE(playlist->tracksModified());
+}
+
+TEST(PlaylistHandlerTest, FailedSaveRollsBackMembershipAndKeepsEditsForRetry)
+{
+    SettingsManager settings{QDir::tempPath() + u"/fooyin_playlist_save_retry.ini"_s};
+    registerCoreSettings(settings);
+    PlaylistHandlerHarness harness{settings};
+    ASSERT_TRUE(harness.dbInitialised);
+    const auto original = makeTrack(u"/tmp/original.flac"_s, 1);
+    const auto latest   = makeTrack(u"/tmp/latest.flac"_s, 2);
+    auto* playlist      = harness.handler.createPlaylist(u"Save retry"_s, {original});
+    ASSERT_NE(playlist, nullptr);
+    harness.handler.savePlaylists();
+    {
+        DbQuery trigger{DbConnectionProvider{harness.dbPool}.db(),
+                        u"CREATE TRIGGER FailPlaylistSave BEFORE INSERT ON PlaylistTracks "
+                        "BEGIN SELECT RAISE(ABORT, 'fail playlist save'); END;"_s};
+        ASSERT_TRUE(trigger.exec());
+    }
+    harness.handler.replacePlaylistTracks(playlist->id(), {latest});
+    harness.handler.savePlaylistsAsync();
+    harness.handler.savePlaylists();
+    EXPECT_TRUE(playlist->tracksModified());
+    {
+        DbQuery tracks{DbConnectionProvider{harness.dbPool}.db(),
+                       u"SELECT TrackID FROM PlaylistTracks WHERE PlaylistID = :id"_s};
+        tracks.bindValue(u":id"_s, playlist->dbId());
+        ASSERT_TRUE(tracks.exec());
+        ASSERT_TRUE(tracks.next());
+        EXPECT_EQ(tracks.value(0).toInt(), original.id());
+        EXPECT_FALSE(tracks.next());
+    }
+    {
+        DbQuery drop{DbConnectionProvider{harness.dbPool}.db(), u"DROP TRIGGER FailPlaylistSave"_s};
+        ASSERT_TRUE(drop.exec());
+    }
+    harness.handler.savePlaylists();
+    EXPECT_FALSE(playlist->tracksModified());
+    DbQuery tracks{DbConnectionProvider{harness.dbPool}.db(),
+                   u"SELECT TrackID FROM PlaylistTracks WHERE PlaylistID = :id"_s};
+    tracks.bindValue(u":id"_s, playlist->dbId());
+    ASSERT_TRUE(tracks.exec());
+    ASSERT_TRUE(tracks.next());
+    EXPECT_EQ(tracks.value(0).toInt(), latest.id());
+    EXPECT_FALSE(tracks.next());
+}
+
+TEST(PlaylistHandlerTest, ReloadRestoresMembershipAndExtraProperties)
+{
+    SettingsManager settings{QDir::tempPath() + u"/fooyin_playlist_reload.ini"_s};
+    registerCoreSettings(settings);
+    PlaylistHandlerHarness harness{settings};
+    ASSERT_TRUE(harness.dbInitialised);
+    const auto track = makeTrack(u"/tmp/restored.flac"_s, 1);
+    auto* playlist   = harness.handler.createPlaylist(u"Reloaded playlist"_s, {track});
+    ASSERT_NE(playlist, nullptr);
+    playlist->setExtraProperty(u"snapshot/value"_s, u"persisted"_s);
+    harness.handler.setPlaylistLocked(playlist->id(), true);
+    harness.handler.savePlaylists();
+
+    StubMusicLibrary loadedLibrary;
+    loadedLibrary.setTracks({track});
+    const PlaylistHandler loaded{harness.dbPool, harness.audioLoader, &loadedLibrary, &settings};
+    auto* restored = loaded.playlistByName(playlist->name());
+    ASSERT_NE(restored, nullptr);
+    loadedLibrary.emitTracksLoaded();
+    ASSERT_EQ(restored->trackCount(), 1);
+    EXPECT_EQ(restored->tracks().front().id(), track.id());
+    EXPECT_EQ(restored->extraProperties().value(u"snapshot/value"_s), u"persisted"_s);
+    EXPECT_TRUE(restored->isLocked());
+}
+
+TEST(PlaylistHandlerTest, ClearingBeforeTracksLoadPreservesUserEdit)
+{
+    SettingsManager settings{QDir::tempPath() + u"/fooyin_playlist_edit_before_load.ini"_s};
+    registerCoreSettings(settings);
+    PlaylistHandlerHarness harness{settings};
+    ASSERT_TRUE(harness.dbInitialised);
+    const auto track = makeTrack(u"/tmp/cleared.flac"_s, 1);
+    auto* playlist   = harness.handler.createPlaylist(u"Cleared before load"_s, {track});
+    ASSERT_NE(playlist, nullptr);
+    harness.handler.savePlaylists();
+
+    StubMusicLibrary loadedLibrary;
+    loadedLibrary.setTracks({track});
+    PlaylistHandler loaded{harness.dbPool, harness.audioLoader, &loadedLibrary, &settings};
+    auto* cleared = loaded.playlistByName(playlist->name());
+    ASSERT_NE(cleared, nullptr);
+    loaded.clearPlaylistTracks(cleared->id());
+    loadedLibrary.emitTracksLoaded();
+    EXPECT_EQ(cleared->trackCount(), 0);
+    EXPECT_TRUE(cleared->tracksModified());
 }
 
 TEST(PlaylistHandlerTest, AutoPlaylistRejectsAppendedTracks)

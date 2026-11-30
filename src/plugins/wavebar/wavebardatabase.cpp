@@ -29,7 +29,7 @@ using namespace Qt::StringLiterals;
 namespace {
 using Fooyin::WaveBar::WaveformData;
 
-QDataStream& operator>>(QDataStream& stream, std::vector<WaveformData<int16_t>::ChannelData>& data)
+QDataStream& readChannelData(QDataStream& stream, std::vector<WaveformData<int16_t>::ChannelData>& data)
 {
     quint32 size{0};
     stream >> size;
@@ -59,7 +59,7 @@ QDataStream& operator>>(QDataStream& stream, std::vector<WaveformData<int16_t>::
     return stream;
 }
 
-QDataStream& operator<<(QDataStream& stream, const std::vector<WaveformData<int16_t>::ChannelData>& data)
+QDataStream& writeChannelData(QDataStream& stream, const std::vector<WaveformData<int16_t>::ChannelData>& data)
 {
     stream << static_cast<quint32>(data.size());
 
@@ -70,35 +70,6 @@ QDataStream& operator<<(QDataStream& stream, const std::vector<WaveformData<int1
     }
 
     return stream;
-}
-
-QByteArray serialiseData(const WaveformData<int16_t>& data)
-{
-    QByteArray out;
-    QDataStream stream{&out, QDataStream::WriteOnly};
-    stream.setVersion(QDataStream::Qt_6_0);
-
-    stream << data.channelData;
-
-    out = qCompress(out, 9);
-
-    return out;
-}
-
-bool deserialiseData(const QByteArray& cacheData, WaveformData<int16_t>& data)
-{
-    data.channelData.clear();
-
-    QByteArray in = qUncompress(cacheData);
-    if(in.isEmpty() && !cacheData.isEmpty()) {
-        return false;
-    }
-
-    QDataStream stream{&in, QDataStream::ReadOnly};
-    stream.setVersion(QDataStream::Qt_6_0);
-
-    stream >> data.channelData;
-    return stream.status() == QDataStream::Ok;
 }
 } // namespace
 
@@ -128,7 +99,7 @@ bool WaveBarDatabase::existsInCache(const QString& key) const
     return false;
 }
 
-bool WaveBarDatabase::loadCachedData(const QString& key, WaveformData<int16_t>& data) const
+QByteArray WaveBarDatabase::loadCachedData(const QString& key) const
 {
     const auto statement = u"SELECT Data FROM WaveCache WHERE TrackKey = :trackKey;"_s;
 
@@ -137,21 +108,20 @@ bool WaveBarDatabase::loadCachedData(const QString& key, WaveformData<int16_t>& 
     query.bindValue(u":trackKey"_s, key);
 
     if(query.exec() && query.next()) {
-        const QByteArray cacheData = query.value(0).toByteArray();
-        return deserialiseData(cacheData, data);
+        return query.value(0).toByteArray();
     }
 
-    return false;
+    return {};
 }
 
-bool WaveBarDatabase::storeInCache(const QString& key, const WaveformData<int16_t>& data) const
+bool WaveBarDatabase::storeInCache(const QString& key, const QByteArray& data) const
 {
     const auto statement = u"INSERT OR REPLACE INTO WaveCache (TrackKey, Data) VALUES (:trackKey, :data);"_s;
 
     DbQuery query{db(), statement};
 
     query.bindValue(u":trackKey"_s, key);
-    query.bindValue(u":data"_s, serialiseData(data));
+    query.bindValue(u":data"_s, data);
 
     return query.exec();
 }
@@ -196,6 +166,35 @@ bool WaveBarDatabase::clearCache() const
     DbQuery cleanQuery{db(), u"VACUUM"_s};
 
     return query.exec() && cleanQuery.exec();
+}
+
+QByteArray WaveBarDatabase::serialiseData(const WaveformData<int16_t>& data)
+{
+    QByteArray out;
+    QDataStream stream{&out, QDataStream::WriteOnly};
+    stream.setVersion(QDataStream::Qt_6_0);
+
+    writeChannelData(stream, data.channelData);
+
+    out = qCompress(out, 9);
+
+    return out;
+}
+
+bool WaveBarDatabase::deserialiseData(const QByteArray& cacheData, WaveformData<int16_t>& data)
+{
+    data.channelData.clear();
+
+    QByteArray in = qUncompress(cacheData);
+    if(in.isEmpty() && !cacheData.isEmpty()) {
+        return false;
+    }
+
+    QDataStream stream{&in, QDataStream::ReadOnly};
+    stream.setVersion(QDataStream::Qt_6_0);
+
+    readChannelData(stream, data.channelData);
+    return stream.status() == QDataStream::Ok;
 }
 
 QString WaveBarDatabase::cacheKey(const Track& track)

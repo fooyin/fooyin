@@ -19,15 +19,18 @@
 
 #include "waveformbuilder.h"
 
+#include "wavebarcache.h"
+
 #include <core/track.h>
 #include <utils/settings/settingsmanager.h>
 
 namespace Fooyin::WaveBar {
-WaveformBuilder::WaveformBuilder(std::shared_ptr<AudioLoader> decoderProvider, DbConnectionPoolPtr dbPool,
+WaveformBuilder::WaveformBuilder(std::shared_ptr<AudioLoader> decoderProvider, std::shared_ptr<WaveBarCache> cache,
                                  SettingsManager* settings, QObject* parent)
     : QObject{parent}
     , m_settings{settings}
-    , m_generator{std::move(decoderProvider), std::move(dbPool)}
+    , m_cache{std::move(cache)}
+    , m_generator{std::move(decoderProvider), m_cache}
     , m_width{0}
     , m_samplesPerChannel{settings->value<Settings::WaveBar::NumSamples>()}
     , m_sampleWidth{1}
@@ -91,8 +94,8 @@ void WaveformBuilder::generate(const Track& track, bool update)
     m_rescale = false;
 
     QMetaObject::invokeMethod(&m_generator, [worker = &m_generator, track, update, samples = m_samplesPerChannel,
-                                             token = m_generator.prepareWork()]() {
-        worker->generate(track, samples, false, update, token);
+                                             generation = m_cache->generation(), token = m_generator.prepareWork()]() {
+        worker->generate(track, samples, false, update, generation, token);
     });
 }
 
@@ -102,9 +105,10 @@ void WaveformBuilder::generateAndScale(const Track& track, bool update)
     m_rescaler.stopThread();
     m_rescale = true;
 
-    QMetaObject::invokeMethod(
-        &m_generator, [worker = &m_generator, track, update, samples = m_samplesPerChannel,
-                       token = m_generator.prepareWork()]() { worker->generate(track, samples, true, update, token); });
+    QMetaObject::invokeMethod(&m_generator, [worker = &m_generator, track, update, samples = m_samplesPerChannel,
+                                             generation = m_cache->generation(), token = m_generator.prepareWork()]() {
+        worker->generate(track, samples, true, update, generation, token);
+    });
 }
 
 void WaveformBuilder::rescale(const int width)

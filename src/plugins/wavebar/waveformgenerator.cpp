@@ -19,6 +19,8 @@
 
 #include "waveformgenerator.h"
 
+#include "wavebarcache.h"
+#include "wavebardatabase.h"
 #include "waveformaccumulator.h"
 
 #include <core/engine/audioconverter.h>
@@ -103,26 +105,17 @@ Fooyin::WaveBar::WaveformData<OutputType> convertCache(const Fooyin::WaveBar::Wa
 } // namespace
 
 namespace Fooyin::WaveBar {
-WaveformGenerator::WaveformGenerator(std::shared_ptr<AudioLoader> audioLoader, DbConnectionPoolPtr dbPool,
+WaveformGenerator::WaveformGenerator(std::shared_ptr<AudioLoader> audioLoader, std::shared_ptr<WaveBarCache> cache,
                                      QObject* parent)
     : Worker{parent}
     , m_audioLoader{std::move(audioLoader)}
-    , m_dbPool{std::move(dbPool)}
+    , m_cache{std::move(cache)}
 {
     m_requiredFormat.setSampleFormat(SampleFormat::F32);
 }
 
-void WaveformGenerator::initialiseThread()
-{
-    Worker::initialiseThread();
-
-    m_dbHandler = std::make_unique<DbConnectionHandler>(m_dbPool);
-    m_waveDb.initialise(DbConnectionProvider{m_dbPool});
-    m_waveDb.initialiseDatabase();
-}
-
 void WaveformGenerator::generate(const Track& track, int samplesPerChannel, bool render, bool update,
-                                 std::stop_token token)
+                                 uint64_t cacheGeneration, std::stop_token token)
 {
     if(!startWork(token)) {
         return;
@@ -135,7 +128,7 @@ void WaveformGenerator::generate(const Track& track, int samplesPerChannel, bool
         return;
     }
 
-    if(!update && m_waveDb.existsInCache(trackKey)) {
+    if(!update && m_cache->existsInCache(trackKey, cacheGeneration).result()) {
         if(!render) {
             setState(Idle);
             Q_EMIT waveformGenerated(track, {}, token);
@@ -143,7 +136,8 @@ void WaveformGenerator::generate(const Track& track, int samplesPerChannel, bool
         }
 
         WaveformData<int16_t> data;
-        if(m_waveDb.loadCachedData(trackKey, data)) {
+        const auto cachedData = m_cache->loadCachedData(trackKey, cacheGeneration).result();
+        if(!cachedData.isEmpty() && WaveBarDatabase::deserialiseData(cachedData, data)) {
             const auto floatData = convertCache<float>(data);
             m_data.channelData   = floatData.channelData;
             m_data.complete      = true;
@@ -154,7 +148,7 @@ void WaveformGenerator::generate(const Track& track, int samplesPerChannel, bool
         }
 
         qCWarning(WAVEBAR) << "Unable to read waveform cache for track, regenerating:" << track.filepath();
-        if(!m_waveDb.removeFromCache(trackKey)) {
+        if(!m_cache->removeFromCache(trackKey, cacheGeneration).result()) {
             qCWarning(WAVEBAR) << "Unable to remove invalid waveform cache entry for track:" << track.filepath();
         }
     }
@@ -285,8 +279,11 @@ void WaveformGenerator::generate(const Track& track, int samplesPerChannel, bool
 
     m_data.complete = true;
 
-    if(m_data.sampleCount() > 0 && !m_waveDb.storeInCache(trackKey, convertCache<int16_t>(m_data))) {
-        qCWarning(WAVEBAR) << "Unable to store waveform for track:" << m_track.filepath();
+    if(m_data.sampleCount() > 0) {
+        auto cachedData = WaveBarDatabase::serialiseData(convertCache<int16_t>(m_data));
+        if(!m_cache->storeInCache(trackKey, std::move(cachedData), cacheGeneration).result()) {
+            qCWarning(WAVEBAR) << "Unable to store waveform for track:" << m_track.filepath();
+        }
     }
 
     if(!closing()) {

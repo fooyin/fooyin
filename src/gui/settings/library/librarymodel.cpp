@@ -28,6 +28,8 @@
 #include <QFont>
 #include <QLoggingCategory>
 
+#include <ranges>
+
 using namespace Qt::StringLiterals;
 
 Q_LOGGING_CATEGORY(LIB_MODEL, "fy.librarymodel")
@@ -55,7 +57,16 @@ void LibraryItem::changeInfo(const LibraryInfo& info)
 LibraryModel::LibraryModel(LibraryManager* libraryManager, QObject* parent)
     : ExtendableTableModel{parent}
     , m_libraryManager{libraryManager}
+    , m_processing{false}
+    , m_pendingOperations{0}
 {
+    QObject::connect(m_libraryManager, &LibraryManager::librariesChanged, this, [this] {
+        const bool hasEdits = std::ranges::any_of(
+            m_nodes, [](const auto& entry) { return entry.second.status() != LibraryItem::None; });
+        if(!m_processing && !hasEdits) {
+            populate();
+        }
+    });
     QObject::connect(m_libraryManager, &LibraryManager::libraryStatusChanged, this, [this](const LibraryInfo& info) {
         if(m_nodes.contains(info.path)) {
             m_nodes.at(info.path).changeInfo(info);
@@ -72,6 +83,10 @@ LibraryModel::LibraryModel(LibraryManager* libraryManager, QObject* parent)
 
 void LibraryModel::populate()
 {
+    if(m_processing) {
+        return;
+    }
+
     beginResetModel();
     m_root = {};
     m_nodes.clear();
@@ -97,6 +112,10 @@ void LibraryModel::populate()
 
 void LibraryModel::markForAddition(const LibraryInfo& info)
 {
+    if(m_processing) {
+        return;
+    }
+
     if(info.name.isEmpty() || info.path.isEmpty()) {
         Q_EMIT pendingRowCancelled();
         return;
@@ -140,67 +159,72 @@ void LibraryModel::markForAddition(const LibraryInfo& info)
 
 void LibraryModel::processQueue()
 {
-    std::vector<QString> librariesToRemove;
+    if(m_processing) {
+        return;
+    }
 
-    for(auto& [path, library] : m_nodes) {
-        const LibraryItem::ItemStatus status = library.status();
-        const LibraryInfo info               = library.info();
+    std::vector<std::pair<LibraryItem::ItemStatus, LibraryInfo>> operations;
+    for(const auto& item : m_nodes | std::views::values) {
+        if(item.status() != LibraryItem::None) {
+            operations.emplace_back(item.status(), item.info());
+        }
+    }
+    if(operations.empty()) {
+        return;
+    }
 
+    m_processing        = true;
+    m_pendingOperations = operations.size();
+    Q_EMIT processingChanged(true);
+    m_librariesToAdd.clear();
+
+    for(const auto& [status, info] : operations) {
         switch(status) {
-            case LibraryItem::Added: {
-                if(info.id >= 0) {
-                    // Library already added
-                    break;
-                }
-                if(info.name.isEmpty() || info.path.isEmpty()) {
-                    break;
-                }
-
-                const int id = m_libraryManager->addLibrary(info.path, info.name);
-                if(id >= 0) {
-                    if(auto newLibrary = m_libraryManager->libraryInfo(id)) {
-                        library.changeInfo(*newLibrary);
-                        library.setStatus(LibraryItem::None);
-                    }
-                }
-                else {
-                    qCWarning(LIB_MODEL) << "Library could not be added:" << info.name;
-                }
+            case LibraryItem::Added:
+                m_libraryManager->addLibrary(info.path, info.name).then(this, [this, info](int id) {
+                    finishOperation(info.path, id > 0 ? id : std::optional<int>{});
+                });
                 break;
-            }
-            case LibraryItem::Removed: {
-                const QString key = info.path;
-                if(m_libraryManager->removeLibrary(info.id)) {
-                    beginRemoveRows({}, library.row(), library.row());
-                    m_root.removeChild(library.row());
-                    endRemoveRows();
-                    librariesToRemove.push_back(key);
-                }
-                else {
-                    qCWarning(LIB_MODEL) << "Library could not be removed:" << info.name;
-                }
+            case LibraryItem::Removed:
+                m_libraryManager->removeLibrary(info.id).then(this, [this, info](bool removed) {
+                    finishOperation(info.path, removed ? std::optional<int>{-1} : std::nullopt);
+                });
                 break;
-            }
-            case LibraryItem::Changed: {
-                if(m_libraryManager->renameLibrary(info.id, info.name)) {
-                    library.setStatus(LibraryItem::None);
-                }
-                else {
-                    qCWarning(LIB_MODEL) << "Library could not be renamed:" << info.name;
-                }
+            case LibraryItem::Changed:
+                m_libraryManager->renameLibrary(info.id, info.name).then(this, [this, info](bool renamed) {
+                    finishOperation(info.path, renamed ? std::optional<int>{info.id} : std::nullopt);
+                });
                 break;
-            }
             case LibraryItem::None:
                 break;
         }
     }
+}
 
-    m_librariesToAdd.clear();
-    for(const QString& path : librariesToRemove) {
-        m_nodes.erase(path);
+void LibraryModel::finishOperation(const QString& path, std::optional<int> id)
+{
+    if(!id) {
+        qCWarning(LIB_MODEL) << "Library change could not be saved:" << path;
+    }
+    else if(const auto it = m_nodes.find(path); it != m_nodes.cend()) {
+        if(*id < 0) {
+            const int row = it->second.row();
+            beginRemoveRows({}, row, row);
+            m_root.removeChild(row);
+            endRemoveRows();
+            m_nodes.erase(it);
+        }
+        else if(const auto info = m_libraryManager->libraryInfo(*id)) {
+            it->second.changeInfo(*info);
+            it->second.setStatus(LibraryItem::None);
+        }
     }
 
     invalidateData();
+    if(--m_pendingOperations == 0) {
+        m_processing = false;
+        Q_EMIT processingChanged(false);
+    }
 }
 
 void LibraryModel::setScanProgress(const ScanProgress& progress)
@@ -241,7 +265,7 @@ int LibraryModel::scanRequestId(const LibraryInfo& library) const
 
 Qt::ItemFlags LibraryModel::flags(const QModelIndex& index) const
 {
-    if(!index.isValid()) {
+    if(m_processing || !index.isValid()) {
         return Qt::NoItemFlags;
     }
 
@@ -321,7 +345,7 @@ QVariant LibraryModel::data(const QModelIndex& index, int role) const
 
 bool LibraryModel::setData(const QModelIndex& index, const QVariant& value, int role)
 {
-    if(role != Qt::EditRole || index.column() != 1) {
+    if(m_processing || role != Qt::EditRole || index.column() != 1) {
         return false;
     }
 
@@ -367,6 +391,10 @@ int LibraryModel::columnCount(const QModelIndex& /*parent*/) const
 
 bool LibraryModel::removeRows(int row, int count, const QModelIndex& /*parent*/)
 {
+    if(m_processing) {
+        return false;
+    }
+
     for(int i{row}; i < row + count; ++i) {
         const QModelIndex& index = this->index(i, 0, {});
 
@@ -407,7 +435,9 @@ void LibraryModel::updateLibraryRow(const QString& path, const QList<int>& roles
 
 void LibraryModel::addPendingRow()
 {
-    Q_EMIT requestAddLibrary();
+    if(!m_processing) {
+        Q_EMIT requestAddLibrary();
+    }
 }
 
 void LibraryModel::removePendingRow() { }

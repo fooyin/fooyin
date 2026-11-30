@@ -160,6 +160,7 @@ RadioBrowserController::RadioBrowserController(std::shared_ptr<NetworkAccessMana
     , m_nextResolveId{0}
     , m_nextResolveGroupId{0}
     , m_nextImportRequestId{0}
+    , m_importSaving{false}
     , m_stationRequestActive{false}
     , m_hasActivatedBrowse{false}
     , m_canLoadMoreStations{false}
@@ -516,13 +517,19 @@ void RadioBrowserController::reorderSavedStations(const RadioStationList& statio
 
 bool RadioBrowserController::exportSavedStationsToM3u(const QString& filePath, QString* error) const
 {
+    if(!m_store->isReady()) {
+        if(error) {
+            *error = tr("Saved radio stations are still loading.");
+        }
+        return false;
+    }
     return writeRadioStationM3u(filePath, m_store->savedStations(), error);
 }
 
 void RadioBrowserController::importSavedStationsFromM3u(const QString& filePath, const SavedStationImportMode mode,
                                                         QObject* context)
 {
-    if(!m_pendingImports.empty()) {
+    if(m_importSaving || !m_pendingImports.empty()) {
         Q_EMIT savedStationsImportFailed(context, tr("A radio station import is already in progress."));
         return;
     }
@@ -546,7 +553,7 @@ void RadioBrowserController::importSavedStationsFromM3u(const QString& filePath,
         for(const RadioStationM3uEntry& entry : readResult.entries) {
             stations.emplace_back(fallbackStationForEntry(entry));
         }
-        Q_EMIT savedStationsImportFinished(context, m_store->importStations(stations, mode));
+        storeImportedStations(stations, mode, context);
         return;
     }
 
@@ -554,6 +561,27 @@ void RadioBrowserController::importSavedStationsFromM3u(const QString& filePath,
     m_pendingImports.emplace(
         requestId, PendingStationImport{.context = context, .entries = std::move(readResult.entries), .mode = mode});
     m_service->fetchStationsByUuids(requestId, uuids);
+}
+
+void RadioBrowserController::storeImportedStations(const RadioStationList& stations, SavedStationImportMode mode,
+                                                   QObject* context)
+{
+    m_importSaving = true;
+    const QPointer guard{context};
+    const bool hasContext = context != nullptr;
+
+    m_store->importStations(stations, mode)
+        .then(this, [this, guard, hasContext](const RadioStationStore::ImportResult& result) {
+            m_importSaving = false;
+            if(!hasContext || guard) {
+                if(result) {
+                    Q_EMIT savedStationsImportFinished(guard, *result);
+                }
+                else {
+                    Q_EMIT savedStationsImportFailed(guard, tr("Could not save imported radio stations."));
+                }
+            }
+        });
 }
 
 void RadioBrowserController::saveSearch(const QString& name, const RadioSearchRequest& request)
@@ -733,13 +761,12 @@ void RadioBrowserController::handleSavedStationsChanged(const RadioStationList& 
                                                         const SavedStationChange change)
 {
     Q_EMIT savedStationsChanged(stations);
-    if(change == SavedStationChange::Order) {
-        m_stations = stations;
+    if(m_stationSource != StationSource::SavedStations) {
         return;
     }
 
-    if(m_stationSource == StationSource::SavedStations) {
-        m_stations = stations;
+    m_stations = stations;
+    if(change != SavedStationChange::Order) {
         Q_EMIT stationsChanged(m_stations, true);
     }
 }
@@ -768,7 +795,7 @@ void RadioBrowserController::handleStationLookupFinished(int requestId, const Ra
         }
     }
 
-    Q_EMIT savedStationsImportFinished(pending->context, m_store->importStations(importedStations, pending->mode));
+    storeImportedStations(importedStations, pending->mode, pending->context);
 }
 
 void RadioBrowserController::handleStationLookupFailed(int requestId, const QString& error)
@@ -790,7 +817,7 @@ void RadioBrowserController::handleStationLookupFailed(int requestId, const QStr
     }
 
     StatusEvent::post(tr("Failed to refresh imported station metadata: %1").arg(error));
-    Q_EMIT savedStationsImportFinished(pending->context, m_store->importStations(importedStations, pending->mode));
+    storeImportedStations(importedStations, pending->mode, pending->context);
 }
 
 void RadioBrowserController::handleResolvedStream(int requestId, const QString& originalUrl,

@@ -19,9 +19,12 @@
 
 #pragma once
 
-#include <core/playlist/playlist.h>
 #include <core/track.h>
 #include <utils/database/dbmodule.h>
+
+#include <QSqlError>
+
+#include <expected>
 
 namespace Fooyin {
 struct PlaylistInfo
@@ -34,28 +37,41 @@ struct PlaylistInfo
     QString sortQuery;
     bool forceSorted{true};
     QByteArray extraProperties;
+
+    bool operator==(const PlaylistInfo& other) const = default;
+};
+
+struct StoredPlaylist
+{
+    PlaylistInfo info;
+    std::vector<int> trackIds;
+};
+
+struct PlaylistSave
+{
+    PlaylistInfo info;
+    TrackList tracks;
+    bool metadataModified{false};
+    bool tracksModified{false};
 };
 
 class PlaylistDatabase : public DbModule
 {
 public:
-    std::vector<PlaylistInfo> getAllPlaylists();
-    TrackList getPlaylistTracks(const Playlist& playlist, const std::unordered_map<int, Track>& tracks);
+    std::expected<std::vector<StoredPlaylist>, QSqlError> loadPlaylists() const;
 
     int insertPlaylist(const QString& name, int index, bool isAutoPlaylist, const QString& autoQuery,
                        const QString& autoSortQuery = {}, bool forceSorted = true,
                        const QByteArray& extraProperties = {});
 
     Track ensureTrack(Track track) const;
-    bool savePlaylist(Playlist& playlist);
-    bool saveModifiedPlaylists(const PlaylistList& playlists);
+    bool savePlaylists(const std::vector<PlaylistSave>& playlists);
     bool removePlaylist(int id);
     bool renamePlaylist(int id, const QString& name);
 
 private:
-    bool writePlaylist(const Playlist& playlist);
+    bool writePlaylist(const PlaylistSave& playlist);
     bool insertPlaylistTrack(int playlistId, int trackId, int index);
     bool insertPlaylistTracks(int playlistId, const TrackList& tracks);
-    TrackList populatePlaylistTracks(const Playlist& playlist, const std::unordered_map<int, Track>& tracks);
 };
 } // namespace Fooyin

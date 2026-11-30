@@ -1052,6 +1052,7 @@ UnifiedMusicLibrary::UnifiedMusicLibrary(LibraryManager* libraryManager, DbConne
                                                      std::move(audioLoader), std::move(remoteIo), settings)}
 {
     QObject::connect(p->m_libraryManager, &LibraryManager::libraryAdded, this, &MusicLibrary::rescan);
+    QObject::connect(p->m_libraryManager, &LibraryManager::libraryExclusionsChanged, this, &MusicLibrary::refresh);
     QObject::connect(p->m_libraryManager, &LibraryManager::libraryAboutToBeRemoved, this,
                      [this](const LibraryInfo& library) { p->m_threadHandler.libraryRemoved(library.id); });
     QObject::connect(p->m_libraryManager, &LibraryManager::libraryRemoved, this,

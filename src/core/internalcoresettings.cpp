@@ -89,18 +89,21 @@ void setupProxyAccount(SettingsManager* settingsManager, DbConnectionPoolPtr dbP
 
     using namespace Settings::Core;
 
-    const AccountStore accountStore{dbPool};
-    if(const auto account = accountStore.load(u"Networking"_s, {u"ProxyUsername"_s, u"ProxyPassword"_s});
+    const auto accounts = std::make_shared<AccountStore>(std::move(dbPool));
+    if(const auto account = accounts->load(u"Networking"_s, {u"ProxyUsername"_s, u"ProxyPassword"_s});
        account && !account->empty()) {
         settingsManager->set<Internal::ProxyUsername>(account->at(u"ProxyUsername"_s));
         settingsManager->set<Internal::ProxyPassword>(account->at(u"ProxyPassword"_s));
     }
-    const auto saveProxyAccount = [settings = settingsManager, dbPool = std::move(dbPool)]() {
-        const AccountStore accounts{dbPool};
-        if(!accounts.save(u"Networking"_s, {{u"ProxyUsername"_s, settings->value<Internal::ProxyUsername>()},
-                                            {u"ProxyPassword"_s, settings->value<Internal::ProxyPassword>()}})) {
-            qWarning() << "Unable to persist proxy credentials";
-        }
+    const auto saveProxyAccount = [settings = settingsManager, accounts]() {
+        accounts
+            ->saveAsync(u"Networking"_s, {{u"ProxyUsername"_s, settings->value<Internal::ProxyUsername>()},
+                                          {u"ProxyPassword"_s, settings->value<Internal::ProxyPassword>()}})
+            .then([](bool saved) {
+                if(!saved) {
+                    qWarning() << "Unable to persist proxy credentials";
+                }
+            });
     };
     settingsManager->subscribe<Internal::ProxyUsername>(settingsManager, saveProxyAccount);
     settingsManager->subscribe<Internal::ProxyPassword>(settingsManager, saveProxyAccount);

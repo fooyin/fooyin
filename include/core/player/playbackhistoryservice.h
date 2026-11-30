@@ -23,19 +23,16 @@
 
 #include <core/library/librarystatistics.h>
 #include <core/player/playbackhistorydefs.h>
-#include <core/player/playerdefs.h>
-#include <core/track.h>
 #include <utils/database/dbconnectionpool.h>
 
-#include <QBasicTimer>
-#include <QElapsedTimer>
 #include <QFuture>
 #include <QObject>
 
+#include <memory>
 #include <optional>
 
 namespace Fooyin {
-class PlaybackHistoryDatabase;
+class PlaybackHistoryServicePrivate;
 class PlayerController;
 
 class FYCORE_EXPORT PlaybackHistoryService : public QObject
@@ -46,6 +43,7 @@ public:
     PlaybackHistoryService(PlayerController* playerController, DbConnectionPoolPtr dbPool, QObject* parent = nullptr);
     ~PlaybackHistoryService() override;
 
+    /** Returns the live event once its database identity is available, or the live totals-only session. */
     [[nodiscard]] std::optional<PlaybackEvent> currentEvent() const;
     [[nodiscard]] PlaybackSourceKind currentSourceKind() const;
     [[nodiscard]] QFuture<PlaybackHistoryOverview> queryOverview(PlaybackHistoryScope scope) const;
@@ -62,8 +60,12 @@ public:
 
     /** Changes recording mode from now, keeping previously recorded statistics. */
     void setTrackingMode(int mode);
-    /** Removes recorded history and resumes recording from now if tracking and playback are active. */
-    bool clearHistory();
+    /**
+     * Removes recorded history asynchronously and resumes recording from now if playback is active.
+     * Finishes after the service applies the result on its owning thread.
+     * Returns false if clearing fails, another clear is pending, or the service has shut down.
+     */
+    QFuture<bool> clearHistory();
 
     /** Finalises the active event after a playback/decode error. */
     void playbackError();
@@ -77,29 +79,6 @@ protected:
     void timerEvent(QTimerEvent* event) override;
 
 private:
-    void recoverOpenEvents();
-    void startEvent(uint64_t itemId, const Track& track);
-    void finaliseEvent();
-    bool checkpointEvent();
-
-    void updateListeningTime();
-    void updateStreamMetadata(const Track& track, bool allowTitleOnly = false);
-    bool closeMetadataSpan();
-    void handlePlayState(Player::PlayState state, Player::PlayState previous);
-
-    PlayerController* m_playerController;
-    DbConnectionPoolPtr m_dbPool;
-
-    std::unique_ptr<PlaybackHistoryDatabase> m_database;
-    std::optional<PlaybackEvent> m_currentEvent;
-    std::optional<StreamMetadataSpan> m_currentSpan;
-    uint64_t m_currentItemId;
-
-    QBasicTimer m_checkpointTimer;
-    QElapsedTimer m_listeningTimer;
-    ListeningHistoryMode m_trackingMode;
-    uint64_t m_totalsCheckpointMs;
-    qint64 m_totalsSessionId;
-    bool m_shutdown;
+    std::unique_ptr<PlaybackHistoryServicePrivate> p;
 };
 } // namespace Fooyin

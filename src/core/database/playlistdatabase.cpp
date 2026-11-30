@@ -28,8 +28,13 @@
 using namespace Qt::StringLiterals;
 
 namespace Fooyin {
-std::vector<PlaylistInfo> PlaylistDatabase::getAllPlaylists()
+std::expected<std::vector<StoredPlaylist>, QSqlError> PlaylistDatabase::loadPlaylists() const
 {
+    DbTransaction transaction{db()};
+    if(!transaction) {
+        return std::unexpected{transaction.lastError()};
+    }
+
     static const QString query
         = u"SELECT PlaylistID, Name, PlaylistIndex, IsAutoPlaylist, Query, SortQuery, ForceSorted, ExtraProperties "
           "FROM Playlists ORDER BY PlaylistIndex;"_s;
@@ -37,10 +42,10 @@ std::vector<PlaylistInfo> PlaylistDatabase::getAllPlaylists()
     DbQuery q{db(), query};
 
     if(!q.exec()) {
-        return {};
+        return std::unexpected{q.lastError()};
     }
 
-    std::vector<PlaylistInfo> playlists;
+    std::vector<StoredPlaylist> playlists;
 
     while(q.next()) {
         PlaylistInfo playlist;
@@ -54,15 +59,30 @@ std::vector<PlaylistInfo> PlaylistDatabase::getAllPlaylists()
         playlist.forceSorted     = q.value(6).toBool();
         playlist.extraProperties = q.value(7).toByteArray();
 
-        playlists.emplace_back(playlist);
+        playlists.push_back({.info = std::move(playlist), .trackIds = {}});
     }
 
-    return playlists;
-}
+    if(q.lastError().isValid()) {
+        return std::unexpected{q.lastError()};
+    }
 
-TrackList PlaylistDatabase::getPlaylistTracks(const Playlist& playlist, const std::unordered_map<int, Track>& tracks)
-{
-    return populatePlaylistTracks(playlist, tracks);
+    for(auto& playlist : playlists) {
+        DbQuery tracks{db(), u"SELECT TrackID FROM PlaylistTracks WHERE PlaylistID = :id ORDER BY TrackIndex;"_s};
+        tracks.bindValue(u":id"_s, playlist.info.dbId);
+        if(!tracks.exec()) {
+            return std::unexpected{tracks.lastError()};
+        }
+        while(tracks.next()) {
+            playlist.trackIds.push_back(tracks.value(0).toInt());
+        }
+        if(tracks.lastError().isValid()) {
+            return std::unexpected{tracks.lastError()};
+        }
+    }
+    if(!transaction.commit()) {
+        return std::unexpected{transaction.lastError()};
+    }
+    return playlists;
 }
 
 int PlaylistDatabase::insertPlaylist(const QString& name, int index, bool isAutoPlaylist, const QString& autoQuery,
@@ -134,12 +154,7 @@ Track PlaylistDatabase::ensureTrack(Track track) const
     return track;
 }
 
-bool PlaylistDatabase::savePlaylist(Playlist& playlist)
-{
-    return saveModifiedPlaylists({&playlist});
-}
-
-bool PlaylistDatabase::saveModifiedPlaylists(const PlaylistList& playlists)
+bool PlaylistDatabase::savePlaylists(const std::vector<PlaylistSave>& playlists)
 {
     if(playlists.empty()) {
         return true;
@@ -151,20 +166,12 @@ bool PlaylistDatabase::saveModifiedPlaylists(const PlaylistList& playlists)
     }
 
     for(const auto& playlist : playlists) {
-        if(!writePlaylist(*playlist)) {
+        if(!writePlaylist(playlist)) {
             return false;
         }
     }
 
-    if(!transaction.commit()) {
-        return false;
-    }
-
-    for(const auto& playlist : playlists) {
-        playlist->resetFlags();
-    }
-
-    return true;
+    return transaction.commit();
 }
 
 bool PlaylistDatabase::removePlaylist(int id)
@@ -192,9 +199,9 @@ bool PlaylistDatabase::renamePlaylist(int id, const QString& name)
     return query.exec();
 }
 
-bool PlaylistDatabase::writePlaylist(const Playlist& playlist)
+bool PlaylistDatabase::writePlaylist(const PlaylistSave& playlist)
 {
-    if(playlist.modified()) {
+    if(playlist.metadataModified) {
         static const QString statement = u"UPDATE Playlists SET Name = :name, PlaylistIndex = :index, IsAutoPlaylist = "
                                          ":isAutoPlaylist, Query = :query, SortQuery = :sortQuery, "
                                          "ForceSorted = :forceSorted, ExtraProperties = :extraProperties "
@@ -202,21 +209,21 @@ bool PlaylistDatabase::writePlaylist(const Playlist& playlist)
 
         DbQuery query{db(), statement};
 
-        query.bindValue(u":name"_s, playlist.name());
-        query.bindValue(u":index"_s, playlist.index());
-        query.bindValue(u":isAutoPlaylist"_s, playlist.isAutoPlaylist());
-        query.bindValue(u":query"_s, playlist.query());
-        query.bindValue(u":sortQuery"_s, playlist.sortQuery());
-        query.bindValue(u":forceSorted"_s, playlist.forceSorted());
-        query.bindValue(u":extraProperties"_s, playlist.serialiseExtraProperties());
-        query.bindValue(u":id"_s, playlist.dbId());
+        query.bindValue(u":name"_s, playlist.info.name);
+        query.bindValue(u":index"_s, playlist.info.index);
+        query.bindValue(u":isAutoPlaylist"_s, playlist.info.isAutoPlaylist);
+        query.bindValue(u":query"_s, playlist.info.query);
+        query.bindValue(u":sortQuery"_s, playlist.info.sortQuery);
+        query.bindValue(u":forceSorted"_s, playlist.info.forceSorted);
+        query.bindValue(u":extraProperties"_s, playlist.info.extraProperties);
+        query.bindValue(u":id"_s, playlist.info.dbId);
 
         if(!query.exec()) {
             return false;
         }
     }
 
-    if(playlist.tracksModified() && !insertPlaylistTracks(playlist.dbId(), playlist.tracks())) {
+    if(playlist.tracksModified && !insertPlaylistTracks(playlist.info.dbId, playlist.tracks)) {
         return false;
     }
 
@@ -263,28 +270,4 @@ bool PlaylistDatabase::insertPlaylistTracks(int playlistId, const TrackList& tra
     return true;
 }
 
-TrackList PlaylistDatabase::populatePlaylistTracks(const Playlist& playlist,
-                                                   const std::unordered_map<int, Track>& tracks)
-{
-    static const QString statement
-        = u"SELECT TrackID FROM PlaylistTracks WHERE PlaylistID=:playlistId ORDER BY TrackIndex;"_s;
-
-    DbQuery query{db(), statement};
-    query.bindValue(u":playlistId"_s, playlist.dbId());
-
-    if(!query.exec()) {
-        return {};
-    }
-
-    TrackList playlistTracks;
-
-    while(query.next()) {
-        const int trackId = query.value(0).toInt();
-        if(tracks.contains(trackId)) {
-            playlistTracks.push_back(tracks.at(trackId));
-        }
-    }
-
-    return playlistTracks;
-}
 } // namespace Fooyin

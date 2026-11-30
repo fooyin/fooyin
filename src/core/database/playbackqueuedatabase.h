@@ -21,6 +21,9 @@
 
 #include <utils/database/dbmodule.h>
 
+#include <QSqlError>
+
+#include <expected>
 #include <vector>
 
 namespace Fooyin {
@@ -38,7 +41,7 @@ struct PlaybackQueueInfo
 class PlaybackQueueDatabase : public DbModule
 {
 public:
-    [[nodiscard]] std::vector<PlaybackQueueInfo> queue() const;
+    [[nodiscard]] std::expected<std::vector<PlaybackQueueInfo>, QSqlError> queue() const;
     bool replaceQueue(const std::vector<PlaybackQueueInfo>& queue) const;
     bool clearQueue() const;
 };

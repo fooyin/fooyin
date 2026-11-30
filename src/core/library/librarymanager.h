@@ -26,6 +26,7 @@
 #include <core/library/libraryinfo.h>
 #include <utils/database/dbconnectionpool.h>
 
+#include <QFuture>
 #include <QObject>
 
 #include <set>
@@ -43,13 +44,20 @@ public:
     LibraryManager(DbConnectionPoolPtr dbPool, SettingsManager* settings, QObject* parent = nullptr);
     ~LibraryManager() override;
 
+    /** Reloads the cached libraries synchronously using the database worker. */
     void reset();
+    /** Waits for queued database operations and publishes their results. */
+    void finishPendingUpdates();
 
     [[nodiscard]] const LibraryInfoMap& allLibraries() const;
 
-    int addLibrary(const QString& path, const QString& name);
-    bool removeLibrary(int id);
-    bool renameLibrary(int id, const QString& name);
+    /**
+     * Database operation futures finish after cache updates and signals are published on the owning thread.
+     * Completion requires processing events on that thread.
+     */
+    QFuture<int> addLibrary(const QString& path, const QString& name);
+    QFuture<bool> removeLibrary(int id);
+    QFuture<bool> renameLibrary(int id, const QString& name);
     void updateLibraryStatus(const LibraryInfo& library);
 
     [[nodiscard]] bool hasLibrary() const;
@@ -58,8 +66,9 @@ public:
     [[nodiscard]] std::optional<LibraryInfo> findLibraryByPath(const QString& path) const;
     [[nodiscard]] std::optional<LibraryInfo> libraryInfo(int id) const;
 
-    [[nodiscard]] std::optional<LibraryExclusions> exclusions(int id) const;
-    bool setExclusions(int id, const LibraryExclusions& exclusions);
+    [[nodiscard]] QFuture<std::optional<LibraryExclusions>> exclusions(int id) const;
+    QFuture<bool> setExclusions(int id, const LibraryExclusions& exclusions);
+    QFuture<bool> addExclusions(int id, const LibraryExclusions& exclusions);
 
 Q_SIGNALS:
     void librariesChanged();
@@ -68,6 +77,7 @@ Q_SIGNALS:
     void libraryRemoved(const Fooyin::LibraryInfo& library, const std::set<int>& tracksRemoved);
     void libraryRenamed(const Fooyin::LibraryInfo& library);
     void libraryStatusChanged(const Fooyin::LibraryInfo& info);
+    void libraryExclusionsChanged(const Fooyin::LibraryInfo& library);
 
 private:
     std::unique_ptr<LibraryManagerPrivate> p;

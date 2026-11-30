@@ -23,6 +23,8 @@
 #include <gui/widgets/extendabletableview.h>
 #include <utils/treestatusitem.h>
 
+#include <optional>
+
 namespace Fooyin {
 class LibraryManager;
 struct ScanProgress;
@@ -75,11 +77,16 @@ public:
 
 Q_SIGNALS:
     void requestAddLibrary();
+    void processingChanged(bool processing);
 
 private:
+    void finishOperation(const QString& path, std::optional<int> id);
     void updateLibraryRow(const QString& path, const QList<int>& roles = {});
 
     LibraryManager* m_libraryManager;
+
+    bool m_processing;
+    size_t m_pendingOperations;
 
     LibraryItem m_root;
     std::unordered_map<QString, LibraryItem> m_nodes;

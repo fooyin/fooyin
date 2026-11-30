@@ -87,7 +87,7 @@ void configureDllSearchPaths()
 }
 #endif
 
-void parseCmdOptions(Fooyin::Application& app, Fooyin::GuiApplication& guiApp, CommandLine& cmdLine)
+void parseCmdOptions(Fooyin::Application& app, Fooyin::GuiApplication& guiApp, const CommandLine& cmdLine)
 {
     const auto playerAction = cmdLine.playerAction();
     if(playerAction != CommandLine::PlayerAction::None) {
@@ -306,15 +306,21 @@ int main(int argc, char** argv)
         Qt::SingleShotConnection);
 
     guiApp.startup();
-    coreApp.completeStartup();
 
-    if(!commandLine.empty()) {
-        // Wait until playlists have been populated before parsing in case of playback commands
-        auto* playlistHandler = coreApp.playlistHandler();
+    // Playback commands must follow both playlist population and queue restoration
+    const auto parseWhenReady = [&](const CommandLine& command) {
+        if(command.empty()) {
+            return;
+        }
+        if(coreApp.isPlaybackQueueReady()) {
+            parseCmdOptions(coreApp, guiApp, command);
+            return;
+        }
         QObject::connect(
-            playlistHandler, &Fooyin::PlaylistHandler::playlistsPopulated, &guiApp,
-            [&]() { parseCmdOptions(coreApp, guiApp, commandLine); }, Qt::SingleShotConnection);
-    }
+            &coreApp, &Fooyin::Application::playbackQueueReady, &guiApp,
+            [&, command]() { parseCmdOptions(coreApp, guiApp, command); }, Qt::SingleShotConnection);
+    };
+    parseWhenReady(commandLine);
 
     QObject::connect(&instance, &KDSingleApplication::messageReceived, &guiApp, [&](const QByteArray& options) {
         if(options.isEmpty()) {
@@ -328,15 +334,15 @@ int main(int argc, char** argv)
             qCWarning(log) << "Received an invalid command line message";
             return;
         }
-        if(!command.empty()) {
-            parseCmdOptions(coreApp, guiApp, command);
-        }
+        parseWhenReady(command);
     });
 
     QObject::connect(&app, &QCoreApplication::aboutToQuit, &coreApp, [&coreApp, &guiApp]() {
         guiApp.shutdown();
         coreApp.shutdown();
     });
+
+    coreApp.completeStartup();
 
     return QCoreApplication::exec();
 }

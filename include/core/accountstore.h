@@ -23,13 +23,15 @@
 
 #include <utils/database/dbconnectionpool.h>
 
+#include <QFuture>
+
 #include <map>
 #include <memory>
 #include <optional>
 #include <vector>
 
 namespace Fooyin {
-class AccountDatabase;
+class AccountStorePrivate;
 
 // Account data is stored unencrypted in the database
 // TODO: Add native credential backends (e.g. libsecret), retaining the database as a fallback
@@ -41,14 +43,21 @@ public:
     explicit AccountStore(DbConnectionPoolPtr pool);
     ~AccountStore();
 
-    /** Imports legacy config fields when no database account exists. An error leaves the config intact. */
+    /**
+     * Synchronous operations wait for the worker. Loading imports legacy config fields when no database account
+     * exists; an error leaves the config intact.
+     */
     [[nodiscard]] std::optional<Values> load(const QString& account, const std::vector<QString>& fields) const;
     [[nodiscard]] bool save(const QString& account, const Values& values) const;
     [[nodiscard]] bool remove(const QString& account, const std::vector<QString>& fields) const;
 
-private:
-    bool removeLegacyValues(const QString& account, const std::vector<QString>& fields) const;
+    /** Async operations run in submission order. Destruction waits for accepted operations. */
+    [[nodiscard]] QFuture<std::optional<Values>> loadAsync(const QString& account,
+                                                           const std::vector<QString>& fields) const;
+    [[nodiscard]] QFuture<bool> saveAsync(const QString& account, const Values& values) const;
+    [[nodiscard]] QFuture<bool> removeAsync(const QString& account, const std::vector<QString>& fields) const;
 
-    std::unique_ptr<AccountDatabase> m_database;
+private:
+    std::unique_ptr<AccountStorePrivate> p;
 };
 } // namespace Fooyin

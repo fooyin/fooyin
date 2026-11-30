@@ -79,7 +79,7 @@ QByteArray requestToJson(const RadioSearchRequest& request)
 }
 } // namespace
 
-void RadioBrowserDatabase::initialiseDatabase() const
+bool RadioBrowserDatabase::initialiseDatabase() const
 {
     DbQuery stations{db(), u"CREATE TABLE IF NOT EXISTS SavedStations ("
                            "Id INTEGER PRIMARY KEY, "
@@ -101,32 +101,38 @@ void RadioBrowserDatabase::initialiseDatabase() const
                            "Local INTEGER NOT NULL DEFAULT 0, "
                            "PlayCount INTEGER NOT NULL DEFAULT 0, "
                            "LastPlayed INTEGER NOT NULL DEFAULT 0);"_s};
-    stations.exec();
+    if(!stations.exec()) {
+        return false;
+    }
 
     DbQuery stationIndex{db(), u"CREATE INDEX IF NOT EXISTS SavedStationsIndex "
                                "ON SavedStations (StationIndex);"_s};
-    stationIndex.exec();
+    if(!stationIndex.exec()) {
+        return false;
+    }
 
     DbQuery searches{db(), u"CREATE TABLE IF NOT EXISTS SavedSearches ("
                            "Id TEXT PRIMARY KEY, "
                            "Name TEXT NOT NULL, "
                            "RequestJson BLOB NOT NULL, "
                            "SearchIndex INTEGER NOT NULL);"_s};
-    searches.exec();
+    if(!searches.exec()) {
+        return false;
+    }
 
     DbQuery searchIndex{db(), u"CREATE INDEX IF NOT EXISTS SavedSearchesIndex "
                               "ON SavedSearches (SearchIndex);"_s};
-    searchIndex.exec();
+    return searchIndex.exec();
 }
 
-RadioStationList RadioBrowserDatabase::savedStations() const
+std::expected<RadioStationList, QSqlError> RadioBrowserDatabase::savedStations() const
 {
     DbQuery query{db(), u"SELECT Uuid, Name, StreamUrl, ResolvedStreamUrl, Homepage, Favicon, Tags, Country, "
                         "CountryCode, Language, Codec, Bitrate, Hls, Local, PlayCount, LastPlayed "
                         "FROM SavedStations ORDER BY StationIndex;"_s};
 
     if(!query.exec()) {
-        return {};
+        return std::unexpected{query.lastError()};
     }
 
     RadioStationList stations;
@@ -135,15 +141,18 @@ RadioStationList RadioBrowserDatabase::savedStations() const
         stations.emplace_back(stationFromQuery(query));
     }
 
+    if(query.lastError().isValid()) {
+        return std::unexpected{query.lastError()};
+    }
     return stations;
 }
 
-RadioSavedSearchList RadioBrowserDatabase::savedSearches() const
+std::expected<RadioSavedSearchList, QSqlError> RadioBrowserDatabase::savedSearches() const
 {
     DbQuery query{db(), u"SELECT Id, Name, RequestJson FROM SavedSearches ORDER BY SearchIndex;"_s};
 
     if(!query.exec()) {
-        return {};
+        return std::unexpected{query.lastError()};
     }
 
     RadioSavedSearchList searches;
@@ -156,6 +165,9 @@ RadioSavedSearchList RadioBrowserDatabase::savedSearches() const
         searches.emplace_back(std::move(search));
     }
 
+    if(query.lastError().isValid()) {
+        return std::unexpected{query.lastError()};
+    }
     return searches;
 }
 

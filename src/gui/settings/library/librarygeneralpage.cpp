@@ -242,6 +242,8 @@ LibraryGeneralPageWidget::LibraryGeneralPageWidget(LibraryManager* libraryManage
     mainLayout->setColumnStretch(0, 1);
     mainLayout->setColumnStretch(1, 1);
 
+    QObject::connect(m_model, &LibraryModel::processingChanged, m_libraryView,
+                     [view = m_libraryView](bool processing) { view->setEnabled(!processing); });
     QObject::connect(m_model, &LibraryModel::requestAddLibrary, this, &LibraryGeneralPageWidget::addLibrary);
     QObject::connect(m_libraryView, &LibraryTableView::refreshLibrary, m_library, &MusicLibrary::refresh);
     QObject::connect(m_libraryView, &LibraryTableView::rescanLibrary, m_library, &MusicLibrary::rescan);

@@ -19,18 +19,22 @@
 
 #pragma once
 
-#include "radiobrowserdatabase.h"
 #include "radiostation.h"
 
-#include <utils/database/dbconnectionhandler.h>
 #include <utils/database/dbconnectionpool.h>
+#include <utils/database/dbexecutor.h>
 
 #include <QObject>
 
+#include <expected>
+#include <functional>
+#include <memory>
 #include <optional>
 #include <set>
 
 namespace Fooyin::RadioBrowser {
+struct RadioStationStoreState;
+
 enum class SavedStationChange
 {
     Contents,
@@ -54,8 +58,12 @@ class RadioStationStore : public QObject
     Q_OBJECT
 
 public:
-    explicit RadioStationStore(DbConnectionPoolPtr dbPool, QObject* parent = nullptr);
+    using ImportResult = std::expected<SavedStationImportResult, QString>;
 
+    explicit RadioStationStore(DbConnectionPoolPtr dbPool, QObject* parent = nullptr);
+    ~RadioStationStore() override;
+
+    [[nodiscard]] bool isReady() const;
     [[nodiscard]] RadioStationList savedStations() const;
     [[nodiscard]] RadioSavedSearchList savedSearches() const;
     [[nodiscard]] bool isSaved(const RadioStation& station) const;
@@ -65,8 +73,7 @@ public:
     void updateStation(const RadioStation& previousStation, const RadioStation& station);
     void removeStation(const RadioStation& station);
     void reorderStations(const RadioStationList& stations);
-    [[nodiscard]] SavedStationImportResult importStations(const RadioStationList& stations,
-                                                          SavedStationImportMode mode);
+    QFuture<ImportResult> importStations(const RadioStationList& stations, SavedStationImportMode mode);
     void recordPlayed(const RadioStation& station);
     void saveSearch(const QString& name, const RadioSearchRequest& request);
     void renameSearch(const QString& id, const QString& name);
@@ -79,13 +86,11 @@ Q_SIGNALS:
     void stationStatsChanged(const Fooyin::RadioBrowser::RadioStation& station);
 
 private:
-    void load();
-    bool storeStations() const;
-    bool storeSearches() const;
+    QFuture<ImportResult> dispatch(std::function<void(RadioStationStoreState&)> operation);
 
-    DbConnectionPoolPtr m_dbPool;
-    DbConnectionHandler m_dbHandler;
-    RadioBrowserDatabase m_database;
+    DbExecutor m_executor;
+    std::shared_ptr<RadioStationStoreState> m_state;
+    bool m_ready;
     RadioStationList m_savedStations;
     RadioSavedSearchList m_savedSearches;
     std::set<QString> m_savedKeys;

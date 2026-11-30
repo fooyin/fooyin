@@ -23,7 +23,6 @@
 #include <core/plugins/plugin.h>
 #include <core/track.h>
 #include <gui/plugins/guiplugin.h>
-#include <utils/database/dbconnectionpool.h>
 
 #include <QPointer>
 
@@ -33,6 +32,7 @@ namespace Fooyin {
 class FyWidget;
 
 namespace WaveBar {
+class WaveBarCache;
 class WaveBarSettings;
 class WaveformBuilder;
 class WaveBarWidget;
@@ -52,6 +52,9 @@ public:
 
     void initialise(const CorePluginContext& context) override;
     void initialise(const GuiPluginContext& context) override;
+
+Q_SIGNALS:
+    void cacheClearFinished();
 
 private:
     FyWidget* createWavebar();
@@ -76,7 +79,7 @@ private:
     CoverRepository* m_coverRepository;
 
     Track m_playingTrack;
-    DbConnectionPoolPtr m_dbPool;
+    std::shared_ptr<WaveBarCache> m_cache;
     std::vector<QPointer<WaveBarWidget>> m_waveBars;
 
     std::unique_ptr<WaveBarSettings> m_waveBarSettings;

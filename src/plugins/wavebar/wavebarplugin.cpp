@@ -20,7 +20,9 @@
 #include "wavebarplugin.h"
 
 #include "settings/wavebarsettings.h"
+#include "wavebarcache.h"
 #include "wavebarconstants.h"
+#include "wavebardatabase.h"
 #include "wavebarwidget.h"
 #include "waveformbuilder.h"
 
@@ -34,7 +36,7 @@
 #include <utils/actions/actioncontainer.h>
 #include <utils/actions/actionmanager.h>
 #include <utils/actions/command.h>
-#include <utils/async.h>
+#include <utils/database/dbconnectionpool.h>
 #include <utils/utils.h>
 
 #include <QMainWindow>
@@ -71,7 +73,7 @@ void registerLayouts(LayoutProvider& layoutProvider)
 } // namespace
 
 WaveBarPlugin::WaveBarPlugin()
-    : m_dbPool{DbConnectionPool::create(dbConnectionParams(), u"wavebar"_s)}
+    : m_cache{std::make_shared<WaveBarCache>(DbConnectionPool::create(dbConnectionParams(), u"wavebar"_s))}
 { }
 
 WaveBarPlugin::~WaveBarPlugin() = default;
@@ -147,7 +149,7 @@ void WaveBarPlugin::initialise(const GuiPluginContext& context)
 
 FyWidget* WaveBarPlugin::createWavebar()
 {
-    auto* wavebar = new WaveBarWidget(m_audioLoader, m_dbPool, m_actionManager, m_playerController, m_trackSelection,
+    auto* wavebar = new WaveBarWidget(m_audioLoader, m_cache, m_actionManager, m_playerController, m_trackSelection,
                                       m_coverRepository, m_settings);
 
     registerWaveBar(wavebar);
@@ -164,6 +166,7 @@ void WaveBarPlugin::registerWaveBar(WaveBarWidget* widget)
     m_waveBars.emplace_back(widget);
 
     QObject::connect(widget, &WaveBarWidget::clearCacheRequested, this, &WaveBarPlugin::clearCache);
+    QObject::connect(this, &WaveBarPlugin::cacheClearFinished, widget, &WaveBarWidget::cacheClearFinished);
     QObject::connect(widget, &QObject::destroyed, this, [this]() { pruneWaveBars(); });
 }
 
@@ -222,7 +225,7 @@ void WaveBarPlugin::regenerateSelection(bool onlyMissing)
     dialog->setMinimumDuration(500ms);
 
     // Deleted on close of dialog
-    auto* builder = new WaveformBuilder(m_audioLoader, m_dbPool, m_settings, dialog);
+    auto* builder = new WaveformBuilder(m_audioLoader, m_cache, m_settings, dialog);
 
     QObject::connect(builder, &WaveformBuilder::waveformGenerated, dialog, [dialog, total](const Track& track) {
         dialog->setValue(dialog->value() + 1);
@@ -250,28 +253,18 @@ void WaveBarPlugin::removeTracks(const TrackList& tracks)
         return;
     }
 
-    Utils::asyncExec([this, tracks]() {
-        QStringList keys;
-        for(const Track& track : tracks) {
-            keys.emplace_back(WaveBarDatabase::cacheKey(track));
-        }
+    QStringList keys;
+    for(const Track& track : tracks) {
+        keys.emplace_back(WaveBarDatabase::cacheKey(track));
+    }
 
-        const DbConnectionHandler dbHandler{m_dbPool};
-        WaveBarDatabase waveDb;
-        waveDb.initialise(DbConnectionProvider{m_dbPool});
-        waveDb.initialiseDatabase();
-
-        if(!waveDb.removeFromCache(keys)) {
+    m_cache->removeFromCache(std::move(keys)).then(this, [this, tracks](bool removed) {
+        if(!removed) {
             qCWarning(WAVEBAR) << "Unable to remove waveform data";
         }
-        QMetaObject::invokeMethod(
-            this,
-            [this, tracks]() {
-                for(const Track& track : tracks) {
-                    refreshWaveBars(track, true);
-                }
-            },
-            Qt::QueuedConnection);
+        for(const Track& track : tracks) {
+            refreshWaveBars(track, true);
+        }
     });
 }
 
@@ -282,15 +275,17 @@ void WaveBarPlugin::removeSelection()
 
 void WaveBarPlugin::clearCache()
 {
-    const DbConnectionHandler handler{m_dbPool};
-    WaveBarDatabase waveDb;
-    waveDb.initialise(DbConnectionProvider{m_dbPool});
-
-    if(!waveDb.clearCache()) {
-        qCWarning(WAVEBAR) << "Unable to clear waveform cache";
-    }
-
-    reloadWaveBars(true);
+    auto clearResult      = m_cache->clearCache();
+    const auto generation = m_cache->generation();
+    clearResult.then(this, [this, generation](bool cleared) {
+        if(!cleared) {
+            qCWarning(WAVEBAR) << "Unable to clear waveform cache";
+        }
+        if(generation == m_cache->generation()) {
+            Q_EMIT cacheClearFinished();
+            reloadWaveBars(true);
+        }
+    });
 }
 } // namespace Fooyin::WaveBar
 

@@ -21,8 +21,8 @@
 
 #include "fycore_export.h"
 
-#include <utils/database/dbconnectionhandler.h>
 #include <utils/database/dbconnectionpool.h>
+#include <utils/database/dbexecutor.h>
 
 #include <QObject>
 
@@ -42,8 +42,10 @@ public:
     };
 
     explicit Database(QObject* parent = nullptr);
+    explicit Database(DbConnectionPoolPtr dbPool, QObject* parent = nullptr);
 
     [[nodiscard]] DbConnectionPoolPtr connectionPool() const;
+    DbExecutor& executor();
 
     [[nodiscard]] Status status() const;
     [[nodiscard]] int currentRevision() const;
@@ -57,8 +59,9 @@ private:
     void changeStatus(Status status);
 
     DbConnectionPoolPtr m_dbPool;
-    DbConnectionHandler m_connectionHandler;
+    DbExecutor m_executor;
     Status m_status;
     int m_previousRevision;
+    int m_currentRevision;
 };
 } // namespace Fooyin

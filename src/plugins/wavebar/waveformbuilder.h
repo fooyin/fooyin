@@ -39,7 +39,7 @@ class WaveformBuilder : public QObject
     Q_OBJECT
 
 public:
-    explicit WaveformBuilder(std::shared_ptr<AudioLoader> decoderProvider, DbConnectionPoolPtr dbPool,
+    explicit WaveformBuilder(std::shared_ptr<AudioLoader> decoderProvider, std::shared_ptr<WaveBarCache> cache,
                              SettingsManager* settings, QObject* parent = nullptr);
     ~WaveformBuilder() override;
 
@@ -63,6 +63,7 @@ private:
     void updateRescaler();
 
     SettingsManager* m_settings;
+    std::shared_ptr<WaveBarCache> m_cache;
 
     QThread m_generatorThread;
     QThread m_rescalerThread;

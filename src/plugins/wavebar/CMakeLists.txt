@@ -4,6 +4,8 @@ create_fooyin_plugin_internal(
     SOURCES
         settings/wavebarsettings.cpp
         settings/wavebarsettings.h
+        wavebarcache.cpp
+        wavebarcache.h
         wavebarcolours.h
         wavebarconfigwidget.cpp
         wavebarconfigwidget.h

@@ -23,6 +23,8 @@
 #include "trackstatisticsdialog.h"
 
 #include <core/application.h>
+#include <core/database/database.h>
+#include <core/database/generaldatabase.h>
 #include <core/database/trackdatabase.h>
 #include <gui/guiconstants.h>
 #include <gui/iconloader.h>
@@ -31,8 +33,6 @@
 #include <utils/actions/actioncontainer.h>
 #include <utils/actions/actionmanager.h>
 #include <utils/actions/command.h>
-#include <utils/async.h>
-#include <utils/database/dbconnectionhandler.h>
 #include <utils/settings/settingsdialogcontroller.h>
 #include <utils/settings/settingsmanager.h>
 #include <utils/utils.h>
@@ -50,7 +50,7 @@ constexpr auto RecentlyAddedQuery  = "addedtime DURING LAST 2 WEEKS SORT DESCEND
 namespace Fooyin {
 LibraryMenu::LibraryMenu(Application* core, ActionManager* actionManager, QObject* parent)
     : QObject{parent}
-    , m_database{core->databasePool()}
+    , m_dbExecutor{&core->database()->executor()}
     , m_library{core->library()}
     , m_activeLibraryScanId{-1}
 {
@@ -233,30 +233,42 @@ void LibraryMenu::optimiseDatabase()
 {
     StatusEvent::post(tr("Optimising database…"), 0);
 
-    Utils::asyncExec([this]() {
-        const DbConnectionHandler dbHandler{m_database};
-        const DbConnectionProvider dbProvider{m_database};
+    m_dbExecutor
+        ->submit([](const DbConnectionProvider& dbProvider) {
+            if(!dbProvider.db().isOpen()) {
+                return false;
+            }
+            GeneralDatabase generalDb;
+            generalDb.initialise(dbProvider);
 
-        GeneralDatabase generalDb;
-        generalDb.initialise(dbProvider);
-
-        generalDb.optimiseDatabase();
-    }).then(this, []() { StatusEvent::post(tr("Database optimised")); });
+            generalDb.optimiseDatabase();
+            return true;
+        })
+        .onFailed([] { return false; })
+        .then(this, [](bool optimised) {
+            StatusEvent::post(optimised ? tr("Database optimised") : tr("Could not optimise database."));
+        });
 }
 
 void LibraryMenu::cleanupDatabase()
 {
     StatusEvent::post(tr("Cleaning database…"), 0);
 
-    Utils::asyncExec([this]() {
-        const DbConnectionHandler dbHandler{m_database};
-        const DbConnectionProvider dbProvider{m_database};
+    m_dbExecutor
+        ->submit([](const DbConnectionProvider& dbProvider) {
+            if(!dbProvider.db().isOpen()) {
+                return false;
+            }
+            TrackDatabase trackDb;
+            trackDb.initialise(dbProvider);
 
-        TrackDatabase trackDb;
-        trackDb.initialise(dbProvider);
-
-        trackDb.cleanupTracks();
-    }).then(this, []() { StatusEvent::post(tr("Database cleaned")); });
+            trackDb.cleanupTracks();
+            return true;
+        })
+        .onFailed([] { return false; })
+        .then(this, [](bool cleaned) {
+            StatusEvent::post(cleaned ? tr("Database cleaned") : tr("Could not clean database."));
+        });
 }
 } // namespace Fooyin
 

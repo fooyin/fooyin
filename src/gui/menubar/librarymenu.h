@@ -19,7 +19,6 @@
 
 #pragma once
 
-#include <core/database/generaldatabase.h>
 #include <core/library/musiclibrary.h>
 
 #include <QObject>
@@ -29,6 +28,7 @@ class QString;
 namespace Fooyin {
 class Application;
 class ActionManager;
+class DbExecutor;
 class MusicLibrary;
 
 class LibraryMenu : public QObject
@@ -47,7 +47,7 @@ private:
     void optimiseDatabase();
     void cleanupDatabase();
 
-    DbConnectionPoolPtr m_database;
+    DbExecutor* m_dbExecutor;
     MusicLibrary* m_library;
 
     WriteRequest m_deleteRequest;

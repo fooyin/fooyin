@@ -23,18 +23,20 @@
 
 #include <utils/database/dbmodule.h>
 
+#include <QSqlError>
 #include <QString>
 
+#include <expected>
 #include <vector>
 
 namespace Fooyin::RadioBrowser {
 class RadioBrowserDatabase : public DbModule
 {
 public:
-    void initialiseDatabase() const;
+    bool initialiseDatabase() const;
 
-    [[nodiscard]] RadioStationList savedStations() const;
-    [[nodiscard]] RadioSavedSearchList savedSearches() const;
+    [[nodiscard]] std::expected<RadioStationList, QSqlError> savedStations() const;
+    [[nodiscard]] std::expected<RadioSavedSearchList, QSqlError> savedSearches() const;
 
     using StationEntry = std::pair<QString, RadioStation>;
     bool replaceSavedStations(const std::vector<StationEntry>& stations) const;

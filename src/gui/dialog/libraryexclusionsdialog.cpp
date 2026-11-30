@@ -35,6 +35,7 @@
 #include <QHeaderView>
 #include <QLabel>
 #include <QMessageBox>
+#include <QPointer>
 #include <QPushButton>
 #include <QTreeWidget>
 #include <QVBoxLayout>
@@ -99,6 +100,9 @@ LibraryExclusionsDialog::LibraryExclusionsDialog(const LibraryInfo& libraryInfo,
     , m_library{library}
     , m_libraryManager{libraryManager}
     , m_exclusions{}
+    , m_saving{false}
+    , m_tools{new QWidget(this)}
+    , m_buttons{new QDialogButtonBox(QDialogButtonBox::Save | QDialogButtonBox::Cancel, this)}
     , m_paths{createPathTree(this)}
 {
     setWindowTitle(tr("Exclusions — %1").arg(libraryInfo.name));
@@ -112,7 +116,8 @@ LibraryExclusionsDialog::LibraryExclusionsDialog(const LibraryInfo& libraryInfo,
 
     remove->setEnabled(false);
 
-    auto* tools = new QHBoxLayout();
+    auto* tools = new QHBoxLayout(m_tools);
+    tools->setContentsMargins({});
     tools->addWidget(addFiles);
     tools->addWidget(addFolder);
     tools->addWidget(remove);
@@ -123,12 +128,11 @@ LibraryExclusionsDialog::LibraryExclusionsDialog(const LibraryInfo& libraryInfo,
                                    this);
     description->setWordWrap(true);
 
-    auto* buttons = new QDialogButtonBox(QDialogButtonBox::Save | QDialogButtonBox::Cancel, this);
-    auto* layout  = new QVBoxLayout(this);
+    auto* layout = new QVBoxLayout(this);
     layout->addWidget(description);
     layout->addWidget(m_paths, 1);
-    layout->addLayout(tools);
-    layout->addWidget(buttons);
+    layout->addWidget(m_tools);
+    layout->addWidget(m_buttons);
 
     QObject::connect(addFiles, &QPushButton::clicked, this, [this]() {
         addPaths(QFileDialog::getOpenFileNames(this, tr("Exclude Files"), m_libraryInfo.path, {}, nullptr,
@@ -152,21 +156,22 @@ LibraryExclusionsDialog::LibraryExclusionsDialog(const LibraryInfo& libraryInfo,
         }
         populate();
     });
-    QObject::connect(buttons, &QDialogButtonBox::accepted, this, &LibraryExclusionsDialog::accept);
-    QObject::connect(buttons, &QDialogButtonBox::rejected, this, &QDialog::reject);
+    QObject::connect(m_buttons, &QDialogButtonBox::accepted, this, &LibraryExclusionsDialog::accept);
+    QObject::connect(m_buttons, &QDialogButtonBox::rejected, this, &QDialog::reject);
 
-    if(const auto exclusions = m_libraryManager->exclusions(libraryInfo.id)) {
-        m_exclusions = *exclusions;
-    }
-    else {
-        description->setText(tr("Could not load library exclusions. Close this dialog and try again."));
-        addFiles->setEnabled(false);
-        addFolder->setEnabled(false);
-        m_paths->setEnabled(false);
-        buttons->button(QDialogButtonBox::Save)->setEnabled(false);
-    }
-
-    populate();
+    setEditorEnabled(false);
+    m_libraryManager->exclusions(libraryInfo.id)
+        .then(this, [this, description](const std::optional<LibraryExclusions>& exclusions) {
+            if(exclusions) {
+                m_exclusions        = *exclusions;
+                m_initialExclusions = exclusions;
+                populate();
+                setEditorEnabled(true);
+            }
+            else {
+                description->setText(tr("Could not load library exclusions. Close this dialog and try again."));
+            }
+        });
 }
 
 void LibraryExclusionsDialog::excludeTracks(const TrackList& tracks, MusicLibrary* library,
@@ -231,51 +236,57 @@ void LibraryExclusionsDialog::excludeTracks(const TrackList& tracks, MusicLibrar
         return;
     }
 
+    const QPointer parentGuard{parent};
     for(const auto& [id, libraryPaths] : excludedPaths) {
         if(const auto info = library->libraryInfo(id)) {
-            auto exclusions = libraryManager->exclusions(id);
-            if(!exclusions) {
-                QMessageBox::warning(parent, tr("Library Exclusions"),
-                                     tr("Could not load exclusions for ‘%1’.").arg(info->name));
-                continue;
-            }
-
-            auto& pathsToExclude = folders ? exclusions->folders : exclusions->files;
-            pathsToExclude.insert(libraryPaths.cbegin(), libraryPaths.cend());
-
-            if(libraryManager->setExclusions(id, *exclusions)) {
-                library->refresh(*info);
-            }
-            else {
-                QMessageBox::warning(parent, tr("Library Exclusions"),
-                                     tr("Could not save exclusions for ‘%1’.").arg(info->name));
-            }
+            LibraryExclusions additions;
+            (folders ? additions.folders : additions.files) = libraryPaths;
+            libraryManager->addExclusions(id, additions)
+                .then(libraryManager, [parentGuard, name = info->name](bool saved) {
+                    if(!saved) {
+                        QMessageBox::warning(parentGuard, tr("Library Exclusions"),
+                                             tr("Could not save exclusions for ‘%1’.").arg(name));
+                    }
+                });
         }
     }
 }
 
 void LibraryExclusionsDialog::accept()
 {
+    if(!m_initialExclusions || m_saving) {
+        return;
+    }
+
     const auto info = m_library->libraryInfo(m_libraryInfo.id);
     if(!info) {
         QMessageBox::information(this, tr("Library Unavailable"), tr("This library has been removed."));
         return;
     }
-
-    const auto exclusions = m_libraryManager->exclusions(info->id);
-    if(!exclusions) {
-        QMessageBox::warning(this, tr("Library Exclusions"), tr("Could not load library exclusions."));
+    if(m_exclusions == *m_initialExclusions) {
+        QDialog::accept();
         return;
     }
-    if(m_exclusions != *exclusions) {
-        if(!m_libraryManager->setExclusions(info->id, m_exclusions)) {
-            QMessageBox::warning(this, tr("Library Exclusions"), tr("Could not save library exclusions."));
-            return;
-        }
-        m_library->refresh(*info);
-    }
 
-    QDialog::accept();
+    m_saving = true;
+    setEditorEnabled(false);
+    m_libraryManager->setExclusions(info->id, m_exclusions).then(this, [this](bool saved) {
+        m_saving = false;
+        if(saved) {
+            QDialog::accept();
+        }
+        else {
+            setEditorEnabled(true);
+            QMessageBox::warning(this, tr("Library Exclusions"), tr("Could not save library exclusions."));
+        }
+    });
+}
+
+void LibraryExclusionsDialog::reject()
+{
+    if(!m_saving) {
+        QDialog::reject();
+    }
 }
 
 void LibraryExclusionsDialog::addPaths(const QStringList& paths, bool folders)
@@ -312,6 +323,14 @@ void LibraryExclusionsDialog::populate()
     };
     append(m_exclusions.folders, true);
     append(m_exclusions.files, false);
+}
+
+void LibraryExclusionsDialog::setEditorEnabled(bool enabled)
+{
+    m_tools->setEnabled(enabled);
+    m_paths->setEnabled(enabled);
+    m_buttons->button(QDialogButtonBox::Save)->setEnabled(enabled);
+    m_buttons->button(QDialogButtonBox::Cancel)->setEnabled(!m_saving);
 }
 } // namespace Fooyin
 

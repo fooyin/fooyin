@@ -19,7 +19,7 @@
 
 #include "testutils.h"
 
-#include "core/database/dbschema.h"
+#include "core/database/database.h"
 #include "core/database/playbackstatisticsdatabase.h"
 #include "core/database/trackdatabase.h"
 #include "core/internalcoresettings.h"
@@ -45,6 +45,7 @@
 #include <QCoreApplication>
 #include <QDateTime>
 #include <QElapsedTimer>
+#include <QEvent>
 #include <QEventLoop>
 #include <QFile>
 #include <QFileInfo>
@@ -68,8 +69,6 @@
 #include <unordered_map>
 
 using namespace Qt::StringLiterals;
-
-constexpr auto CurrentSchemaVersion = 25;
 
 namespace {
 template <typename Predicate>
@@ -103,15 +102,8 @@ Fooyin::DbConnectionPoolPtr createTestDbPool(const QString& dbPath)
     const auto connectionName = u"fooyin-unifiedmusiclibrary-test-%1"_s.arg(counter.fetch_add(1));
     auto dbPool               = Fooyin::DbConnectionPool::create(params, connectionName);
 
-    const Fooyin::DbConnectionHandler handler{dbPool};
-    EXPECT_TRUE(handler.hasConnection());
-
-    Fooyin::DbSchema schema{Fooyin::DbConnectionProvider{dbPool}};
-    const auto upgradeResult = schema.upgradeDatabase(CurrentSchemaVersion, u"://dbschema.xml"_s);
-
-    EXPECT_TRUE(upgradeResult == Fooyin::DbSchema::UpgradeResult::Success
-                || upgradeResult == Fooyin::DbSchema::UpgradeResult::IsCurrent
-                || upgradeResult == Fooyin::DbSchema::UpgradeResult::BackwardsCompatible);
+    const Fooyin::Database database{dbPool};
+    EXPECT_EQ(database.status(), Fooyin::Database::Status::Ok);
     return dbPool;
 }
 
@@ -468,6 +460,13 @@ protected:
         m_context = std::make_unique<LibraryTestContext>();
         ASSERT_TRUE(m_context->tempDir.isValid());
         requireWorkingDatabase(m_context->dbPool);
+    }
+
+    void TearDown() override
+    {
+        m_context.reset();
+        QCoreApplication::processEvents(QEventLoop::AllEvents);
+        QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
     }
 
     [[nodiscard]] LibraryTestContext& context() const
@@ -1794,7 +1793,9 @@ TEST_F(UnifiedMusicLibraryTest, ReaddingLibraryUpdatesExistingPlaylistTracksAndE
     ASSERT_TRUE(playlist->tracks().front().isInLibrary());
     context().playlistHandler.savePlaylists();
 
-    ASSERT_TRUE(context().libraryManager.removeLibrary(originalLibrary.id));
+    const auto removal = context().libraryManager.removeLibrary(originalLibrary.id);
+    ASSERT_TRUE(waitForCondition([&] { return removal.isFinished(); }));
+    ASSERT_TRUE(removal.result());
     ASSERT_TRUE(waitForCondition([&]() {
         const Track track = context().library.trackForId(originalTrack.id());
         return track.isValid() && !track.isInLibrary();
@@ -1852,6 +1853,150 @@ TEST_F(UnifiedMusicLibraryTest, ReaddingLibraryUpdatesExistingPlaylistTracksAndE
     EXPECT_TRUE(context().library.trackForId(originalTrack.id()).isInLibrary());
     ASSERT_EQ(playlist->trackCount(), 1);
     EXPECT_TRUE(playlist->tracks().front().isInLibrary());
+}
+
+TEST_F(UnifiedMusicLibraryTest, QueuedExclusionUpdatesMergeBeforeFollowingRead)
+{
+    const auto library = addLibrary(u"Exclusion merge"_s);
+    ASSERT_GT(library.id, 0);
+    LibraryExclusions files;
+    files.files.emplace(context().tempDir.filePath(u"excluded.mp3"_s));
+    LibraryExclusions folders;
+    folders.folders.emplace(context().tempDir.filePath(u"excluded-folder"_s));
+
+    const auto first      = context().libraryManager.addExclusions(library.id, files);
+    const auto second     = context().libraryManager.addExclusions(library.id, folders);
+    const auto exclusions = context().libraryManager.exclusions(library.id);
+    ASSERT_TRUE(waitForCondition([&] { return exclusions.isFinished(); }));
+    EXPECT_TRUE(first.result());
+    EXPECT_TRUE(second.result());
+
+    const auto result = exclusions.result();
+    ASSERT_TRUE(result);
+    EXPECT_EQ(result->files, files.files);
+    EXPECT_EQ(result->folders, folders.folders);
+}
+
+TEST_F(UnifiedMusicLibraryTest, QueuedRenamesCompleteInSubmissionOrder)
+{
+    const auto library = addLibrary(u"Original name"_s);
+    ASSERT_GT(library.id, 0);
+    const QSignalSpy renamedSpy{&context().libraryManager, &LibraryManager::libraryRenamed};
+    const auto queued = context().libraryManager.renameLibrary(library.id, u"Queued name"_s);
+    const auto final  = context().libraryManager.renameLibrary(library.id, u"Final name"_s);
+    ASSERT_TRUE(waitForCondition([&] { return final.isFinished(); }));
+    ASSERT_TRUE(final.result());
+    ASSERT_TRUE(queued.isFinished());
+    EXPECT_TRUE(queued.result());
+    ASSERT_EQ(renamedSpy.count(), 2);
+    EXPECT_EQ(renamedSpy.at(0).at(0).value<LibraryInfo>().name, u"Queued name"_s);
+    EXPECT_EQ(renamedSpy.at(1).at(0).value<LibraryInfo>().name, u"Final name"_s);
+    const auto renamed = context().libraryManager.libraryInfo(library.id);
+    ASSERT_TRUE(renamed);
+    EXPECT_EQ(renamed->name, u"Final name"_s);
+
+    DbQuery stored{DbConnectionProvider{context().dbPool}.db(), u"SELECT Name FROM Libraries WHERE LibraryID = :id"_s};
+    stored.bindValue(u":id"_s, library.id);
+    ASSERT_TRUE(stored.exec());
+    ASSERT_TRUE(stored.next());
+    EXPECT_EQ(stored.value(0).toString(), u"Final name"_s);
+}
+
+TEST_F(UnifiedMusicLibraryTest, FailedLibraryRemovalPreservesMembershipAndCanBeRetried)
+{
+    createTrackFile(u"retained.mp3"_s, u"Retained"_s);
+    const auto library = addLibrary(u"Removal rollback"_s);
+    ASSERT_GT(library.id, 0);
+    waitForSuccessfulScan([&] { return context().library.rescan(library); });
+    ASSERT_EQ(context().library.tracks().size(), 1);
+    const auto original = context().library.tracks().front();
+    auto* playlist      = context().playlistHandler.createPlaylist(u"Retained membership"_s, {original});
+    ASSERT_NE(playlist, nullptr);
+    context().playlistHandler.savePlaylists();
+    const QSignalSpy removedSpy{&context().libraryManager, &LibraryManager::libraryRemoved};
+    {
+        DbQuery trigger{DbConnectionProvider{context().dbPool}.db(),
+                        u"CREATE TRIGGER FailLibraryDetach BEFORE UPDATE OF LibraryID ON Tracks "
+                        "BEGIN SELECT RAISE(ABORT, 'fail detach'); END;"_s};
+        ASSERT_TRUE(trigger.exec());
+    }
+
+    const auto removal = context().libraryManager.removeLibrary(library.id);
+    ASSERT_TRUE(waitForCondition([&] { return removal.isFinished(); }));
+    EXPECT_FALSE(removal.result());
+    EXPECT_TRUE(context().libraryManager.hasLibrary(library.id));
+    EXPECT_TRUE(context().library.trackForId(original.id()).isInLibrary());
+    EXPECT_TRUE(removedSpy.isEmpty());
+    {
+        DbQuery track{DbConnectionProvider{context().dbPool}.db(),
+                      u"SELECT LibraryID FROM Tracks WHERE TrackID = :id"_s};
+        track.bindValue(u":id"_s, original.id());
+        ASSERT_TRUE(track.exec());
+        ASSERT_TRUE(track.next());
+        EXPECT_EQ(track.value(0).toInt(), library.id);
+    }
+    {
+        DbQuery drop{DbConnectionProvider{context().dbPool}.db(), u"DROP TRIGGER FailLibraryDetach"_s};
+        ASSERT_TRUE(drop.exec());
+    }
+    const auto retry = context().libraryManager.removeLibrary(library.id);
+    ASSERT_TRUE(waitForCondition([&] { return retry.isFinished(); }));
+    ASSERT_TRUE(retry.result());
+    EXPECT_FALSE(context().libraryManager.hasLibrary(library.id));
+    EXPECT_EQ(removedSpy.count(), 1);
+}
+
+TEST_F(UnifiedMusicLibraryTest, ScanBatchForRemovedLibraryIsRejected)
+{
+    createTrackFile(u"stale-scan.mp3"_s, u"Stale scan"_s);
+    const auto library = addLibrary(u"Removed library"_s);
+    ASSERT_GT(library.id, 0);
+    waitForSuccessfulScan([&] { return context().library.rescan(library); });
+    ASSERT_EQ(context().library.tracks().size(), 1);
+    const auto original = context().library.tracks().front();
+    auto* playlist      = context().playlistHandler.createPlaylist(u"Retained stale track"_s, {original});
+    ASSERT_NE(playlist, nullptr);
+    context().playlistHandler.savePlaylists();
+    const auto removal = context().libraryManager.removeLibrary(library.id);
+    ASSERT_TRUE(waitForCondition([&] { return removal.isFinished(); }));
+    ASSERT_TRUE(removal.result());
+    ASSERT_TRUE(waitForCondition([&] {
+        const auto track = context().library.trackForId(original.id());
+        return track.isValid() && !track.isInLibrary();
+    }));
+
+    DbExecutor writer{context().dbPool};
+    const auto result = writer
+                            .submit([original](const DbConnectionProvider& provider) {
+                                TrackDatabase database;
+                                database.initialise(provider);
+                                TrackList added;
+                                TrackList updated{original};
+                                return database.writeScanBatch(added, updated);
+                            })
+                            .result();
+    EXPECT_FALSE(result);
+
+    DbQuery track{DbConnectionProvider{context().dbPool}.db(),
+                  u"SELECT LibraryID FROM Tracks WHERE TrackID = :track"_s};
+    track.bindValue(u":track"_s, original.id());
+    ASSERT_TRUE(track.exec());
+    ASSERT_TRUE(track.next());
+    EXPECT_EQ(track.value(0).toInt(), -1);
+}
+
+TEST_F(UnifiedMusicLibraryTest, AddingLibraryAsynchronouslyStartsScan)
+{
+    createTrackFile(u"automatic-scan.mp3"_s, u"Automatic scan"_s);
+    const auto addition = context().libraryManager.addLibrary(context().tempDir.path(), u"Automatic library"_s);
+    ASSERT_TRUE(waitForCondition([&] { return addition.isFinished(); }));
+    ASSERT_GT(addition.result(), 0);
+    EXPECT_TRUE(context().libraryManager.hasLibrary(addition.result()));
+    ASSERT_TRUE(waitForCondition([&] {
+        const auto tracks = context().library.libraryTracks();
+        return tracks.size() == 1 && tracks.front().libraryId() == addition.result();
+    }));
+    EXPECT_EQ(context().library.libraryTracks().front().title(), u"Automatic scan"_s);
 }
 
 TEST_F(UnifiedMusicLibraryTest, RestoresStatsWhenUnmanagedTrackIsReadded)

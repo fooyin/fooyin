@@ -33,11 +33,14 @@ public:
     void initialiseDatabase() const;
 
     [[nodiscard]] bool existsInCache(const QString& key) const;
-    [[nodiscard]] bool loadCachedData(const QString& key, WaveformData<int16_t>& data) const;
-    [[nodiscard]] bool storeInCache(const QString& key, const WaveformData<int16_t>& data) const;
+    [[nodiscard]] QByteArray loadCachedData(const QString& key) const;
+    [[nodiscard]] bool storeInCache(const QString& key, const QByteArray& data) const;
     [[nodiscard]] bool removeFromCache(const QString& key) const;
     [[nodiscard]] bool removeFromCache(const QStringList& keys) const;
     [[nodiscard]] bool clearCache() const;
+
+    static QByteArray serialiseData(const WaveformData<int16_t>& data);
+    static bool deserialiseData(const QByteArray& cacheData, WaveformData<int16_t>& data);
 
     static QString cacheKey(const Track& track);
     static QString cacheKey(const Track& track, int channels);

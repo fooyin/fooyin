@@ -27,6 +27,7 @@
 #include <core/track.h>
 
 #include <QObject>
+#include <QPointer>
 
 #include <optional>
 #include <unordered_map>
@@ -169,7 +170,7 @@ private:
 
     struct PendingStationImport
     {
-        QObject* context{nullptr};
+        QPointer<QObject> context;
         std::vector<RadioStationM3uEntry> entries;
         SavedStationImportMode mode;
     };
@@ -179,6 +180,7 @@ private:
         QObject* context{nullptr};
     };
 
+    void storeImportedStations(const RadioStationList& stations, SavedStationImportMode mode, QObject* context);
     void loadLatestSearchState();
     void storeLatestSearchState() const;
     void setStationSource(StationSource source);
@@ -215,6 +217,7 @@ private:
     int m_nextResolveId;
     int m_nextResolveGroupId;
     int m_nextImportRequestId;
+    bool m_importSaving;
     bool m_stationRequestActive;
     bool m_hasActivatedBrowse;
     bool m_canLoadMoreStations;

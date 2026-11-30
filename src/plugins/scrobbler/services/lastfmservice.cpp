@@ -196,9 +196,13 @@ void LastFmService::saveSession()
     settings.setValue("SubmitLoved", details().submitLoved);
     settings.setValue("SyncPlaybackStats", details().syncPlaybackStats);
 
-    if(!accountStore().save(accountName(), {{u"Username"_s, m_username}, {u"SessionKey"_s, m_sessionKey}})) {
-        qCWarning(SCROBBLER) << "Unable to persist account:" << name();
-    }
+    accountStore()
+        .saveAsync(accountName(), {{u"Username"_s, m_username}, {u"SessionKey"_s, m_sessionKey}})
+        .then([serviceName = name()](bool saved) {
+            if(!saved) {
+                qCWarning(SCROBBLER) << "Unable to persist account:" << serviceName;
+            }
+        });
 
     settings.endGroup();
 }
@@ -226,9 +230,13 @@ void LastFmService::loadSession()
 
 void LastFmService::deleteSession()
 {
-    if(!accountStore().remove(accountName(), {u"Username"_s, u"SessionKey"_s})) {
-        qCWarning(SCROBBLER) << "Unable to delete account:" << name();
-    }
+    accountStore()
+        .removeAsync(accountName(), {u"Username"_s, u"SessionKey"_s})
+        .then([serviceName = name()](bool removed) {
+            if(!removed) {
+                qCWarning(SCROBBLER) << "Unable to delete account:" << serviceName;
+            }
+        });
 }
 
 void LastFmService::logout()
