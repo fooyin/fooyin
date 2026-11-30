@@ -9050,7 +9050,7 @@ Längre innehåll kan överstiga detta minimum.</translation>
     <message>
         <location filename="../../src/gui/filters/filterconfigwidget.cpp" line="71"/>
         <source>Artwork (overlay labels)</source>
-        <translation>Omslagsbilder med etiketter på bilderna</translation>
+        <translation>Konstverk (överlägg etiketter)</translation>
     </message>
     <message>
         <location filename="../../src/gui/filters/filterconfigwidget.cpp" line="72"/>
@@ -9543,7 +9543,7 @@ Håll ned Ctrl och rulla för att ändra antalet kolumner.</translation>
     <message>
         <location filename="../../src/gui/filters/filterwidget.cpp" line="2073"/>
         <source>Artwork (overlay labels)</source>
-        <translation>Omslagsbilder med etiketter på bilderna</translation>
+        <translation>Konstverk (överlägg etiketter)</translation>
     </message>
     <message>
         <location filename="../../src/gui/filters/filterwidget.cpp" line="2074"/>
