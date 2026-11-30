@@ -74,6 +74,7 @@ SpectrogramSeekBar::SpectrogramSeekBar(std::shared_ptr<AudioLoader> audioLoader,
     , m_trackSelection{trackSelection}
     , m_generator{std::move(audioLoader)}
     , m_track{playerController->currentTrack()}
+    , m_imageDirty{false}
     , m_imageDpr{1.0}
     , m_request{0}
     , m_position{playerController->currentPosition()}
@@ -220,6 +221,11 @@ bool SpectrogramSeekBar::event(QEvent* event)
 
 void SpectrogramSeekBar::paintEvent(QPaintEvent* /*event*/)
 {
+    if(m_imageDirty) {
+        m_resizeTimer.stop();
+        rebuildImage();
+    }
+
     if(!m_image.isNull() && !qFuzzyCompare(m_imageDpr, devicePixelRatioF()) && !m_resizeTimer.isActive()) {
         scheduleImageResize();
     }
@@ -409,6 +415,8 @@ void SpectrogramSeekBar::leaveEvent(QEvent* event)
 
 void SpectrogramSeekBar::hideEvent(QHideEvent* event)
 {
+    m_imageDirty |= m_resizeTimer.isActive();
+    m_resizeTimer.stop();
     stopSeeking();
 
     QWidget::hideEvent(event);
@@ -498,8 +506,17 @@ void SpectrogramSeekBar::generate()
 
 void SpectrogramSeekBar::rebuildImage(int firstColumn)
 {
+    if(!isVisible()) {
+        m_imageDirty = true;
+        return;
+    }
+
     if(m_columns.empty()) {
         return;
+    }
+
+    if(std::exchange(m_imageDirty, false)) {
+        firstColumn = 0;
     }
 
     const bool resizing   = m_resizeTimer.isActive() && !m_image.isNull();
@@ -550,6 +567,12 @@ void SpectrogramSeekBar::rebuildImage(int firstColumn)
 
 void SpectrogramSeekBar::scheduleImageResize()
 {
+    if(!isVisible()) {
+        m_imageDirty = true;
+        m_resizeTimer.stop();
+        return;
+    }
+
     if(m_image.isNull()
        || (m_image.height() == targetImageHeight() && qFuzzyCompare(m_imageDpr, devicePixelRatioF()))) {
         m_resizeTimer.stop();

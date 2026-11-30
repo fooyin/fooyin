@@ -103,6 +103,7 @@ private:
     std::vector<SpectrogramColumn> m_columns;
     QImage m_image;
     QBasicTimer m_resizeTimer;
+    bool m_imageDirty;
     qreal m_imageDpr;
     uint64_t m_request;
     uint64_t m_position;
