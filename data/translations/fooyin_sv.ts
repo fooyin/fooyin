@@ -1228,17 +1228,17 @@
     <message>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="711"/>
         <source>Removes characters from the end</source>
-        <translation>Tar bort karaktärer på slutet</translation>
+        <translation>Tar bort tecken från slutet</translation>
     </message>
     <message>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="714"/>
         <source>Returns characters from the left</source>
-        <translation>Returnerar karaktärer från vänster</translation>
+        <translation>Returnerar tecken från vänster</translation>
     </message>
     <message>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="717"/>
         <source>Returns characters from the right</source>
-        <translation>Returnerar karaktärer från höger</translation>
+        <translation>Returnerar tecken från höger</translation>
     </message>
     <message>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="720"/>
@@ -1410,17 +1410,17 @@
     <message>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="844"/>
         <source>Checks if text contains only alphabetic characters</source>
-        <translation>Kollar om text innehåller endast alfabetiska karaktärer</translation>
+        <translation>Kollar om text innehåller endast alfabetiska tecken</translation>
     </message>
     <message>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="847"/>
         <source>Checks if text contains only alphanumeric characters</source>
-        <translation>Kollar om text innehåller endast alfanumeriska karaktärer</translation>
+        <translation>Kollar om text innehåller endast alfanumeriska tecken</translation>
     </message>
     <message>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="850"/>
         <source>Checks if text contains only numeric characters</source>
-        <translation>Kollar om text innehåller endast numeriska karaktärer</translation>
+        <translation>Kollar om text innehåller endast numeriska tecken</translation>
     </message>
     <message>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="853"/>
