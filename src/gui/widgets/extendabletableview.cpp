@@ -36,6 +36,7 @@
 constexpr auto ButtonAreaHeight = 45;
 
 namespace Fooyin {
+namespace {
 class ExtendableToolArea : public QWidget
 {
     Q_OBJECT
@@ -45,6 +46,7 @@ public:
         : QWidget{parent}
         , m_toolLayout{new QHBoxLayout()}
         , m_customToolLayout{new QHBoxLayout()}
+        , m_trailingToolLayout{new QHBoxLayout()}
     {
         auto* layout = new QHBoxLayout(this);
         layout->setContentsMargins(10, 5, 10, 5);
@@ -52,6 +54,7 @@ public:
         layout->addLayout(m_toolLayout);
         layout->addLayout(m_customToolLayout);
         layout->addStretch();
+        layout->addLayout(m_trailingToolLayout);
     }
 
     void addTool(QWidget* widget) const
@@ -59,9 +62,14 @@ public:
         m_toolLayout->addWidget(widget);
     }
 
-    void addCustomTool(QWidget* widget) const
+    void addCustomTool(QWidget* widget, Qt::Alignment alignment) const
     {
-        m_customToolLayout->addWidget(widget);
+        if(alignment.testFlag(Qt::AlignRight)) {
+            m_trailingToolLayout->addWidget(widget);
+        }
+        else {
+            m_customToolLayout->addWidget(widget);
+        }
     }
 
     [[nodiscard]] QSize minimumSizeHint() const override
@@ -84,7 +92,9 @@ protected:
 private:
     QHBoxLayout* m_toolLayout;
     QHBoxLayout* m_customToolLayout;
+    QHBoxLayout* m_trailingToolLayout;
 };
+} // namespace
 
 void ExtendableTableModel::moveRowsUp(const QModelIndexList& /*indexes*/) { }
 
@@ -331,8 +341,13 @@ void ExtendableTableView::setToolButtonStyle(Qt::ToolButtonStyle style)
 
 void ExtendableTableView::addCustomTool(QWidget* widget)
 {
+    addCustomTool(widget, {});
+}
+
+void ExtendableTableView::addCustomTool(QWidget* widget, Qt::Alignment alignment)
+{
     if(widget) {
-        p->m_toolArea->addCustomTool(widget);
+        p->m_toolArea->addCustomTool(widget, alignment);
     }
 }
 

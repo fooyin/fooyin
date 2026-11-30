@@ -69,6 +69,7 @@ public:
     void setTools(const Tools& tools);
     void setToolButtonStyle(Qt::ToolButtonStyle style);
     void addCustomTool(QWidget* widget);
+    void addCustomTool(QWidget* widget, Qt::Alignment alignment);
 
     void setExtendableModel(ExtendableTableModel* model);
     void setExtendableColumn(int column);
