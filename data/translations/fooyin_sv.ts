@@ -11698,22 +11698,22 @@ Också använt i betygsredigerare när ”Använd egna betygsymboler” är på.
     <message>
         <location filename="../../src/gui/menubar/helpmenu.cpp" line="49"/>
         <source>&amp;Scripting help</source>
-        <translation>&amp;Skriptningshjälp</translation>
+        <translation>&amp;Skripthjälp</translation>
     </message>
     <message>
         <location filename="../../src/gui/menubar/helpmenu.cpp" line="50"/>
         <source>Open the scripting documentation</source>
-        <translation>Öppna skriptningsdokumentationen</translation>
+        <translation>Öppna skriptdokumentationen</translation>
     </message>
     <message>
         <location filename="../../src/gui/menubar/helpmenu.cpp" line="54"/>
         <source>S&amp;earching help</source>
-        <translation>S&amp;ökningshjälp</translation>
+        <translation>S&amp;ökhjälp</translation>
     </message>
     <message>
         <location filename="../../src/gui/menubar/helpmenu.cpp" line="55"/>
         <source>Open the search documentation</source>
-        <translation>Öppna sökningdokumentationen</translation>
+        <translation>Öppna sökdokumentationen</translation>
     </message>
     <message>
         <location filename="../../src/gui/menubar/helpmenu.cpp" line="59"/>
