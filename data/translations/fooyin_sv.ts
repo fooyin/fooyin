@@ -8145,7 +8145,7 @@ Effekter här bearbetar den slutgiltiga kombinerade utgången.</translation>
     <message>
         <location filename="../../src/plugins/fileops/fileopsplugin.cpp" line="131"/>
         <source>Immediately delete tracks (bypass trash)</source>
-        <translation>Radera spår omedelbart (kringgår papperskorg)</translation>
+        <translation>Radera spår omedelbart (kringgå papperskorg)</translation>
     </message>
     <message>
         <location filename="../../src/plugins/fileops/fileopsplugin.cpp" line="144"/>
@@ -28205,7 +28205,7 @@ Tillämpas nästa gång förinställningskontroller öppnas.</translation>
     <message>
         <location filename="../../src/gui/widgets.cpp" line="603"/>
         <source>Selection only</source>
-        <translation>Välj endast</translation>
+        <translation>Endast selektion</translation>
     </message>
     <message>
         <location filename="../../src/gui/widgets.cpp" line="620"/>
@@ -28260,7 +28260,7 @@ Tillämpas nästa gång förinställningskontroller öppnas.</translation>
     <message>
         <location filename="../../src/gui/widgets.cpp" line="673"/>
         <source>Seeking</source>
-        <translation>Letande</translation>
+        <translation>Spolning</translation>
     </message>
     <message>
         <location filename="../../src/gui/widgets.cpp" line="674"/>
