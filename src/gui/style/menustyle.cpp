@@ -44,8 +44,20 @@ void setTranslucentBackground(QWidget* widget, bool enabled)
     }
 
     if(const auto* window = widget->windowHandle(); window && window->handle()) {
+        auto* parent        = widget->parentWidget();
+        const auto flags    = widget->windowFlags();
+        const auto geometry = widget->geometry();
+        const bool native   = widget->testAttribute(Qt::WA_NativeWindow);
+
         widget->hide();
-        delete window;
+        widget->setAttribute(Qt::WA_NativeWindow, false);
+        QWidget windowParent;
+        widget->setParent(&windowParent, Qt::Widget);
+        widget->setAttribute(Qt::WA_TranslucentBackground, enabled);
+        widget->setParent(parent, flags);
+        widget->setAttribute(Qt::WA_NativeWindow, native);
+        widget->setGeometry(geometry);
+        return;
     }
     widget->setAttribute(Qt::WA_TranslucentBackground, enabled);
 }
