@@ -37,29 +37,10 @@
 constexpr auto BackgroundAttributesProperty = "_fooyin_menu_background";
 
 namespace {
-void setTranslucentBackground(QWidget* widget, bool enabled)
+bool canChangeTranslucency(const QWidget* widget)
 {
-    if(widget->testAttribute(Qt::WA_TranslucentBackground) == enabled) {
-        return;
-    }
-
-    if(const auto* window = widget->windowHandle(); window && window->handle()) {
-        auto* parent        = widget->parentWidget();
-        const auto flags    = widget->windowFlags();
-        const auto geometry = widget->geometry();
-        const bool native   = widget->testAttribute(Qt::WA_NativeWindow);
-
-        widget->hide();
-        widget->setAttribute(Qt::WA_NativeWindow, false);
-        QWidget windowParent;
-        widget->setParent(&windowParent, Qt::Widget);
-        widget->setAttribute(Qt::WA_TranslucentBackground, enabled);
-        widget->setParent(parent, flags);
-        widget->setAttribute(Qt::WA_NativeWindow, native);
-        widget->setGeometry(geometry);
-        return;
-    }
-    widget->setAttribute(Qt::WA_TranslucentBackground, enabled);
+    const auto* window = widget->windowHandle();
+    return !widget->backingStore() && (!window || !window->handle());
 }
 
 bool hasCheck(const QStyleOptionMenuItem& option, const QWidget* widget)
@@ -271,9 +252,18 @@ void drawSection(const QStyleOptionMenuItem& option, QPainter& painter,
 namespace Fooyin::Style::Menu {
 void drawPanel(const QStyleOption& option, QPainter& painter, const QWidget* widget, const MenuAppearance& appearance)
 {
+    const auto group = surfaceGroup(option, widget);
+
     painter.save();
     painter.setRenderHint(QPainter::Antialiasing);
-    drawSurface(option, painter, appearance.panel, surfaceGroup(option, widget));
+    if(const auto* window = widget ? widget->windowHandle() : nullptr;
+       window && window->handle() && !window->format().hasAlpha()) {
+        // A popup created by the previous style can have an opaque native surface
+        auto background = option.palette.color(group, QPalette::Window);
+        background.setAlpha(255);
+        painter.fillRect(option.rect, background);
+    }
+    drawSurface(option, painter, appearance.panel, group);
     painter.restore();
 }
 
@@ -581,7 +571,9 @@ void polish(QWidget* widget)
     }
     // Menubar popups can inherit an opaque fill. Clear it even if translucency was already enabled.
     widget->setAutoFillBackground(false);
-    setTranslucentBackground(widget, true);
+    if(canChangeTranslucency(widget)) {
+        widget->setAttribute(Qt::WA_TranslucentBackground);
+    }
     widget->setAttribute(Qt::WA_NoSystemBackground, true);
     widget->setAttribute(Qt::WA_OpaquePaintEvent, false);
 }
@@ -590,7 +582,9 @@ void unpolish(QWidget* widget)
 {
     if(const auto saved = widget->property(BackgroundAttributesProperty); saved.isValid()) {
         const int attributes = saved.toInt();
-        setTranslucentBackground(widget, attributes & 8);
+        if(canChangeTranslucency(widget)) {
+            widget->setAttribute(Qt::WA_TranslucentBackground, attributes & 8);
+        }
         widget->setAutoFillBackground(attributes & 4);
         widget->setAttribute(Qt::WA_NoSystemBackground, attributes & 1);
         widget->setAttribute(Qt::WA_OpaquePaintEvent, attributes & 2);
