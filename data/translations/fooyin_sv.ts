@@ -21167,7 +21167,7 @@ Håll ned Ctrl och rulla för att ändra antalet kolumner. Automatiskt avstånd 
     <message>
         <location filename="../../src/plugins/radiobrowser/radiobrowserwidget.cpp" line="1880"/>
         <source>Display</source>
-        <translation>Visa</translation>
+        <translation>Vy</translation>
     </message>
     <message>
         <location filename="../../src/plugins/radiobrowser/radiobrowserwidget.cpp" line="1884"/>
@@ -24757,7 +24757,7 @@ Högre värden ger fler detaljer och kräver mer minne.</translation>
     <message>
         <location filename="../../src/plugins/spectrogram/spectrogramplugin.cpp" line="53"/>
         <source>View</source>
-        <translation>Visa</translation>
+        <translation>Vy</translation>
     </message>
     <message>
         <location filename="../../src/plugins/spectrogram/spectrogramplugin.cpp" line="58"/>
@@ -24965,7 +24965,7 @@ Högre värden ger fler detaljer och kräver mer minne.</translation>
         <location filename="../../src/plugins/spectrum/spectrumconfigwidget.cpp" line="204"/>
         <location filename="../../src/plugins/spectrum/spectrumconfigwidget.cpp" line="508"/>
         <source>Display</source>
-        <translation>Visa</translation>
+        <translation>Vy</translation>
     </message>
     <message>
         <location filename="../../src/plugins/spectrum/spectrumconfigwidget.cpp" line="257"/>
@@ -29561,7 +29561,7 @@ Mellanliggande betyg avrundas till en, två, tre, fyra eller fem stjärnor.</tra
     <message>
         <location filename="../../src/plugins/radiobrowser/radiobrowsercontextmenu.h" line="127"/>
         <source>Display</source>
-        <translation>Visa</translation>
+        <translation>Vy</translation>
     </message>
     <message>
         <location filename="../../src/plugins/radiobrowser/radiobrowsercontextmenu.h" line="130"/>
