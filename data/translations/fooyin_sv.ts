@@ -22961,7 +22961,7 @@ Håll ned Ctrl och rulla för att ändra antalet kolumner. Automatiskt avstånd 
     <message>
         <location filename="../../src/gui/scripting/scripteditor.cpp" line="457"/>
         <source>Show whitespace</source>
-        <translation>Visa blanka tecken</translation>
+        <translation>Visa blanktecken</translation>
     </message>
     <message>
         <location filename="../../src/gui/scripting/scripteditor.cpp" line="458"/>
