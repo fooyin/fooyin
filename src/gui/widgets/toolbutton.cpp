@@ -28,6 +28,7 @@
 
 #include <QAction>
 #include <QActionEvent>
+#include <QEvent>
 #include <QStyleOptionToolButton>
 #include <QStylePainter>
 
@@ -69,7 +70,13 @@ void ToolButton::setStretchEnabled(bool enabled)
 
 void ToolButton::setMenuIndicatorHidden(bool hidden)
 {
-    m_menuIndicatorHidden = hidden;
+    if(std::exchange(m_menuIndicatorHidden, hidden) == hidden) {
+        return;
+    }
+
+    QEvent styleChange{QEvent::StyleChange};
+    changeEvent(&styleChange);
+    updateGeometry();
     update();
 }
 
@@ -86,6 +93,14 @@ void ToolButton::setMinimumIconSize(int size)
 void ToolButton::setMaximumIconSize(int size)
 {
     m_maximumSize = size;
+}
+
+void ToolButton::initStyleOption(QStyleOptionToolButton* option) const
+{
+    QToolButton::initStyleOption(option);
+    if(m_menuIndicatorHidden) {
+        option->features &= ~QStyleOptionToolButton::HasMenu;
+    }
 }
 
 void ToolButton::actionEvent(QActionEvent* event)
@@ -118,10 +133,6 @@ void ToolButton::paintEvent(QPaintEvent* /*event*/)
         const QColor activeColour = opt.palette.color(QPalette::Highlight);
         opt.palette.setColor(QPalette::ButtonText, activeColour);
         opt.palette.setColor(QPalette::WindowText, activeColour);
-    }
-
-    if(m_menuIndicatorHidden) {
-        opt.features &= ~QStyleOptionToolButton::HasMenu;
     }
 
     if(m_stretchEnabled) {

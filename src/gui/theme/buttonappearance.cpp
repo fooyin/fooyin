@@ -110,4 +110,51 @@ std::expected<ButtonFocus, QString> readButtonFocus(const QJsonValue& value, con
 
     return resolved;
 }
+
+std::expected<ButtonDropdown, QString> readButtonDropdown(const QJsonValue& value, const QString& path,
+                                                          const ButtonDropdown& defaults)
+{
+    auto resolved{defaults};
+    const auto dropdown = readObject(
+        value, path,
+        {"visible"_L1, "width"_L1, "height"_L1, "strokeWidth"_L1, "spacing"_L1, "trailingSpacing"_L1, "colour"_L1});
+    if(!dropdown) {
+        return std::unexpected{dropdown.error()};
+    }
+
+    const auto dropdownVisible = readBool(*dropdown, "visible"_L1, path, resolved.visible);
+    if(!dropdownVisible) {
+        return std::unexpected{dropdownVisible.error()};
+    }
+    resolved.visible = *dropdownVisible;
+
+    for(const auto& [name, target, minimum, maximum] :
+        std::array{std::tuple{"width"_L1, &resolved.width, 1, 64}, std::tuple{"height"_L1, &resolved.height, 1, 64},
+                   std::tuple{"strokeWidth"_L1, &resolved.strokeWidth, 0, 16}}) {
+        const auto field = readNumber(*dropdown, name, path, *target, minimum, maximum);
+        if(!field) {
+            return std::unexpected{field.error()};
+        }
+        *target = *field;
+    }
+
+    for(const auto& [name, target] : std::array{std::pair{"spacing"_L1, &resolved.spacing},
+                                                std::pair{"trailingSpacing"_L1, &resolved.trailingSpacing}}) {
+        const auto spacing = readNumber(*dropdown, name, path, *target, 0, 64);
+        if(!spacing) {
+            return std::unexpected{spacing.error()};
+        }
+        *target = *spacing;
+    }
+
+    if(dropdown->contains("colour"_L1)) {
+        const auto colour = readColourSource(dropdown->value("colour"_L1), path + u".colour"_s);
+        if(!colour) {
+            return std::unexpected{colour.error()};
+        }
+        resolved.colour = *colour;
+    }
+
+    return resolved;
+}
 } // namespace Fooyin::Appearance

@@ -197,7 +197,8 @@ void FooyinStyle::drawPrimitive(PrimitiveElement element, const QStyleOption* op
                button && widget && qobject_cast<const QDockWidget*>(widget->parentWidget())) {
                 auto panel{*button};
                 panel.subControls = panel.activeSubControls = SC_ToolButton;
-                Style::Button::drawToolButton(*this, panel, *painter, widget, m_appearance.toolButton);
+                Style::Button::drawToolButton(*this, panel, *painter, widget, m_appearance.toolButton,
+                                              m_appearance.pushButton);
                 return;
             }
             break;
@@ -494,7 +495,8 @@ void FooyinStyle::drawComplexControl(ComplexControl control, const QStyleOptionC
             break;
         case CC_ToolButton:
             if(const auto* button = qstyleoption_cast<const QStyleOptionToolButton*>(option)) {
-                Style::Button::drawToolButton(*this, *button, *painter, widget, m_appearance.toolButton);
+                Style::Button::drawToolButton(*this, *button, *painter, widget, m_appearance.toolButton,
+                                              m_appearance.pushButton);
                 return;
             }
             break;
@@ -601,7 +603,8 @@ int FooyinStyle::pixelMetric(PixelMetric metric, const QStyleOption* option, con
                                                     m_appearance.spinBox)) {
         return *value;
     }
-    if(const auto value = Style::Button::pixelMetric(metric, option, m_appearance.toolButton)) {
+    if(const auto value
+       = Style::Button::pixelMetric(metric, option, m_appearance.toolButton, m_appearance.pushButton)) {
         return *value;
     }
     if(const auto value = Style::ScrollBar::pixelMetric(metric, m_appearance.scrollBar)) {
@@ -725,8 +728,9 @@ QSize FooyinStyle::sizeFromContents(ContentsType type, const QStyleOption* optio
             }
             break;
         case CT_ToolButton:
-            if(qstyleoption_cast<const QStyleOptionToolButton*>(option)) {
-                return Style::Button::toolButtonSize(contentsSize, m_appearance.toolButton);
+            if(const auto* button = qstyleoption_cast<const QStyleOptionToolButton*>(option)) {
+                return Style::Button::toolButtonSize(*button, contentsSize, m_appearance.toolButton,
+                                                     m_appearance.pushButton);
             }
             break;
         default:

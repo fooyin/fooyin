@@ -135,7 +135,8 @@ PushButtonAppearanceEditor::PushButtonAppearanceEditor(AppearancePropertyModel* 
               .title        = tr("Default"),
               .pageId       = u"defaultButton"_s,
               .previewState = PreviewState::DefaultButton}}},
-         {.id = u"focus"_s, .title = tr("Focus"), .parentId = {}, .previewState = PreviewState::Focused}});
+         {.id = u"focus"_s, .title = tr("Focus"), .parentId = {}, .previewState = PreviewState::Focused},
+         {.id = u"dropdown"_s, .title = tr("Dropdown arrow"), .parentId = {}}});
 
     m_preview->setAutoFillBackground(true);
     m_preview->setStyle(m_previewStyle.get());
@@ -191,6 +192,8 @@ PushButtonAppearanceEditor::PushButtonAppearanceEditor(AppearancePropertyModel* 
     auto* spacing    = addNumber(focus, tr("Spacing"), u"focus"_s, u"spacing"_s, defaults.focus.spacing, 0, 64, 2);
     spacing->toolTip = tr("Space between the button border and its focus outline");
     addColour(focus, tr("Border colour"), u"focus"_s, u"borderColour"_s, defaults.focus.borderColour);
+
+    addDropdownPage(defaults.dropdown, defaults.normal.foregroundColour);
 
     preparePreview(m_preview);
 }

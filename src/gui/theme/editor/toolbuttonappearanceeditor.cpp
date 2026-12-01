@@ -152,7 +152,8 @@ ToolButtonAppearanceEditor::ToolButtonAppearanceEditor(AppearancePropertyModel* 
               .pageId       = u"checked"_s,
               .previewState = PreviewState::Checked}}},
          {.id = u"focus"_s, .title = tr("Focus"), .parentId = {}, .previewState = PreviewState::Focused},
-         {.id = u"menu"_s, .title = tr("Menu"), .parentId = {}, .previewState = PreviewState::Hovered},
+         {.id = u"dropdown"_s, .title = tr("Dropdown arrow"), .parentId = {}},
+         {.id = u"menu"_s, .title = tr("Split menu"), .parentId = {}, .previewState = PreviewState::Hovered},
          {.id       = u"menuSurface"_s,
           .title    = tr("Surface"),
           .parentId = u"menu"_s,
@@ -185,7 +186,7 @@ ToolButtonAppearanceEditor::ToolButtonAppearanceEditor(AppearancePropertyModel* 
     m_preview->setAutoFillBackground(true);
     m_preview->setStyle(m_previewStyle.get());
 
-    const std::array labels{tr("Raised"), tr("Flat"), tr("Checked"), tr("Icon only"), tr("Menu"), tr("Split menu")};
+    const std::array labels{tr("Raised"), tr("Flat"), tr("Checked"), tr("Icon only"), tr("Dropdown"), tr("Split menu")};
 
     auto* previewLayout = new QGridLayout(m_preview);
 
@@ -244,6 +245,8 @@ ToolButtonAppearanceEditor::ToolButtonAppearanceEditor(AppearancePropertyModel* 
     auto* spacing    = addNumber(focus, tr("Spacing"), u"focus"_s, u"spacing"_s, defaults.focus.spacing, 0, 64, 2);
     spacing->toolTip = tr("Space between the button border and its focus outline");
     addColour(focus, tr("Border colour"), u"focus"_s, u"borderColour"_s, defaults.focus.borderColour);
+
+    addDropdownPage(defaults.dropdown, defaults.normal.foregroundColour);
 
     auto* menu         = addPage(u"menu"_s);
     auto* menuWidth    = addNumber(menu, tr("Menu area width"), u"menu"_s, u"indicatorWidth"_s,

@@ -61,6 +61,7 @@ struct ToolButtonAppearance
                     .borderColour      = QPalette::Highlight,
                     .tintOpacity       = 16};
     Focus focus;
+    ButtonDropdown dropdown;
     Menu menu{.normal = normal, .hovered = hovered, .pressed = pressed, .disabled = disabled, .checked = checked};
 
     bool operator==(const ToolButtonAppearance& other) const = default;

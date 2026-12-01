@@ -121,20 +121,24 @@ void drawChevron(const QStyleOption& option, const QRect& rect, QPainter& painte
     drawChevron(option, rect, painter, up, option.palette.brush(colourGroup(option), role));
 }
 
-void drawChevron(const QStyleOption& /*option*/, const QRect& rect, QPainter& painter, bool up, const QBrush& brush)
+void drawChevron(const QStyleOption& /*option*/, const QRect& rect, QPainter& painter, bool up, const QBrush& brush,
+                 const QSizeF& size, double strokeWidth)
 {
-    if(rect.isEmpty()) {
+    if(rect.isEmpty() || size.isEmpty() || strokeWidth <= 0) {
         return;
     }
 
-    const QPointF centre   = QRectF{rect}.center();
-    const double direction = up ? -1.0 : 1.0;
-    const std::array points{centre + QPointF{-3.0, -1.5 * direction}, centre + QPointF{0.0, 1.5 * direction},
-                            centre + QPointF{3.0, -1.5 * direction}};
+    const QPointF centre    = QRectF{rect}.center();
+    const double direction  = up ? -1.0 : 1.0;
+    const double halfWidth  = size.width() / 2.0;
+    const double halfHeight = size.height() / 2.0;
+    const std::array points{centre + QPointF{-halfWidth, -halfHeight * direction},
+                            centre + QPointF{0.0, halfHeight * direction},
+                            centre + QPointF{halfWidth, -halfHeight * direction}};
 
     painter.save();
     painter.setRenderHint(QPainter::Antialiasing);
-    painter.setPen(QPen{brush, 1.5, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin});
+    painter.setPen(QPen{brush, strokeWidth, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin});
     painter.drawPolyline(points.data(), static_cast<int>(points.size()));
     painter.restore();
 }

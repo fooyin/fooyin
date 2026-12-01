@@ -35,7 +35,7 @@ std::expected<PushButtonAppearance, QString> resolvePushButtonAppearance(const Q
     const auto object = readObject(appearance.value("pushButton"_L1), path,
                                    {"minimumWidth"_L1, "minimumHeight"_L1, "horizontalPadding"_L1, "verticalPadding"_L1,
                                     "radius"_L1, "normal"_L1, "hovered"_L1, "pressed"_L1, "disabled"_L1, "checked"_L1,
-                                    "defaultButton"_L1, "focus"_L1});
+                                    "defaultButton"_L1, "focus"_L1, "dropdown"_L1});
     if(!object) {
         return std::unexpected{object.error()};
     }
@@ -75,6 +75,12 @@ std::expected<PushButtonAppearance, QString> resolvePushButtonAppearance(const Q
         return std::unexpected{focus.error()};
     }
     resolved.focus = *focus;
+
+    const auto dropdown = readButtonDropdown(object->value("dropdown"_L1), path + u".dropdown"_s, resolved.dropdown);
+    if(!dropdown) {
+        return std::unexpected{dropdown.error()};
+    }
+    resolved.dropdown = *dropdown;
 
     return resolved;
 }

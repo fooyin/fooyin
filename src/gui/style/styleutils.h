@@ -56,7 +56,8 @@ QColor tintedColour(const QStyleOption& option, const ColourSource& source, cons
 QIcon tintedIcon(const QIcon& icon, const QSize& size, double devicePixelRatio, QIcon::Mode mode, QIcon::State state,
                  const QColor& colour);
 void drawChevron(const QStyleOption& option, const QRect& rect, QPainter& painter, bool up, QPalette::ColorRole role);
-void drawChevron(const QStyleOption& option, const QRect& rect, QPainter& painter, bool up, const QBrush& brush);
+void drawChevron(const QStyleOption& option, const QRect& rect, QPainter& painter, bool up, const QBrush& brush,
+                 const QSizeF& size = QSizeF{6.0, 3.0}, double strokeWidth = 1.5);
 void drawArrow(const QStyleOption& option, QPainter& painter, Qt::ArrowType arrow);
 void drawRelief(const QStyleOption& option, QPainter& painter, const QPainterPath& path, double width, double opacity);
 } // namespace Fooyin::Style

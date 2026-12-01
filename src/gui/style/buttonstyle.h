@@ -37,14 +37,16 @@ void drawPushButtonPanel(const QStyle& style, const QStyleOptionButton& option, 
 void drawPushButtonLabel(const QCommonStyle& style, const QStyleOptionButton& option, QPainter& painter,
                          const QWidget* widget, const PushButtonAppearance& appearance);
 void drawToolButton(const QStyle& style, const QStyleOptionToolButton& option, QPainter& painter, const QWidget* widget,
-                    const ToolButtonAppearance& appearance);
+                    const ToolButtonAppearance& appearance, const PushButtonAppearance& pushButtonAppearance);
 void drawToolButtonLabel(const QCommonStyle& style, const QStyleOptionToolButton& option, QPainter& painter,
                          const QWidget* widget, const ToolButtonAppearance& appearance);
 std::optional<int> pixelMetric(QStyle::PixelMetric metric, const QStyleOption* option,
-                               const ToolButtonAppearance& appearance);
+                               const ToolButtonAppearance& appearance,
+                               const PushButtonAppearance& pushButtonAppearance);
 QSize pushButtonSize(const QStyleOptionButton& option, const QSize& contentsSize,
                      const PushButtonAppearance& appearance);
-QSize toolButtonSize(const QSize& contentsSize, const ToolButtonAppearance& appearance);
+QSize toolButtonSize(const QStyleOptionToolButton& option, const QSize& contentsSize,
+                     const ToolButtonAppearance& appearance, const PushButtonAppearance& pushButtonAppearance);
 QRect pushButtonContentsRect(const QStyleOptionButton& option, const PushButtonAppearance& appearance);
 QRect toolButtonSubControlRect(const QStyle& style, const QStyleOptionToolButton& option, QStyle::SubControl subControl,
                                const QWidget* widget);

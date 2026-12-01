@@ -39,6 +39,7 @@ struct PushButtonAppearance
     Surface checked{.borderColour = QPalette::Highlight, .tintOpacity = 16};
     Surface defaultButton{.borderWidth = 1.5, .borderColour = QPalette::Highlight, .tintOpacity = 6};
     Focus focus;
+    ButtonDropdown dropdown;
 
     bool operator==(const PushButtonAppearance& other) const = default;
 };

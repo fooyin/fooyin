@@ -23,6 +23,7 @@
 
 namespace Fooyin {
 struct ButtonSurface;
+struct ButtonDropdown;
 
 class ButtonAppearanceEditor : public ComponentAppearanceEditor
 {
@@ -32,6 +33,7 @@ public:
     using ComponentAppearanceEditor::ComponentAppearanceEditor;
 
 protected:
+    void addDropdownPage(const ButtonDropdown& dropdown, const ColourSource& defaultColour);
     void addButtonSurfaceProperties(AppearancePropertyPage* page, const QString& group, const ButtonSurface& surface,
                                     bool menu = false);
 };

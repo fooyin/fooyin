@@ -30,6 +30,38 @@
 constexpr auto MenuIndicatorWidth = 18;
 
 namespace {
+bool hasInlineMenuIndicator(const QStyleOptionToolButton& option, const Fooyin::ToolButtonAppearance& appearance)
+{
+    return appearance.dropdown.visible && (option.features & QStyleOptionToolButton::HasMenu)
+        && !(option.features & QStyleOptionToolButton::MenuButtonPopup);
+}
+
+int dropdownIndicatorWidth(const Fooyin::ButtonDropdown& appearance)
+{
+    if(!appearance.visible) {
+        return 0;
+    }
+    return static_cast<int>(std::ceil(appearance.width + appearance.strokeWidth)) + appearance.spacing
+         + appearance.trailingSpacing;
+}
+
+void drawDropdownArrow(const QStyleOption& option, const QRect& contents, QPainter& painter,
+                       const Fooyin::ButtonDropdown& appearance, const Fooyin::ColourSource& foregroundColour)
+{
+    const int width = std::clamp(dropdownIndicatorWidth(appearance), 0, std::max(0, contents.width()));
+    QRect arrow{contents.right() - width + 1, contents.y(), width, contents.height()};
+    arrow.adjust(std::min(appearance.spacing, width), 0, -appearance.trailingSpacing, 0);
+    arrow = QStyle::visualRect(option.direction, contents, arrow);
+
+    painter.save();
+    painter.setClipRect(arrow, Qt::IntersectClip);
+    Fooyin::Style::drawChevron(option, arrow, painter, false,
+                               Fooyin::resolveBrush(appearance.colour ? *appearance.colour : foregroundColour,
+                                                    option.palette, Fooyin::Style::colourGroup(option)),
+                               QSizeF{appearance.width, appearance.height}, appearance.strokeWidth);
+    painter.restore();
+}
+
 const Fooyin::PushButtonAppearance::Surface& buttonSurface(const QStyleOptionButton& option,
                                                            const Fooyin::PushButtonAppearance& appearance)
 {
@@ -90,6 +122,18 @@ QSize buttonPadding(const Appearance& appearance)
 {
     const int frame = static_cast<int>(std::ceil(panelInset(appearance) + (maximumBorderWidth(appearance) / 2.0)));
     return {std::max(frame, appearance.horizontalPadding), std::max(frame, appearance.verticalPadding)};
+}
+
+QSize toolButtonPadding(const QStyleOptionToolButton& option, const Fooyin::ToolButtonAppearance& appearance,
+                        const Fooyin::PushButtonAppearance& pushButtonAppearance)
+{
+    QSize padding = buttonPadding(appearance);
+    if(!(option.state & QStyle::State_AutoRaise)) {
+        // Regular tool buttons share the push button height without its text button width
+        const int pushButtonPadding = buttonPadding(pushButtonAppearance).height();
+        padding                     = padding.expandedTo(QSize{pushButtonPadding, pushButtonPadding});
+    }
+    return padding;
 }
 
 template <typename Appearance>
@@ -170,9 +214,12 @@ void drawFocus(const QStyleOption& option, QPainter& painter, double inset, doub
     painter.restore();
 }
 
-int menuIndicatorWidth(const Fooyin::ToolButtonAppearance& appearance)
+int menuIndicatorWidth(const QStyleOptionToolButton& option, const Fooyin::ToolButtonAppearance& appearance,
+                       const Fooyin::PushButtonAppearance& pushButtonAppearance)
 {
-    return std::max(appearance.menu.indicatorWidth, (buttonPadding(appearance).width() * 2) + 8);
+    const int padding = toolButtonPadding(option, appearance, pushButtonAppearance).width();
+    const int inset   = static_cast<int>(std::ceil(panelInset(appearance)));
+    return std::max(appearance.menu.indicatorWidth, (padding * 2) + inset + 8);
 }
 
 QStyleOptionToolButton partOption(const QStyleOptionToolButton& option, QStyle::SubControl part)
@@ -208,13 +255,9 @@ void drawPushButtonPanel(const QStyle& style, const QStyleOptionButton& option, 
     drawPanel(option, painter, inset, appearance.radius, surface, !flat, border, widget);
     drawFocus(option, painter, inset, appearance.radius, border ? surfaceBorderWidth(surface) : 0, appearance.focus);
 
-    if(option.features & QStyleOptionButton::HasMenu) {
+    if((option.features & QStyleOptionButton::HasMenu) && appearance.dropdown.visible) {
         const QRect contents = style.subElementRect(QStyle::SE_PushButtonContents, &option, widget);
-        const int width
-            = std::min(contents.width(), style.pixelMetric(QStyle::PM_MenuButtonIndicator, &option, widget));
-        const QRect arrow{contents.right() - width + 1, contents.y(), width, contents.height()};
-        drawChevron(option, QStyle::visualRect(option.direction, contents, arrow), painter, false,
-                    resolveBrush(surface.foregroundColour, option.palette, colourGroup(option)));
+        drawDropdownArrow(option, contents, painter, appearance.dropdown, surface.foregroundColour);
     }
 }
 
@@ -246,7 +289,7 @@ void drawPushButtonLabel(const QCommonStyle& style, const QStyleOptionButton& op
 }
 
 void drawToolButton(const QStyle& style, const QStyleOptionToolButton& option, QPainter& painter, const QWidget* widget,
-                    const ToolButtonAppearance& appearance)
+                    const ToolButtonAppearance& appearance, const PushButtonAppearance& pushButtonAppearance)
 {
     // Dock title buttons paint their panel separately and request only the label here
     if(option.subControls == QStyle::SC_None) {
@@ -319,26 +362,37 @@ void drawToolButton(const QStyle& style, const QStyleOptionToolButton& option, Q
                                  : 0;
     drawFocus(option, painter, inset, appearance.radius, focusBorder, appearance.focus);
 
+    QRect dropdownContents;
+
     if(drawButton) {
         auto label{mainOption};
-        const auto padding = buttonPadding(appearance);
+        const auto padding = toolButtonPadding(option, appearance, pushButtonAppearance);
         label.rect         = button.adjusted(padding.width(), padding.height(), -padding.width(), -padding.height());
+        if(hasInlineMenuIndicator(option, appearance)) {
+            const QRect contents{label.rect};
+            const int width  = std::clamp(style.pixelMetric(QStyle::PM_MenuButtonIndicator, &option, widget), 0,
+                                          std::max(0, contents.width()));
+            dropdownContents = contents;
+            label.rect.setWidth(contents.width() - width);
+            label.rect = QStyle::visualRect(option.direction, contents, label.rect);
+        }
         if(!label.rect.isEmpty()) {
             style.drawControl(QStyle::CE_ToolButtonLabel, &label, &painter, widget);
         }
     }
+
     const auto& surface = split ? buttonSurface(menuOption, appearance.menu) : buttonSurface(option, appearance);
     if(drawMenu) {
         painter.save();
         painter.setClipRect(menu, Qt::IntersectClip);
-        drawChevron(menuOption, menu, painter, false,
+        const int outerInset = static_cast<int>(std::ceil(inset));
+        const QRect arrow    = QStyle::visualRect(option.direction, menu, menu.adjusted(0, 0, -outerInset, 0));
+        drawChevron(menuOption, arrow, painter, false,
                     resolveBrush(surface.foregroundColour, option.palette, colourGroup(menuOption)));
         painter.restore();
     }
-    else if(!split && (option.features & QStyleOptionToolButton::HasMenu)) {
-        const QRect arrow{option.rect.right() - 11, option.rect.bottom() - 10, 7, 4};
-        drawChevron(option, QStyle::visualRect(option.direction, option.rect, arrow), painter, false,
-                    resolveBrush(surface.foregroundColour, option.palette, colourGroup(option)));
+    else if(!dropdownContents.isEmpty()) {
+        drawDropdownArrow(option, dropdownContents, painter, appearance.dropdown, surface.foregroundColour);
     }
 
     painter.restore();
@@ -373,7 +427,7 @@ void drawToolButtonLabel(const QCommonStyle& style, const QStyleOptionToolButton
 }
 
 std::optional<int> pixelMetric(QStyle::PixelMetric metric, const QStyleOption* option,
-                               const ToolButtonAppearance& appearance)
+                               const ToolButtonAppearance& appearance, const PushButtonAppearance& pushButtonAppearance)
 {
     switch(metric) {
         case QStyle::PM_ButtonDefaultIndicator:
@@ -381,8 +435,15 @@ std::optional<int> pixelMetric(QStyle::PixelMetric metric, const QStyleOption* o
         case QStyle::PM_ButtonShiftVertical:
             return 0;
         case QStyle::PM_MenuButtonIndicator:
-            return qstyleoption_cast<const QStyleOptionToolButton*>(option) ? menuIndicatorWidth(appearance)
-                                                                            : MenuIndicatorWidth;
+            if(const auto* button = qstyleoption_cast<const QStyleOptionToolButton*>(option)) {
+                return (button->features & QStyleOptionToolButton::MenuButtonPopup)
+                         ? menuIndicatorWidth(*button, appearance, pushButtonAppearance)
+                         : dropdownIndicatorWidth(appearance.dropdown);
+            }
+            if(qstyleoption_cast<const QStyleOptionButton*>(option)) {
+                return dropdownIndicatorWidth(pushButtonAppearance.dropdown);
+            }
+            return MenuIndicatorWidth;
         default:
             return {};
     }
@@ -391,7 +452,13 @@ std::optional<int> pixelMetric(QStyle::PixelMetric metric, const QStyleOption* o
 QSize pushButtonSize(const QStyleOptionButton& option, const QSize& contentsSize,
                      const PushButtonAppearance& appearance)
 {
-    QSize size = contentsSize + buttonPadding(appearance) * 2;
+    QSize size{contentsSize};
+    if((option.features & QStyleOptionButton::HasMenu) && appearance.dropdown.visible) {
+        const int arrowHeight
+            = static_cast<int>(std::ceil(appearance.dropdown.height + appearance.dropdown.strokeWidth));
+        size.setHeight(std::max(size.height(), arrowHeight));
+    }
+    size += buttonPadding(appearance) * 2;
     if(!option.text.isEmpty()) {
         size.setWidth(std::max(appearance.minimumWidth, size.width()));
     }
@@ -399,10 +466,35 @@ QSize pushButtonSize(const QStyleOptionButton& option, const QSize& contentsSize
     return size;
 }
 
-QSize toolButtonSize(const QSize& contentsSize, const ToolButtonAppearance& appearance)
+QSize toolButtonSize(const QStyleOptionToolButton& option, const QSize& contentsSize,
+                     const ToolButtonAppearance& appearance, const PushButtonAppearance& pushButtonAppearance)
 {
-    return (contentsSize + buttonPadding(appearance) * 2)
-        .expandedTo(QSize{appearance.minimumWidth, appearance.minimumHeight});
+    const bool flat = option.state & QStyle::State_AutoRaise;
+
+    QSize size{contentsSize};
+    if(!flat) {
+        const int textHeight = option.fontMetrics.size(Qt::TextShowMnemonic, QStringLiteral("X")).height();
+        size.setHeight(std::max(size.height(), textHeight));
+    }
+    if(hasInlineMenuIndicator(option, appearance)) {
+        const int arrowHeight
+            = static_cast<int>(std::ceil(appearance.dropdown.height + appearance.dropdown.strokeWidth));
+        size.setHeight(std::max(size.height(), arrowHeight));
+    }
+
+    size += toolButtonPadding(option, appearance, pushButtonAppearance) * 2;
+
+    const int minimumHeight
+        = flat ? appearance.minimumHeight : std::max(appearance.minimumHeight, pushButtonAppearance.minimumHeight);
+    size = size.expandedTo(QSize{appearance.minimumWidth, minimumHeight});
+    if(!flat && option.toolButtonStyle == Qt::ToolButtonIconOnly) {
+        size.setWidth(std::max(size.width(), size.height()));
+    }
+    if(hasInlineMenuIndicator(option, appearance)) {
+        size.rwidth() += dropdownIndicatorWidth(appearance.dropdown);
+    }
+
+    return size;
 }
 
 QRect pushButtonContentsRect(const QStyleOptionButton& option, const PushButtonAppearance& appearance)
