@@ -39,7 +39,7 @@ using namespace Qt::StringLiterals;
 
 namespace Fooyin {
 namespace {
-QString resolveFile(const QString& name, const QDir& dir)
+QString resolveFile(const QString& name, const QDir& dir, const PlaylistParser::ReadPlaylistEntry& readEntry)
 {
     QString path = QDir::isAbsolutePath(name) ? QDir::cleanPath(name) : QDir::cleanPath(dir.absoluteFilePath(name));
     if(QFile::exists(path)) {
@@ -58,7 +58,8 @@ QString resolveFile(const QString& name, const QDir& dir)
     for(const auto& candidate : files) {
         const QFileInfo alternative{candidate};
         if(alternative.suffix().compare("cue"_L1, Qt::CaseInsensitive) != 0
-           && alternative.completeBaseName().compare(info.completeBaseName(), Qt::CaseInsensitive) == 0) {
+           && alternative.completeBaseName().compare(info.completeBaseName(), Qt::CaseInsensitive) == 0
+           && (!readEntry.canLoadTrack || readEntry.canLoadTrack(Track{parent.absoluteFilePath(candidate)}))) {
             return parent.absoluteFilePath(candidate);
         }
     }
@@ -142,7 +143,7 @@ TrackList CueParser::readPlaylist(QIODevice* device, const QString& filepath, co
     std::vector<QString> paths;
     paths.reserve(document.tracks().size());
     for(const auto& entry : document.tracks()) {
-        paths.push_back(embedded ? filepath : resolveFile(entry.file, dir));
+        paths.push_back(embedded ? filepath : resolveFile(entry.file, dir, readEntry));
     }
 
     CueMetadata album{document.metadata()};

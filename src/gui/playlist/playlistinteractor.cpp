@@ -37,6 +37,7 @@
 
 #include <QIODevice>
 #include <QMainWindow>
+#include <QMessageBox>
 #include <QPointer>
 
 #include <unordered_set>
@@ -83,6 +84,12 @@ public:
 
         QObject::connect(library, &MusicLibrary::scanProgress, this, &TrackScanController::handleProgress);
         QObject::connect(library, &MusicLibrary::tracksScanned, this, &TrackScanController::handleTracksScanned);
+        QObject::connect(library, &MusicLibrary::scanFailed, this,
+                         [this](int id, ScanRequest::Type /*type*/, const QString& error) {
+                             if(checkScan(id)) {
+                                 m_error = error;
+                             }
+                         });
         QObject::connect(
             library, &MusicLibrary::scanFinished, this,
             [this](int id, ScanRequest::Type /*type*/, bool cancelled) { handleScanFinished(id, cancelled); });
@@ -135,8 +142,14 @@ private:
         if(m_dialog) {
             m_dialog->close();
         }
-
-        if(!cancelled) {
+        if(!m_error.isEmpty()) {
+            auto* dialog = new QMessageBox{QMessageBox::Warning, PlaylistInteractor::tr("Could not add tracks"),
+                                           m_error, QMessageBox::Ok, Utils::getMainWindow()};
+            dialog->setAttribute(Qt::WA_DeleteOnClose);
+            dialog->setTextFormat(Qt::PlainText);
+            dialog->open();
+        }
+        else if(!cancelled) {
             m_callback(m_tracks);
         }
 
@@ -156,6 +169,7 @@ private:
     std::function<void(const TrackList&)> m_callback;
     QPointer<ElapsedProgressDialog> m_dialog;
     TrackList m_tracks;
+    QString m_error;
     bool m_completed{false};
 };
 } // namespace

@@ -27,6 +27,7 @@
 #include <QBuffer>
 #include <QDir>
 #include <QFile>
+#include <QTemporaryDir>
 
 #include <ranges>
 
@@ -555,6 +556,70 @@ TEST_F(CueParserTest, CueRetargetsReferencedWavToMatchingFlacImage)
         EXPECT_EQ(flacPath, track.filepath());
         loaded.setDuration(360000);
         return loaded;
+    };
+
+    const auto tracks = m_parser->readPlaylist(&cueFile, cuePath, dir, readEntry, false);
+    ASSERT_EQ(2, tracks.size());
+
+    EXPECT_EQ(flacPath, tracks.at(0).filepath());
+    EXPECT_EQ(flacPath, tracks.at(1).filepath());
+    EXPECT_EQ(180000U, tracks.at(0).duration());
+    EXPECT_EQ(180000U, tracks.at(1).duration());
+}
+
+TEST_F(CueParserTest, MissingCueImageWithNonAudioSidecarIsSkippedWhenConfigured)
+{
+    const QTemporaryDir tempDir;
+    ASSERT_TRUE(tempDir.isValid());
+    const QString cuePath = tempDir.filePath(u"missingimage.cue"_s);
+    ASSERT_TRUE(QFile::copy(testFilePath(u"data/playlists/missingimage.cue"_s), cuePath));
+    QFile sidecar{tempDir.filePath(u"missingimage.accurip"_s)};
+    ASSERT_TRUE(sidecar.open(QIODevice::WriteOnly));
+    sidecar.close();
+
+    QFile cueFile{cuePath};
+    ASSERT_TRUE(cueFile.open(QIODevice::ReadOnly | QIODevice::Text));
+    QDir dir{cuePath};
+    dir.cdUp();
+
+    PlaylistParser::ReadPlaylistEntry readEntry;
+    readEntry.readTrack = [](const Track& track) {
+        return track;
+    };
+    readEntry.canLoadTrack = [](const Track&) {
+        return false;
+    };
+
+    const auto tracks = m_parser->readPlaylist(&cueFile, cuePath, dir, readEntry, true);
+    EXPECT_TRUE(tracks.empty());
+}
+
+TEST_F(CueParserTest, CueRetargetsImagePastNonAudioSidecar)
+{
+    const QTemporaryDir tempDir;
+    ASSERT_TRUE(tempDir.isValid());
+    const QString cuePath  = tempDir.filePath(u"wavreferenceflac.cue"_s);
+    const QString flacPath = tempDir.filePath(u"wavreferenceflac.flac"_s);
+    ASSERT_TRUE(QFile::copy(testFilePath(u"data/playlists/wavreferenceflac.cue"_s), cuePath));
+    ASSERT_TRUE(QFile::copy(testFilePath(u"data/playlists/wavreferenceflac.flac"_s), flacPath));
+    QFile sidecar{tempDir.filePath(u"wavreferenceflac.accurip"_s)};
+    ASSERT_TRUE(sidecar.open(QIODevice::WriteOnly));
+    sidecar.close();
+
+    QFile cueFile{cuePath};
+    ASSERT_TRUE(cueFile.open(QIODevice::ReadOnly | QIODevice::Text));
+    QDir dir{cuePath};
+    dir.cdUp();
+
+    PlaylistParser::ReadPlaylistEntry readEntry;
+    readEntry.readTrack = [&flacPath](const Track& track) {
+        Track loaded{track};
+        EXPECT_EQ(flacPath, track.filepath());
+        loaded.setDuration(360000);
+        return loaded;
+    };
+    readEntry.canLoadTrack = [&flacPath](const Track& track) {
+        return track.filepath() == flacPath;
     };
 
     const auto tracks = m_parser->readPlaylist(&cueFile, cuePath, dir, readEntry, false);

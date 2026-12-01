@@ -602,6 +602,7 @@ bool LibraryScanSession::handleEnumeratedFile(const QFileInfo& info, const Enume
 
                 for(auto track : cueTracks) {
                     readFileProperties(track);
+                    track.generateHash();
                     track.setAddedTime(QDateTime::currentMSecsSinceEpoch());
                     m_fileScanResult->tracksScanned.push_back(track);
                 }

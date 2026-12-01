@@ -1673,6 +1673,101 @@ TEST_F(UnifiedMusicLibraryTest, RatingWriteUpdatesRawRatingTag)
     EXPECT_EQ(restoredTrack.rawRatingTag(u"RATING"_s), u"5"_s);
 }
 
+TEST_F(UnifiedMusicLibraryTest, MissingCueImageWithNonAudioSidecarDoesNotBlockOtherFolders)
+{
+    context().settings.set<Settings::Core::PlaylistSkipMissing>(true);
+    ASSERT_TRUE(context().settings.value<Settings::Core::PlaylistSkipMissing>());
+    context().playlistLoader->addParser(std::make_unique<CueParser>());
+
+    const QTemporaryDir cueDir;
+    const QTemporaryDir audioDir;
+    ASSERT_TRUE(cueDir.isValid());
+    ASSERT_TRUE(audioDir.isValid());
+    writeFile(cueDir.filePath(u"test.accurip"_s), {});
+    writeFile(cueDir.filePath(u"test.cue"_s), "FILE \"test.flac\" WAVE\n"
+                                              "  TRACK 01 AUDIO\n"
+                                              "    TITLE \"Cue One\"\n"
+                                              "    INDEX 01 00:00:00\n"
+                                              "  TRACK 02 AUDIO\n"
+                                              "    TITLE \"Cue Two\"\n"
+                                              "    INDEX 01 00:02:00\n");
+    const QString audioPath = audioDir.filePath(u"other.mp3"_s);
+    writeFile(audioPath);
+    context().readerState->setTitle(audioPath, u"Other track"_s);
+
+    QSignalSpy scannedSpy{&context().library, &MusicLibrary::tracksScanned};
+    const QSignalSpy failedSpy{&context().library, &MusicLibrary::scanFailed};
+    waitForSuccessfulScan(
+        [&]() {
+            return context().library.scanFiles(
+                {QUrl::fromLocalFile(cueDir.path()), QUrl::fromLocalFile(audioDir.path())});
+        },
+        ScanRequest::Files);
+
+    EXPECT_TRUE(failedSpy.isEmpty());
+    ASSERT_EQ(scannedSpy.size(), 1);
+    const auto tracks = scannedSpy.front().at(1).value<TrackList>();
+    ASSERT_EQ(tracks.size(), 1);
+    EXPECT_EQ(tracks.front().filepath(), audioPath);
+    EXPECT_TRUE(tracks.front().isInDatabase());
+    EXPECT_FALSE(tracks.front().hash().isEmpty());
+}
+
+TEST_F(UnifiedMusicLibraryTest, UnreadableCueImageDoesNotRollBackOtherTracks)
+{
+    context().settings.set<Settings::Core::PlaylistSkipMissing>(true);
+    ASSERT_TRUE(context().settings.value<Settings::Core::PlaylistSkipMissing>());
+    context().playlistLoader->addParser(std::make_unique<CueParser>());
+
+    const QTemporaryDir cueDir;
+    const QTemporaryDir audioDir;
+    ASSERT_TRUE(cueDir.isValid());
+    ASSERT_TRUE(audioDir.isValid());
+    const QString imagePath = cueDir.filePath(u"test.flac"_s);
+    writeFile(imagePath, {});
+    writeFile(cueDir.filePath(u"test.cue"_s), "FILE \"test.flac\" WAVE\n"
+                                              "  TRACK 01 AUDIO\n"
+                                              "    TITLE \"Cue One\"\n"
+                                              "    INDEX 01 00:00:00\n"
+                                              "  TRACK 02 AUDIO\n"
+                                              "    TITLE \"Cue Two\"\n"
+                                              "    INDEX 01 00:02:00\n");
+    const QString audioPath = audioDir.filePath(u"other.mp3"_s);
+    writeFile(audioPath);
+    context().readerState->setTitle(audioPath, u"Other track"_s);
+
+    QSignalSpy scannedSpy{&context().library, &MusicLibrary::tracksScanned};
+    const QSignalSpy failedSpy{&context().library, &MusicLibrary::scanFailed};
+    waitForSuccessfulScan(
+        [&]() {
+            return context().library.scanFiles(
+                {QUrl::fromLocalFile(cueDir.path()), QUrl::fromLocalFile(audioDir.path())});
+        },
+        ScanRequest::Files);
+
+    EXPECT_TRUE(failedSpy.isEmpty());
+    ASSERT_EQ(scannedSpy.size(), 1);
+    const auto tracks = scannedSpy.front().at(1).value<TrackList>();
+    ASSERT_EQ(tracks.size(), 3);
+    EXPECT_EQ(sortedTrackTitles(tracks), (QStringList{u"Cue One"_s, u"Cue Two"_s, u"Other track"_s}));
+    std::set<QString> hashes;
+    for(const auto& track : tracks) {
+        EXPECT_TRUE(track.isInDatabase());
+        EXPECT_FALSE(track.hash().isEmpty());
+        hashes.insert(track.hash());
+        EXPECT_EQ(track.isEnabled(), track.filepath() == audioPath);
+        if(track.hasCue()) {
+            EXPECT_EQ(track.filepath(), imagePath);
+        }
+    }
+    EXPECT_EQ(hashes.size(), tracks.size());
+
+    DbQuery stored{DbConnectionProvider{context().dbPool}.db(), u"SELECT COUNT(*) FROM Tracks"_s};
+    ASSERT_TRUE(stored.exec());
+    ASSERT_TRUE(stored.next());
+    EXPECT_EQ(stored.value(0).toInt(), 3);
+}
+
 TEST_F(UnifiedMusicLibraryTest, UnmanagedRatingWriteUpdatesPlaylistRawRatingTag)
 {
     ASSERT_TRUE(context().settings.set<Settings::Core::SaveRatingToMetadata>(true));
