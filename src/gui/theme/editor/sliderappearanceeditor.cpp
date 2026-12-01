@@ -215,8 +215,18 @@ SliderAppearanceEditor::SliderAppearanceEditor(AppearancePropertyModel* property
                                 "The interaction area stays the same for every state.");
 
         addNumber(page, tr("Corner radius"), name, u"radius"_s, state.radius, 0, 128, 2);
+        addNumber(page, tr("Border width"), name, u"borderWidth"_s, state.borderWidth, 0, 32, 2);
 
         const auto group = stateColourGroup(name);
+        addColour(page, tr("Border colour"), name, u"borderColour"_s, state.borderColour, group);
+        const auto reliefStyle
+            = state.reliefStyle == SliderAppearance::GrooveState::ReliefStyle::Sunken ? u"sunken"_s : u"raised"_s;
+        addChoice(page, tr("Relief style"), name, u"reliefStyle"_s, reliefStyle,
+                  {{tr("Raised"), u"raised"_s}, {tr("Sunken"), u"sunken"_s}});
+        auto* relief = addNumber(page, tr("Relief strength"), name, u"reliefOpacity"_s, state.reliefOpacity, 0, 100, 0);
+        relief->suffix = tr(" %");
+        relief->toolTip
+            = tr("Strength of the light and shadow on the groove’s border. Requires a non-zero border width.");
         addBrush(page, tr("Background"), name, u"backgroundColour"_s, state.backgroundColour, group);
         addBrush(page, tr("Filled background"), name, u"filledColour"_s, state.filledColour, group);
     }
@@ -231,6 +241,11 @@ SliderAppearanceEditor::SliderAppearanceEditor(AppearancePropertyModel* property
         auto* inset    = addNumber(page, tr("Inset"), name, u"inset"_s, state.inset, 0, 128, 2);
         inset->toolTip = tr("Space between the handle and its interaction area. "
                             "Smaller values draw a larger handle.");
+
+        auto* lengthInset    = addNumber(page, tr("Length inset"), name, u"lengthInset"_s,
+                                         state.lengthInset.value_or(state.inset), 0, 128, 2);
+        lengthInset->toolTip = tr("Overrides the inset along the slider’s direction. "
+                                  "Smaller values draw a longer handle. When unset, uses the inset above.");
 
         addNumber(page, tr("Border width"), name, u"borderWidth"_s, state.borderWidth, 0, 32, 2);
 

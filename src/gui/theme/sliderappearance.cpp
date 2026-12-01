@@ -36,7 +36,8 @@ std::expected<SliderAppearance::Handle, QString> readHandle(const QJsonValue& va
 {
     auto resolved{defaults};
     const auto object = readObject(
-        value, path, {"inset"_L1, "borderWidth"_L1, "cornerRadius"_L1, "backgroundColour"_L1, "borderColour"_L1});
+        value, path,
+        {"inset"_L1, "lengthInset"_L1, "borderWidth"_L1, "cornerRadius"_L1, "backgroundColour"_L1, "borderColour"_L1});
     if(!object) {
         return std::unexpected{object.error()};
     }
@@ -49,6 +50,14 @@ std::expected<SliderAppearance::Handle, QString> readHandle(const QJsonValue& va
             return std::unexpected{field.error()};
         }
         *target = *field;
+    }
+
+    if(object->contains("lengthInset"_L1)) {
+        const auto lengthInset = readNumber(*object, "lengthInset"_L1, path, resolved.inset, 0, 128);
+        if(!lengthInset) {
+            return std::unexpected{lengthInset.error()};
+        }
+        resolved.lengthInset = *lengthInset;
     }
 
     const auto cornerRadius = readNumber(*object, "cornerRadius"_L1, path, resolved.cornerRadius, 0, 100);
@@ -71,16 +80,21 @@ std::expected<SliderAppearance::Handle, QString> readHandle(const QJsonValue& va
     }
     resolved.borderColour = *border;
 
-    if(resolved.inset * 2 >= extent) {
+    const double lengthInset = resolved.lengthInset.value_or(resolved.inset);
+    for(const auto& [name, inset] :
+        std::array{std::pair{"inset"_L1, resolved.inset}, std::pair{"lengthInset"_L1, lengthInset}}) {
+        if(inset * 2 >= extent) {
+            return std::unexpected{
+                errorWithPath(QCoreApplication::translate(
+                                  "ThemeAppearance", "The handle inset must be less than half the interaction size."),
+                              path + u'.' + name)};
+        }
+    }
+    if(resolved.borderWidth > std::min(resolved.inset, lengthInset) * 2) {
         return std::unexpected{
             errorWithPath(QCoreApplication::translate("ThemeAppearance",
-                                                      "The handle inset must be less than half the interaction size."),
-                          path + u".inset"_s)};
-    }
-    if(resolved.borderWidth > resolved.inset * 2) {
-        return std::unexpected{errorWithPath(
-            QCoreApplication::translate("ThemeAppearance", "The handle border width must not exceed twice the inset."),
-            path + u".borderWidth"_s)};
+                                                      "The handle border width must not exceed twice either inset."),
+                          path + u".borderWidth"_s)};
     }
 
     return resolved;
@@ -90,8 +104,9 @@ std::expected<SliderAppearance::GrooveState, QString> readGroove(const QJsonValu
                                                                  const SliderAppearance::GrooveState& defaults)
 {
     auto resolved{defaults};
-    const auto object
-        = readObject(value, path, {"thickness"_L1, "radius"_L1, "backgroundColour"_L1, "filledColour"_L1});
+    const auto object = readObject(value, path,
+                                   {"thickness"_L1, "radius"_L1, "borderWidth"_L1, "borderColour"_L1,
+                                    "reliefOpacity"_L1, "reliefStyle"_L1, "backgroundColour"_L1, "filledColour"_L1});
     if(!object) {
         return std::unexpected{object.error()};
     }
@@ -107,6 +122,37 @@ std::expected<SliderAppearance::GrooveState, QString> readGroove(const QJsonValu
         return std::unexpected{radius.error()};
     }
     resolved.radius = *radius;
+
+    const auto borderWidth = readNumber(*object, "borderWidth"_L1, path, resolved.borderWidth, 0, 32);
+    if(!borderWidth) {
+        return std::unexpected{borderWidth.error()};
+    }
+    resolved.borderWidth = *borderWidth;
+
+    const auto borderColour
+        = readColourSource(object->value("borderColour"_L1), path + u".borderColour"_s, resolved.borderColour);
+    if(!borderColour) {
+        return std::unexpected{borderColour.error()};
+    }
+    resolved.borderColour = *borderColour;
+
+    const auto reliefOpacity = readNumber(*object, "reliefOpacity"_L1, path, resolved.reliefOpacity, 0, 100);
+    if(!reliefOpacity) {
+        return std::unexpected{reliefOpacity.error()};
+    }
+    resolved.reliefOpacity = *reliefOpacity;
+
+    const auto reliefStyle = object->value("reliefStyle"_L1);
+    if(!reliefStyle.isUndefined()) {
+        const auto name = reliefStyle.toString();
+        if(!reliefStyle.isString() || (name != "raised"_L1 && name != "sunken"_L1)) {
+            return std::unexpected{errorWithPath(
+                QCoreApplication::translate("ThemeAppearance", "Choose a raised or sunken slider groove relief style."),
+                path + u".reliefStyle"_s)};
+        }
+        resolved.reliefStyle = name == "sunken"_L1 ? SliderAppearance::GrooveState::ReliefStyle::Sunken
+                                                   : SliderAppearance::GrooveState::ReliefStyle::Raised;
+    }
 
     for(const auto& [name, target] : std::array{std::pair{"backgroundColour"_L1, &resolved.backgroundColour},
                                                 std::pair{"filledColour"_L1, &resolved.filledColour}}) {

@@ -25,14 +25,25 @@
 #include <QPalette>
 
 #include <expected>
+#include <optional>
 
 namespace Fooyin {
 struct SliderAppearance
 {
     struct GrooveState
     {
+        enum class ReliefStyle : uint8_t
+        {
+            Raised = 0,
+            Sunken,
+        };
+
         int thickness{4};
         double radius{2.0};
+        double borderWidth{0.0};
+        ColourSource borderColour{QPalette::Mid};
+        int reliefOpacity{0};
+        ReliefStyle reliefStyle{ReliefStyle::Sunken};
         BrushSource backgroundColour{QPalette::Mid};
         BrushSource filledColour{QPalette::Highlight};
 
@@ -52,6 +63,7 @@ struct SliderAppearance
     struct Handle
     {
         double inset{3.0};
+        std::optional<double> lengthInset{};
         double borderWidth{2.0};
         int cornerRadius{100};
         BrushSource backgroundColour{QPalette::Button};

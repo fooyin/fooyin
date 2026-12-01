@@ -23,8 +23,12 @@
 #include "theme/sliderappearance.h"
 
 #include <QPainter>
+#include <QPainterPath>
+#include <QPainterPathStroker>
 #include <QSlider>
 #include <QStyleOptionSlider>
+
+#include <cmath>
 
 namespace Fooyin::Style::Slider {
 void draw(const QStyle& style, const SliderAppearance& appearance, const QStyleOptionSlider& option, QPainter& painter,
@@ -56,6 +60,13 @@ void draw(const QStyle& style, const SliderAppearance& appearance, const QStyleO
         }
 
         if(!groove.isEmpty()) {
+            if(grooveAppearance.borderWidth > 0.0) {
+                const double scale = painter.device()->devicePixelRatioF();
+                groove.setCoords(std::round(groove.left() * scale) / scale, std::round(groove.top() * scale) / scale,
+                                 std::round(groove.right() * scale) / scale,
+                                 std::round(groove.bottom() * scale) / scale);
+            }
+
             painter.setBrush(resolveBrush(grooveAppearance.backgroundColour, option.palette, group, groove,
                                           option.orientation, option.upsideDown));
             painter.drawRoundedRect(groove, grooveAppearance.radius, grooveAppearance.radius);
@@ -81,6 +92,34 @@ void draw(const QStyle& style, const SliderAppearance& appearance, const QStyleO
                                               option.orientation, option.upsideDown));
                 painter.drawRoundedRect(filled, grooveAppearance.radius, grooveAppearance.radius);
             }
+
+            const double borderWidth
+                = std::min({grooveAppearance.borderWidth, groove.width() / 2.0, groove.height() / 2.0});
+            if(borderWidth > 0.0) {
+                const double inset  = borderWidth / 2.0;
+                const double radius = std::max(0.0, grooveAppearance.radius - inset);
+
+                QPainterPath path;
+                path.addRoundedRect(groove.adjusted(inset, inset, -inset, -inset), radius, radius);
+                painter.strokePath(
+                    path, QPen{resolveBrush(grooveAppearance.borderColour, option.palette, group), borderWidth});
+
+                if(grooveAppearance.reliefOpacity > 0) {
+                    QPainterPathStroker stroker;
+                    stroker.setWidth(borderWidth);
+
+                    const auto border = stroker.createStroke(path);
+                    const bool sunken
+                        = grooveAppearance.reliefStyle == SliderAppearance::GrooveState::ReliefStyle::Sunken;
+                    const auto topLeft     = sunken ? QPalette::Shadow : QPalette::Light;
+                    const auto bottomRight = sunken ? QPalette::Light : QPalette::Shadow;
+                    const double opacity   = grooveAppearance.reliefOpacity / 100.0;
+                    painter.fillPath(border.subtracted(path.translated(borderWidth, borderWidth)),
+                                     opacityBrush(option.palette.brush(group, topLeft), opacity));
+                    painter.fillPath(border.subtracted(path.translated(-borderWidth, -borderWidth)),
+                                     opacityBrush(option.palette.brush(group, bottomRight), opacity));
+                }
+            }
         }
     }
 
@@ -103,9 +142,13 @@ void draw(const QStyle& style, const SliderAppearance& appearance, const QStyleO
             }
         };
 
-        const double inset = handleAppearance.inset;
+        const double lengthInset     = handleAppearance.lengthInset.value_or(handleAppearance.inset);
+        const double horizontalInset = horizontal ? lengthInset : handleAppearance.inset;
+        const double verticalInset   = horizontal ? handleAppearance.inset : lengthInset;
+        const QRectF drawnHandle = handle.adjusted(horizontalInset, verticalInset, -horizontalInset, -verticalInset);
         const double borderWidth
-            = focused ? std::min(appearance.focus.borderWidth, inset * 2.0) : handleAppearance.borderWidth;
+            = focused ? std::min(appearance.focus.borderWidth, std::min(horizontalInset, verticalInset) * 2.0)
+                      : handleAppearance.borderWidth;
         const auto& borderColour = focused ? appearance.focus.borderColour : handleAppearance.borderColour;
         if(borderWidth > 0.0) {
             painter.setPen(QPen{resolveBrush(borderColour, option.palette, group), borderWidth});
@@ -113,10 +156,9 @@ void draw(const QStyle& style, const SliderAppearance& appearance, const QStyleO
         else {
             painter.setPen(Qt::NoPen);
         }
-        painter.setBrush(resolveBrush(handleAppearance.backgroundColour, option.palette, group,
-                                      handle.adjusted(inset, inset, -inset, -inset), option.orientation,
-                                      option.upsideDown));
-        drawHandle(handle.adjusted(inset, inset, -inset, -inset));
+        painter.setBrush(resolveBrush(handleAppearance.backgroundColour, option.palette, group, drawnHandle,
+                                      option.orientation, option.upsideDown));
+        drawHandle(drawnHandle);
     }
 
     painter.restore();
