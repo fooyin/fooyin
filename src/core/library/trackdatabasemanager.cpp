@@ -21,6 +21,8 @@
 
 #include "database/trackdatabase.h"
 #include "internalcoresettings.h"
+#include "librarycuetrackreloader.h"
+#include "playlist/cuemetadata.h"
 #include "statisticsutils.h"
 
 #include <core/coresettings.h>
@@ -199,6 +201,7 @@ void TrackDatabaseManager::updateTracks(const TrackList& tracks, bool write, int
     TrackList tracksToUpdate{tracks};
     TrackList tracksUpdated;
     std::map<int, Track> writtenTracks;
+    std::set<std::pair<bool, QString>> writtenCueSources;
     int failedCount{0};
     bool cancelled{false};
 
@@ -248,10 +251,22 @@ void TrackDatabaseManager::updateTracks(const TrackList& tracks, bool write, int
                 if(options.testFlag(AudioReader::Rating)) {
                     syncRawRatingTag(updatedTrack, m_audioLoader.get(), options);
                 }
+
                 const QDateTime modifiedTime = QFileInfo{updatedTrack.filepath()}.lastModified();
-                updatedTrack.setModifiedTime(modifiedTime.isValid() ? modifiedTime.toMSecsSinceEpoch() : 0);
+                const QDateTime cueModified  = updatedTrack.hasCue() && !updatedTrack.hasEmbeddedCue()
+                                                 ? QFileInfo{updatedTrack.cuePath()}.lastModified()
+                                                 : QDateTime{};
+                updatedTrack.setModifiedTime(std::max(modifiedTime.isValid() ? modifiedTime.toMSecsSinceEpoch() : 0,
+                                                      cueModified.isValid() ? cueModified.toMSecsSinceEpoch() : 0));
                 updatedTrack.normaliseExtraProperties();
                 writtenTracks.insert_or_assign(updatedTrack.id(), updatedTrack);
+
+                if(updatedTrack.hasCue()
+                   && CueMetadataIO::editDestination(updatedTrack) == CueEditDestination::CueSheet) {
+                    writtenCueSources.emplace(updatedTrack.hasEmbeddedCue(), updatedTrack.hasEmbeddedCue()
+                                                                                 ? updatedTrack.filepath()
+                                                                                 : updatedTrack.cuePath());
+                }
             }
             else {
                 qCWarning(TRK_DBMAN) << "Failed to write metadata to file:" << updatedTrack.filepath();
@@ -264,7 +279,37 @@ void TrackDatabaseManager::updateTracks(const TrackList& tracks, bool write, int
             updatedTrack.generateHash();
         }
 
+        // The destination override belongs to this write request
+        updatedTrack.removeExtraProperty(QString::fromLatin1(CueEditDestinationProperty));
+        if(write && updatedTrack.hasCue()) {
+            CueMetadataIO::storeOriginalMetadata(updatedTrack);
+        }
         tracksUpdated.push_back(std::move(updatedTrack));
+    }
+
+    if(!writtenCueSources.empty()) {
+        TrackList affected;
+        const auto dbTracks = m_trackDatabase.getAllTracks();
+        for(const auto& track : dbTracks) {
+            if(track.hasCue()
+               && writtenCueSources.contains(
+                   {track.hasEmbeddedCue(), track.hasEmbeddedCue() ? track.filepath() : track.cuePath()})) {
+                const auto edited = std::ranges::find(tracksUpdated, track.id(), &Track::id);
+                affected.push_back(edited != tracksUpdated.end() ? *edited : track);
+            }
+        }
+
+        const CueTrackReloader reloader{m_audioLoader.get(), m_metadataStore};
+        const auto reloaded = reloader.reload(affected, false, {}, [] { return true; }, [](int, const QString&) { });
+        for(const auto& track : reloaded.updatedTracks) {
+            const auto edited = std::ranges::find(tracksUpdated, track.id(), &Track::id);
+            if(edited != tracksUpdated.end()) {
+                *edited = track;
+            }
+            else {
+                tracksUpdated.push_back(track);
+            }
+        }
     }
 
     auto committed = m_trackDatabase.updateTrackMetadata(std::move(tracksUpdated));
@@ -314,8 +359,9 @@ void TrackDatabaseManager::updateTracks(const TrackList& tracks, bool write, int
 
     Q_EMIT updatedTracks(tracksUpdated);
     if(operationId >= 0) {
-        std::erase_if(tracksUpdated, [&failedStatisticsWrites](const Track& track) {
-            return failedStatisticsWrites.contains(track.id());
+        std::erase_if(tracksUpdated, [&failedStatisticsWrites, &tracks](const Track& track) {
+            return failedStatisticsWrites.contains(track.id())
+                || std::ranges::find(tracks, track.id(), &Track::id) == tracks.end();
         });
         Q_EMIT trackWriteCompleted(operationId, tracksUpdated, failedCount, cancelled);
     }

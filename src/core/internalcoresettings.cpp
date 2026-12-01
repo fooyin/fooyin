@@ -18,6 +18,7 @@
  */
 
 #include "internalcoresettings.h"
+#include "playlist/cuedocument.h"
 
 #include "corepaths.h"
 #include "version.h"
@@ -137,6 +138,8 @@ CoreSettings::CoreSettings(SettingsManager* settingsManager, DbConnectionPoolPtr
     m_settings->createSetting<BufferLength>(4000, u"Engine/BufferLength"_s);
     m_settings->createSetting<OpenFilesPlaylist>(u"Default"_s, u"Playlist/OpenFilesPlaylist"_s);
     m_settings->createSetting<OpenFilesSendTo>(true, u"Playlist/OpenFilesSendToPlaylist"_s);
+    m_settings->createSetting(QString::fromLatin1(CueMetadataPriorityKey), 0);
+    m_settings->createSetting(QString::fromLatin1(CueEditDestinationKey), 0);
     m_settings->createSetting<SaveRatingToMetadata>(false, u"Library/SaveRatingToFile"_s);
     m_settings->createSetting<SavePlaycountToMetadata>(false, u"Library/SavePlaycountToFile"_s);
     m_settings->createSetting<PlayedThreshold>(0.5, u"Playback/PlayedThreshold"_s);

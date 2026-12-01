@@ -31,10 +31,11 @@
 #include "core/playlist/parsers/cueparser.h"
 #include "core/playlist/playlisthandler.h"
 #include "core/playlist/playlistloader.h"
-#include <core/coresettings.h>
 
+#include <core/coresettings.h>
 #include <core/engine/audioloader.h>
 #include <core/engine/input/ratingtagpolicy.h>
+#include <core/playlist/cuemetadata.h>
 #include <utils/database/dbconnectionhandler.h>
 #include <utils/database/dbconnectionpool.h>
 #include <utils/database/dbconnectionprovider.h>
@@ -1283,7 +1284,7 @@ TEST_F(UnifiedMusicLibraryTest, RemovingCueEntryRemovesOnlyStaleTrack)
 
     expectFinishedSignal(finishedArgs, request.id, ScanRequest::Library);
     expectSummarySignal(summaryArgs, request.id, ScanRequest::Library, {.added = 0, .updated = 1, .removed = 1});
-    EXPECT_EQ(activeTrackTitles(context().library.tracks()), (QStringList{u"Cue One"_s}));
+    EXPECT_EQ(activeTrackTitles(context().library.tracks()), (QStringList{u"Backing File"_s}));
 }
 
 TEST_F(UnifiedMusicLibraryTest, MultipleScanUpdatesCommitInOrder)
@@ -1451,6 +1452,40 @@ TEST_F(UnifiedMusicLibraryTest, TrackRescanReloadsExternalCueTracks)
         EXPECT_EQ(idsByTrackNumber.at(track.trackNumber()), track.id());
     }
     EXPECT_EQ(activeTrackTitles(cueTracks), (QStringList{u"Cue One Reloaded"_s, u"Cue Two Reloaded"_s}));
+}
+
+TEST_F(UnifiedMusicLibraryTest, CueAlbumEditRefreshesUnselectedTracksWithoutCountingThemAsWrites)
+{
+    createTrackFile(u"global-cue.mp3"_s, u"Backing File"_s);
+    const QString cuePath = context().tempDir.filePath(u"global-cue.cue"_s);
+    writeFile(cuePath, "TITLE \"Old album\"\nFILE \"global-cue.mp3\" MP3\n"
+                       "  TRACK 01 AUDIO\n    TITLE \"Cue One\"\n    INDEX 01 00:00:00\n"
+                       "  TRACK 02 AUDIO\n    TITLE \"Cue Two\"\n    INDEX 01 01:00:00\n");
+    context().playlistLoader->addParser(std::make_unique<CueParser>());
+    context().settings.fileSet(Settings::Core::Internal::LibraryExcludeTypes, QStringList{});
+
+    const auto libraryInfo = addLibrary(u"Global CUE edits"_s);
+
+    ASSERT_GE(libraryInfo.id, 0);
+    waitForSuccessfulScan([&]() { return context().library.rescan(libraryInfo); });
+    auto tracks = context().library.tracks();
+    ASSERT_EQ(tracks.size(), 2);
+
+    Track edited{tracks.front()};
+    edited.setAlbum(u"New album"_s);
+    CueMetadataIO::setEditDestination(edited, CueEditDestination::CueSheet);
+    const auto written = context().library.writeTrackMetadata({edited});
+    ASSERT_TRUE(waitForCondition([&]() { return written.finished.isFinished(); }));
+    EXPECT_EQ(written.finished.result().failed, 0);
+    EXPECT_EQ(written.finished.result().succeeded, 1);
+    ASSERT_TRUE(waitForCondition([&]() {
+        return std::ranges::all_of(context().library.tracks(),
+                                   [](const Track& track) { return track.album() == u"New album"_s; });
+    }));
+    EXPECT_EQ(activeTrackTitles(context().library.tracks()), (QStringList{u"Cue One"_s, u"Cue Two"_s}));
+    for(const auto& track : context().library.tracks()) {
+        EXPECT_FALSE(track.hasExtraProperty(QString::fromLatin1(CueEditDestinationProperty)));
+    }
 }
 
 TEST_F(UnifiedMusicLibraryTest, DeferredWritesMergeMetadataAndStatsSnapshots)

@@ -50,14 +50,15 @@ bool allDbOnlyTracks(const TrackList& tracks)
 } // namespace
 
 TagEditorPropertiesTab::TagEditorPropertiesTab(ActionManager* actionManager, TagEditorFieldRegistry* registry,
-                                               SettingsManager* settings, QWidget* parent)
+                                               std::shared_ptr<AudioLoader> audioLoader, SettingsManager* settings,
+                                               QWidget* parent)
     : PropertiesTabWidget{parent}
     , m_settings{settings}
     , m_session{nullptr}
     , m_activeTrackIndex{-1}
     , m_hasPendingMetadataChanges{false}
     , m_hasPendingStatChanges{false}
-    , m_editor{new TagEditorEditor(actionManager, registry, settings, this)}
+    , m_editor{new TagEditorEditor(actionManager, registry, std::move(audioLoader), settings, this)}
 {
     setObjectName(u"TagEditorPropertiesTab"_s);
     setMinimumSize(300, 400);
@@ -115,6 +116,10 @@ bool TagEditorPropertiesTab::hasPendingScopeChanges() const
 
 bool TagEditorPropertiesTab::commitPendingChanges()
 {
+    if(m_editor->hasChanges() && !m_editor->canSave()) {
+        return false;
+    }
+
     const TrackList changedTracks = commitCurrentScopeEdits();
     if(!changedTracks.empty()) {
         Q_EMIT tracksChanged(changedTracks);
@@ -124,6 +129,10 @@ bool TagEditorPropertiesTab::commitPendingChanges()
 
 void TagEditorPropertiesTab::apply()
 {
+    if(m_editor->hasChanges() && !m_editor->canSave()) {
+        return;
+    }
+
     const TrackList changedTracks = commitCurrentScopeEdits();
     if(!changedTracks.empty()) {
         Q_EMIT tracksChanged(changedTracks);
@@ -197,7 +206,7 @@ void TagEditorPropertiesTab::autoFillValues()
         Q_EMIT tracksChanged(committedTracks);
     }
 
-    const TrackList tracks = activeTracks();
+    const TrackList tracks = m_editor->tracks();
     if(tracks.empty()) {
         return;
     }

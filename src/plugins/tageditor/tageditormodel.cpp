@@ -25,6 +25,7 @@
 
 #include <core/constants.h>
 #include <core/library/libraryutils.h>
+#include <core/playlist/cuemetadata.h>
 #include <core/scripting/scripttrackwriter.h>
 #include <gui/guisettings.h>
 #include <gui/guiutils.h>
@@ -157,6 +158,7 @@ public:
     SettingsManager* m_settings;
 
     TrackList m_tracks;
+    CueEditDestination m_destination{CueEditDestination::Automatic};
 
     QString m_defaultFieldtext{u"<input field name>"_s};
     std::vector<TagEditorField> m_fields;
@@ -205,7 +207,6 @@ bool TagEditorModelPrivate::updateTrackMetadata(const TagEditorField& field, con
         return tag.compare(QLatin1StringView{metadataField}, Qt::CaseInsensitive) == 0;
     };
 
-    const bool isLove   = checkTag(Constants::MetaData::Loved) || checkTag(Constants::MetaData::LoveEditor);
     const bool isList   = split || field.multivalue;
     const bool isRating = checkTag(Constants::MetaData::Rating) || checkTag(Constants::MetaData::RatingEditor)
                        || checkTag(Constants::MetaData::RatingNormalized) || checkTag(Constants::MetaData::Stars);
@@ -225,7 +226,9 @@ bool TagEditorModelPrivate::updateTrackMetadata(const TagEditorField& field, con
     }
 
     for(int i{0}; Track& track : m_tracks) {
-        if(track.hasCue() && !isRating && !isLove) {
+        if(track.hasCue() && checkTag(Constants::MetaData::TrackNumber)
+           && CueMetadataIO::editDestination(track) == CueEditDestination::CueSheet) {
+            ++i;
             continue;
         }
 
@@ -267,6 +270,17 @@ TrackList TagEditorModel::tracks() const
     return p->m_tracks;
 }
 
+void TagEditorModel::setEditDestination(CueEditDestination destination)
+{
+    p->m_destination = destination;
+    for(auto& track : p->m_tracks) {
+        CueMetadataIO::setEditDestination(track, destination);
+    }
+    if(rowCount({}) > 0) {
+        Q_EMIT dataChanged(index(0, 0, {}), index(rowCount({}) - 1, 1, {}));
+    }
+}
+
 void TagEditorModel::populate(TagEditorDataPtr data)
 {
     beginResetModel();
@@ -280,6 +294,9 @@ void TagEditorModel::populate(TagEditorDataPtr data)
     }
 
     p->m_tracks = std::move(data->tracks);
+    for(auto& track : p->m_tracks) {
+        CueMetadataIO::setEditDestination(track, p->m_destination);
+    }
     p->m_fields = std::move(data->fields);
     p->m_tags   = std::move(data->tags);
 
@@ -596,6 +613,13 @@ Qt::ItemFlags TagEditorModel::flags(const QModelIndex& index) const
 
     auto flags = ExtendableTableModel::flags(index);
 
+    const QString field = index.data(TagEditorItem::ScriptField).toString();
+    if(field.compare(QLatin1StringView{Constants::MetaData::TrackNumber}, Qt::CaseInsensitive) == 0
+       && std::ranges::any_of(p->m_tracks, [](const Track& track) {
+              return track.hasCue() && CueMetadataIO::editDestination(track) == CueEditDestination::CueSheet;
+          })) {
+        return flags & ~Qt::ItemIsEditable;
+    }
     if((index.column() != 0 || !index.data(TagEditorItem::IsDefault).toBool())) {
         flags |= Qt::ItemIsEditable;
     }

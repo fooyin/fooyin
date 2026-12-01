@@ -22,13 +22,18 @@
 #include "trackstatisticsdialog.h"
 
 #include <core/coresettings.h>
+#include <core/playlist/cuedocument.h>
 #include <gui/guiconstants.h>
 #include <utils/settings/settingsmanager.h>
 
 #include <QCheckBox>
+#include <QComboBox>
 #include <QGridLayout>
 #include <QGroupBox>
+#include <QLabel>
 #include <QPushButton>
+
+using namespace Qt::StringLiterals;
 
 namespace Fooyin {
 class LibraryMetadataPageWidget : public SettingsPageWidget
@@ -45,6 +50,8 @@ public:
 private:
     SettingsManager* m_settings;
 
+    QComboBox* m_cuePriority;
+    QComboBox* m_cueEditDestination;
     QCheckBox* m_useVariousCompilations;
     QCheckBox* m_saveRatings;
     QCheckBox* m_savePlaycounts;
@@ -54,6 +61,8 @@ private:
 
 LibraryMetadataPageWidget::LibraryMetadataPageWidget(MusicLibrary* library, SettingsManager* settings)
     : m_settings{settings}
+    , m_cuePriority{new QComboBox(this)}
+    , m_cueEditDestination{new QComboBox(this)}
     , m_useVariousCompilations{new QCheckBox(tr("Use ‘Various Artists’ for compilations"), this)}
     , m_saveRatings{new QCheckBox(tr("Save ratings to file tags when possible"), this)}
     , m_savePlaycounts{new QCheckBox(tr("Save playcounts to file tags when possible"), this)}
@@ -87,9 +96,34 @@ LibraryMetadataPageWidget::LibraryMetadataPageWidget(MusicLibrary* library, Sett
     playbackStatsLayout->addWidget(m_overwritePlaycountsOnReload, row++, 0);
     playbackStatsLayout->addWidget(m_overwriteRatingsOnReload, row++, 0);
 
+    for(auto* combo : {m_cuePriority, m_cueEditDestination}) {
+        combo->addItem(tr("Automatic"), 0);
+        combo->addItem(tr("Audio files"), 1);
+        combo->addItem(tr("CUE sheet"), 2);
+    }
+
+    m_cuePriority->setToolTip(
+        tr("Automatic prefers file tags for individual files and CUE metadata for shared audio "
+           "files.\nMissing fields use the other source. Reload tracks to apply a changed priority."));
+    m_cueEditDestination->setToolTip(
+        tr("Automatic saves edits to individual audio files or to CUE metadata for shared "
+           "audio files.\nValues from a higher-priority source can override saved edits."));
+
+    auto* cueGroup  = new QGroupBox(tr("CUE Sheets"), this);
+    auto* cueLayout = new QGridLayout(cueGroup);
+
+    row = 0;
+    cueLayout->addWidget(new QLabel(tr("Prefer metadata from") + u":"_s, cueGroup), row, 0);
+    cueLayout->addWidget(m_cuePriority, row++, 1);
+    cueLayout->addWidget(new QLabel(tr("Save metadata changes to") + u":"_s, cueGroup), row, 0);
+    cueLayout->addWidget(m_cueEditDestination, row++, 1);
+    cueLayout->setColumnStretch(2, 1);
+
     auto* mainLayout = new QGridLayout(this);
-    row              = 0;
+
+    row = 0;
     mainLayout->addWidget(metadataGroup, row++, 0);
+    mainLayout->addWidget(cueGroup, row++, 0);
     mainLayout->addWidget(playbackStatsGroup, row++, 0);
     mainLayout->setRowStretch(row, 1);
 
@@ -100,6 +134,10 @@ LibraryMetadataPageWidget::LibraryMetadataPageWidget(MusicLibrary* library, Sett
 void LibraryMetadataPageWidget::load()
 {
     m_useVariousCompilations->setChecked(m_settings->value<Settings::Core::UseVariousForCompilations>());
+    m_cuePriority->setCurrentIndex(
+        m_cuePriority->findData(m_settings->value(QString::fromLatin1(CueMetadataPriorityKey)).toInt()));
+    m_cueEditDestination->setCurrentIndex(
+        m_cueEditDestination->findData(m_settings->value(QString::fromLatin1(CueEditDestinationKey)).toInt()));
     m_saveRatings->setChecked(m_settings->value<Settings::Core::SaveRatingToMetadata>());
     m_savePlaycounts->setChecked(m_settings->value<Settings::Core::SavePlaycountToMetadata>());
     m_overwriteRatingsOnReload->setChecked(m_settings->value<Settings::Core::OverwriteRatingOnReload>());
@@ -109,6 +147,8 @@ void LibraryMetadataPageWidget::load()
 void LibraryMetadataPageWidget::apply()
 {
     m_settings->set<Settings::Core::UseVariousForCompilations>(m_useVariousCompilations->isChecked());
+    m_settings->set(QString::fromLatin1(CueMetadataPriorityKey), m_cuePriority->currentData());
+    m_settings->set(QString::fromLatin1(CueEditDestinationKey), m_cueEditDestination->currentData());
     m_settings->set<Settings::Core::SaveRatingToMetadata>(m_saveRatings->isChecked());
     m_settings->set<Settings::Core::SavePlaycountToMetadata>(m_savePlaycounts->isChecked());
     m_settings->set<Settings::Core::OverwriteRatingOnReload>(m_overwriteRatingsOnReload->isChecked());
@@ -118,6 +158,8 @@ void LibraryMetadataPageWidget::apply()
 void LibraryMetadataPageWidget::reset()
 {
     m_settings->reset<Settings::Core::UseVariousForCompilations>();
+    m_settings->reset(QString::fromLatin1(CueMetadataPriorityKey));
+    m_settings->reset(QString::fromLatin1(CueEditDestinationKey));
     m_settings->reset<Settings::Core::SaveRatingToMetadata>();
     m_settings->reset<Settings::Core::SavePlaycountToMetadata>();
     m_settings->reset<Settings::Core::OverwriteRatingOnReload>();

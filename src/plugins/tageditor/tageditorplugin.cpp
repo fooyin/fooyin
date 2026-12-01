@@ -139,9 +139,9 @@ void TagEditorPlugin::initialise(const GuiPluginContext& context)
 
 TagEditorPropertiesTab* TagEditorPlugin::createEditor(const TrackList& tracks)
 {
-    auto* tagEditor = new TagEditorPropertiesTab(m_actionManager, m_registry, m_settings);
-    tagEditor->setReadOnly(!canWriteTracks(tracks, m_audioLoader));
+    auto* tagEditor = new TagEditorPropertiesTab(m_actionManager, m_registry, m_audioLoader, m_settings);
     tagEditor->setTracks(tracks);
+    QObject::connect(m_library, &MusicLibrary::tracksMetadataChanged, tagEditor, &PropertiesTabWidget::tracksReloaded);
     QObject::connect(tagEditor, &TagEditorPropertiesTab::trackMetadataChanged, tagEditor,
                      [this, tagEditor](const TrackList& changedTracks) {
                          Q_EMIT tagEditor->writeRequestStarted(m_library->writeTrackMetadata(changedTracks));

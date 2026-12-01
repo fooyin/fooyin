@@ -92,6 +92,8 @@ fooyin_add_test(test_playbacksession core/playback/playbacksessiontest.cpp)
 fooyin_add_test(test_playercontroller core/playback/playercontrollertest.cpp ${CMAKE_SOURCE_DIR}/data/data.qrc)
 fooyin_add_test(test_playlistnavigator core/playback/playlistnavigatortest.cpp)
 
+fooyin_add_test(test_cuedocument core/playlist/cuedocumenttest.cpp)
+fooyin_add_test(test_cuemetadata core/playlist/cuemetadatatest.cpp)
 fooyin_add_test(test_cueparser core/playlist/cueparsertest.cpp data/playlists.qrc)
 fooyin_add_test(test_cuewriter core/playlist/cuewritertest.cpp ${CMAKE_SOURCE_DIR}/src/core/playlist/cuewriter.cpp)
 fooyin_add_test(test_m3uparser core/playlist/m3uparsertest.cpp data/playlists.qrc)

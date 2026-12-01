@@ -35,8 +35,6 @@
 #include <QPushButton>
 #include <QVBoxLayout>
 
-#include <unordered_map>
-
 using namespace Qt::StringLiterals;
 
 constexpr auto DontAskAgain = "TagEditor/DontAskAgain";
@@ -58,7 +56,7 @@ TagEditorPanel::TagEditorPanel(ActionManager* actionManager, TagEditorFieldRegis
     , m_audioLoader{std::move(audioLoader)}
     , m_selectionController{selectionController}
     , m_settings{settings}
-    , m_editor{new TagEditorEditor(actionManager, registry, settings, this)}
+    , m_editor{new TagEditorEditor(actionManager, registry, m_audioLoader, settings, this)}
     , m_applyButton{new QPushButton(tr("Apply"), this)}
 {
     setObjectName(TagEditorPanel::name());
@@ -69,6 +67,7 @@ TagEditorPanel::TagEditorPanel(ActionManager* actionManager, TagEditorFieldRegis
     m_editor->addTool(m_applyButton);
 
     QObject::connect(m_applyButton, &QPushButton::clicked, this, &TagEditorPanel::apply);
+    QObject::connect(m_editor, &TagEditorEditor::saveAvailabilityChanged, m_applyButton, &QPushButton::setEnabled);
     QObject::connect(m_editor, &TagEditorEditor::autoFillValuesRequested, this, &TagEditorPanel::autoFillValues);
     QObject::connect(m_selectionController, &TrackSelectionController::displaySelectionChanged, this,
                      &TagEditorPanel::selectionChanged);
@@ -133,6 +132,9 @@ bool TagEditorPanel::apply()
     if(!m_editor->hasChanges()) {
         return true;
     }
+    if(!m_editor->canSave()) {
+        return false;
+    }
 
     const bool statOnly = m_editor->hasOnlyStatChanges();
     const auto stats    = m_editor->changedStats();
@@ -193,28 +195,6 @@ void TagEditorPanel::autoFillValues()
 void TagEditorPanel::updateForTracks(const TrackList& tracks)
 {
     m_currentTracks = tracks;
-
-    std::unordered_map<QString, bool> writableByExtension;
-    writableByExtension.reserve(8);
-
-    const bool hasTracks = !tracks.empty();
-    const bool canWrite
-        = hasTracks && std::ranges::all_of(tracks, [this, &writableByExtension](const Track& track) {
-              if(track.hasCue() || track.isInArchive() || track.isDatabaseOnlyMetadata()) {
-                  return track.isMetadataEditable(false);
-              }
-
-              const QString extension = track.extension();
-              if(const auto it = writableByExtension.find(extension); it != writableByExtension.cend()) {
-                  return it->second;
-              }
-
-              const bool writable = m_audioLoader->canWriteMetadata(track);
-              writableByExtension.emplace(extension, writable);
-              return writable;
-          });
-    m_applyButton->setEnabled(canWrite);
-    m_editor->setReadOnly(!canWrite);
     m_editor->setTracks(tracks);
 }
 

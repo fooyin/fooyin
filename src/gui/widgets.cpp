@@ -116,6 +116,7 @@
 #include <core/library/libraryfilterregistry.h>
 #include <core/library/musiclibrary.h>
 #include <core/player/playercontroller.h>
+#include <core/playlist/cuedocument.h>
 #include <core/playlist/playlisthandler.h>
 #include <core/playlist/playlistloader.h>
 #include <gui/coverprovider.h>
@@ -875,6 +876,45 @@ void Widgets::registerAdvancedSettings()
          .editor      = AdvancedSettingStringListLineEdit{.separator = u';'},
          .normalise   = normaliseExtraTagNames,
          .validate    = {}});
+
+    const auto normaliseCueFields = [](const QVariant& value) {
+        return QVariant::fromValue(CueMetadataScope::normaliseFields(value.toStringList()));
+    };
+
+    const auto validateCueFields = [](const QVariant& value) -> QString {
+        for(const auto& field : value.toStringList()) {
+            if(CueMetadataScope::isProtectedField(field)) {
+                return tr("The CUE scope of ‘%1’ cannot be changed.").arg(field);
+            }
+            if(!std::ranges::all_of(field, [](QChar ch) { return ch.isLetterOrNumber() || ch == u'_'; })) {
+                return tr("Field names may contain only letters, numbers and underscores.");
+            }
+        }
+        return {};
+    };
+
+    advancedSettingsRegistry->add(
+        CueGlobalFieldsKey, CueMetadataScope::defaultGlobalFields(),
+        {.category    = {tr("Tagging"), tr("CUE Sheets")},
+         .label       = tr("Fields always saved globally"),
+         .description = tr("Semicolon-separated metadata field names\n"
+                           "Edits update the global CUE field and remove its track overrides.\n"
+                           "This list takes precedence over fields that preserve their existing scope."),
+         .editor      = AdvancedSettingStringListLineEdit{.separator = u';'},
+         .normalise   = normaliseCueFields,
+         .validate    = validateCueFields});
+    advancedSettingsRegistry->add(
+        CueInheritedFieldsKey, CueMetadataScope::defaultInheritedFields(),
+        {.category = {tr("Tagging"), tr("CUE Sheets")},
+         .label    = tr("Fields that preserve their existing scope"),
+         .description
+         = tr("Semicolon-separated metadata field names.\nInherited global fields are edited globally, "
+              "while existing track overrides remain track-specific.\nMissing fields are added to the edited track. "
+              "Fields absent from both scope lists are saved per track."),
+         .editor    = AdvancedSettingStringListLineEdit{.separator = u';'},
+         .normalise = normaliseCueFields,
+         .validate  = validateCueFields});
+
     advancedSettingsRegistry->add<Settings::Core::PreserveTimestamps>(
         {.category    = {tr("Tagging")},
          .label       = tr("Preserve timestamps"),

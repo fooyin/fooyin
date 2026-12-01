@@ -27,6 +27,7 @@
 #include <utils/tablemodel.h>
 
 namespace Fooyin {
+enum class CueEditDestination : uint8_t;
 class SettingsManager;
 
 namespace TagEditor {
@@ -46,6 +47,7 @@ public:
 
     void populate(TagEditorDataPtr data);
 
+    void setEditDestination(CueEditDestination destination);
     void setRatingRow(int row);
     void setLoveRow(int row);
 

@@ -21,10 +21,9 @@
 
 #include "fycore_export.h"
 
+#include <core/playlist/cuedocument.h>
 #include <core/playlist/playlistparser.h>
 #include <core/track.h>
-
-struct CueSheet;
 
 namespace Fooyin {
 class FYCORE_EXPORT CueParser : public PlaylistParser
@@ -39,12 +38,7 @@ public:
 
     TrackList readPlaylist(QIODevice* device, const QString& filepath, const QDir& dir,
                            const ReadPlaylistEntry& readEntry, bool skipNotFound) override;
-
-private:
-    TrackList readCueTracks(QIODevice* device, const QString& filepath, const QDir& dir,
-                            const ReadPlaylistEntry& readEntry, bool skipNotFound);
-    TrackList readEmbeddedCueTracks(QIODevice* device, const QString& filepath, const ReadPlaylistEntry& readEntry);
-    void processCueLine(CueSheet& sheet, const QString& line, Track& track, QString& trackPath, const QDir& dir,
-                        const ReadPlaylistEntry& readEntry, TrackList& tracks);
+    TrackList readPlaylist(QIODevice* device, const QString& filepath, const QDir& dir,
+                           const ReadPlaylistEntry& readEntry, bool skipNotFound, CueMetadataPriority priority);
 };
 } // namespace Fooyin

@@ -28,6 +28,8 @@
 
 #include <core/constants.h>
 #include <core/coresettings.h>
+#include <core/engine/audioloader.h>
+#include <core/playlist/cuemetadata.h>
 #include <gui/widgets/autoheaderview.h>
 #include <gui/widgets/multilinedelegate.h>
 #include <gui/widgets/toolbutton.h>
@@ -37,8 +39,13 @@
 #include <utils/settings/settingsmanager.h>
 #include <utils/stardelegate.h>
 
+#include <QComboBox>
+#include <QHBoxLayout>
 #include <QHeaderView>
+#include <QLabel>
 #include <QMenu>
+#include <QSignalBlocker>
+#include <QStandardItemModel>
 #include <QTimer>
 #include <QTimerEvent>
 #include <QVBoxLayout>
@@ -47,9 +54,10 @@ using namespace Qt::StringLiterals;
 
 namespace Fooyin::TagEditor {
 TagEditorEditor::TagEditorEditor(ActionManager* actionManager, TagEditorFieldRegistry* registry,
-                                 SettingsManager* settings, QWidget* parent)
+                                 std::shared_ptr<AudioLoader> audioLoader, SettingsManager* settings, QWidget* parent)
     : QWidget{parent}
     , m_registry{registry}
+    , m_audioLoader{std::move(audioLoader)}
     , m_settings{settings}
     , m_readOnly{false}
     , m_loading{false}
@@ -57,6 +65,9 @@ TagEditorEditor::TagEditorEditor(ActionManager* actionManager, TagEditorFieldReg
     , m_view{new TagEditorView(actionManager, this)}
     , m_model{new TagEditorModel(settings, this)}
     , m_header{new AutoHeaderView(Qt::Horizontal, this)}
+    , m_destinationTools{new QWidget(this)}
+    , m_cueDestination{new QComboBox(m_destinationTools)}
+    , m_destinationWritable{false}
     , m_populationRequest{0}
     , m_autocompleteDelegate{new TagEditorAutocompleteDelegate(this)}
     , m_multilineDelegate{nullptr}
@@ -76,6 +87,16 @@ TagEditorEditor::TagEditorEditor(ActionManager* actionManager, TagEditorFieldReg
     layout->setContentsMargins({});
     layout->addWidget(m_view);
 
+    m_cueDestination->addItem(tr("Automatic"), static_cast<int>(CueEditDestination::Automatic));
+    m_cueDestination->addItem(tr("Audio files"), static_cast<int>(CueEditDestination::AudioFiles));
+    m_cueDestination->addItem(tr("CUE sheet"), static_cast<int>(CueEditDestination::CueSheet));
+    m_destinationTools->hide();
+
+    auto* destinationLayout = new QHBoxLayout(m_destinationTools);
+    destinationLayout->setContentsMargins({});
+    destinationLayout->addWidget(new QLabel(tr("Save changes to") + u":"_s, m_destinationTools));
+    destinationLayout->addWidget(m_cueDestination);
+
     m_header->setStretchEnabled(true);
     m_header->setStretchLastSection(true);
     m_view->setHorizontalHeader(m_header);
@@ -92,6 +113,7 @@ TagEditorEditor::TagEditorEditor(ActionManager* actionManager, TagEditorFieldReg
     toolsMenu->addAction(m_changeFields);
     m_toolsButton->setMenu(toolsMenu);
     m_view->addCustomTool(m_toolsButton);
+    m_view->addCustomTool(m_destinationTools, Qt::AlignRight);
 
     QObject::connect(m_header, &AutoHeaderView::stateRestored, this, [this]() { m_firstReset = false; });
     QObject::connect(m_model, &QAbstractItemModel::rowsInserted, m_view, &QTableView::resizeRowsToContents);
@@ -111,13 +133,14 @@ TagEditorEditor::TagEditorEditor(ActionManager* actionManager, TagEditorFieldReg
     QObject::connect(m_model, &QAbstractItemModel::rowsRemoved, this, &TagEditorEditor::updatePendingScopeState);
     QObject::connect(m_view->selectionModel(), &QItemSelectionModel::selectionChanged, this, [this]() {
         const QModelIndexList selected = m_view->selectionModel()->selectedIndexes();
-        m_view->removeRowAction()->setEnabled(!m_readOnly && !m_loading && !selected.empty());
+        m_view->removeRowAction()->setEnabled(canSave() && !selected.empty());
     });
     QObject::connect(m_autoTrackNum, &QAction::triggered, m_model, &TagEditorModel::autoNumberTracks);
     QObject::connect(m_autoFillValuesAction, &QAction::triggered, this, &TagEditorEditor::autoFillValuesRequested);
     QObject::connect(m_changeFields, &QAction::triggered, this,
                      [this]() { m_settings->settingsDialog()->openAtPage(Constants::Page::TagEditorFields); });
     QObject::connect(&m_populator, &TagEditorPopulator::populated, this, &TagEditorEditor::populationFinished);
+    QObject::connect(m_cueDestination, &QComboBox::currentIndexChanged, this, &TagEditorEditor::updateDestination);
 
     m_settings->subscribe(SettingsKeys::EditValuesOnSingleClick, this, &TagEditorEditor::updateEditState);
 }
@@ -135,8 +158,19 @@ void TagEditorEditor::setTracks(const TrackList& tracks)
     const auto items = m_registry->items();
     configureDelegates(items);
 
+    const bool sameSelection
+        = m_tracks.size() == tracks.size()
+       && std::equal(m_tracks.begin(), m_tracks.end(), tracks.begin(),
+                     [](const Track& left, const Track& right) { return left.sameIdentityAs(right); });
+    if(!sameSelection) {
+        const QSignalBlocker blocker{m_cueDestination};
+        m_cueDestination->setCurrentIndex(0);
+    }
     m_tracks = tracks;
-
+    for(auto& track : m_tracks) {
+        CueMetadataIO::setEditDestination(track, CueEditDestination::Automatic);
+    }
+    updateDestination();
     scheduleRefresh();
 
     const auto refreshEditor = [this]() {
@@ -157,24 +191,60 @@ void TagEditorEditor::setReadOnly(bool readOnly)
     updateEditState();
 }
 
-void TagEditorEditor::updateEditState()
+bool TagEditorEditor::hasChanges() const
 {
-    const bool readOnly                = m_readOnly || m_loading;
-    const bool editValuesOnSingleClick = m_settings->value(SettingsKeys::EditValuesOnSingleClick).toBool();
+    return !m_loading && m_model->haveChanges();
+}
 
-    QAbstractItemView::EditTriggers triggers{QAbstractItemView::NoEditTriggers};
-    if(!readOnly) {
-        triggers |= QAbstractItemView::DoubleClicked | QAbstractItemView::EditKeyPressed;
-        if(editValuesOnSingleClick) {
-            triggers |= QAbstractItemView::SelectedClicked;
-        }
+bool TagEditorEditor::canSave() const
+{
+    return !m_readOnly && m_destinationWritable && !m_loading;
+}
+
+bool TagEditorEditor::hasOnlyStatChanges() const
+{
+    return !m_loading && m_model->haveOnlyStatChanges();
+}
+
+Track::Stats TagEditorEditor::changedStats() const
+{
+    return m_model->changedStats();
+}
+
+TrackList TagEditorEditor::tracks() const
+{
+    return m_model->tracks();
+}
+
+TrackList TagEditorEditor::applyChanges()
+{
+    if(!canSave() || !m_model->haveChanges()) {
+        return {};
     }
-    m_view->setTagEditTriggers(triggers);
 
-    m_view->addRowAction()->setDisabled(readOnly);
-    m_view->removeRowAction()->setDisabled(readOnly || m_view->selectionModel()->selectedIndexes().empty());
-    m_autoTrackNum->setDisabled(readOnly);
-    m_autoFillValuesAction->setDisabled(readOnly);
+    m_model->applyChanges();
+    updatePendingScopeState();
+    return m_model->tracks();
+}
+
+void TagEditorEditor::addTool(QWidget* widget)
+{
+    m_view->addCustomTool(widget);
+}
+
+AutoHeaderView* TagEditorEditor::header() const
+{
+    return m_header;
+}
+
+void TagEditorEditor::timerEvent(QTimerEvent* event)
+{
+    if(event->timerId() == m_resetTimer.timerId()) {
+        m_resetTimer.stop();
+        refreshModel();
+    }
+
+    QWidget::timerEvent(event);
 }
 
 void TagEditorEditor::configureDelegates(const std::vector<TagEditorField>& items)
@@ -225,6 +295,16 @@ void TagEditorEditor::configureDelegates(const std::vector<TagEditorField>& item
     }
 }
 
+void TagEditorEditor::scheduleRefresh()
+{
+    m_populator.request(++m_populationRequest);
+
+    m_loading = true;
+    updateEditState();
+    updatePendingScopeState();
+    m_resetTimer.start(50, this);
+}
+
 void TagEditorEditor::refreshModel()
 {
     if(!m_populatorThread.isRunning()) {
@@ -240,26 +320,6 @@ void TagEditorEditor::refreshModel()
                     token = populator->prepareWork()] { populator->run(requestId, tracks, items, separators, token); });
 }
 
-void TagEditorEditor::scheduleRefresh()
-{
-    m_populator.request(++m_populationRequest);
-
-    m_loading = true;
-    updateEditState();
-    updatePendingScopeState();
-    m_resetTimer.start(50, this);
-}
-
-void TagEditorEditor::timerEvent(QTimerEvent* event)
-{
-    if(event->timerId() == m_resetTimer.timerId()) {
-        m_resetTimer.stop();
-        refreshModel();
-    }
-
-    QWidget::timerEvent(event);
-}
-
 void TagEditorEditor::populationFinished(TagEditorDataPtr result)
 {
     if(!result || result->requestId != m_populationRequest) {
@@ -273,45 +333,101 @@ void TagEditorEditor::populationFinished(TagEditorDataPtr result)
     updatePendingScopeState();
 }
 
-bool TagEditorEditor::hasChanges() const
+void TagEditorEditor::updateEditState()
 {
-    return !m_loading && m_model->haveChanges();
+    const bool readOnly                = !canSave();
+    const bool editValuesOnSingleClick = m_settings->value(SettingsKeys::EditValuesOnSingleClick).toBool();
+
+    QAbstractItemView::EditTriggers triggers{QAbstractItemView::NoEditTriggers};
+    if(!readOnly) {
+        triggers |= QAbstractItemView::DoubleClicked | QAbstractItemView::EditKeyPressed;
+        if(editValuesOnSingleClick) {
+            triggers |= QAbstractItemView::SelectedClicked;
+        }
+    }
+    m_view->setTagEditTriggers(triggers);
+
+    m_view->addRowAction()->setDisabled(readOnly);
+    m_view->removeRowAction()->setDisabled(readOnly || m_view->selectionModel()->selectedIndexes().empty());
+    m_autoTrackNum->setDisabled(readOnly || std::ranges::any_of(m_tracks, [](const Track& track) {
+                                    return track.hasCue()
+                                        && CueMetadataIO::editDestination(track) == CueEditDestination::CueSheet;
+                                }));
+    m_autoFillValuesAction->setDisabled(readOnly);
+
+    Q_EMIT saveAvailabilityChanged(canSave());
 }
 
-Track::Stats TagEditorEditor::changedStats() const
+void TagEditorEditor::updateDestination()
 {
-    return m_model->changedStats();
-}
+    const bool hasCue = std::ranges::any_of(m_tracks, &Track::hasCue);
 
-bool TagEditorEditor::hasOnlyStatChanges() const
-{
-    return !m_loading && m_model->haveOnlyStatChanges();
-}
+    const auto writable = [this](const Track& original, CueEditDestination destination) {
+        if(!original.hasCue() && destination == CueEditDestination::CueSheet) {
+            return false;
+        }
+        Track track{original};
+        CueMetadataIO::setEditDestination(track, destination);
+        return track.isMetadataEditable(m_audioLoader->canWriteMetadata(track));
+    };
 
-TrackList TagEditorEditor::tracks() const
-{
-    return m_model->tracks();
-}
-
-TrackList TagEditorEditor::applyChanges()
-{
-    if(m_loading || !m_model->haveChanges()) {
-        return {};
+    const auto* items = qobject_cast<QStandardItemModel*>(m_cueDestination->model());
+    for(int row{0}; row < m_cueDestination->count(); ++row) {
+        const auto destination = static_cast<CueEditDestination>(m_cueDestination->itemData(row).toInt());
+        const bool available   = !m_tracks.empty() && std::ranges::all_of(m_tracks, [&](const Track& track) {
+            return writable(track, destination);
+        });
+        if(items) {
+            items->item(row)->setEnabled(available);
+        }
     }
 
-    m_model->applyChanges();
-    updatePendingScopeState();
-    return m_model->tracks();
-}
+    const auto destination = static_cast<CueEditDestination>(m_cueDestination->currentData().toInt());
+    m_destinationWritable  = !m_tracks.empty() && std::ranges::all_of(m_tracks, [&](const Track& track) {
+        return writable(track, destination);
+    });
 
-void TagEditorEditor::addTool(QWidget* widget)
-{
-    m_view->addCustomTool(widget);
-}
+    const auto destinationName = [](const Track& track) {
+        return !track.hasCue() || CueMetadataIO::editDestination(track) == CueEditDestination::AudioFiles
+                 ? tr("Audio files")
+             : track.hasEmbeddedCue() ? tr("Embedded CUE sheet")
+                                      : tr("CUE sheet");
+    };
 
-AutoHeaderView* TagEditorEditor::header() const
-{
-    return m_header;
+    QStringList automatic;
+    QStringList resolved;
+    for(auto& track : m_tracks) {
+        CueMetadataIO::setEditDestination(track, CueEditDestination::Automatic);
+        const QString automaticName = destinationName(track);
+        if(!automatic.contains(automaticName)) {
+            automatic.append(automaticName);
+        }
+        CueMetadataIO::setEditDestination(track, destination);
+        const QString name = destinationName(track);
+        if(!resolved.contains(name)) {
+            resolved.append(name);
+        }
+    }
+
+    m_cueDestination->setItemText(m_cueDestination->findData(static_cast<int>(CueEditDestination::Automatic)),
+                                  automatic.isEmpty() ? tr("Automatic")
+                                                      : tr("Automatic (%1)").arg(automatic.join(u", "_s)));
+
+    const bool hasEmbeddedCue = std::ranges::any_of(m_tracks, &Track::hasEmbeddedCue);
+    const bool hasExternalCue
+        = std::ranges::any_of(m_tracks, [](const Track& track) { return track.hasCue() && !track.hasEmbeddedCue(); });
+    m_cueDestination->setItemText(
+        m_cueDestination->findData(static_cast<int>(CueEditDestination::CueSheet)),
+        hasEmbeddedCue ? (hasExternalCue ? tr("CUE sheet (external & embedded)") : tr("CUE sheet (embedded)"))
+                       : tr("CUE sheet"));
+
+    m_cueDestination->setToolTip(
+        tr("Save changes to: %1.\nValues from a higher-priority metadata source can override saved edits.")
+            .arg(resolved.join(u", "_s)));
+
+    m_destinationTools->setVisible(hasCue);
+    m_model->setEditDestination(destination);
+    updateEditState();
 }
 
 void TagEditorEditor::updatePendingScopeState()

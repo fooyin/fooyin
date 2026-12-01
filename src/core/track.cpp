@@ -901,7 +901,7 @@ bool Track::isDatabaseOnlyMetadata() const
 
 bool Track::isMetadataEditable(bool sourceWritable) const
 {
-    return !hasCue() && !isInArchive() && ((isInDatabase() && isDatabaseOnlyMetadata()) || sourceWritable);
+    return !isInArchive() && ((isInDatabase() && isDatabaseOnlyMetadata()) || sourceWritable);
 }
 
 QString Track::archivePath() const

@@ -20,6 +20,7 @@
 #include <core/engine/audioloader.h>
 
 #include "input/carrierdecoder.h"
+#include "playlist/cuemetadata.h"
 
 #include <core/coresettings.h>
 #include <core/internalcoresettings.h>
@@ -502,6 +503,9 @@ QStringList AudioLoader::supportedArchiveExtensions() const
 
 bool AudioLoader::canWriteMetadata(const Track& track) const
 {
+    if(track.hasCue()) {
+        return CueMetadataIO::canWrite(*this, track);
+    }
     if(track.isRemote() || !sourceScheme(track.filepath()).isEmpty()) {
         return false;
     }
@@ -909,6 +913,9 @@ QByteArray AudioLoader::readTrackCover(const Track& track, Track::Cover cover) c
 
 bool AudioLoader::writeTrackMetadata(const Track& track, AudioReader::WriteOptions options) const
 {
+    if(track.hasCue()) {
+        return CueMetadataIO::write(*this, track, options);
+    }
     if(track.isInArchive() || track.isRemote() || !sourceScheme(track.filepath()).isEmpty()) {
         return false;
     }

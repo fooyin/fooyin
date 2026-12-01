@@ -94,6 +94,7 @@ public:
 Q_SIGNALS:
     void pendingChangesStateChanged();
     void tracksChanged(const Fooyin::TrackList& tracks);
+    void tracksReloaded(const Fooyin::TrackList& tracks);
     void writeRequestStarted(Fooyin::WriteRequest request);
 };
 

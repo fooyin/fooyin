@@ -29,7 +29,10 @@
 #include <QThread>
 #include <QWidget>
 
+class QComboBox;
+
 namespace Fooyin {
+class AudioLoader;
 class ActionManager;
 class AutoHeaderView;
 class HeartDelegate;
@@ -50,13 +53,15 @@ class TagEditorEditor : public QWidget
     Q_OBJECT
 
 public:
-    explicit TagEditorEditor(ActionManager* actionManager, TagEditorFieldRegistry* registry, SettingsManager* settings,
+    explicit TagEditorEditor(ActionManager* actionManager, TagEditorFieldRegistry* registry,
+                             std::shared_ptr<AudioLoader> audioLoader, SettingsManager* settings,
                              QWidget* parent = nullptr);
     ~TagEditorEditor() override;
 
     void setTracks(const TrackList& tracks);
     void setReadOnly(bool readOnly);
     [[nodiscard]] bool hasChanges() const;
+    [[nodiscard]] bool canSave() const;
     [[nodiscard]] bool hasOnlyStatChanges() const;
     [[nodiscard]] Track::Stats changedStats() const;
     [[nodiscard]] TrackList tracks() const;
@@ -72,6 +77,7 @@ protected:
 Q_SIGNALS:
     void pendingChangesStateChanged();
     void autoFillValuesRequested();
+    void saveAvailabilityChanged(bool available);
 
 private:
     void configureDelegates(const std::vector<TagEditorField>& items);
@@ -79,9 +85,11 @@ private:
     void refreshModel();
     void populationFinished(TagEditorDataPtr result);
     void updateEditState();
+    void updateDestination();
     void updatePendingScopeState();
 
     TagEditorFieldRegistry* m_registry;
+    std::shared_ptr<AudioLoader> m_audioLoader;
     SettingsManager* m_settings;
 
     bool m_readOnly;
@@ -90,6 +98,9 @@ private:
     TagEditorView* m_view;
     TagEditorModel* m_model;
     AutoHeaderView* m_header;
+    QWidget* m_destinationTools;
+    QComboBox* m_cueDestination;
+    bool m_destinationWritable;
 
     QThread m_populatorThread;
     TagEditorPopulator m_populator;

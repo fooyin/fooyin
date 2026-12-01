@@ -354,6 +354,7 @@ private:
     void apply();
     void addWriteRequest(WriteRequest request);
     void updateTracks(const TrackList& tracks);
+    void refreshTracks(const TrackList& tracks);
 
     void buildScopePanel();
     void refreshScopePanel();
@@ -477,13 +478,13 @@ PropertiesDialogWidget::PropertiesDialogWidget(ActionManager* actionManager, Set
     QObject::connect(m_nextTrackAction, &QAction::triggered, this, [this]() { moveScope(1); });
 
     const Context actionContext{m_actionContext};
-    auto* toggleCmd = m_actionManager->registerAction(m_toggleScopeAction,
-                                                      Constants::Actions::TogglePropertiesTrackList, actionContext);
+    const auto* toggleCmd = m_actionManager->registerAction(
+        m_toggleScopeAction, Constants::Actions::TogglePropertiesTrackList, actionContext);
     m_scopeButton->setDefaultAction(toggleCmd->action());
-    auto* previousCmd = m_actionManager->registerAction(m_previousTrackAction,
-                                                        Constants::Actions::PropertiesPreviousTrack, actionContext);
+    const auto* previousCmd = m_actionManager->registerAction(
+        m_previousTrackAction, Constants::Actions::PropertiesPreviousTrack, actionContext);
     m_previousTrackButton->setDefaultAction(previousCmd->action());
-    auto* nextCmd
+    const auto* nextCmd
         = m_actionManager->registerAction(m_nextTrackAction, Constants::Actions::PropertiesNextTrack, actionContext);
     m_nextTrackButton->setDefaultAction(nextCmd->action());
 
@@ -542,6 +543,8 @@ PropertiesDialogWidget::PropertiesDialogWidget(ActionManager* actionManager, Set
             tabPage->setTrackScope(m_session.activeTracks());
             m_tabWidget->insertTab(tab.index(), tabPage, tab.title());
             QObject::connect(tabPage, &PropertiesTabWidget::tracksChanged, this, &PropertiesDialogWidget::updateTracks);
+            QObject::connect(tabPage, &PropertiesTabWidget::tracksReloaded, this,
+                             &PropertiesDialogWidget::refreshTracks);
             QObject::connect(tabPage, &PropertiesTabWidget::pendingChangesStateChanged, this,
                              &PropertiesDialogWidget::refreshScopePanel);
             QObject::connect(tabPage, &PropertiesTabWidget::writeRequestStarted, this,
@@ -620,8 +623,8 @@ void PropertiesDialogWidget::updateTracks(const TrackList& tracks)
     m_scopeModel->invalidateLabels();
     refreshScopePanel();
 
-    auto* sourceWidget = qobject_cast<PropertiesTabWidget*>(sender());
-    for(auto& tab : m_tabs) {
+    const auto* sourceWidget = qobject_cast<PropertiesTabWidget*>(sender());
+    for(const auto& tab : m_tabs) {
         auto* widget = tab.widget(m_session.workingTracks());
         if(!widget || widget == sourceWidget) {
             continue;
@@ -630,6 +633,50 @@ void PropertiesDialogWidget::updateTracks(const TrackList& tracks)
         widget->setSession(&m_session);
         applyTrackScope(widget);
     }
+}
+
+void PropertiesDialogWidget::refreshTracks(const TrackList& tracks)
+{
+    const bool relevant = std::ranges::any_of(tracks, [this](const Track& updated) {
+        return std::ranges::any_of(m_session.workingTracks(),
+                                   [&updated](const Track& track) { return track.sameIdentityAs(updated); });
+    });
+    if(!relevant || !commitCurrentTabPendingChanges()) {
+        return;
+    }
+
+    TrackList originals{m_session.originalTracks()};
+    TrackList pending;
+    bool refreshed{false};
+    for(int i{0}; std::cmp_less(i, originals.size()); ++i) {
+        if(m_session.trackRevision(i) > 0) {
+            pending.push_back(m_session.workingTracks()[i]);
+            continue;
+        }
+
+        const auto updated = std::ranges::find_if(
+            tracks, [&original = originals[i]](const Track& track) { return original.sameIdentityAs(track); });
+        if(updated != tracks.end()) {
+            originals[i] = *updated;
+            refreshed    = true;
+        }
+    }
+    if(!refreshed) {
+        return;
+    }
+
+    const auto scope = m_session.activeTrackIndexes();
+    m_session.reset(originals);
+    m_session.updateTracks(pending);
+    m_session.setActiveTrackIndexes(scope);
+    m_scopeModel->invalidateLabels();
+
+    for(const auto& tab : m_tabs) {
+        if(auto* widget = tab.widget(m_session.workingTracks())) {
+            applyTrackScope(widget);
+        }
+    }
+    refreshScopePanel();
 }
 
 void PropertiesDialogWidget::currentTabChanged(int index)
@@ -703,7 +750,7 @@ void PropertiesDialogWidget::updateTabAvailability()
     const TrackList activeTracks = m_session.activeTracks();
 
     for(const auto& tab : m_tabs) {
-        auto* widget = tab.widget(m_session.workingTracks());
+        const auto* widget = tab.widget(m_session.workingTracks());
         if(!widget) {
             continue;
         }

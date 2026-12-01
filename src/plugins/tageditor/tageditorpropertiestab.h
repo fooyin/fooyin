@@ -27,6 +27,7 @@ class QDialog;
 
 namespace Fooyin {
 class ActionManager;
+class AudioLoader;
 class SettingsManager;
 
 namespace TagEditor {
@@ -40,7 +41,8 @@ class TagEditorPropertiesTab : public PropertiesTabWidget
 
 public:
     explicit TagEditorPropertiesTab(ActionManager* actionManager, TagEditorFieldRegistry* registry,
-                                    SettingsManager* settings, QWidget* parent = nullptr);
+                                    std::shared_ptr<AudioLoader> audioLoader, SettingsManager* settings,
+                                    QWidget* parent = nullptr);
     ~TagEditorPropertiesTab() override;
 
     void setTracks(const TrackList& tracks);

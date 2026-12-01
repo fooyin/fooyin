@@ -1441,8 +1441,11 @@ bool TrackSelectionControllerPrivate::canWrite(const TrackSelection& selection) 
     writableByExtension.reserve(8);
 
     return std::ranges::all_of(selection.tracks, [this, &writableByExtension](const Track& track) {
-        if(track.hasCue() || track.isInArchive()) {
+        if(track.isInArchive()) {
             return false;
+        }
+        if(track.hasCue()) {
+            return m_audioLoader->canWriteMetadata(track);
         }
 
         const QString extension = track.extension().toLower();

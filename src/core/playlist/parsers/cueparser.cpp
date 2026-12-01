@@ -20,386 +20,81 @@
 #include "cueparser.h"
 
 #include <core/constants.h>
-#include <core/track.h>
+#include <core/coresettings.h>
+#include <core/playlist/cuedocument.h>
+#include <core/playlist/cuemetadata.h>
 
 #include <QBuffer>
-#include <QDebug>
 #include <QDir>
 #include <QFile>
+#include <QFileInfo>
 #include <QLoggingCategory>
 #include <QRegularExpression>
 
-#include <unordered_map>
-#include <vector>
+#include <map>
 
 Q_LOGGING_CATEGORY(CUE, "fy.cue")
 
 using namespace Qt::StringLiterals;
 
-constexpr auto CueLineRegex    = R"lit(^(\S+)\s+(?:"([^"]+)"|(\S+))(?:\s+(?:"([^"]+)"|(.+)))?$)lit";
-constexpr auto TrackIndexRegex = R"lit((\d{1,3}):(\d{2}):(\d{2}))lit";
-
-struct CueSheet
-{
-    QString cuePath;
-    QString type;
-    QString performer;
-    QString album;
-    QString composer;
-    QString genre;
-    QString date;
-    QString comment;
-    QString disc;
-    uint64_t lastModified{0};
-
-    float rgAlbumGain{Fooyin::Constants::InvalidGain};
-    float rgAlbumPeak{Fooyin::Constants::InvalidPeak};
-
-    Fooyin::Track currentFile;
-
-    bool singleTrackFile{false};
-    bool hasValidIndex{false};
-    bool addedTrack{false};
-    bool hasTrackPerformer{false};
-
-    bool skipNotFound{false};
-    bool skipFile{false};
-};
-
 namespace Fooyin {
 namespace {
-Track unreadableCueTrack(const QString& path)
+QString resolveFile(const QString& name, const QDir& dir)
 {
-    Track track{path};
-    track.setIsEnabled(false);
-    return track;
-}
+    QString path = QDir::isAbsolutePath(name) ? QDir::cleanPath(name) : QDir::cleanPath(dir.absoluteFilePath(name));
+    if(QFile::exists(path)) {
+        return path;
+    }
 
-float parseGain(const QString& gainStr)
-{
-    static const QRegularExpression regex{uR"([+-]?\d+(\.\d+))"_s};
-    const QRegularExpressionMatch match = regex.match(gainStr);
-
-    if(match.hasMatch()) {
-        bool ok{false};
-        const float gain = match.captured(0).toFloat(&ok);
-        if(ok) {
-            return gain;
+    const QFileInfo info{path};
+    const QDir parent = info.absoluteDir();
+    const auto files  = parent.entryList(QDir::Files);
+    for(const auto& candidate : files) {
+        if(candidate.compare(info.fileName(), Qt::CaseInsensitive) == 0) {
+            return parent.absoluteFilePath(candidate);
         }
     }
 
-    return Constants::InvalidGain;
-}
-
-float parsePeak(const QString& peakStr)
-{
-    bool ok{false};
-    const float peak = peakStr.toFloat(&ok);
-    if(ok) {
-        return peak;
-    }
-
-    return Constants::InvalidPeak;
-}
-
-QStringList splitCueLine(const QString& line)
-{
-    static const QRegularExpression lineRegex{QLatin1String{CueLineRegex}};
-    const QRegularExpressionMatch match = lineRegex.match(line);
-    if(!match.hasMatch()) {
-        return {};
-    }
-
-    const QStringList capturedTexts = match.capturedTexts().mid(1);
-
-    QStringList result;
-    result.reserve(capturedTexts.size() - 1);
-
-    for(const QString& text : capturedTexts) {
-        if(!text.isEmpty() && text != line) {
-            result.append(text);
+    for(const auto& candidate : files) {
+        const QFileInfo alternative{candidate};
+        if(alternative.suffix().compare("cue"_L1, Qt::CaseInsensitive) != 0
+           && alternative.completeBaseName().compare(info.completeBaseName(), Qt::CaseInsensitive) == 0) {
+            return parent.absoluteFilePath(candidate);
         }
     }
 
-    return result;
-};
-
-bool isTopLevelCueLine(const QString& line)
-{
-    return !line.isEmpty() && !line.front().isSpace();
-}
-
-std::optional<uint64_t> msfToSector(const QString& index)
-{
-    static const QRegularExpression indexRegex{QLatin1String{TrackIndexRegex}};
-    const QRegularExpressionMatch match = indexRegex.match(index);
-    if(!match.hasMatch()) {
-        return {};
-    }
-
-    const QStringList parts = match.capturedTexts().mid(1);
-
-    const int minutes = parts.at(0).toInt();
-    const int seconds = parts.at(1).toInt();
-    const int frames  = parts.at(2).toInt();
-
-    return static_cast<uint64_t>((((minutes * 60) + seconds) * 75) + frames);
-}
-
-std::optional<uint64_t> msfToMs(const QString& index)
-{
-    const auto sector = msfToSector(index);
-    return sector ? *sector * 1000 / 75 : std::optional<uint64_t>{};
-}
-
-QString findMatchingFile(const QString& filepath)
-{
-    const QFileInfo info{filepath};
-    const QDir dir         = info.absoluteDir();
-    const QString baseName = info.completeBaseName();
-    const QString fileName = info.fileName();
-
-    const auto files = dir.entryList(QDir::Files);
-
-    // Find exact match first
-    for(const QString& file : files) {
-        if(file.compare(fileName, Qt::CaseInsensitive) == 0) {
-            return dir.absoluteFilePath(file);
-        }
-    }
-
-    // Else find matching filename without extension
-    for(const QString& file : files) {
-        const QFileInfo candidateInfo{file};
-        if(candidateInfo.suffix().compare(u"cue"_s, Qt::CaseInsensitive) == 0) {
-            continue;
-        }
-
-        if(candidateInfo.completeBaseName().compare(baseName, Qt::CaseInsensitive) == 0) {
-            return dir.absoluteFilePath(file);
-        }
-    }
-
-    return filepath;
-}
-
-bool shouldKeepUnreadableTrack(const CueSheet& sheet, const QString& trackPath)
-{
-    return QFile::exists(trackPath) || !sheet.skipNotFound;
-}
-
-template <typename Setter>
-void applyIfNotEmpty(const QString& value, Setter&& setter)
-{
-    if(!value.isEmpty()) {
-        setter(value);
-    }
-}
-
-template <typename Setter>
-void applyIfValid(float value, float invalidValue, Setter&& setter)
-{
-    if(value != invalidValue) {
-        setter(value);
-    }
-}
-
-void readAlbumRemLine(CueSheet& sheet, const QStringList& lineParts)
-{
-    if(lineParts.size() < 2) {
-        return;
-    }
-
-    const QString& field = lineParts.at(0);
-    const QString& value = lineParts.at(1);
-
-    if(field.compare("DATE"_L1, Qt::CaseInsensitive) == 0) {
-        sheet.date = value;
-    }
-    else if(field.compare("DISCNUMBER"_L1, Qt::CaseInsensitive) == 0) {
-        sheet.disc = value;
-    }
-    else if(field.compare("GENRE"_L1, Qt::CaseInsensitive) == 0) {
-        sheet.genre = value;
-    }
-    else if(field.compare("COMMENT"_L1, Qt::CaseInsensitive) == 0) {
-        sheet.comment = value;
-    }
-    else if(field.compare("REPLAYGAIN_ALBUM_GAIN"_L1, Qt::CaseInsensitive) == 0) {
-        sheet.rgAlbumGain = parseGain(value);
-    }
-    else if(field.compare("REPLAYGAIN_ALBUM_PEAK"_L1, Qt::CaseInsensitive) == 0) {
-        sheet.rgAlbumPeak = parsePeak(value);
-    }
-}
-
-void readTrackRemLine(Track& track, const QStringList& lineParts)
-{
-    if(lineParts.size() < 2) {
-        return;
-    }
-
-    const QString& field = lineParts.at(0);
-    const QString& value = lineParts.at(1);
-
-    if(field.compare("REPLAYGAIN_TRACK_GAIN"_L1, Qt::CaseInsensitive) == 0) {
-        track.setRGTrackGain(parseGain(value));
-    }
-    else if(field.compare("REPLAYGAIN_TRACK_PEAK"_L1, Qt::CaseInsensitive) == 0) {
-        track.setRGTrackPeak(parsePeak(value));
-    }
-}
-
-void applyCuePerformer(const CueSheet& sheet, Track& track)
-{
-    applyIfNotEmpty(sheet.performer, [&sheet, &track](const QString& value) {
-        if(sheet.hasTrackPerformer) {
-            track.setAlbumArtists({value});
-        }
-        else {
-            track.setArtists({value});
-        }
-    });
-}
-
-void finaliseTrack(const CueSheet& sheet, Track& track, bool applyPerformer = true)
-{
-    track.setCuePath(sheet.cuePath);
-    track.setModifiedTime(std::max(track.modifiedTime(), sheet.lastModified));
-
-    applyIfNotEmpty(sheet.album, [&track](const QString& value) { track.setAlbum(value); });
-    applyIfNotEmpty(sheet.genre, [&track](const QString& value) { track.setGenres({value}); });
-    applyIfNotEmpty(sheet.date, [&track](const QString& value) { track.setDate(value); });
-    applyIfNotEmpty(sheet.disc, [&track](const QString& value) { track.setDiscNumber(value); });
-    applyIfNotEmpty(sheet.comment, [&track](const QString& value) { track.setComment(value); });
-    applyIfNotEmpty(sheet.composer, [&track](const QString& value) { track.setComposers({value}); });
-    applyIfValid(sheet.rgAlbumGain, Constants::InvalidGain, [&track](float value) { track.setRGAlbumGain(value); });
-    applyIfValid(sheet.rgAlbumPeak, Constants::InvalidPeak, [&track](float value) { track.setRGAlbumPeak(value); });
-
-    if(applyPerformer) {
-        applyCuePerformer(sheet, track);
-    }
-}
-
-void finaliseLastTrack(const CueSheet& sheet, Track& track, const QString& trackPath, TrackList& tracks)
-{
-    if(track.isValid() && (QFile::exists(trackPath) || !sheet.skipNotFound)) {
-        finaliseTrack(sheet, track, false);
-        if(track.duration() > 0 && track.duration() > track.offset()) {
-            track.setDuration(track.duration() - track.offset());
-        }
-        tracks.emplace_back(track);
-    }
-}
-
-void finaliseDurations(TrackList& tracks)
-{
-    if(tracks.size() <= 1) {
-        return;
-    }
-
-    for(auto it = tracks.begin(); it != tracks.end() - 1; ++it) {
-        auto currentTrack = it;
-        auto nextTrack    = it + 1;
-
-        if(currentTrack->filepath() == nextTrack->filepath()) {
-            currentTrack->setDuration(nextTrack->offset() - currentTrack->offset());
-            const auto properties = nextTrack->extraProperties();
-            if(const auto* const end = properties.find(QString::fromLatin1(Constants::CueIndex01Sector))) {
-                currentTrack->setExtraProperty(QString::fromLatin1(Constants::CueEndSector), *end);
-            }
-        }
-    }
+    return path;
 }
 
 void applyEmbeddedCueTrackTags(const Track& sourceTrack, TrackList& tracks)
 {
-    static const QRegularExpression cueTrackTagRegex{u"^CUE_TRACK(\\d+)_(.+)$"_s,
-                                                     QRegularExpression::CaseInsensitiveOption};
+    static const QRegularExpression tagPattern{u"^CUE_TRACK(\\d+)_(.+)$"_s, QRegularExpression::CaseInsensitiveOption};
 
-    using CueTrackTags = std::vector<std::pair<QString, QStringList>>;
-    std::unordered_map<int, CueTrackTags> tagsByTrack;
-
+    std::map<int, CueMetadata> overrides;
     for(const auto& [tag, values] : sourceTrack.extraTags()) {
-        const QRegularExpressionMatch match = cueTrackTagRegex.match(tag);
-        if(!match.hasMatch()) {
-            continue;
+        const auto match = tagPattern.match(tag);
+        if(match.hasMatch() && !values.empty()) {
+            overrides[match.captured(1).toInt()][match.captured(2).toUpper()] = values;
         }
-
-        bool ok{false};
-        const int trackNumber = match.captured(1).toInt(&ok);
-        if(ok && !values.empty()) {
-            tagsByTrack[trackNumber].emplace_back(match.captured(2).toUpper(), values);
-        }
-    }
-
-    if(tagsByTrack.empty()) {
-        return;
     }
 
     for(auto& track : tracks) {
-        const auto inheritedTags = track.extraTags();
+        const auto inherited = track.extraTags();
         track.clearExtraTags();
-        for(const auto& [tag, values] : inheritedTags) {
-            if(!cueTrackTagRegex.match(tag).hasMatch()) {
+        for(const auto& [tag, values] : inherited) {
+            if(!tagPattern.match(tag).hasMatch()) {
                 track.addExtraTag(tag, values);
             }
         }
 
-        bool ok{false};
-        const int trackNumber = track.trackNumber().toInt(&ok);
-        if(!ok) {
-            continue;
-        }
-
-        const auto trackTags = tagsByTrack.find(trackNumber);
-        if(trackTags == tagsByTrack.cend()) {
-            continue;
-        }
-
-        for(const auto& [field, values] : trackTags->second) {
-            if(field == "TITLE"_L1) {
-                track.setTitle(values.front());
-            }
-            else if(field == "ARTIST"_L1) {
-                track.setArtists(values);
-            }
-            else if(field == "ALBUM"_L1) {
-                track.setAlbum(values.front());
-            }
-            else if(field == "ALBUMARTIST"_L1) {
-                track.setAlbumArtists(values);
-            }
-            else if(field == "GENRE"_L1) {
-                track.setGenres(values);
-            }
-            else if(field == "COMPOSER"_L1) {
-                track.setComposers(values);
-            }
-            else if(field == "PERFORMER"_L1) {
-                track.setPerformers(values);
-            }
-            else if(field == "COMMENT"_L1) {
-                track.setComment(values.front());
-            }
-            else if(field == "DATE"_L1) {
-                track.setDate(values.front());
-            }
-            else if(field == "TRACKTOTAL"_L1) {
-                track.setTrackTotal(values.front());
-            }
-            else if(field == "DISC"_L1 || field == "DISCNUMBER"_L1) {
-                track.setDiscNumber(values.front());
-            }
-            else if(field == "DISCTOTAL"_L1) {
-                track.setDiscTotal(values.front());
-            }
-            else if(field == "TRACK"_L1 || field == "TRACKNUMBER"_L1) {
-                // Use the cue sheet's TRACK
-            }
-            else if(Track::isExtraTag(field)) {
-                track.replaceExtraTag(field, values);
-            }
+        const auto properties = track.extraProperties();
+        const auto* number    = properties.find(QString::fromLatin1(CueTrackNumberProperty));
+        if(const auto entry = overrides.find(number ? number->toInt() : track.trackNumber().toInt());
+           entry != overrides.end()) {
+            CueMetadata metadata{entry->second};
+            metadata.erase(u"TRACK"_s);
+            metadata.erase(u"TRACKNUMBER"_s);
+            CueMetadataIO::apply(track, metadata);
         }
     }
 }
@@ -412,279 +107,138 @@ QString CueParser::name() const
 
 QStringList CueParser::supportedExtensions() const
 {
-    static const QStringList extensions{u"cue"_s};
-    return extensions;
+    return {u"cue"_s};
 }
 
 bool CueParser::saveIsSupported() const
 {
-    // TODO: Implement saving cue files
     return false;
 }
 
-size_t CueParser::countEntries(QIODevice* device, const QString& /*filepath*/, const QDir& /*dir*/) const
+size_t CueParser::countEntries(QIODevice* device, const QString&, const QDir&) const
 {
-    QByteArray cue = toUtf8(device);
-    QBuffer buffer{&cue};
-    if(!buffer.open(QIODevice::ReadOnly)) {
-        return 0;
-    }
-
-    size_t entries{0};
-
-    while(!buffer.atEnd()) {
-        const QString line = QString::fromUtf8(buffer.readLine()).trimmed();
-        if(line.startsWith("TRACK "_L1, Qt::CaseInsensitive)) {
-            ++entries;
-        }
-    }
-
-    return entries;
+    return CueDocument::parse(QString::fromUtf8(toUtf8(device))).tracks().size();
 }
 
 TrackList CueParser::readPlaylist(QIODevice* device, const QString& filepath, const QDir& dir,
                                   const ReadPlaylistEntry& readEntry, bool skipNotFound)
 {
-    if(dir.path() == "."_L1) {
-        return readEmbeddedCueTracks(device, filepath, readEntry);
-    }
-
-    return readCueTracks(device, filepath, dir, readEntry, skipNotFound);
+    const FySettings settings;
+    const int choice    = settings.value(QString::fromLatin1(CueMetadataPriorityKey), 0).toInt();
+    const auto priority = choice >= 0 && choice <= static_cast<int>(CueMetadataPriority::CueSheet)
+                            ? static_cast<CueMetadataPriority>(choice)
+                            : CueMetadataPriority::Automatic;
+    return readPlaylist(device, filepath, dir, readEntry, skipNotFound, priority);
 }
 
-TrackList CueParser::readCueTracks(QIODevice* device, const QString& filepath, const QDir& dir,
-                                   const ReadPlaylistEntry& readEntry, bool skipNotFound)
+TrackList CueParser::readPlaylist(QIODevice* device, const QString& filepath, const QDir& dir,
+                                  const ReadPlaylistEntry& readEntry, bool skipNotFound, CueMetadataPriority priority)
 {
+    const bool embedded = dir.path() == "."_L1;
+    const auto document = CueDocument::parse(QString::fromUtf8(toUtf8(device)));
+
+    std::map<QString, Track> sources;
+
+    std::vector<QString> paths;
+    paths.reserve(document.tracks().size());
+    for(const auto& entry : document.tracks()) {
+        paths.push_back(embedded ? filepath : resolveFile(entry.file, dir));
+    }
+
+    CueMetadata album{document.metadata()};
+    const bool trackArtists = std::ranges::any_of(
+        document.tracks(), [](const auto& entry) { return entry.metadata.contains(u"ARTIST"_s); });
+    if(!trackArtists) {
+        if(const auto performer = album.find(u"ALBUMARTIST"_s); performer != album.end()) {
+            album[u"ARTIST"_s] = performer->second;
+            album.erase(performer);
+        }
+    }
+
+    const auto modified        = QFileInfo{filepath}.lastModified();
+    const uint64_t cueModified = modified.isValid() ? static_cast<uint64_t>(modified.toMSecsSinceEpoch()) : 0;
+
     TrackList tracks;
+    for(size_t i{0}; i < document.tracks().size(); ++i) {
+        if(readEntry.cancel) {
+            return {};
+        }
 
-    CueSheet sheet;
-    sheet.cuePath      = filepath;
-    sheet.skipNotFound = skipNotFound;
-    sheet.skipFile     = false;
+        const auto& entry = document.tracks()[i];
+        if(!entry.index01 || (!embedded && entry.file.isEmpty())
+           || entry.type.compare("AUDIO"_L1, Qt::CaseInsensitive) != 0) {
+            continue;
+        }
 
-    const QFileInfo cueInfo{filepath};
-    const QDateTime lastModified{cueInfo.lastModified()};
-    if(lastModified.isValid()) {
-        sheet.lastModified = static_cast<uint64_t>(lastModified.toMSecsSinceEpoch());
+        const auto& path = paths[i];
+        if(!embedded && skipNotFound && !QFile::exists(path)) {
+            continue;
+        }
+
+        auto source = sources.find(path);
+        if(source == sources.end()) {
+            Track loaded = readEntry.readTrack(Track{path});
+            if(readEntry.cancel) {
+                return {};
+            }
+            if(!loaded.metadataWasRead() && readEntry.canLoadTrack && !readEntry.canLoadTrack(loaded)) {
+                loaded.setIsEnabled(false);
+            }
+            source = sources.emplace(path, std::move(loaded)).first;
+        }
+
+        const bool individual = !embedded && *entry.index01 == 0 && std::ranges::count(paths, path) == 1;
+        const auto kind       = embedded   ? CueSourceKind::Embedded
+                              : individual ? CueSourceKind::IndividualFile
+                                           : CueSourceKind::SharedFile;
+        const bool preferFiles
+            = priority == CueMetadataPriority::AudioFiles || (priority == CueMetadataPriority::Automatic && individual);
+
+        CueMetadata metadata{album};
+        for(const auto& [field, values] : entry.metadata) {
+            metadata.insert_or_assign(field, values);
+        }
+        metadata[u"TRACKNUMBER"_s] = {entry.number};
+
+        Track track{source->second};
+        CueMetadataIO::apply(track, metadata, preferFiles);
+
+        if(!individual) {
+            track.setTrackNumber(entry.number);
+        }
+        track.setCuePath(embedded ? u"Embedded"_s : filepath);
+        track.setOffset(*entry.index01 * 1000 / 75);
+        track.setExtraProperty(QString::fromLatin1(Constants::CueIndex01Sector), QString::number(*entry.index01));
+        track.setExtraProperty(QString::fromLatin1(CueTrackNumberProperty), entry.number);
+        track.setExtraProperty(QString::fromLatin1(CueSourceKindProperty), QString::number(static_cast<int>(kind)));
+        track.setModifiedTime(std::max(track.modifiedTime(), cueModified));
+        if(track.duration() > track.offset()) {
+            track.setDuration(track.duration() - track.offset());
+        }
+
+        tracks.push_back(std::move(track));
     }
 
-    Track track;
-    QString trackPath;
-
-    QByteArray m3u = toUtf8(device);
-    QBuffer buffer{&m3u};
-    if(!buffer.open(QIODevice::ReadOnly)) {
-        return {};
+    for(size_t i{0}; i + 1 < tracks.size(); ++i) {
+        auto& current    = tracks[i];
+        const auto& next = tracks[i + 1];
+        if(current.filepath() == next.filepath() && current.offset() < next.offset()) {
+            current.setDuration(next.offset() - current.offset());
+            const auto properties = next.extraProperties();
+            if(const auto* end = properties.find(QString::fromLatin1(Constants::CueIndex01Sector))) {
+                current.setExtraProperty(QString::fromLatin1(Constants::CueEndSector), *end);
+            }
+        }
     }
 
-    while(!buffer.atEnd() && !readEntry.cancel) {
-        const QString line = QString::fromUtf8(buffer.readLine());
-        processCueLine(sheet, line, track, trackPath, dir, readEntry, tracks);
+    if(embedded && !sources.empty()) {
+        applyEmbeddedCueTrackTags(sources.begin()->second, tracks);
     }
 
-    if(readEntry.cancel) {
-        return {};
+    for(auto& track : tracks) {
+        CueMetadataIO::storeOriginalMetadata(track);
     }
-
-    finaliseLastTrack(sheet, track, trackPath, tracks);
-
-    for(auto& parsedTrack : tracks) {
-        finaliseTrack(sheet, parsedTrack);
-    }
-
-    finaliseDurations(tracks);
 
     return tracks;
-}
-
-TrackList CueParser::readEmbeddedCueTracks(QIODevice* device, const QString& filepath,
-                                           const ReadPlaylistEntry& readEntry)
-{
-    TrackList tracks;
-
-    CueSheet sheet;
-    sheet.cuePath      = u"Embedded"_s;
-    sheet.skipNotFound = false;
-    sheet.skipFile     = true;
-
-    Track track;
-    QString trackPath{filepath};
-
-    QByteArray m3u = toUtf8(device);
-    QBuffer buffer{&m3u};
-    if(!buffer.open(QIODevice::ReadOnly)) {
-        return {};
-    }
-
-    while(!buffer.atEnd() && !readEntry.cancel) {
-        const QString line = QString::fromUtf8(buffer.readLine());
-        processCueLine(sheet, line, track, trackPath, {}, readEntry, tracks);
-    }
-
-    if(readEntry.cancel) {
-        return {};
-    }
-
-    finaliseLastTrack(sheet, track, filepath, tracks);
-
-    for(auto& parsedTrack : tracks) {
-        finaliseTrack(sheet, parsedTrack);
-    }
-
-    finaliseDurations(tracks);
-    applyEmbeddedCueTrackTags(sheet.currentFile, tracks);
-
-    return tracks;
-}
-
-void CueParser::processCueLine(CueSheet& sheet, const QString& line, Track& track, QString& trackPath, const QDir& dir,
-                               const ReadPlaylistEntry& readEntry, TrackList& tracks)
-{
-    const QString trimmedLine = line.trimmed();
-    const bool topLevelLine   = isTopLevelCueLine(line);
-
-    const QStringList parts = splitCueLine(trimmedLine);
-    if(parts.size() < 2) {
-        return;
-    }
-
-    const QString& field = parts.at(0);
-    const QString& value = parts.at(1);
-
-    if(field.compare("PERFORMER"_L1, Qt::CaseInsensitive) == 0) {
-        if(!topLevelLine && track.isValid()) {
-            track.setArtists({value});
-            sheet.hasTrackPerformer = true;
-        }
-        else {
-            sheet.performer = value;
-        }
-    }
-    else if(field.compare("TITLE"_L1, Qt::CaseInsensitive) == 0) {
-        if(!topLevelLine && track.isValid()) {
-            track.setTitle(value);
-        }
-        else {
-            sheet.album = value;
-        }
-    }
-    else if(field.compare("COMPOSER"_L1, Qt::CaseInsensitive) == 0
-            || field.compare("SONGWRITER"_L1, Qt::CaseInsensitive) == 0) {
-        if(!topLevelLine && track.isValid()) {
-            track.setComposers({value});
-        }
-        else {
-            sheet.composer = value;
-        }
-    }
-    else if(field.compare("FILE"_L1, Qt::CaseInsensitive) == 0) {
-        const QString cueFileValue{value};
-
-        if(!sheet.skipFile && dir.exists()) {
-            const QString requestedPath
-                = QDir::isAbsolutePath(value) ? QDir::cleanPath(value) : QDir::cleanPath(dir.absoluteFilePath(value));
-
-            if(QDir::isAbsolutePath(value)) {
-                trackPath = QDir::cleanPath(value);
-            }
-            else {
-                trackPath = QDir::cleanPath(dir.absoluteFilePath(value));
-            }
-
-            if(!QFile::exists(trackPath)) {
-                trackPath = findMatchingFile(trackPath);
-            }
-
-            if(trackPath != requestedPath) {
-                qCInfo(CUE) << "Matched alternate CUE image file:" << requestedPath << "->" << trackPath
-                            << "cue=" << sheet.cuePath;
-            }
-        }
-
-        const bool fileExists = QFile::exists(trackPath);
-
-        qCDebug(CUE) << "Resolved CUE FILE entry:" << cueFileValue << "to" << trackPath << "exists=" << fileExists
-                     << "cue=" << sheet.cuePath;
-
-        if(track.isValid() && !sheet.addedTrack && sheet.hasValidIndex) {
-            finaliseLastTrack(sheet, track, trackPath, tracks);
-            track            = {};
-            sheet.addedTrack = true;
-        }
-
-        if(fileExists || !sheet.skipNotFound) {
-            sheet.currentFile = readEntry.readTrack(Track{trackPath});
-
-            if(!sheet.currentFile.metadataWasRead()) {
-                const bool canLoadTrack = !readEntry.canLoadTrack || readEntry.canLoadTrack(sheet.currentFile);
-
-                if(!canLoadTrack) {
-                    qCWarning(CUE) << "Unable to read CUE image file:" << trackPath << "cue=" << sheet.cuePath
-                                   << "exists=" << fileExists;
-                    if(shouldKeepUnreadableTrack(sheet, trackPath)) {
-                        sheet.currentFile = unreadableCueTrack(trackPath);
-                    }
-                    else {
-                        sheet.currentFile = {};
-                    }
-                }
-                else {
-                    qCInfo(CUE) << "Using CUE metadata fallback for playable file:" << trackPath
-                                << "cue=" << sheet.cuePath;
-                }
-            }
-
-            if(!track.trackNumber().isEmpty()) {
-                sheet.singleTrackFile = true;
-            }
-
-            track = sheet.currentFile;
-
-            if(parts.size() > 2) {
-                sheet.type = parts.at(2);
-            }
-        }
-        else {
-            qCWarning(CUE) << "Referenced CUE image file not found:" << trackPath << "cue=" << sheet.cuePath;
-        }
-    }
-    else if(field.compare("REM"_L1, Qt::CaseInsensitive) == 0) {
-        if(topLevelLine) {
-            readAlbumRemLine(sheet, parts.sliced(1));
-        }
-        else {
-            readTrackRemLine(track, parts.sliced(1));
-            readAlbumRemLine(sheet, parts.sliced(1));
-        }
-    }
-    else if(field.compare("TRACK"_L1, Qt::CaseInsensitive) == 0) {
-        if(QFile::exists(trackPath) || !sheet.skipNotFound) {
-            if(track.isValid() && !sheet.addedTrack && sheet.hasValidIndex) {
-                finaliseTrack(sheet, track, false);
-                tracks.emplace_back(track);
-            }
-
-            track                 = sheet.currentFile;
-            sheet.singleTrackFile = false;
-            sheet.hasValidIndex   = false;
-            sheet.addedTrack      = false;
-
-            track.setTrackNumber(parts.at(1));
-        }
-    }
-    else if(field.compare("INDEX"_L1, Qt::CaseInsensitive) == 0) {
-        if(value == "01"_L1 && parts.size() > 2) {
-            if(const auto start = msfToMs(parts.at(2))) {
-                if(track.trackNumber() == "01"_L1 || !sheet.singleTrackFile) {
-                    track.setOffset(start.value());
-                    if(const auto sector = msfToSector(parts.at(2))) {
-                        track.setExtraProperty(QString::fromLatin1(Constants::CueIndex01Sector),
-                                               QString::number(*sector));
-                    }
-                }
-                sheet.hasValidIndex = true;
-            }
-        }
-    }
 }
 } // namespace Fooyin

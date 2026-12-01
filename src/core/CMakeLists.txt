@@ -318,6 +318,10 @@ set(SOURCES
     playback/playlistnavigator.cpp
     playback/playlistnavigator.h
     playback/trackplaybacksettings.h
+    playlist/cuedocument.cpp
+    playlist/cuedocument.h
+    playlist/cuemetadata.cpp
+    playlist/cuemetadata.h
     playlist/cuewriter.cpp
     playlist/cuewriter.h
     playlist/parsers/cueparser.cpp
