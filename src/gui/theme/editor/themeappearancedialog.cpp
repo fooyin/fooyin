@@ -291,11 +291,19 @@ void ThemeAppearanceDialog::done(int result)
 void ThemeAppearanceDialog::showEvent(QShowEvent* event)
 {
     QDialog::showEvent(event);
-    for(auto* dock : {m_componentsDock, m_propertiesDock}) {
-        if(dock->isFloating()) {
-            dock->show();
-        }
-    }
+    QMetaObject::invokeMethod(
+        this,
+        [this]() {
+            if(!isVisible()) {
+                return;
+            }
+            for(auto* dock : {m_componentsDock, m_propertiesDock}) {
+                if(dock->isFloating()) {
+                    dock->show();
+                }
+            }
+        },
+        Qt::QueuedConnection);
 }
 
 void ThemeAppearanceDialog::hideEvent(QHideEvent* event)
