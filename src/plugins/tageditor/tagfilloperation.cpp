@@ -25,13 +25,23 @@
 #include <core/scripting/scripttrackwriter.h>
 #include <utils/stringutils.h>
 
+using namespace Qt::StringLiterals;
+
 namespace Fooyin::TagEditor {
 namespace {
-QString sourceStringForTrack(FillSourceMode mode, const QString& sourceScript, const Track& track)
+QString sourceStringForTrack(FillSourceMode mode, const QString& sourceScript, const QString& pattern,
+                             const Track& track)
 {
     switch(mode) {
-        case FillSourceMode::Filename:
-            return track.filename();
+        case FillSourceMode::Filename: {
+            const auto directoryCount = static_cast<int>(pattern.count('/'_L1));
+            if(directoryCount == 0) {
+                return track.filename();
+            }
+
+            const QString source = track.path() + '/'_L1 + track.filename();
+            return source.section('/'_L1, -directoryCount - 1);
+        }
         case FillSourceMode::Other: {
             ScriptParser parser;
             return parser.evaluate(sourceScript, track);
@@ -51,13 +61,18 @@ FillValuesResult calculateFillValues(const TrackList& tracks, const FillValuesOp
 {
     FillValuesResult result;
 
-    const FillPattern pattern = FillPattern::parse(options.pattern.trimmed());
+    QString patternText{options.pattern.trimmed()};
+    if(options.sourceMode == FillSourceMode::Filename) {
+        patternText.replace('\\'_L1, '/'_L1);
+    }
+
+    const FillPattern pattern = FillPattern::parse(patternText);
     result.patternValid       = pattern.isValid();
     result.fields             = pattern.captureFields();
     result.previewRows.reserve(tracks.size());
 
     for(const Track& track : tracks) {
-        const QString source = sourceStringForTrack(options.sourceMode, options.sourceScript, track);
+        const QString source = sourceStringForTrack(options.sourceMode, options.sourceScript, patternText, track);
 
         FillPreviewRow previewRow;
         previewRow.source = source;

@@ -159,6 +159,7 @@ FillValuesDialog::FillValuesDialog(TrackList tracks, SettingsManager* settings, 
     m_pattern->setEditable(true);
     m_pattern->setInsertPolicy(QComboBox::NoInsert);
     m_pattern->setToolTip(tr("Patterns use literal text and %field% captures.\n"
+                             "Use / or \\ to include parent directories in File names mode.\n"
                              "This does not support full scripting."));
 
     m_previewLabel->setWordWrap(true);
@@ -291,7 +292,7 @@ void FillValuesDialog::loadHistory()
 
 void FillValuesDialog::updateSourceScriptState() const
 {
-    m_sourceScript->setEnabled(sourceMode() == FillSourceMode::Other);
+    m_sourceScript->setVisible(sourceMode() == FillSourceMode::Other);
 }
 
 void FillValuesDialog::updatePreview()
