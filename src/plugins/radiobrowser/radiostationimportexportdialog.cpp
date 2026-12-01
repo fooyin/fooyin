@@ -147,7 +147,7 @@ void RadioStationImportExportDialog::handleImportFinished(QObject* context, cons
     }
 
     if(result.skipped > 0) {
-        StatusEvent::post(tr("Imported %Ln radio station(s), skipped %Ln duplicate(s).", nullptr, result.imported)
+        StatusEvent::post(tr("Imported %Ln radio station(s). Duplicates skipped: %L1.", nullptr, result.imported)
                               .arg(result.skipped));
     }
     else {

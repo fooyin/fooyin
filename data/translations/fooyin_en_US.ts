@@ -22141,10 +22141,10 @@ Ctrl+Scroll changes the number of columns. Automatic horizontal gaps are treated
     </message>
     <message numerus="yes">
         <location filename="../../src/plugins/radiobrowser/radiostationimportexportdialog.cpp" line="150"/>
-        <source>Imported %Ln radio station(s), skipped %Ln duplicate(s).</source>
+        <source>Imported %Ln radio station(s). Duplicates skipped: %L1.</source>
         <translation>
-            <numerusform>Imported %Ln radio station, skipped %Ln duplicate.</numerusform>
-            <numerusform>Imported %Ln radio stations, skipped %Ln duplicates.</numerusform>
+            <numerusform>Imported %Ln radio station. Duplicates skipped: %L1.</numerusform>
+            <numerusform>Imported %Ln radio stations. Duplicates skipped: %L1.</numerusform>
         </translation>
     </message>
     <message numerus="yes">
