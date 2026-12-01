@@ -781,9 +781,11 @@ void RadioBrowserService::handleCategoriesReply(const RadioCategoryType type)
                 continue;
             }
             RadioCategory category = categoryFromObject(type, value.toObject());
-            if(!category.name.isEmpty() && !category.value.isEmpty()) {
-                categories.push_back(std::move(category));
+            if(category.name.isEmpty() || category.value.isEmpty() || category.name.contains("://"_L1)
+               || category.name.contains("www."_L1, Qt::CaseInsensitive)) {
+                continue;
             }
+            categories.push_back(std::move(category));
         }
         return categories;
     }).then(this, [this, type, generation](QFuture<std::expected<RadioCategoryList, QString>> future) {
