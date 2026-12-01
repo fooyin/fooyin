@@ -95,7 +95,7 @@ private:
 } // namespace
 
 ItemViewAppearanceEditor::ItemViewAppearanceEditor(AppearancePropertyModel* propertyModel)
-    : ComponentAppearanceEditor{propertyModel, u"itemView"_s, tr("Item views")}
+    : ComponentAppearanceEditor{propertyModel, AppearanceComponent::ItemView, tr("Item views")}
     , m_previewStyle{std::make_unique<ItemPreviewStyle>(ItemViewAppearance{}, this)}
     , m_views{new QStackedWidget(previewWidget())}
     , m_itemViews{new QTreeView(m_views), new QListView(m_views), new QTableView(m_views)}
@@ -388,7 +388,7 @@ void ItemViewAppearanceEditor::updatePreviewPalette(const QPalette& palette, con
 
 void ItemViewAppearanceEditor::updatePreview()
 {
-    const auto resolved = resolveItemViewAppearance(QJsonObject{{key(), overrides()}});
+    const auto resolved = resolveItemViewAppearance(QJsonObject{{key(), effectiveOverrides()}});
     setValidationError(resolved ? QString{} : tr("Item-view appearance: %1").arg(resolved.error()));
     if(!resolved || m_previewStyle->appearance().itemView == *resolved) {
         return;

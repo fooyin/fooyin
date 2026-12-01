@@ -80,7 +80,7 @@ private:
 } // namespace
 
 CheckAppearanceEditor::CheckAppearanceEditor(AppearancePropertyModel* propertyModel, bool radio)
-    : ComponentAppearanceEditor{propertyModel, radio ? u"radioButton"_s : u"checkBox"_s,
+    : ComponentAppearanceEditor{propertyModel, radio ? AppearanceComponent::RadioButton : AppearanceComponent::CheckBox,
                                 radio ? tr("Radio button") : tr("Checkbox")}
     , m_radio{radio}
     , m_previewStyle{std::make_unique<FooyinStyle>()}
@@ -244,8 +244,8 @@ void CheckAppearanceEditor::updatePreviewPalette(const QPalette& palette, const 
 
 void CheckAppearanceEditor::updatePreview()
 {
-    const auto resolved = m_radio ? resolveRadioButtonAppearance(QJsonObject{{key(), overrides()}})
-                                  : resolveCheckBoxAppearance(QJsonObject{{key(), overrides()}});
+    const auto resolved = m_radio ? resolveRadioButtonAppearance(QJsonObject{{key(), effectiveOverrides()}})
+                                  : resolveCheckBoxAppearance(QJsonObject{{key(), effectiveOverrides()}});
     setValidationError(
         resolved ? QString{}
                  : (m_radio ? tr("Radio button appearance: %1") : tr("Checkbox appearance: %1")).arg(resolved.error()));

@@ -64,7 +64,7 @@ protected:
 } // namespace
 
 RubberBandAppearanceEditor::RubberBandAppearanceEditor(AppearancePropertyModel* propertyModel)
-    : ComponentAppearanceEditor{propertyModel, u"rubberBand"_s, tr("Rubber bands")}
+    : ComponentAppearanceEditor{propertyModel, AppearanceComponent::RubberBand, tr("Rubber bands")}
     , m_previewStyle{std::make_unique<FooyinStyle>()}
     , m_preview{new QWidget(previewWidget())}
     , m_sample{new RubberBandPreview(m_preview)}
@@ -133,7 +133,7 @@ void RubberBandAppearanceEditor::updatePreviewPalette(const QPalette& palette, c
 
 void RubberBandAppearanceEditor::updatePreview()
 {
-    const auto resolved = resolveRubberBandAppearance(QJsonObject{{key(), overrides()}});
+    const auto resolved = resolveRubberBandAppearance(QJsonObject{{key(), effectiveOverrides()}});
     setValidationError(resolved ? QString{} : tr("Rubber band appearance: %1").arg(resolved.error()));
     if(!resolved || m_previewStyle->appearance().rubberBand == *resolved) {
         return;

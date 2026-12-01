@@ -81,7 +81,7 @@ private:
 } // namespace
 
 ProgressBarAppearanceEditor::ProgressBarAppearanceEditor(AppearancePropertyModel* propertyModel)
-    : ComponentAppearanceEditor{propertyModel, u"progressBar"_s, tr("Progress bar")}
+    : ComponentAppearanceEditor{propertyModel, AppearanceComponent::ProgressBar, tr("Progress bar")}
     , m_previewStyle{std::make_unique<FooyinStyle>()}
     , m_preview{new QGroupBox(tr("Preview"), previewWidget())}
 {
@@ -299,7 +299,7 @@ void ProgressBarAppearanceEditor::updatePreviewPalette(const QPalette& palette, 
 
 void ProgressBarAppearanceEditor::updatePreview()
 {
-    const auto resolved = resolveProgressBarAppearance(QJsonObject{{key(), overrides()}});
+    const auto resolved = resolveProgressBarAppearance(QJsonObject{{key(), effectiveOverrides()}});
     setValidationError(resolved ? QString{} : tr("Progress bar appearance: %1").arg(resolved.error()));
     if(!resolved || m_previewStyle->appearance().progressBar == *resolved) {
         return;

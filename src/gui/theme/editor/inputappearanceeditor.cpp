@@ -186,7 +186,7 @@ private:
 } // namespace
 
 InputAppearanceEditor::InputAppearanceEditor(AppearancePropertyModel* propertyModel, InputType type)
-    : ComponentAppearanceEditor{propertyModel, inputAppearanceKey(type), inputTitle(type)}
+    : ComponentAppearanceEditor{propertyModel, inputAppearanceComponent(type), inputTitle(type)}
     , m_type{type}
     , m_previewStyle{std::make_unique<InputPreviewStyle>(this, ThemeAppearance{})}
     , m_preview{new QGroupBox(tr("Preview"), previewWidget())}
@@ -522,7 +522,7 @@ void InputAppearanceEditor::updatePreviewPalette(const QPalette& palette, const 
 
 void InputAppearanceEditor::updatePreview()
 {
-    const auto resolved = resolveInputAppearance(QJsonObject{{key(), overrides()}}, m_type);
+    const auto resolved = resolveInputAppearance(QJsonObject{{key(), effectiveOverrides()}}, m_type);
     setValidationError(resolved ? QString{} : tr("%1 appearance: %2").arg(title(), resolved.error()));
     if(!resolved || inputAppearance(m_previewStyle->appearance(), m_type) == *resolved) {
         return;

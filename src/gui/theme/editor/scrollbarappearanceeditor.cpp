@@ -120,7 +120,7 @@ private:
 };
 
 ScrollBarAppearanceEditor::ScrollBarAppearanceEditor(AppearancePropertyModel* propertyModel)
-    : ComponentAppearanceEditor{propertyModel, u"scrollBar"_s, tr("Scroll bar")}
+    : ComponentAppearanceEditor{propertyModel, AppearanceComponent::ScrollBar, tr("Scroll bar")}
     , m_previewStyle{std::make_unique<FooyinStyle>()}
     , m_preview{new QGroupBox(tr("Preview"), previewWidget())}
     , m_previewPages{new QStackedWidget(previewWidget())}
@@ -362,7 +362,7 @@ void ScrollBarAppearanceEditor::updatePreviewPalette(const QPalette& palette, co
 
 void ScrollBarAppearanceEditor::updatePreview()
 {
-    const auto resolved = resolveScrollBarAppearance(QJsonObject{{key(), overrides()}});
+    const auto resolved = resolveScrollBarAppearance(QJsonObject{{key(), effectiveOverrides()}});
     setValidationError(resolved ? QString{} : tr("Scroll bar appearance: %1").arg(resolved.error()));
     if(!resolved || m_previewStyle->appearance().scrollBar == *resolved) {
         return;

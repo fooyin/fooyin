@@ -191,7 +191,7 @@ void fillMenu(QMenu* menu, const QStyle& style)
 } // namespace
 
 MenuAppearanceEditor::MenuAppearanceEditor(AppearancePropertyModel* propertyModel)
-    : ComponentAppearanceEditor{propertyModel, u"menu"_s, tr("Menus")}
+    : ComponentAppearanceEditor{propertyModel, AppearanceComponent::Menu, tr("Menus")}
     , m_previewStyle{std::make_unique<MenuPreviewStyle>(this, ThemeAppearance{})}
     , m_preview{new QWidget(previewWidget())}
     , m_menu{new MenuPreview<QMenu>(this, m_preview)}
@@ -456,7 +456,7 @@ void MenuAppearanceEditor::updatePreviewPalette(const QPalette& palette, const Q
 
 void MenuAppearanceEditor::updatePreview()
 {
-    const auto resolved = resolveMenuAppearance(QJsonObject{{key(), overrides()}});
+    const auto resolved = resolveMenuAppearance(QJsonObject{{key(), effectiveOverrides()}});
     setValidationError(resolved ? QString{} : tr("Menu appearance: %1").arg(resolved.error()));
     if(!resolved || m_previewStyle->appearance().menu == *resolved) {
         return;

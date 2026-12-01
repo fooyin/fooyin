@@ -91,7 +91,7 @@ private:
 } // namespace
 
 DockWidgetAppearanceEditor::DockWidgetAppearanceEditor(AppearancePropertyModel* propertyModel)
-    : ComponentAppearanceEditor{propertyModel, u"dockWidget"_s, tr("Dock widgets")}
+    : ComponentAppearanceEditor{propertyModel, AppearanceComponent::DockWidget, tr("Dock widgets")}
     , m_previewStyle{std::make_unique<FooyinStyle>()}
     , m_preview{new QWidget(previewWidget())}
     , m_docks{}
@@ -238,7 +238,7 @@ void DockWidgetAppearanceEditor::updatePreviewPalette(const QPalette& palette, c
 
 void DockWidgetAppearanceEditor::updatePreview()
 {
-    const auto resolved = resolveDockWidgetAppearance(QJsonObject{{key(), overrides()}});
+    const auto resolved = resolveDockWidgetAppearance(QJsonObject{{key(), effectiveOverrides()}});
     setValidationError(resolved ? QString{} : tr("Dock widget appearance: %1").arg(resolved.error()));
     if(!resolved || m_previewStyle->appearance().dockWidget == *resolved) {
         return;

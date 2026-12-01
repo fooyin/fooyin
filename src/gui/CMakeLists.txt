@@ -42,6 +42,7 @@ set(SOURCES
     ${CMAKE_SOURCE_DIR}/include/gui/settings/context/staticcontextmenu.h
     ${CMAKE_SOURCE_DIR}/include/gui/settings/context/staticcontextmenupage.h
     ${CMAKE_SOURCE_DIR}/include/gui/statusevent.h
+    ${CMAKE_SOURCE_DIR}/include/gui/theme/appearancecomponent.h
     ${CMAKE_SOURCE_DIR}/include/gui/theme/fytheme.h
     ${CMAKE_SOURCE_DIR}/include/gui/theme/fythemefile.h
     ${CMAKE_SOURCE_DIR}/include/gui/theme/themeregistry.h
@@ -78,6 +79,7 @@ set(SOURCES
     ${CMAKE_SOURCE_DIR}/include/gui/widgets/lineediteditor.h
     ${CMAKE_SOURCE_DIR}/include/gui/widgets/messagebanner.h
     ${CMAKE_SOURCE_DIR}/include/gui/widgets/metadatacompleter.h
+    ${CMAKE_SOURCE_DIR}/include/gui/widgets/multicolumncombobox.h
     ${CMAKE_SOURCE_DIR}/include/gui/widgets/multilinedelegate.h
     ${CMAKE_SOURCE_DIR}/include/gui/widgets/overlaywidget.h
     ${CMAKE_SOURCE_DIR}/include/gui/widgets/popuplineedit.h
@@ -696,6 +698,7 @@ set(SOURCES
     style/tooltipstyle.h
     systemtrayicon.cpp
     systemtrayicon.h
+    theme/appearancecomponent.cpp
     theme/appearanceutils.cpp
     theme/appearanceutils.h
     theme/artworkpalettecontroller.cpp
@@ -866,6 +869,7 @@ set(SOURCES
     widgets/menuheader.h
     widgets/messagebanner.cpp
     widgets/metadatacompleter.cpp
+    widgets/multicolumncombobox.cpp
     widgets/multilinedelegate.cpp
     widgets/overlaywidget.cpp
     widgets/pixmapfadecontroller.cpp

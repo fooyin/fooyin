@@ -24,12 +24,14 @@
 namespace Fooyin {
 class ThemeRegistry;
 class SettingsManager;
+class WidgetProvider;
 
 class GuiThemesPage : public SettingsPage
 {
     Q_OBJECT
 
 public:
-    GuiThemesPage(ThemeRegistry* colourRegistry, SettingsManager* settings, QObject* parent = nullptr);
+    GuiThemesPage(ThemeRegistry* colourRegistry, SettingsManager* settings, WidgetProvider* provider,
+                  QObject* parent = nullptr);
 };
 } // namespace Fooyin

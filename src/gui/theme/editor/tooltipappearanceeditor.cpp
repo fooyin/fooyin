@@ -63,7 +63,7 @@ protected:
 } // namespace
 
 ToolTipAppearanceEditor::ToolTipAppearanceEditor(AppearancePropertyModel* propertyModel)
-    : ComponentAppearanceEditor{propertyModel, u"toolTip"_s, tr("Tooltips")}
+    : ComponentAppearanceEditor{propertyModel, AppearanceComponent::ToolTip, tr("Tooltips")}
     , m_previewStyle{std::make_unique<FooyinStyle>()}
     , m_preview{new QWidget(previewWidget())}
 {
@@ -168,7 +168,7 @@ void ToolTipAppearanceEditor::updatePreviewPalette(const QPalette& palette, cons
 
 void ToolTipAppearanceEditor::updatePreview()
 {
-    const auto resolved = resolveToolTipAppearance(QJsonObject{{key(), overrides()}});
+    const auto resolved = resolveToolTipAppearance(QJsonObject{{key(), effectiveOverrides()}});
     setValidationError(resolved ? QString{} : tr("Tooltip appearance: %1").arg(resolved.error()));
     if(!resolved || m_previewStyle->appearance().toolTip == *resolved) {
         return;

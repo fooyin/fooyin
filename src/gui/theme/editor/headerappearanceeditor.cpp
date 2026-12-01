@@ -115,7 +115,7 @@ private:
 } // namespace
 
 HeaderAppearanceEditor::HeaderAppearanceEditor(AppearancePropertyModel* propertyModel)
-    : ComponentAppearanceEditor{propertyModel, u"header"_s, tr("Headers")}
+    : ComponentAppearanceEditor{propertyModel, AppearanceComponent::Header, tr("Headers")}
     , m_previewStyle{std::make_unique<FooyinStyle>()}
     , m_table{new QTableView(previewWidget())}
     , m_selectedPreview{false}
@@ -368,7 +368,7 @@ void HeaderAppearanceEditor::updatePreviewPalette(const QPalette& palette, const
 
 void HeaderAppearanceEditor::updatePreview()
 {
-    const auto resolved = resolveHeaderAppearance(QJsonObject{{key(), overrides()}});
+    const auto resolved = resolveHeaderAppearance(QJsonObject{{key(), effectiveOverrides()}});
     setValidationError(resolved ? QString{} : tr("Header appearance: %1").arg(resolved.error()));
     if(!resolved || m_previewStyle->appearance().header == *resolved) {
         return;

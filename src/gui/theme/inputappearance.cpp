@@ -195,17 +195,22 @@ std::expected<InputAppearance::Action, QString> readAction(const QJsonValue& val
 }
 } // namespace
 
-QString inputAppearanceKey(InputType type)
+AppearanceComponent inputAppearanceComponent(InputType type)
 {
     switch(type) {
         case InputType::LineEdit:
-            return u"lineEdit"_s;
+            return AppearanceComponent::LineEdit;
         case InputType::ComboBox:
-            return u"comboBox"_s;
+            return AppearanceComponent::ComboBox;
         case InputType::SpinBox:
-            return u"spinBox"_s;
+            return AppearanceComponent::SpinBox;
     }
-    return {};
+    return AppearanceComponent::None;
+}
+
+QString inputAppearanceKey(InputType type)
+{
+    return appearanceComponentKey(inputAppearanceComponent(type));
 }
 
 InputAppearance defaultInputAppearance(InputType type)

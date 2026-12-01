@@ -167,7 +167,8 @@ QWidget* AppearancePropertyDelegate::createEditor(QWidget* parent, const QStyleO
     editor->reset->installEventFilter(self);
 
     const auto resetText
-        = (entry.inheritanceGroups.empty() ? tr("Reset ‘%1’ to default") : tr("Reset ‘%1’ to inherited value"))
+        = (!entry.inheritsTarget && entry.inheritanceGroups.empty() ? tr("Reset ‘%1’ to default")
+                                                                    : tr("Reset ‘%1’ to inherited value"))
               .arg(entry.label);
     editor->reset->setToolTip(resetText);
 
@@ -242,7 +243,7 @@ void AppearancePropertyDelegate::setEditorData(QWidget* widget, const QModelInde
         const bool inherited = index.data(AppearancePropertyModel::InheritedRole).toBool();
         editor->inheritance->setChecked(inherited);
         editor->inheritance->setIcon(Gui::iconFromTheme(Constants::Icons::Inherited, editor->palette()));
-        editor->inheritance->setToolTip(inherited ? tr("Keep this value independent of Normal")
+        editor->inheritance->setToolTip(inherited ? tr("Keep this value independent of inherited changes")
                                                   : tr("Use the inherited value"));
     }
 }

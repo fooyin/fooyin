@@ -24,6 +24,7 @@
 #include <utils/treeitem.h>
 #include <utils/treemodel.h>
 
+#include <QJsonObject>
 #include <QJsonValue>
 #include <QPalette>
 
@@ -64,7 +65,8 @@ public:
     QModelIndex addPage();
     AppearanceProperty* addProperty(const QModelIndex& page, AppearanceProperty property);
 
-    void setOverrides(const QModelIndex& page, const QJsonObject& overrides);
+    void setOverrides(const QModelIndex& page, const QJsonObject& overrides, const QJsonObject& inherited = {},
+                      bool inheritsTarget = false);
     void resetOverrides(const QModelIndex& page);
 
     void setColourPalette(const QPalette& palette);

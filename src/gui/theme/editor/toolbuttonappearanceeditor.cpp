@@ -122,7 +122,7 @@ private:
 };
 
 ToolButtonAppearanceEditor::ToolButtonAppearanceEditor(AppearancePropertyModel* propertyModel)
-    : ButtonAppearanceEditor{propertyModel, u"toolButton"_s, tr("Tool button")}
+    : ButtonAppearanceEditor{propertyModel, AppearanceComponent::ToolButton, tr("Tool button")}
     , m_previewStyle{std::make_unique<FooyinStyle>()}
     , m_preview{new QGroupBox(tr("Preview"), previewWidget())}
     , m_buttons{new ToolButtonPreview(m_preview), new ToolButtonPreview(m_preview), new ToolButtonPreview(m_preview),
@@ -308,7 +308,7 @@ void ToolButtonAppearanceEditor::updatePreviewPalette(const QPalette& palette, c
 
 void ToolButtonAppearanceEditor::updatePreview()
 {
-    const auto resolved = resolveToolButtonAppearance(QJsonObject{{key(), overrides()}});
+    const auto resolved = resolveToolButtonAppearance(QJsonObject{{key(), effectiveOverrides()}});
     setValidationError(resolved ? QString{} : tr("Tool button appearance: %1").arg(resolved.error()));
     if(!resolved || m_previewStyle->appearance().toolButton == *resolved) {
         return;

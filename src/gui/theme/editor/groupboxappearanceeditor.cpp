@@ -90,7 +90,7 @@ private:
 } // namespace
 
 GroupBoxAppearanceEditor::GroupBoxAppearanceEditor(AppearancePropertyModel* propertyModel)
-    : ComponentAppearanceEditor{propertyModel, u"groupBox"_s, tr("Group box")}
+    : ComponentAppearanceEditor{propertyModel, AppearanceComponent::GroupBox, tr("Group box")}
     , m_previewStyle{std::make_unique<FooyinStyle>()}
     , m_preview{new QWidget(previewWidget())}
 {
@@ -275,7 +275,7 @@ void GroupBoxAppearanceEditor::updatePreviewPalette(const QPalette& palette, con
 
 void GroupBoxAppearanceEditor::updatePreview()
 {
-    const auto resolved = resolveGroupBoxAppearance(QJsonObject{{key(), overrides()}});
+    const auto resolved = resolveGroupBoxAppearance(QJsonObject{{key(), effectiveOverrides()}});
     setValidationError(resolved ? QString{} : tr("Group box appearance: %1").arg(resolved.error()));
     if(!resolved || m_previewStyle->appearance().groupBox == *resolved) {
         return;

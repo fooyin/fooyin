@@ -92,7 +92,7 @@ private:
 } // namespace
 
 SplitterAppearanceEditor::SplitterAppearanceEditor(AppearancePropertyModel* propertyModel)
-    : ComponentAppearanceEditor{propertyModel, u"splitter"_s, tr("Splitters")}
+    : ComponentAppearanceEditor{propertyModel, AppearanceComponent::Splitter, tr("Splitters")}
     , m_previewStyle{std::make_unique<FooyinStyle>()}
     , m_preview{new QWidget(previewWidget())}
     , m_splitters{new SplitterPreview(Qt::Horizontal, this, m_preview),
@@ -216,7 +216,7 @@ void SplitterAppearanceEditor::updatePreviewPalette(const QPalette& palette, con
 
 void SplitterAppearanceEditor::updatePreview()
 {
-    const auto resolved = resolveSplitterAppearance(QJsonObject{{key(), overrides()}});
+    const auto resolved = resolveSplitterAppearance(QJsonObject{{key(), effectiveOverrides()}});
     setValidationError(resolved ? QString{} : tr("Splitter appearance: %1").arg(resolved.error()));
     if(!resolved || m_previewStyle->appearance().splitter == *resolved) {
         return;

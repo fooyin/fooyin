@@ -161,7 +161,7 @@ private:
 } // namespace
 
 TabAppearanceEditor::TabAppearanceEditor(AppearancePropertyModel* propertyModel)
-    : ComponentAppearanceEditor{propertyModel, u"tab"_s, tr("Tabs")}
+    : ComponentAppearanceEditor{propertyModel, AppearanceComponent::Tab, tr("Tabs")}
     , m_previewStyle{std::make_unique<TabPreviewStyle>(this, ThemeAppearance{})}
     , m_preview{new QWidget(previewWidget())}
     , m_tabs{new TabWidgetPreview(this, m_preview)}
@@ -512,7 +512,7 @@ void TabAppearanceEditor::updatePreviewPalette(const QPalette& palette, const QF
 
 void TabAppearanceEditor::updatePreview()
 {
-    const auto resolved = resolveTabAppearance(QJsonObject{{key(), overrides()}});
+    const auto resolved = resolveTabAppearance(QJsonObject{{key(), effectiveOverrides()}});
     setValidationError(resolved ? QString{} : tr("Tab appearance: %1").arg(resolved.error()));
     if(!resolved || m_previewStyle->appearance().tab == *resolved) {
         return;

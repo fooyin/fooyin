@@ -124,7 +124,7 @@ private:
 };
 
 SliderAppearanceEditor::SliderAppearanceEditor(AppearancePropertyModel* propertyModel)
-    : ComponentAppearanceEditor{propertyModel, u"slider"_s, tr("Slider")}
+    : ComponentAppearanceEditor{propertyModel, AppearanceComponent::Slider, tr("Slider")}
     , m_previewStyle{std::make_unique<FooyinStyle>()}
     , m_preview{new QGroupBox(tr("Preview"), previewWidget())}
     , m_horizontal{new SliderPreview(Qt::Horizontal, m_preview)}
@@ -312,7 +312,7 @@ void SliderAppearanceEditor::updatePreviewPalette(const QPalette& palette, const
 
 void SliderAppearanceEditor::updatePreview()
 {
-    const auto resolved = resolveSliderAppearance(QJsonObject{{key(), overrides()}});
+    const auto resolved = resolveSliderAppearance(QJsonObject{{key(), effectiveOverrides()}});
     setValidationError(resolved ? QString{} : tr("Slider appearance: %1").arg(resolved.error()));
     if(!resolved || m_previewStyle->sliderAppearance() == *resolved) {
         return;

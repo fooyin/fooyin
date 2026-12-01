@@ -26,7 +26,11 @@
 
 #include <QProxyStyle>
 
+#include <memory>
+
 namespace Fooyin {
+class FyWidget;
+
 class FooyinStyle : public QCommonStyle
 {
     Q_OBJECT
@@ -39,6 +43,7 @@ public:
     [[nodiscard]] const ThemeAppearance& appearance() const;
 
     void setTransitionDuration(int duration);
+    void setWidgetTarget(FyWidget* widget, const QString& key);
 
     QBrush animatedBrush(const QStyleOption& option, const QWidget* widget, Style::TransitionChannel channel,
                          const QBrush& target) const;
@@ -67,7 +72,10 @@ public:
     bool eventFilter(QObject* watched, QEvent* event) override;
 
 private:
+    FooyinStyle* widgetStyle(const QWidget* widget) const;
+
     ThemeAppearance m_appearance;
+    std::map<QString, std::unique_ptr<FooyinStyle>> m_widgetStyles;
     mutable Style::StateAnimation m_stateAnimation;
     mutable Style::Progress::Animation m_progressAnimation;
     mutable Style::ScrollBar::Animation m_scrollBarAnimation;

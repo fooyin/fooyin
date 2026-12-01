@@ -20,6 +20,7 @@
 #include <gui/widgetprovider.h>
 
 #include "layout/layoutcommands.h"
+#include "style/fooyinstyle.h"
 
 #include <gui/fywidget.h>
 #include <gui/guiconstants.h>
@@ -27,6 +28,7 @@
 #include <gui/widgetcontainer.h>
 
 #include <QAction>
+#include <QApplication>
 #include <QLoggingCategory>
 #include <QMenu>
 #include <QUndoStack>
@@ -48,6 +50,7 @@ struct FactoryWidget
     bool supportsToolbar{false};
     Qt::ToolBarAreas toolbarAreas{Qt::TopToolBarArea | Qt::BottomToolBarArea};
     QJsonObject toolbarDefaults;
+    Fooyin::AppearanceComponents appearanceComponents{};
     int limit{0};
     int count{0};
 };
@@ -197,6 +200,22 @@ void WidgetProvider::setSubMenus(const QString& key, const QStringList& subMenus
     p->m_widgets.at(key).subMenus = subMenus;
 }
 
+AppearanceComponents WidgetProvider::appearanceComponents(const QString& key) const
+{
+    const auto widget = p->m_widgets.find(key);
+    return widget == p->m_widgets.cend() ? AppearanceComponents{} : widget->second.appearanceComponents;
+}
+
+void WidgetProvider::setAppearanceComponents(const QString& key, AppearanceComponents components)
+{
+    if(!p->m_widgets.contains(key)) {
+        qCWarning(WIDGET_PROV) << "Subclass not registered";
+        return;
+    }
+
+    p->m_widgets.at(key).appearanceComponents = components;
+}
+
 void WidgetProvider::setLimit(const QString& key, int limit)
 {
     if(!p->m_widgets.contains(key)) {
@@ -306,10 +325,16 @@ FyWidget* WidgetProvider::createWidget(const QString& key)
         return nullptr;
     }
 
+    if(auto* style = qobject_cast<FooyinStyle*>(QApplication::style())) {
+        style->setWidgetTarget(newWidget, key);
+    }
+    else {
+        newWidget->setProperty(WidgetAppearanceTarget, key);
+    }
+
     p->m_instances.emplace(newWidget, WidgetProviderPrivate::Instance{.key = key});
     QObject::connect(newWidget, &QObject::destroyed, newWidget, [this, newWidget] {
-        const auto instance = p->m_instances.find(newWidget);
-        if(instance != p->m_instances.end()) {
+        if(const auto instance = p->m_instances.find(newWidget); instance != p->m_instances.end()) {
             if(!instance->second.retained && p->m_widgets.contains(instance->second.key)) {
                 --p->m_widgets.at(instance->second.key).count;
             }

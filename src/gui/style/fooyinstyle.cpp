@@ -37,6 +37,7 @@
 #include "toolbarstyle.h"
 #include "tooltipstyle.h"
 
+#include <gui/fywidget.h>
 #include <gui/iconloader.h>
 #include <gui/widgets/expandedtreeview.h>
 
@@ -54,6 +55,7 @@
 #include <QMargins>
 #include <QPainter>
 #include <QPlainTextEdit>
+#include <QPointer>
 #include <QProgressBar>
 #include <QScrollBar>
 #include <QSlider>
@@ -82,6 +84,8 @@
 #include <QVariant>
 
 #include <cmath>
+#include <ranges>
+#include <vector>
 
 using namespace Qt::StringLiterals;
 
@@ -135,7 +139,29 @@ FooyinStyle::FooyinStyle(ThemeAppearance appearance)
     , m_stateAnimation{this, m_appearance.transitionDuration}
     , m_progressAnimation{this}
     , m_scrollBarAnimation{this, m_appearance.scrollBar}
-{ }
+{
+    for(const auto& [key, target] : m_appearance.widgets) {
+        m_widgetStyles.emplace(key, std::make_unique<FooyinStyle>(target));
+    }
+}
+
+FooyinStyle* FooyinStyle::widgetStyle(const QWidget* widget) const
+{
+    if(m_widgetStyles.empty()) {
+        return nullptr;
+    }
+
+    for(const auto* ancestor = widget; ancestor; ancestor = ancestor->parentWidget()) {
+        if(qobject_cast<const FyWidget*>(ancestor)) {
+            if(const auto key = ancestor->property(WidgetAppearanceTarget); key.isValid()) {
+                const auto target = m_widgetStyles.find(key.toString());
+                return target == m_widgetStyles.end() ? nullptr : target->second.get();
+            }
+        }
+    }
+
+    return nullptr;
+}
 
 const SliderAppearance& FooyinStyle::sliderAppearance() const
 {
@@ -151,17 +177,82 @@ void FooyinStyle::setTransitionDuration(int duration)
 {
     m_appearance.transitionDuration = std::clamp(duration, 0, 400);
     m_stateAnimation.setDuration(m_appearance.transitionDuration);
+
+    for(const auto& style : m_widgetStyles | std::views::values) {
+        style->setTransitionDuration(duration);
+    }
+}
+
+void FooyinStyle::setWidgetTarget(FyWidget* widget, const QString& key)
+{
+    const auto target       = m_widgetStyles.find(key);
+    const auto* targetStyle = target == m_widgetStyles.end() ? nullptr : target->second.get();
+
+    std::vector<QPointer<QWidget>> controls;
+
+    if(widgetStyle(widget) != targetStyle) {
+        const auto collect = [&](auto&& self, QWidget* control) -> void {
+            // Registered descendants keep their own styling scope
+            if(control != widget && qobject_cast<const FyWidget*>(control)
+               && control->property(WidgetAppearanceTarget).isValid()) {
+                return;
+            }
+            if(control->style() == this) {
+                controls.emplace_back(control);
+            }
+
+            const auto children = control->findChildren<QWidget*>(Qt::FindDirectChildrenOnly);
+            for(auto* child : children) {
+                self(self, child);
+            }
+        };
+
+        collect(collect, widget);
+    }
+
+    for(const auto& control : controls) {
+        if(control && control->testAttribute(Qt::WA_WState_Polished)) {
+            unpolish(control);
+        }
+    }
+
+    widget->setProperty(WidgetAppearanceTarget, key);
+
+    for(const auto& control : controls) {
+        if(!control) {
+            continue;
+        }
+
+        if(control->testAttribute(Qt::WA_WState_Polished)) {
+            polish(control);
+        }
+        if(control) {
+            QEvent styleChange{QEvent::StyleChange};
+            QApplication::sendEvent(control, &styleChange);
+        }
+    }
 }
 
 QBrush FooyinStyle::animatedBrush(const QStyleOption& option, const QWidget* widget, Style::TransitionChannel channel,
                                   const QBrush& target) const
 {
+    if(const auto* targetStyle = widgetStyle(widget)) {
+        return targetStyle->animatedBrush(option, widget, channel, target);
+    }
     return m_stateAnimation.brush(option, widget, channel, target);
 }
 
 void FooyinStyle::drawPrimitive(PrimitiveElement element, const QStyleOption* option, QPainter* painter,
                                 const QWidget* widget) const
 {
+    if(!widget) {
+        widget = qobject_cast<const QWidget*>(option->styleObject);
+    }
+    if(const auto* targetStyle = widgetStyle(widget)) {
+        targetStyle->drawPrimitive(element, option, painter, widget);
+        return;
+    }
+
     switch(element) {
         case PE_IndicatorArrowUp:
         case PE_IndicatorArrowDown:
@@ -308,6 +399,11 @@ void FooyinStyle::drawPrimitive(PrimitiveElement element, const QStyleOption* op
 void FooyinStyle::drawControl(ControlElement element, const QStyleOption* option, QPainter* painter,
                               const QWidget* widget) const
 {
+    if(const auto* targetStyle = widgetStyle(widget)) {
+        targetStyle->drawControl(element, option, painter, widget);
+        return;
+    }
+
     switch(element) {
         case CE_RubberBand:
             if(const auto* band = qstyleoption_cast<const QStyleOptionRubberBand*>(option)) {
@@ -474,6 +570,11 @@ void FooyinStyle::drawControl(ControlElement element, const QStyleOption* option
 void FooyinStyle::drawComplexControl(ComplexControl control, const QStyleOptionComplex* option, QPainter* painter,
                                      const QWidget* widget) const
 {
+    if(const auto* targetStyle = widgetStyle(widget)) {
+        targetStyle->drawComplexControl(control, option, painter, widget);
+        return;
+    }
+
     switch(control) {
         case CC_GroupBox:
             if(const auto* group = qstyleoption_cast<const QStyleOptionGroupBox*>(option)) {
@@ -533,6 +634,10 @@ void FooyinStyle::drawComplexControl(ComplexControl control, const QStyleOptionC
 
 int FooyinStyle::pixelMetric(PixelMetric metric, const QStyleOption* option, const QWidget* widget) const
 {
+    if(const auto* targetStyle = widgetStyle(widget)) {
+        return targetStyle->pixelMetric(metric, option, widget);
+    }
+
     switch(metric) {
         case PM_ScrollView_ScrollBarOverlap:
             return Style::ScrollBar::isTransient(m_appearance.scrollBar, widget) ? m_appearance.scrollBar.width : 0;
@@ -623,6 +728,10 @@ int FooyinStyle::pixelMetric(PixelMetric metric, const QStyleOption* option, con
 int FooyinStyle::styleHint(StyleHint hint, const QStyleOption* option, const QWidget* widget,
                            QStyleHintReturn* returnData) const
 {
+    if(const auto* targetStyle = widgetStyle(widget)) {
+        return targetStyle->styleHint(hint, option, widget, returnData);
+    }
+
     switch(hint) {
         case SH_RubberBand_Mask:
             return 0;
@@ -658,6 +767,10 @@ int FooyinStyle::styleHint(StyleHint hint, const QStyleOption* option, const QWi
 QSize FooyinStyle::sizeFromContents(ContentsType type, const QStyleOption* option, const QSize& contentsSize,
                                     const QWidget* widget) const
 {
+    if(const auto* targetStyle = widgetStyle(widget)) {
+        return targetStyle->sizeFromContents(type, option, contentsSize, widget);
+    }
+
     switch(type) {
         case CT_TabWidget:
             if(const auto* frame = qstyleoption_cast<const QStyleOptionTabWidgetFrame*>(option)) {
@@ -742,6 +855,10 @@ QSize FooyinStyle::sizeFromContents(ContentsType type, const QStyleOption* optio
 
 QRect FooyinStyle::subElementRect(SubElement element, const QStyleOption* option, const QWidget* widget) const
 {
+    if(const auto* targetStyle = widgetStyle(widget)) {
+        return targetStyle->subElementRect(element, option, widget);
+    }
+
     switch(element) {
         case SE_TabBarTabLeftButton:
         case SE_TabBarTabRightButton:
@@ -807,6 +924,10 @@ QRect FooyinStyle::subElementRect(SubElement element, const QStyleOption* option
 QRect FooyinStyle::subControlRect(ComplexControl control, const QStyleOptionComplex* option, SubControl subControl,
                                   const QWidget* widget) const
 {
+    if(const auto* targetStyle = widgetStyle(widget)) {
+        return targetStyle->subControlRect(control, option, subControl, widget);
+    }
+
     switch(control) {
         case CC_GroupBox:
             if(const auto* group = qstyleoption_cast<const QStyleOptionGroupBox*>(option)) {
@@ -869,6 +990,11 @@ void FooyinStyle::polish(QPalette& palette)
 
 void FooyinStyle::polish(QWidget* widget)
 {
+    if(auto* targetStyle = widgetStyle(widget)) {
+        targetStyle->polish(widget);
+        return;
+    }
+
     QCommonStyle::polish(widget);
     Style::ItemView::polish(widget);
     Style::Frame::polish(widget, m_appearance.frame.separator);
@@ -905,6 +1031,11 @@ void FooyinStyle::polish(QWidget* widget)
 
 void FooyinStyle::unpolish(QWidget* widget)
 {
+    if(auto* targetStyle = widgetStyle(widget)) {
+        targetStyle->unpolish(widget);
+        return;
+    }
+
     widget->removeEventFilter(this);
 
     Style::Tab::unpolish(widget);

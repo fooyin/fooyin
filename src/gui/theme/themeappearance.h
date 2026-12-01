@@ -38,7 +38,11 @@
 #include "toolbuttonappearance.h"
 #include "tooltipappearance.h"
 
+#include <map>
+
 namespace Fooyin {
+constexpr auto WidgetAppearanceTarget = "_fy_appearanceTarget";
+
 struct ThemeAppearance
 {
     struct Layout
@@ -78,8 +82,11 @@ struct ThemeAppearance
 
     int transitionDuration{120};
 
+    std::map<QString, ThemeAppearance> widgets{};
+
     bool operator==(const ThemeAppearance& other) const = default;
 };
 
+QJsonObject mergeAppearanceOverrides(QJsonObject base, const QJsonObject& overrides);
 std::expected<ThemeAppearance, QString> resolveThemeAppearance(const QJsonObject& appearance);
 } // namespace Fooyin

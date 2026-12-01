@@ -21,6 +21,8 @@
 
 #include "appearanceutils.h"
 
+#include <QCoreApplication>
+
 #include <array>
 
 using namespace Qt::StringLiterals;
@@ -55,6 +57,20 @@ std::expected<ThemeAppearance::Layout, QString> readLayout(const QJsonValue& val
 }
 } // namespace
 
+QJsonObject mergeAppearanceOverrides(QJsonObject base, const QJsonObject& overrides)
+{
+    for(auto it = overrides.constBegin(); it != overrides.constEnd(); ++it) {
+        const auto key = it.key();
+        if(it->isObject() && base.value(key).isObject() && !key.endsWith("colour"_L1, Qt::CaseInsensitive)) {
+            base.insert(key, mergeAppearanceOverrides(base.value(key).toObject(), it->toObject()));
+        }
+        else {
+            base.insert(key, it.value());
+        }
+    }
+    return base;
+}
+
 std::expected<ThemeAppearance, QString> resolveThemeAppearance(const QJsonObject& appearance)
 {
     const auto controls = Appearance::readObject(
@@ -63,7 +79,7 @@ std::expected<ThemeAppearance, QString> resolveThemeAppearance(const QJsonObject
          "dockWidget"_L1, "checkBox"_L1,    "radioButton"_L1, "lineEdit"_L1,   "comboBox"_L1,
          "spinBox"_L1,    "progressBar"_L1, "groupBox"_L1,    "tab"_L1,        "menu"_L1,
          "header"_L1,     "itemView"_L1,    "toolTip"_L1,     "splitter"_L1,   "transitionDuration"_L1,
-         "layout"_L1,     "frame"_L1,       "rubberBand"_L1});
+         "layout"_L1,     "frame"_L1,       "rubberBand"_L1,  "widgets"_L1});
     if(!controls) {
         return std::unexpected{controls.error()};
     }
@@ -184,6 +200,35 @@ std::expected<ThemeAppearance, QString> resolveThemeAppearance(const QJsonObject
         return std::unexpected{rubberBand.error()};
     }
 
+    std::map<QString, ThemeAppearance> widgets;
+    const auto targets = controls->value("widgets"_L1);
+    if(!targets.isUndefined()) {
+        if(!targets.isObject()) {
+            return std::unexpected{Appearance::errorWithPath(
+                QCoreApplication::translate("ThemeAppearance", "Widget appearance overrides must be an object."),
+                u"appearance.widgets"_s)};
+        }
+
+        auto base{*controls};
+        base.remove("widgets"_L1);
+
+        const auto objects = targets.toObject();
+        for(auto it = objects.constBegin(); it != objects.constEnd(); ++it) {
+            const auto path = u"appearance.widgets."_s + it.key();
+            if(it.key().isEmpty() || !it->isObject() || it->toObject().contains("widgets"_L1)) {
+                return std::unexpected{Appearance::errorWithPath(
+                    QCoreApplication::translate("ThemeAppearance", "Each widget must contain component overrides."),
+                    path)};
+            }
+
+            auto resolved = resolveThemeAppearance(mergeAppearanceOverrides(base, it->toObject()));
+            if(!resolved) {
+                return std::unexpected{QString{resolved.error()}.replace(u"appearance."_s, path + u'.')};
+            }
+            widgets.emplace(it.key(), std::move(*resolved));
+        }
+    }
+
     return ThemeAppearance{.slider             = *slider,
                            .scrollBar          = *scrollBar,
                            .pushButton         = *pushButton,
@@ -206,6 +251,7 @@ std::expected<ThemeAppearance, QString> resolveThemeAppearance(const QJsonObject
                            .splitter           = *splitter,
                            .rubberBand         = *rubberBand,
                            .layout             = *layout,
-                           .transitionDuration = *transitionDuration};
+                           .transitionDuration = *transitionDuration,
+                           .widgets            = std::move(widgets)};
 }
 } // namespace Fooyin

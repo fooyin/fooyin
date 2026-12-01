@@ -21,6 +21,8 @@
 
 #include "fygui_export.h"
 
+#include <gui/theme/appearancecomponent.h>
+
 #include <QJsonObject>
 #include <QString>
 #include <Qt>
@@ -84,6 +86,11 @@ public:
      * The widget must already be registered using @fn registerWidget with the same @p key.
      */
     void setSubMenus(const QString& key, const QStringList& subMenus);
+
+    /** Returns the declared FooyinStyle components, or empty flags if none are declared. */
+    [[nodiscard]] AppearanceComponents appearanceComponents(const QString& key) const;
+    /** Declares the appearance editor components supported by the widget at @p key. */
+    void setAppearanceComponents(const QString& key, AppearanceComponents components);
 
     /** Sets the maximum number of instances which can be created of the widget at @p key. */
     void setLimit(const QString& key, int limit);

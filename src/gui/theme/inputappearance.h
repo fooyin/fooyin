@@ -21,6 +21,8 @@
 
 #include "buttonappearance.h"
 
+#include <gui/theme/appearancecomponent.h>
+
 namespace Fooyin {
 enum class InputType : uint8_t
 {
@@ -99,6 +101,7 @@ struct InputAppearance
     bool operator==(const InputAppearance& other) const = default;
 };
 
+AppearanceComponent inputAppearanceComponent(InputType type);
 QString inputAppearanceKey(InputType type);
 InputAppearance defaultInputAppearance(InputType type);
 std::expected<InputAppearance, QString> resolveInputAppearance(const QJsonObject& appearance, InputType type);

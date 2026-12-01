@@ -45,7 +45,7 @@ public:
     AppearanceProperty* addProperty(AppearanceProperty property);
     void addHint(QWidget* hint);
 
-    void setOverrides(const QJsonObject& overrides);
+    void setOverrides(const QJsonObject& overrides, const QJsonObject& inherited = {}, bool inheritsTarget = false);
 
     [[nodiscard]] bool hasOverrides() const;
     void resetOverrides();

@@ -98,7 +98,7 @@ private:
 };
 
 PushButtonAppearanceEditor::PushButtonAppearanceEditor(AppearancePropertyModel* propertyModel)
-    : ButtonAppearanceEditor{propertyModel, u"pushButton"_s, tr("Push button")}
+    : ButtonAppearanceEditor{propertyModel, AppearanceComponent::PushButton, tr("Push button")}
     , m_previewStyle{std::make_unique<FooyinStyle>()}
     , m_preview{new QGroupBox(tr("Preview"), previewWidget())}
     , m_buttons{new PushButtonPreview(tr("Button with a longer label"), false, m_preview),
@@ -236,7 +236,7 @@ void PushButtonAppearanceEditor::updatePreviewPalette(const QPalette& palette, c
 
 void PushButtonAppearanceEditor::updatePreview()
 {
-    const auto resolved = resolvePushButtonAppearance(QJsonObject{{key(), overrides()}});
+    const auto resolved = resolvePushButtonAppearance(QJsonObject{{key(), effectiveOverrides()}});
     setValidationError(resolved ? QString{} : tr("Push button appearance: %1").arg(resolved.error()));
     if(!resolved || m_previewStyle->appearance().pushButton == *resolved) {
         return;

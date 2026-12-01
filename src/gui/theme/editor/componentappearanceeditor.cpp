@@ -19,6 +19,8 @@
 
 #include "componentappearanceeditor.h"
 
+#include "theme/themeappearance.h"
+
 #include <QEvent>
 #include <QPalette>
 
@@ -54,10 +56,12 @@ QJsonObject updateAppearanceProperty(QJsonObject object, QStringView group, cons
     return object;
 }
 
-ComponentAppearanceEditor::ComponentAppearanceEditor(AppearancePropertyModel* model, QString key, QString title)
-    : m_key{std::move(key)}
+ComponentAppearanceEditor::ComponentAppearanceEditor(AppearancePropertyModel* model, AppearanceComponent component,
+                                                     QString title)
+    : m_component{component}
     , m_title{std::move(title)}
     , m_previewWidget{new QWidget()}
+    , m_inheritsTarget{false}
     , m_previewState{PreviewState::Normal}
     , m_propertyModel{model}
     , m_currentPropertyPage{nullptr}
@@ -65,9 +69,14 @@ ComponentAppearanceEditor::ComponentAppearanceEditor(AppearancePropertyModel* mo
 
 ComponentAppearanceEditor::~ComponentAppearanceEditor() = default;
 
+AppearanceComponent ComponentAppearanceEditor::component() const
+{
+    return m_component;
+}
+
 QString ComponentAppearanceEditor::key() const
 {
-    return m_key;
+    return appearanceComponentKey(m_component);
 }
 
 QString ComponentAppearanceEditor::title() const
@@ -104,6 +113,14 @@ void ComponentAppearanceEditor::setOverrides(const QJsonObject& overrides)
     m_overrides = overrides;
     refreshProperties();
     Q_EMIT changed();
+}
+
+void ComponentAppearanceEditor::setTargetOverrides(const QJsonObject& overrides, const QJsonObject& inherited,
+                                                   bool inheritsTarget)
+{
+    m_inherited      = inherited;
+    m_inheritsTarget = inheritsTarget;
+    setOverrides(overrides);
 }
 
 AppearancePropertyPage* ComponentAppearanceEditor::currentPropertyPage() const
@@ -155,6 +172,11 @@ bool ComponentAppearanceEditor::eventFilter(QObject* watched, QEvent* event)
         // NOLINTEND
     }
     return QObject::eventFilter(watched, event);
+}
+
+QJsonObject ComponentAppearanceEditor::effectiveOverrides() const
+{
+    return mergeAppearanceOverrides(m_inherited, m_overrides);
 }
 
 AppearancePropertyPage* ComponentAppearanceEditor::addPage(const QString& id)
@@ -390,7 +412,7 @@ void ComponentAppearanceEditor::editProperties(const std::vector<AppearancePrope
 void ComponentAppearanceEditor::refreshProperties()
 {
     for(const auto& page : m_pages | std::views::values) {
-        page->setOverrides(m_overrides);
+        page->setOverrides(m_overrides, m_inherited, m_inheritsTarget);
     }
 
     updatePreview();

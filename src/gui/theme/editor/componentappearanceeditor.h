@@ -22,6 +22,7 @@
 #include "appearancepropertypage.h"
 
 #include <gui/brushsource.h>
+#include <gui/theme/appearancecomponent.h>
 
 #include <QJsonObject>
 #include <QObject>
@@ -72,9 +73,10 @@ class ComponentAppearanceEditor : public QObject
     Q_OBJECT
 
 public:
-    ComponentAppearanceEditor(AppearancePropertyModel* model, QString key, QString title);
+    ComponentAppearanceEditor(AppearancePropertyModel* model, AppearanceComponent component, QString title);
     ~ComponentAppearanceEditor() override;
 
+    [[nodiscard]] AppearanceComponent component() const;
     [[nodiscard]] QString key() const;
     [[nodiscard]] QString title() const;
     [[nodiscard]] QWidget* previewWidget() const;
@@ -82,6 +84,7 @@ public:
     [[nodiscard]] QJsonObject overrides() const;
     [[nodiscard]] bool hasGroupOverrides(const QString& group) const;
     void setOverrides(const QJsonObject& overrides);
+    void setTargetOverrides(const QJsonObject& overrides, const QJsonObject& inherited, bool inheritsTarget);
 
     [[nodiscard]] AppearancePropertyPage* currentPropertyPage() const;
     [[nodiscard]] const std::vector<AppearancePart>& parts() const;
@@ -101,6 +104,8 @@ Q_SIGNALS:
     void previewStateRequested(Fooyin::PreviewState state);
 
 protected:
+    [[nodiscard]] QJsonObject effectiveOverrides() const;
+
     AppearancePropertyPage* addPage(const QString& id);
     AppearancePropertyPage* addPartPage(const QString& id, const QString& title, const QString& parent = {},
                                         PreviewState previewState = PreviewState::Normal);
@@ -147,10 +152,12 @@ private:
     void editProperties(const std::vector<AppearancePropertyEdit>& edits);
     void refreshProperties();
 
-    QString m_key;
+    AppearanceComponent m_component;
     QString m_title;
     QPointer<QWidget> m_previewWidget;
     QJsonObject m_overrides;
+    QJsonObject m_inherited;
+    bool m_inheritsTarget;
     QString m_validationError;
     PreviewState m_previewState;
     AppearancePropertyModel* m_propertyModel;

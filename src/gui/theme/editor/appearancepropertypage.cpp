@@ -47,9 +47,10 @@ void AppearancePropertyPage::addHint(QWidget* hint)
     m_layout->addWidget(hint);
 }
 
-void AppearancePropertyPage::setOverrides(const QJsonObject& overrides)
+void AppearancePropertyPage::setOverrides(const QJsonObject& overrides, const QJsonObject& inherited,
+                                          bool inheritsTarget)
 {
-    m_model->setOverrides(m_root, overrides);
+    m_model->setOverrides(m_root, overrides, inherited, inheritsTarget);
 }
 
 bool AppearancePropertyPage::hasOverrides() const

@@ -35,7 +35,7 @@ using namespace Qt::StringLiterals;
 
 namespace Fooyin {
 FrameAppearanceEditor::FrameAppearanceEditor(AppearancePropertyModel* propertyModel)
-    : ComponentAppearanceEditor{propertyModel, u"frame"_s, tr("Frames & separators")}
+    : ComponentAppearanceEditor{propertyModel, AppearanceComponent::Frame, tr("Frames & separators")}
     , m_previewStyle{std::make_unique<FooyinStyle>()}
     , m_preview{new QWidget(previewWidget())}
 {
@@ -144,7 +144,7 @@ void FrameAppearanceEditor::updatePreviewPalette(const QPalette& palette, const 
 
 void FrameAppearanceEditor::updatePreview()
 {
-    const auto resolved = resolveFrameAppearance(QJsonObject{{key(), overrides()}});
+    const auto resolved = resolveFrameAppearance(QJsonObject{{key(), effectiveOverrides()}});
     setValidationError(resolved ? QString{} : tr("Frame appearance: %1").arg(resolved.error()));
     if(!resolved || m_previewStyle->appearance().frame == *resolved) {
         return;

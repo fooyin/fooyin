@@ -62,7 +62,7 @@ protected:
 } // namespace
 
 ToolBarAppearanceEditor::ToolBarAppearanceEditor(AppearancePropertyModel* propertyModel)
-    : ComponentAppearanceEditor{propertyModel, u"toolBar"_s, tr("Toolbars")}
+    : ComponentAppearanceEditor{propertyModel, AppearanceComponent::ToolBar, tr("Toolbars")}
     , m_previewStyle{std::make_unique<FooyinStyle>()}
     , m_preview{new QWidget(previewWidget())}
 {
@@ -228,7 +228,7 @@ void ToolBarAppearanceEditor::updatePreviewPalette(const QPalette& palette, cons
 
 void ToolBarAppearanceEditor::updatePreview()
 {
-    const auto resolved = resolveToolBarAppearance(QJsonObject{{key(), overrides()}});
+    const auto resolved = resolveToolBarAppearance(QJsonObject{{key(), effectiveOverrides()}});
     setValidationError(resolved ? QString{} : tr("Toolbar appearance: %1").arg(resolved.error()));
     if(!resolved || m_previewStyle->appearance().toolBar == *resolved) {
         return;

@@ -42,7 +42,9 @@
 #include "tooltipappearanceeditor.h"
 
 #include <core/coresettings.h>
+#include <gui/widgetprovider.h>
 #include <gui/widgets/hintlabel.h>
+#include <gui/widgets/multicolumncombobox.h>
 #include <utils/utils.h>
 
 #include <QCheckBox>
@@ -84,9 +86,12 @@ constexpr auto PropertiesDockWidth = 320;
 
 namespace Fooyin {
 ThemeAppearanceDialog::ThemeAppearanceDialog(QJsonObject appearance, const QPalette& palette, const QFont& font,
-                                             QWidget* parent)
+                                             WidgetProvider* provider, QWidget* parent)
     : QDialog{parent}
     , m_appearance{std::move(appearance)}
+    , m_provider{provider}
+    , m_target{new MultiColumnComboBox(this)}
+    , m_targetHint{new QLabel(this)}
     , m_workspace{new QMainWindow(this)}
     , m_componentsDock{new QDockWidget(tr("Components"), m_workspace)}
     , m_propertiesDock{new QDockWidget(tr("Properties"), m_workspace)}
@@ -121,6 +126,7 @@ ThemeAppearanceDialog::ThemeAppearanceDialog(QJsonObject appearance, const QPale
     auto* navigation       = new QWidget(this);
     auto* navigationLayout = new QVBoxLayout(navigation);
     navigationLayout->setContentsMargins(0, 4, 0, 0);
+    navigationLayout->addWidget(m_targetHint);
     navigationLayout->addWidget(m_componentFilter);
     navigationLayout->addWidget(m_components, 1);
 
@@ -192,15 +198,44 @@ ThemeAppearanceDialog::ThemeAppearanceDialog(QJsonObject appearance, const QPale
     m_workspace->addDockWidget(Qt::LeftDockWidgetArea, m_componentsDock);
     m_workspace->addDockWidget(Qt::RightDockWidgetArea, m_propertiesDock);
 
+    m_target->setSizeAdjustPolicy(QComboBox::AdjustToContents);
+    m_target->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Fixed);
+    QObject::connect(m_target, &QComboBox::currentIndexChanged, this, &ThemeAppearanceDialog::selectTarget);
+
+    std::vector<std::pair<QString, QString>> sortedTargets;
+    const auto catalogue = m_provider->widgetCatalogue();
+    for(const auto& entry : catalogue) {
+        if(m_provider->appearanceComponents(entry.key)) {
+            sortedTargets.emplace_back(entry.key, entry.name);
+        }
+    }
+    std::ranges::sort(sortedTargets, [](const auto& first, const auto& second) {
+        const int order = QString::localeAwareCompare(first.second, second.second);
+        return order == 0 ? first.first < second.first : order < 0;
+    });
+
+    m_target->addItem(tr("All widgets"), QString{});
+    for(const auto& [key, name] : sortedTargets) {
+        m_target->addItem(name, key);
+    }
+
+    m_targetHint->setWordWrap(true);
+    m_targetHint->hide();
+
     const auto* resetLayout = m_buttons->addButton(tr("Reset panel layout"), QDialogButtonBox::ResetRole);
     QObject::connect(resetLayout, &QPushButton::clicked, this, &ThemeAppearanceDialog::resetPanelLayout);
 
     QObject::connect(m_buttons, &QDialogButtonBox::accepted, this, &QDialog::accept);
     QObject::connect(m_buttons, &QDialogButtonBox::rejected, this, &QDialog::reject);
 
+    auto* targetLayout = new QHBoxLayout();
+    targetLayout->addWidget(new QLabel(tr("Target") + u":"_s, this));
+    targetLayout->addWidget(m_target);
+    targetLayout->addWidget(m_buttons, 1);
+
     auto* layout = new QVBoxLayout(this);
     layout->addWidget(m_workspace, 1);
-    layout->addWidget(m_buttons);
+    layout->addLayout(targetLayout);
 
     m_propertyModel->setColourPalette(palette);
     addGeneralPage(palette, font);
@@ -232,6 +267,7 @@ ThemeAppearanceDialog::ThemeAppearanceDialog(QJsonObject appearance, const QPale
         m_components->topLevelItem(item)->setExpanded(false);
     }
 
+    m_components->setCurrentItem(m_components->topLevelItem(0));
     updateValidation();
 
     resize(Utils::proportionateSize(this, 0.5, 0.5));
@@ -264,18 +300,24 @@ ThemeAppearanceDialog::~ThemeAppearanceDialog()
 QJsonObject ThemeAppearanceDialog::appearance() const
 {
     auto appearance{m_appearance};
+    auto overrides
+        = m_targetKey.isEmpty() ? appearance : appearance.value("widgets"_L1).toObject().value(m_targetKey).toObject();
 
     for(const auto& editor : m_editors) {
-        const auto overrides = editor->overrides();
-        if(overrides.isEmpty()) {
-            appearance.remove(editor->key());
+        const auto component = editor->overrides();
+        if(component.isEmpty()) {
+            overrides.remove(editor->key());
         }
         else {
-            appearance.insert(editor->key(), overrides);
+            overrides.insert(editor->key(), component);
         }
     }
 
-    return appearance;
+    if(m_targetKey.isEmpty()) {
+        return overrides;
+    }
+    return updateAppearanceProperty(std::move(appearance), u"widgets"_s, m_targetKey,
+                                    overrides.isEmpty() ? QJsonValue{QJsonValue::Undefined} : overrides);
 }
 
 void ThemeAppearanceDialog::done(int result)
@@ -464,9 +506,19 @@ QTreeWidgetItem* ThemeAppearanceDialog::addComponent(std::unique_ptr<ComponentAp
 
 void ThemeAppearanceDialog::selectItem(QTreeWidgetItem* item)
 {
+    m_previews->setVisible(item != nullptr);
+
     if(!item) {
+        m_activeEditor = nullptr;
+        m_properties->setPage(nullptr);
+        m_propertyTitle->clear();
+        m_stateControls->hide();
+        m_resetPart->hide();
+        m_resetComponent->hide();
         return;
     }
+
+    m_resetComponent->show();
 
     const int component = item->data(0, ComponentRole).toInt();
     if(component < 0) {
@@ -575,6 +627,11 @@ void ThemeAppearanceDialog::filterComponents(const QString& text)
         for(int child{0}; child < item->childCount(); ++child) {
             visible = self(self, item->child(child), matches) || visible;
         }
+
+        const int component  = item->data(0, ComponentRole).toInt();
+        const bool supported = m_targetKey.isEmpty()
+                            || (component >= 0 && m_supportedComponents.testFlag(m_editors.at(component)->component()));
+        visible              = visible && supported;
         item->setHidden(!visible);
         return visible;
     };
@@ -585,6 +642,57 @@ void ThemeAppearanceDialog::filterComponents(const QString& text)
     if(!text.isEmpty()) {
         m_components->expandAll();
     }
+}
+
+void ThemeAppearanceDialog::selectTarget()
+{
+    // Finish the active edit before saving the old target and replacing its pages
+    m_properties->setPage(nullptr);
+    m_appearance          = appearance();
+    m_targetKey           = m_target->currentData().toString();
+    m_supportedComponents = m_provider->appearanceComponents(m_targetKey);
+
+    const bool targeted = !m_targetKey.isEmpty();
+    const auto overrides
+        = targeted ? m_appearance.value("widgets"_L1).toObject().value(m_targetKey).toObject() : m_appearance;
+
+    auto base{m_appearance};
+    base.remove("widgets"_L1);
+
+    for(const auto& editor : m_editors) {
+        const QSignalBlocker blocker{editor.get()};
+        editor->setTargetOverrides(overrides.value(editor->key()).toObject(),
+                                   targeted ? base.value(editor->key()).toObject() : QJsonObject{}, targeted);
+    }
+
+    m_targetHint->setText(tr("Changes apply to all instances of this widget. Unset values follow All widgets."));
+    m_targetHint->setVisible(targeted);
+    {
+        const QSignalBlocker blocker{m_componentFilter};
+        m_componentFilter->clear();
+    }
+    filterComponents(m_componentFilter->text());
+
+    auto* selected = m_components->currentItem();
+    for(const auto* ancestor = selected; ancestor; ancestor = ancestor->parent()) {
+        if(ancestor->isHidden()) {
+            selected = nullptr;
+            break;
+        }
+    }
+    if(!selected) {
+        for(QTreeWidgetItemIterator it{m_components}; *it; ++it) {
+            if(!(*it)->isHidden()) {
+                selected = *it;
+                break;
+            }
+        }
+    }
+
+    const QSignalBlocker blocker{m_components};
+    m_components->setCurrentItem(selected);
+    selectItem(selected);
+    updateValidation();
 }
 
 void ThemeAppearanceDialog::updateValidation()
@@ -599,10 +707,13 @@ void ThemeAppearanceDialog::updateValidation()
             break;
         }
     }
+    if(const auto resolved = resolveThemeAppearance(appearance()); !resolved) {
+        firstError = resolved.error();
+    }
     m_buttons->button(QDialogButtonBox::Ok)->setEnabled(firstError.isEmpty());
     m_buttons->button(QDialogButtonBox::Ok)->setToolTip(firstError);
 
-    const auto error = m_activeEditor ? m_activeEditor->validationError() : QString{};
+    const auto error{firstError};
     m_error->setText(error);
     m_error->setVisible(!error.isEmpty());
 }

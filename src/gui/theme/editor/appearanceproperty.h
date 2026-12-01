@@ -56,6 +56,7 @@ struct AppearanceProperty
     QJsonValue value{QJsonValue::Undefined};
     std::vector<QString> inheritanceGroups{};
     QJsonValue inheritedValue{QJsonValue::Undefined};
+    bool inheritsTarget{false};
 
     bool stateBase{false};
     Type type{Type::Number};

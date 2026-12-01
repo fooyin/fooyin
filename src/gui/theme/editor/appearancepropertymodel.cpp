@@ -19,6 +19,8 @@
 
 #include "appearancepropertymodel.h"
 
+#include "theme/themeappearance.h"
+
 #include <gui/brushsource.h>
 
 #include <QApplication>
@@ -149,7 +151,12 @@ QVariant AppearancePropertyModel::data(const QModelIndex& index, int role) const
             if(entry.type == AppearanceProperty::Type::Group) {
                 text += u'\n' + summary(itemForIndex(index));
             }
-            if(!entry.inheritanceGroups.empty()) {
+            if(entry.inheritsTarget) {
+                text += u'\n'
+                      + (entry.value.isUndefined() ? tr("Inherited from All widgets or the base state")
+                                                   : tr("Overridden for this target"));
+            }
+            else if(!entry.inheritanceGroups.empty()) {
                 text += u'\n';
                 text += !entry.value.isUndefined()         ? tr("Overridden for this state")
                       : entry.inheritedValue.isUndefined() ? tr("Uses this state’s default; follows inherited changes")
@@ -161,9 +168,9 @@ QVariant AppearancePropertyModel::data(const QModelIndex& index, int role) const
             return text;
         }
         case InheritedRole:
-            return !entry.inheritanceGroups.empty() && entry.value.isUndefined();
+            return (entry.inheritsTarget || !entry.inheritanceGroups.empty()) && entry.value.isUndefined();
         case CanInheritRole:
-            return !entry.inheritanceGroups.empty();
+            return entry.inheritsTarget || !entry.inheritanceGroups.empty();
         case ResetRole:
             return !entry.value.isUndefined();
         case ColourPaletteRole:
@@ -227,7 +234,7 @@ bool AppearancePropertyModel::setData(const QModelIndex& index, const QVariant& 
         updated = value.value<QJsonValue>();
     }
     else if(role == PinRole) {
-        if(entry.inheritanceGroups.empty()) {
+        if(!entry.inheritsTarget && entry.inheritanceGroups.empty()) {
             return false;
         }
         if(entry.value.isUndefined()) {
@@ -348,20 +355,25 @@ AppearanceProperty* AppearancePropertyModel::addProperty(const QModelIndex& page
     return &m_nodes.back().property;
 }
 
-void AppearancePropertyModel::setOverrides(const QModelIndex& page, const QJsonObject& overrides)
+void AppearancePropertyModel::setOverrides(const QModelIndex& page, const QJsonObject& overrides,
+                                           const QJsonObject& inherited, bool inheritsTarget)
 {
-    auto* pageItem = itemForIndex(page);
+    auto* pageItem       = itemForIndex(page);
+    const auto effective = mergeAppearanceOverrides(inherited, overrides);
 
     const auto update = [&](auto&& self, AppearancePropertyNode* parent) -> void {
         const auto children = parent->children();
         for(auto* item : children) {
             auto& entry{item->property};
             entry.value          = propertyValue(overrides, entry.group, entry.key);
-            entry.inheritedValue = QJsonValue::Undefined;
+            entry.inheritsTarget = inheritsTarget;
+            entry.inheritedValue = propertyValue(inherited, entry.group, entry.key);
 
             for(const auto& group : entry.inheritanceGroups) {
-                const auto value = propertyValue(overrides, group, entry.key);
-                if(!value.isUndefined()) {
+                if(!entry.inheritedValue.isUndefined()) {
+                    break;
+                }
+                if(const auto value = propertyValue(effective, group, entry.key); !value.isUndefined()) {
                     entry.inheritedValue = value;
                     break;
                 }

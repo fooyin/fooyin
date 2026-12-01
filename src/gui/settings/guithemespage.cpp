@@ -418,7 +418,7 @@ class GuiColoursPageWidget : public SettingsPageWidget
     Q_OBJECT
 
 public:
-    explicit GuiColoursPageWidget(ThemeRegistry* themeRegistry, SettingsManager* settings);
+    explicit GuiColoursPageWidget(ThemeRegistry* themeRegistry, SettingsManager* settings, WidgetProvider* provider);
 
     void load() override;
     void apply() override;
@@ -453,6 +453,7 @@ private:
     void loadTheme();
     void deleteTheme();
 
+    WidgetProvider* m_provider;
     ThemeRegistry* m_themeRegistry;
     SettingsManager* m_settings;
 
@@ -486,8 +487,10 @@ private:
     bool m_updatingSetting{false};
 };
 
-GuiColoursPageWidget::GuiColoursPageWidget(ThemeRegistry* themeRegistry, SettingsManager* settings)
-    : m_themeRegistry{themeRegistry}
+GuiColoursPageWidget::GuiColoursPageWidget(ThemeRegistry* themeRegistry, SettingsManager* settings,
+                                           WidgetProvider* provider)
+    : m_provider{provider}
+    , m_themeRegistry{themeRegistry}
     , m_settings{settings}
     , m_styles{new QComboBox(this)}
 #ifdef Q_OS_WIN
@@ -883,7 +886,7 @@ void GuiColoursPageWidget::editAppearance()
 
     const auto systemFont = m_settings->value<Settings::Gui::Internal::SystemFont>().value<QFont>();
     ThemeAppearanceDialog dialog{m_appearanceDraft, palette,
-                                 m_themeRegistry->resolveFont(u"QSlider"_s, theme, systemFont), this};
+                                 m_themeRegistry->resolveFont(u"QSlider"_s, theme, systemFont), m_provider, this};
     if(dialog.exec() == QDialog::Accepted) {
         m_appearanceDraft = dialog.appearance();
         updateDraftState();
@@ -1146,13 +1149,15 @@ void GuiColoursPageWidget::deleteTheme()
     displayTheme(draft);
 }
 
-GuiThemesPage::GuiThemesPage(ThemeRegistry* colourRegistry, SettingsManager* settings, QObject* parent)
+GuiThemesPage::GuiThemesPage(ThemeRegistry* colourRegistry, SettingsManager* settings, WidgetProvider* provider,
+                             QObject* parent)
     : SettingsPage{settings->settingsDialog(), parent}
 {
     setId(Constants::Page::InterfaceTheme);
     setName(tr("Theme"));
     setCategory({tr("Interface"), tr("Theme")});
-    setWidgetCreator([colourRegistry, settings] { return new GuiColoursPageWidget(colourRegistry, settings); });
+    setWidgetCreator(
+        [colourRegistry, settings, provider] { return new GuiColoursPageWidget(colourRegistry, settings, provider); });
 }
 } // namespace Fooyin
 

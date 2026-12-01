@@ -45,13 +45,14 @@ namespace Fooyin {
 class AppearancePropertyPanel;
 class FooyinStyle;
 class HintLabel;
+class WidgetProvider;
 
 class ThemeAppearanceDialog : public QDialog
 {
     Q_OBJECT
 
 public:
-    ThemeAppearanceDialog(QJsonObject appearance, const QPalette& palette, const QFont& font,
+    ThemeAppearanceDialog(QJsonObject appearance, const QPalette& palette, const QFont& font, WidgetProvider* provider,
                           QWidget* parent = nullptr);
     ~ThemeAppearanceDialog() override;
 
@@ -72,6 +73,7 @@ private:
     void selectItem(QTreeWidgetItem* item);
     void selectPreviewPart(ComponentAppearanceEditor* editor, const QString& part);
     void filterComponents(const QString& text);
+    void selectTarget();
 
     void updateValidation();
     void updateTransitions();
@@ -80,6 +82,11 @@ private:
     void resetPanelLayout();
 
     QJsonObject m_appearance;
+    WidgetProvider* m_provider;
+    QComboBox* m_target;
+    QString m_targetKey;
+    AppearanceComponents m_supportedComponents;
+    QLabel* m_targetHint;
     QMainWindow* m_workspace;
     QDockWidget* m_componentsDock;
     QDockWidget* m_propertiesDock;
