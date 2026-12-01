@@ -45,6 +45,7 @@ protected:
 private:
     ScriptLineEdit* m_titleScript;
     QComboBox* m_position;
+    QComboBox* m_doubleClick;
     QCheckBox* m_expand;
     QCheckBox* m_showAddButton;
     QCheckBox* m_showClearButton;

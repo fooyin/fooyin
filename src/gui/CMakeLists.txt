@@ -405,6 +405,7 @@ set(SOURCES
     playlist/organiser/playlistorganisermodel.h
     playlist/playlistbox.cpp
     playlist/playlistbox.h
+    playlist/playlistclickaction.h
     playlist/playlistcolumn.h
     playlist/playlistcolumnregistry.cpp
     playlist/playlistcolumnregistry.h

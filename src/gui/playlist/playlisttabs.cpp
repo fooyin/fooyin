@@ -51,6 +51,7 @@
 #include <QMainWindow>
 #include <QMenu>
 #include <QMimeData>
+#include <QMouseEvent>
 #include <QPointer>
 #include <QTabBar>
 #include <QTimer>
@@ -69,6 +70,7 @@ constexpr auto PlaylistTabsAddButtonKey   = u"PlaylistTabs/ShowAddButton";
 constexpr auto PlaylistTabsClearButtonKey = u"PlaylistTabs/ShowClearButton";
 constexpr auto PlaylistTabsCloseButtonKey = u"PlaylistTabs/ShowCloseButton";
 constexpr auto PlaylistTabsMiddleCloseKey = u"PlaylistTabs/CloseOnMiddleClick";
+constexpr auto PlaylistTabsDoubleClickKey = u"PlaylistTabs/DoubleClickAction";
 
 namespace Fooyin {
 PlaylistTabs::PlaylistTabs(ActionManager* actionManager, WidgetProvider* widgetProvider,
@@ -111,6 +113,7 @@ PlaylistTabs::PlaylistTabs(ActionManager* actionManager, WidgetProvider* widgetP
     m_layout->setAlignment(Qt::AlignTop);
     m_layout->addWidget(m_tabs);
 
+    m_tabs->tabBar()->installEventFilter(this);
     m_tabs->tabBar()->setEditTextProvider([this](int index) {
         const auto* playlist = m_playlistHandler->playlistById(m_tabs->tabBar()->tabData(index).value<UId>());
         return playlist ? playlist->name() : m_tabs->tabBar()->tabText(index);
@@ -146,6 +149,8 @@ PlaylistTabs::ConfigData PlaylistTabs::defaultConfig() const
     config.showClearButton    = m_settings->fileValue(PlaylistTabsClearButtonKey, config.showClearButton).toBool();
     config.showCloseButton    = m_settings->fileValue(PlaylistTabsCloseButtonKey, config.showCloseButton).toBool();
     config.closeOnMiddleClick = m_settings->fileValue(PlaylistTabsMiddleCloseKey, config.closeOnMiddleClick).toBool();
+    config.doubleClickAction  = playlistClickActionFromInt(
+        m_settings->fileValue(PlaylistTabsDoubleClickKey, static_cast<int>(config.doubleClickAction)).toInt());
 
     if(config.position != PlaylistTabPosition::Bottom) {
         config.position = PlaylistTabPosition::Top;
@@ -164,6 +169,7 @@ void PlaylistTabs::applyConfig(const ConfigData& config)
     m_config = config;
     m_config.position
         = config.position == PlaylistTabPosition::Bottom ? PlaylistTabPosition::Bottom : PlaylistTabPosition::Top;
+    m_config.doubleClickAction = playlistClickActionFromInt(static_cast<int>(config.doubleClickAction));
 
     m_tabs->setTabPosition(m_config.position == PlaylistTabPosition::Bottom ? SingleTabbedWidget::TabPosition::Bottom
                                                                             : SingleTabbedWidget::TabPosition::Top);
@@ -188,6 +194,7 @@ void PlaylistTabs::saveDefaults(const ConfigData& config) const
     m_settings->fileSet(PlaylistTabsClearButtonKey, config.showClearButton);
     m_settings->fileSet(PlaylistTabsCloseButtonKey, config.showCloseButton);
     m_settings->fileSet(PlaylistTabsMiddleCloseKey, config.closeOnMiddleClick);
+    m_settings->fileSet(PlaylistTabsDoubleClickKey, static_cast<int>(config.doubleClickAction));
 }
 
 void PlaylistTabs::clearSavedDefaults() const
@@ -199,6 +206,7 @@ void PlaylistTabs::clearSavedDefaults() const
     m_settings->fileRemove(PlaylistTabsClearButtonKey);
     m_settings->fileRemove(PlaylistTabsCloseButtonKey);
     m_settings->fileRemove(PlaylistTabsMiddleCloseKey);
+    m_settings->fileRemove(PlaylistTabsDoubleClickKey);
 }
 
 PlaylistTabs::ConfigData PlaylistTabs::configFromLayout(const QJsonObject& layout) const
@@ -213,6 +221,8 @@ PlaylistTabs::ConfigData PlaylistTabs::configFromLayout(const QJsonObject& layou
     config.showClearButton    = layout.value("ShowClearButton"_L1).toBool(config.showClearButton);
     config.showCloseButton    = layout.value("ShowCloseButton"_L1).toBool(config.showCloseButton);
     config.closeOnMiddleClick = layout.value("CloseOnMiddleClick"_L1).toBool(config.closeOnMiddleClick);
+    config.doubleClickAction  = playlistClickActionFromInt(
+        layout.value("DoubleClickAction"_L1).toInt(static_cast<int>(config.doubleClickAction)));
 
     if(config.position != PlaylistTabPosition::Bottom) {
         config.position = PlaylistTabPosition::Top;
@@ -230,6 +240,7 @@ void PlaylistTabs::saveConfigToLayout(const ConfigData& config, QJsonObject& lay
     layout["ShowClearButton"_L1]    = config.showClearButton;
     layout["ShowCloseButton"_L1]    = config.showCloseButton;
     layout["CloseOnMiddleClick"_L1] = config.closeOnMiddleClick;
+    layout["DoubleClickAction"_L1]  = static_cast<int>(config.doubleClickAction);
 }
 
 void PlaylistTabs::setupTabs()
@@ -463,6 +474,26 @@ void PlaylistTabs::restoreEditingState(const QJsonObject& state)
 {
     WidgetContainer::restoreEditingState(state);
     m_tabs->setCurrentIndex(state.value("Current"_L1).toInt(-1));
+}
+
+bool PlaylistTabs::eventFilter(QObject* watched, QEvent* event)
+{
+    if(watched == m_tabs->tabBar() && event->type() == QEvent::MouseButtonDblClick
+       && m_config.doubleClickAction != PlaylistClickAction::Rename) {
+        const auto* mouseEvent = static_cast<QMouseEvent*>(event);
+        const int index        = m_tabs->tabBar()->tabAt(mouseEvent->position().toPoint());
+        if(mouseEvent->button() == Qt::LeftButton && index >= 0) {
+            if(m_config.doubleClickAction == PlaylistClickAction::Play) {
+                const auto id = m_tabs->tabBar()->tabData(index).value<UId>();
+                m_playlistController->changeCurrentPlaylist(id);
+                m_playlistController->playerController()->startPlayback(id);
+            }
+            event->accept();
+            return true;
+        }
+    }
+
+    return WidgetContainer::eventFilter(watched, event);
 }
 
 void PlaylistTabs::changeEvent(QEvent* event)

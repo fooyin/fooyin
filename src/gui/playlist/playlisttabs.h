@@ -19,6 +19,8 @@
 
 #pragma once
 
+#include "playlistclickaction.h"
+
 #include <core/player/playerdefs.h>
 #include <core/scripting/scriptparser.h>
 #include <core/track.h>
@@ -66,6 +68,7 @@ public:
         bool showClearButton{false};
         bool showCloseButton{false};
         bool closeOnMiddleClick{false};
+        PlaylistClickAction doubleClickAction{PlaylistClickAction::Rename};
     };
 
     explicit PlaylistTabs(ActionManager* actionManager, WidgetProvider* widgetProvider,
@@ -111,6 +114,8 @@ public:
 
     [[nodiscard]] QJsonObject saveEditingState() const override;
     void restoreEditingState(const QJsonObject& state) override;
+
+    bool eventFilter(QObject* watched, QEvent* event) override;
 
 Q_SIGNALS:
     void configChanged();

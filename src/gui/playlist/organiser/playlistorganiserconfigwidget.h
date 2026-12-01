@@ -24,6 +24,7 @@
 #include <gui/configdialog.h>
 
 class QCheckBox;
+class QComboBox;
 
 namespace Fooyin {
 class ColourButton;
@@ -44,5 +45,6 @@ private:
     ScriptTextEdit* m_displayScript;
     ColourButton* m_playingTextColour;
     ColourButton* m_playingBackgroundColour;
+    QComboBox* m_doubleClick;
 };
 } // namespace Fooyin

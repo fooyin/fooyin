@@ -24,6 +24,7 @@
 #include <gui/widgets/scriptlineedit.h>
 
 #include <QCheckBox>
+#include <QComboBox>
 #include <QGridLayout>
 #include <QGroupBox>
 #include <QLabel>
@@ -58,6 +59,7 @@ PlaylistOrganiserConfigDialog::PlaylistOrganiserConfigDialog(PlaylistOrganiser* 
     , m_displayScript{new ScriptTextEdit(this)}
     , m_playingTextColour{new ColourButton(tr("Playing text"), true, this)}
     , m_playingBackgroundColour{new ColourButton(tr("Playing background"), true, this)}
+    , m_doubleClick{new QComboBox(this)}
 {
     auto* scriptGroup       = new QGroupBox(tr("Display script"), this);
     auto* scriptGroupLayout = new QGridLayout(scriptGroup);
@@ -84,11 +86,22 @@ PlaylistOrganiserConfigDialog::PlaylistOrganiserConfigDialog(PlaylistOrganiser* 
     appearanceGroupLayout->addWidget(m_playingBackgroundColour, 1, 0, 1, 2);
     appearanceGroupLayout->setColumnStretch(1, 1);
 
+    m_doubleClick->addItem(tr("None"), static_cast<int>(PlaylistClickAction::None));
+    m_doubleClick->addItem(tr("Rename playlist"), static_cast<int>(PlaylistClickAction::Rename));
+    m_doubleClick->addItem(tr("Play playlist"), static_cast<int>(PlaylistClickAction::Play));
+
+    auto* behaviourGroup  = new QGroupBox(tr("Behaviour"), this);
+    auto* behaviourLayout = new QGridLayout(behaviourGroup);
+    behaviourLayout->addWidget(new QLabel(tr("Double-click action") + u":"_s, this), 0, 0);
+    behaviourLayout->addWidget(m_doubleClick, 0, 1);
+    behaviourLayout->setColumnStretch(1, 1);
+
     auto* layout = contentLayout();
 
     int row{0};
     layout->addWidget(scriptGroup, row++, 0);
     layout->addWidget(appearanceGroup, row++, 0);
+    layout->addWidget(behaviourGroup, row++, 0);
     layout->setRowStretch(row, 1);
 
     loadCurrentConfig();
@@ -104,12 +117,14 @@ PlaylistOrganiser::ConfigData PlaylistOrganiserConfigDialog::config() const
         .playingBackgroundColour = m_playingBackgroundColour->isChecked()
                                      ? normaliseColour(m_playingBackgroundColour->colour().name(QColor::HexArgb))
                                      : QString{},
+        .doubleClickAction       = playlistClickActionFromInt(m_doubleClick->currentData().toInt()),
     };
 }
 
 void PlaylistOrganiserConfigDialog::setConfig(const PlaylistOrganiser::ConfigData& config)
 {
     m_displayScript->setText(config.displayScript);
+    m_doubleClick->setCurrentIndex(m_doubleClick->findData(static_cast<int>(config.doubleClickAction)));
 
     m_playingTextColour->setChecked(!config.playingTextColour.isEmpty());
     m_playingTextColour->setColour(
