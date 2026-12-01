@@ -180,7 +180,9 @@ ThemeAppearanceDialog::ThemeAppearanceDialog(QJsonObject appearance, const QPale
     m_workspace->setContextMenuPolicy(Qt::NoContextMenu);
     m_workspace->setCentralWidget(canvas);
 
+    m_componentsDock->setObjectName(u"ComponentsDock"_s);
     m_componentsDock->setWidget(navigation);
+    m_propertiesDock->setObjectName(u"PropertiesDock"_s);
     m_propertiesDock->setWidget(inspector);
 
     for(auto* dock : {m_componentsDock, m_propertiesDock}) {
