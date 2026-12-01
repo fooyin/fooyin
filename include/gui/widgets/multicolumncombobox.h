@@ -32,6 +32,7 @@ class FYGUI_EXPORT MultiColumnComboBox : public QComboBox
 
 public:
     explicit MultiColumnComboBox(QWidget* parent = nullptr);
+    ~MultiColumnComboBox() override;
 
     /** Maximum number of columns shown at once. Defaults to 3; values below 1 are clamped to 1. */
     [[nodiscard]] int maximumColumnCount() const;

@@ -26,6 +26,7 @@
 #include <core/playlist/playlisthandler.h>
 #include <gui/guiconstants.h>
 #include <gui/iconloader.h>
+#include <gui/widgets/multicolumncombobox.h>
 #include <gui/widgets/popuplineedit.h>
 #include <utils/actions/actionmanager.h>
 #include <utils/actions/command.h>
@@ -35,7 +36,6 @@
 #include <utils/utils.h>
 
 #include <QAction>
-#include <QComboBox>
 #include <QKeySequence>
 #include <QMainWindow>
 #include <QMenu>
@@ -68,7 +68,7 @@ PlaylistBox::PlaylistBox(ActionManager* actionManager, PlaylistController* playl
     , m_actionManager{actionManager}
     , m_playlistController{playlistController}
     , m_playlistHandler{m_playlistController->playlistHandler()}
-    , m_playlistBox{new QComboBox(this)}
+    , m_playlistBox{new MultiColumnComboBox(this)}
     , m_context{new WidgetContext(this, Context{IdList{Id{"Fooyin.Context.PlaylistSwitcher."}.append(id())}}, this)}
     , m_editAutoPlaylistAction{new QAction(tr("&Edit autoplaylist"), this)}
     , m_editAutoPlaylistCmd{m_actionManager->registerAction(m_editAutoPlaylistAction,

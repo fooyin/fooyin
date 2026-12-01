@@ -24,11 +24,11 @@
 #include <core/library/libraryfilter.h>
 #include <core/library/libraryfilterregistry.h>
 #include <core/library/musiclibrary.h>
+#include <gui/widgets/multicolumncombobox.h>
 #include <utils/itemregistry.h>
 #include <utils/settings/settingsdialogcontroller.h>
 #include <utils/settings/settingsmanager.h>
 
-#include <QComboBox>
 #include <QContextMenuEvent>
 #include <QHBoxLayout>
 #include <QInputDialog>
@@ -49,7 +49,7 @@ LibraryFilterSwitcher::LibraryFilterSwitcher(LibraryFilterRegistry* registry, Mu
     , m_library{library}
     , m_settings{settings}
     , m_label{new QLabel(tr("Filter") + u": "_s, this)}
-    , m_presets{new QComboBox(this)}
+    , m_presets{new MultiColumnComboBox(this)}
     , m_allLibraryName{tr("All")}
     , m_showLabel{true}
     , m_rememberLastFilter{false}

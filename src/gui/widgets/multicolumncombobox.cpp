@@ -50,6 +50,8 @@ MultiColumnComboBox::MultiColumnComboBox(QWidget* parent)
     list->setHorizontalScrollMode(QAbstractItemView::ScrollPerPixel);
 }
 
+MultiColumnComboBox::~MultiColumnComboBox() = default;
+
 int MultiColumnComboBox::maximumColumnCount() const
 {
     return p->m_maximumColumnCount;

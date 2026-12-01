@@ -40,7 +40,7 @@ class QSpinBox;
 class QWidget;
 
 namespace Fooyin {
-class ExpandingComboBox;
+class MultiColumnComboBox;
 class SettingsManager;
 class ToolButton;
 
@@ -118,9 +118,9 @@ private:
         Count
     };
 
-    void setCategories(ExpandingComboBox* popupCombo, ExpandingComboBox* pinnedCombo, const QString& anyLabel,
+    void setCategories(MultiColumnComboBox* popupCombo, MultiColumnComboBox* pinnedCombo, const QString& anyLabel,
                        const RadioCategoryList& categories, FilterControl control);
-    void setCategoriesFailed(ExpandingComboBox* popupCombo, ExpandingComboBox* pinnedCombo, const QString& anyLabel,
+    void setCategoriesFailed(MultiColumnComboBox* popupCombo, MultiColumnComboBox* pinnedCombo, const QString& anyLabel,
                              const QString& failureLabel, FilterControl control);
     bool handleCategoryRetry(QComboBox* combo, RadioCategoryType type);
 
@@ -152,22 +152,22 @@ private:
 
     QHBoxLayout* m_mainLayout;
     QLineEdit* m_searchEdit;
-    QPointer<ExpandingComboBox> m_countryCombo;
-    QPointer<ExpandingComboBox> m_languageCombo;
-    QPointer<ExpandingComboBox> m_genreCombo;
-    QPointer<ExpandingComboBox> m_tagCombo;
-    QPointer<ExpandingComboBox> m_codecCombo;
+    QPointer<MultiColumnComboBox> m_countryCombo;
+    QPointer<MultiColumnComboBox> m_languageCombo;
+    QPointer<MultiColumnComboBox> m_genreCombo;
+    QPointer<MultiColumnComboBox> m_tagCombo;
+    QPointer<MultiColumnComboBox> m_codecCombo;
     QPointer<QSpinBox> m_minBitrate;
     QPointer<QSpinBox> m_maxBitrate;
     RadioCategoryList m_countryCategories;
     RadioCategoryList m_languageCategories;
     RadioCategoryList m_tagCategories;
     RadioCategoryList m_codecCategories;
-    ExpandingComboBox* m_popupCountryCombo;
-    ExpandingComboBox* m_popupLanguageCombo;
-    ExpandingComboBox* m_popupGenreCombo;
-    ExpandingComboBox* m_popupTagCombo;
-    ExpandingComboBox* m_popupCodecCombo;
+    MultiColumnComboBox* m_popupCountryCombo;
+    MultiColumnComboBox* m_popupLanguageCombo;
+    MultiColumnComboBox* m_popupGenreCombo;
+    MultiColumnComboBox* m_popupTagCombo;
+    MultiColumnComboBox* m_popupCodecCombo;
     QSpinBox* m_popupMinBitrate;
     QSpinBox* m_popupMaxBitrate;
     QWidget* m_popupBitrateWidget;

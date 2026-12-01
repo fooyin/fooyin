@@ -23,15 +23,13 @@
 
 #include <gui/guiconstants.h>
 #include <gui/iconloader.h>
-#include <gui/widgets/expandingcombobox.h>
+#include <gui/widgets/multicolumncombobox.h>
 #include <gui/widgets/toolbutton.h>
 #include <utils/async.h>
 #include <utils/stringcollator.h>
 
-#include <QAbstractItemView>
 #include <QAction>
 #include <QComboBox>
-#include <QFontMetrics>
 #include <QFrame>
 #include <QGridLayout>
 #include <QHBoxLayout>
@@ -42,7 +40,6 @@
 #include <QSignalBlocker>
 #include <QSpinBox>
 #include <QStandardItemModel>
-#include <QStyle>
 #include <QToolButton>
 #include <QWidget>
 
@@ -60,7 +57,6 @@ struct TagComboData
 {
     std::vector<std::unique_ptr<QStandardItem>> items;
     std::unordered_map<QString, QString> names;
-    int maxWidth{0};
 };
 
 void syncComboValue(QComboBox* target, const QString& value)
@@ -89,9 +85,8 @@ void updateFilterComboWidth(QComboBox* combo)
     combo->updateGeometry();
 }
 
-void setupFilterCombo(ExpandingComboBox* combo)
+void setupFilterCombo(MultiColumnComboBox* combo)
 {
-    combo->setResizeToCurrentEnabled(false);
     combo->setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon);
     updateFilterComboWidth(combo);
 
@@ -122,11 +117,11 @@ RadioSearch::RadioSearch(SettingsManager* settings, QWidget* parent)
     , m_codecCombo{nullptr}
     , m_minBitrate{nullptr}
     , m_maxBitrate{nullptr}
-    , m_popupCountryCombo{new ExpandingComboBox(this)}
-    , m_popupLanguageCombo{new ExpandingComboBox(this)}
-    , m_popupGenreCombo{new ExpandingComboBox(this)}
-    , m_popupTagCombo{new ExpandingComboBox(this)}
-    , m_popupCodecCombo{new ExpandingComboBox(this)}
+    , m_popupCountryCombo{new MultiColumnComboBox(this)}
+    , m_popupLanguageCombo{new MultiColumnComboBox(this)}
+    , m_popupGenreCombo{new MultiColumnComboBox(this)}
+    , m_popupTagCombo{new MultiColumnComboBox(this)}
+    , m_popupCodecCombo{new MultiColumnComboBox(this)}
     , m_popupMinBitrate{new QSpinBox(this)}
     , m_popupMaxBitrate{new QSpinBox(this)}
     , m_popupBitrateWidget{new QWidget(this)}
@@ -494,8 +489,8 @@ void RadioSearch::refreshThemeIcons()
     Gui::setThemeIcon(m_resetFiltersAction, Constants::Icons::Clear);
 }
 
-void RadioSearch::setCategories(ExpandingComboBox* popupCombo, ExpandingComboBox* pinnedCombo, const QString& anyLabel,
-                                const RadioCategoryList& categories, FilterControl control)
+void RadioSearch::setCategories(MultiColumnComboBox* popupCombo, MultiColumnComboBox* pinnedCombo,
+                                const QString& anyLabel, const RadioCategoryList& categories, FilterControl control)
 {
     const QSignalBlocker popupBlocker{popupCombo};
     std::optional<QSignalBlocker> pinnedBlocker;
@@ -524,15 +519,11 @@ void RadioSearch::setCategories(ExpandingComboBox* popupCombo, ExpandingComboBox
         }
     }
 
-    for(auto* combo : combos) {
-        combo->resizeDropDown();
-    }
-
     renderControlFromState(control);
     updateFilterButton();
 }
 
-void RadioSearch::setCategoriesFailed(ExpandingComboBox* popupCombo, ExpandingComboBox* pinnedCombo,
+void RadioSearch::setCategoriesFailed(MultiColumnComboBox* popupCombo, MultiColumnComboBox* pinnedCombo,
                                       const QString& anyLabel, const QString& failureLabel, FilterControl control)
 {
     const QSignalBlocker popupBlocker{popupCombo};
@@ -551,7 +542,6 @@ void RadioSearch::setCategoriesFailed(ExpandingComboBox* popupCombo, ExpandingCo
         combo->addItem(anyLabel, QString{});
         combo->addItem(failureLabel, QString{});
         combo->setItemData(1, RetryCategoryData, RetryCategoryRole);
-        combo->resizeDropDown();
     }
 
     renderControlFromState(control);
@@ -612,10 +602,6 @@ void RadioSearch::populateGenreCombo()
         m_genreNames.emplace(value, tag.name);
     }
 
-    for(auto* combo : combos) {
-        combo->resizeDropDown();
-    }
-
     if(m_filterGroups.at(filterIndex(FilterControl::Genre)).label) {
         renderControlFromState(FilterControl::Genre);
         updateFilterButton();
@@ -626,7 +612,7 @@ void RadioSearch::populateTagCombo()
 {
     const uint64_t generation = ++m_tagPopulationGeneration;
 
-    Utils::asyncExec([categories = m_tagCategories, font = m_popupTagCombo->font(), anyTag = tr("Any tag")]() mutable {
+    Utils::asyncExec([categories = m_tagCategories, anyTag = tr("Any tag")]() mutable {
         StringCollator collator;
         collator.setCaseSensitivity(Qt::CaseInsensitive);
 
@@ -638,11 +624,9 @@ void RadioSearch::populateTagCombo()
         comboData->items.reserve(categories.size() + 1);
         comboData->names.reserve(categories.size());
 
-        const QFontMetrics fm{font};
-        const auto appendItem = [&comboData, &fm](const QString& name, const QString& value) {
+        const auto appendItem = [&comboData](const QString& name, const QString& value) {
             auto item = std::make_unique<QStandardItem>(name);
             item->setData(value, Qt::UserRole);
-            comboData->maxWidth = std::max(comboData->maxWidth, fm.horizontalAdvance(name));
             comboData->items.push_back(std::move(item));
         };
 
@@ -678,18 +662,6 @@ void RadioSearch::populateTagCombo()
 
         renderControlFromState(FilterControl::Tag);
         updateFilterButton();
-
-        for(auto* combo : {m_popupTagCombo, m_tagCombo.data()}) {
-            if(!combo) {
-                continue;
-            }
-            const int maxWidth
-                = std::max(comboData->maxWidth, QFontMetrics{combo->font()}.horizontalAdvance(combo->currentText()));
-            if(combo->view()->minimumWidth() < maxWidth) {
-                combo->view()->setMinimumWidth(maxWidth + combo->style()->pixelMetric(QStyle::PM_ScrollBarExtent)
-                                               + combo->view()->autoScrollMargin());
-            }
-        }
     });
 }
 
@@ -943,7 +915,7 @@ void RadioSearch::ensurePinnedControls(FilterControl control)
                 return;
             }
 
-            m_countryCombo = new ExpandingComboBox(m_pinnedFiltersWidget);
+            m_countryCombo = new MultiColumnComboBox(m_pinnedFiltersWidget);
             setupFilterCombo(m_countryCombo);
 
             if(!m_countryCategories.empty()) {
@@ -971,7 +943,7 @@ void RadioSearch::ensurePinnedControls(FilterControl control)
                 return;
             }
 
-            m_languageCombo = new ExpandingComboBox(m_pinnedFiltersWidget);
+            m_languageCombo = new MultiColumnComboBox(m_pinnedFiltersWidget);
             setupFilterCombo(m_languageCombo);
 
             if(!m_languageCategories.empty()) {
@@ -999,7 +971,7 @@ void RadioSearch::ensurePinnedControls(FilterControl control)
                 return;
             }
 
-            m_genreCombo = new ExpandingComboBox(m_pinnedFiltersWidget);
+            m_genreCombo = new MultiColumnComboBox(m_pinnedFiltersWidget);
             setupFilterCombo(m_genreCombo);
             populateGenreCombo();
             syncComboValue(m_genreCombo, m_state.genreTag);
@@ -1017,7 +989,7 @@ void RadioSearch::ensurePinnedControls(FilterControl control)
                 return;
             }
 
-            m_tagCombo = new ExpandingComboBox(m_pinnedFiltersWidget);
+            m_tagCombo = new MultiColumnComboBox(m_pinnedFiltersWidget);
             m_tagCombo->setModel(m_popupTagCombo->model());
             setupFilterCombo(m_tagCombo);
             syncComboValue(m_tagCombo, m_state.tag);
@@ -1039,7 +1011,7 @@ void RadioSearch::ensurePinnedControls(FilterControl control)
                 return;
             }
 
-            m_codecCombo = new ExpandingComboBox(m_pinnedFiltersWidget);
+            m_codecCombo = new MultiColumnComboBox(m_pinnedFiltersWidget);
             setupFilterCombo(m_codecCombo);
 
             if(!m_codecCategories.empty()) {
