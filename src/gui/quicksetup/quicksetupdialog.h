@@ -21,9 +21,9 @@
 
 #include <QDialog>
 
+class QLabel;
 class QListWidget;
 class QPushButton;
-class QGroupBox;
 
 namespace Fooyin {
 class EditableLayout;
@@ -51,8 +51,11 @@ private:
 
     void populateLayouts() const;
     void populateThemes() const;
+    void populateStyles() const;
     void populatePlaylistPresets() const;
+
     void selectCurrentPlaylistPreset() const;
+    void changeStyle();
     void changeLayout();
     void changeTheme();
     void changePlaylistPreset();
@@ -66,8 +69,10 @@ private:
 
     QListWidget* m_layoutList;
     QListWidget* m_themeList;
+    QListWidget* m_styleList;
     QListWidget* m_playlistPresetList;
-    QGroupBox* m_playlistPresetGroup;
+    QLabel* m_themeLabel;
+    QLabel* m_playlistPresetLabel;
     QPushButton* m_accept;
 };
 } // namespace Fooyin

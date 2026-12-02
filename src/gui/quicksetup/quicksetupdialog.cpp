@@ -31,12 +31,12 @@
 #include <QApplication>
 #include <QDialogButtonBox>
 #include <QGridLayout>
-#include <QGroupBox>
+#include <QLabel>
 #include <QListWidget>
 #include <QPushButton>
 #include <QSignalBlocker>
 #include <QStyle>
-#include <QTimer>
+#include <QStyleFactory>
 
 using namespace Qt::StringLiterals;
 
@@ -53,8 +53,10 @@ QuickSetupDialog::QuickSetupDialog(LayoutProvider* layoutProvider, ThemeRegistry
     , m_useNativeDarkMode{QApplication::style() && !Gui::styleSupportsCustomPalette(QApplication::style()->name())}
     , m_layoutList{new QListWidget(this)}
     , m_themeList{new QListWidget(this)}
+    , m_styleList{new QListWidget(this)}
     , m_playlistPresetList{new QListWidget(this)}
-    , m_playlistPresetGroup{new QGroupBox(tr("Playlist Layout"), this)}
+    , m_themeLabel{Gui::createSectionHeader(m_useNativeDarkMode ? tr("Dark mode") : tr("Colours"), this)}
+    , m_playlistPresetLabel{Gui::createSectionHeader(tr("Playlist Layout"), this)}
     , m_accept{new QPushButton(tr("OK"), this)}
 {
     setObjectName(u"Quick Setup"_s);
@@ -62,48 +64,52 @@ QuickSetupDialog::QuickSetupDialog(LayoutProvider* layoutProvider, ThemeRegistry
     setModal(true);
 
     auto* layout = new QGridLayout(this);
-
-    auto* layoutGroup       = new QGroupBox(tr("Layout"), this);
-    auto* layoutGroupLayout = new QGridLayout(layoutGroup);
-    layoutGroupLayout->addWidget(m_layoutList, 0, 0);
-
-    auto* themeGroup       = new QGroupBox(m_useNativeDarkMode ? tr("Dark mode") : tr("Colours"), this);
-    auto* themeGroupLayout = new QGridLayout(themeGroup);
-    themeGroupLayout->addWidget(m_themeList, 0, 0);
-
-    auto* presetGroupLayout = new QGridLayout(m_playlistPresetGroup);
-    presetGroupLayout->addWidget(m_playlistPresetList, 0, 0);
+    layout->setContentsMargins(16, 16, 16, 16);
+    layout->setHorizontalSpacing(16);
 
     auto* buttons = new QDialogButtonBox(this);
     buttons->addButton(m_accept, QDialogButtonBox::AcceptRole);
     QObject::connect(buttons, &QDialogButtonBox::accepted, this, &QuickSetupDialog::close);
 
     int row{0};
-    layout->addWidget(layoutGroup, row, 0, 2, 1);
-    layout->addWidget(themeGroup, row++, 1);
-    layout->addWidget(m_playlistPresetGroup, row++, 1);
+    layout->addWidget(Gui::createSectionHeader(tr("Layout"), this), row, 0);
+    layout->addWidget(m_themeLabel, row++, 1);
+    layout->addWidget(m_layoutList, row, 0);
+    layout->addWidget(m_themeList, row++, 1);
+    layout->addWidget(Gui::createSectionHeader(tr("Widget Style"), this), row, 0);
+    layout->addWidget(m_playlistPresetLabel, row++, 1);
+    layout->addWidget(m_styleList, row, 0);
+    layout->addWidget(m_playlistPresetList, row++, 1);
     layout->addWidget(buttons, row++, 0, 1, 2);
+    layout->setRowStretch(1, 3);
+    layout->setRowStretch(4, 2);
+    layout->setColumnStretch(0, 1);
+    layout->setColumnStretch(1, 1);
 
     m_layoutList->setSelectionMode(QAbstractItemView::SingleSelection);
     m_themeList->setSelectionMode(QAbstractItemView::SingleSelection);
+    m_styleList->setSelectionMode(QAbstractItemView::SingleSelection);
     m_playlistPresetList->setSelectionMode(QAbstractItemView::SingleSelection);
 
     populateLayouts();
     populateThemes();
+    populateStyles();
     populatePlaylistPresets();
 
+    QObject::connect(m_styleList, &QListWidget::currentItemChanged, this, &QuickSetupDialog::changeStyle);
     QObject::connect(m_layoutList, &QListWidget::currentItemChanged, this, &QuickSetupDialog::changeLayout);
     QObject::connect(m_themeList, &QListWidget::currentItemChanged, this, &QuickSetupDialog::changeTheme);
     QObject::connect(m_playlistPresetList, &QListWidget::currentItemChanged, this,
                      &QuickSetupDialog::changePlaylistPreset);
 
     const auto playlists = m_editableLayout->findWidgetsByType<PlaylistWidget>();
-    m_playlistPresetGroup->setEnabled(!playlists.empty());
+    m_playlistPresetLabel->setEnabled(!playlists.empty());
+    m_playlistPresetList->setEnabled(!playlists.empty());
 }
 
 QSize QuickSetupDialog::sizeHint() const
 {
-    return {620, 420};
+    return {700, 520};
 }
 
 void QuickSetupDialog::populateLayouts() const
@@ -122,6 +128,9 @@ void QuickSetupDialog::populateLayouts() const
 
 void QuickSetupDialog::populateThemes() const
 {
+    const QSignalBlocker blocker{m_themeList};
+    m_themeList->clear();
+
     if(m_useNativeDarkMode) {
         auto* disabled = new QListWidgetItem(tr("Disabled"), m_themeList);
         disabled->setData(Id, 0);
@@ -159,6 +168,27 @@ void QuickSetupDialog::populateThemes() const
     }
 
     m_themeList->setCurrentItem(currentThemeItem);
+}
+
+void QuickSetupDialog::populateStyles() const
+{
+    auto* systemDefault = new QListWidgetItem(tr("System default"), m_styleList);
+    systemDefault->setData(Id, QString{});
+
+    auto styles = QStyleFactory::keys();
+    styles.prepend(u"Fooyin"_s);
+
+    const auto current = m_settings->value<Settings::Gui::Style>();
+    QListWidgetItem* currentStyleItem{systemDefault};
+    for(const auto& style : styles) {
+        auto* item = new QListWidgetItem(style, m_styleList);
+        item->setData(Id, style);
+        if(style.compare(current, Qt::CaseInsensitive) == 0) {
+            currentStyleItem = item;
+        }
+    }
+
+    m_styleList->setCurrentItem(currentStyleItem);
 }
 
 void QuickSetupDialog::populatePlaylistPresets() const
@@ -206,6 +236,20 @@ void QuickSetupDialog::selectCurrentPlaylistPreset() const
     m_playlistPresetList->setCurrentItem(currentPresetItem);
 }
 
+void QuickSetupDialog::changeStyle()
+{
+    if(!m_styleList->currentItem()) {
+        return;
+    }
+
+    m_settings->set<Settings::Gui::Style>(m_styleList->currentItem()->data(Id).toString());
+
+    const auto* style   = QApplication::style();
+    m_useNativeDarkMode = style && !Gui::styleSupportsCustomPalette(style->name());
+    m_themeLabel->setText(m_useNativeDarkMode ? tr("Dark mode") : tr("Colours"));
+    populateThemes();
+}
+
 void QuickSetupDialog::changeLayout()
 {
     if(!m_layoutList->currentItem()) {
@@ -221,7 +265,8 @@ void QuickSetupDialog::changeLayout()
     m_editableLayout->changeLayout(layout);
 
     const auto playlists = m_editableLayout->findWidgetsByType<PlaylistWidget>();
-    m_playlistPresetGroup->setEnabled(!playlists.empty());
+    m_playlistPresetLabel->setEnabled(!playlists.empty());
+    m_playlistPresetList->setEnabled(!playlists.empty());
     selectCurrentPlaylistPreset();
 }
 
