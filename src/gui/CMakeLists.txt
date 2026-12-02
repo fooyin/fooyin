@@ -864,6 +864,8 @@ set(SOURCES
     widgets/hintlabel.cpp
     widgets/hovermenu.cpp
     widgets/hovermenu.h
+    widgets/librarysetupprompt.cpp
+    widgets/librarysetupprompt.h
     widgets/lineediteditor.cpp
     widgets/menuheader.cpp
     widgets/menuheader.h

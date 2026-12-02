@@ -30,6 +30,7 @@
 #include "filterview.h"
 #include "guistyleutils.h"
 #include "internalguisettings.h"
+#include "widgets/librarysetupprompt.h"
 
 #include <core/coresettings.h>
 #include <core/library/librarymanager.h>
@@ -247,6 +248,15 @@ FilterWidget::FilterWidget(ActionManager* actionManager, FilterColumnRegistry* c
     applyConfig(m_config);
 
     setupConnections();
+
+    if(m_libraryManager) {
+        auto* libraryPrompt            = new LibrarySetupPrompt(m_libraryManager, m_settings, m_view);
+        const auto updateLibraryPrompt = [this, libraryPrompt]() {
+            libraryPrompt->setLibrarySource(source() == FilterSource::Library);
+        };
+        QObject::connect(this, &FilterWidget::configChanged, libraryPrompt, updateLibraryPrompt);
+        updateLibraryPrompt();
+    }
 
     m_expansionSubscription = m_scriptContext->subscribe(this);
     m_expansionSubscription->setDependencies({.unclassified = false});

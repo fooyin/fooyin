@@ -31,6 +31,7 @@
 #include "librarytreeview.h"
 #include "playlist/playlistcontroller.h"
 #include "search/searchwidget.h"
+#include "widgets/librarysetupprompt.h"
 
 #include <core/application.h>
 #include <core/coresettings.h>
@@ -245,6 +246,8 @@ LibraryTreeWidget::LibraryTreeWidget(ActionManager* actionManager, PlaylistContr
 {
     m_layout->setContentsMargins(0, 0, 0, 0);
     m_layout->addWidget(m_libraryTree);
+
+    new LibrarySetupPrompt(m_libraryManager, m_settings, m_libraryTree);
 
     m_sortProxy->setSourceModel(m_model);
     m_libraryTree->setModel(m_sortProxy);
