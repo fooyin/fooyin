@@ -396,7 +396,7 @@ QWidget* ConverterSetupDialog::createDestinationPage()
     m_outputStyle->addItem(tr("Generate one multi-track file per name group"),
                            static_cast<int>(OutputStyle::MultiTrackFiles));
     m_outputStyle->addItem(tr("Merge all tracks into one output file"), static_cast<int>(OutputStyle::MergeTracks));
-    m_writeCueSheet->setToolTip(tr("Write a CUE sheet beside each joined WAV or FLAC output. DSP and preview "
+    m_writeCueSheet->setToolTip(tr("Write a CUE sheet beside each joined output file. DSP and preview "
                                    "processing must be disabled."));
     m_writeCueSheet->setChecked(true);
     m_embedCueSheet->setToolTip(
@@ -1225,7 +1225,7 @@ void ConverterSetupDialog::updateState()
 
     m_previewPercentage->setEnabled(m_generatePreview->isChecked());
     const QString extension = encoder ? encoder->profile.extension.toLower() : QString{};
-    m_writeCueSheet->setEnabled(!individualOutput && (extension == "wav"_L1 || extension == "flac"_L1));
+    m_writeCueSheet->setEnabled(!individualOutput && encoder);
     m_embedCueSheet->setEnabled(!individualOutput && extension == "flac"_L1);
     m_editProfile->setEnabled(encoder);
     m_profileTable->addRowAction()->setEnabled(!m_runtimeEncoders.empty());

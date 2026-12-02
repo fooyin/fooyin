@@ -660,9 +660,8 @@ TrackEncodingResult encodeTrack(const ConversionRunner::Request& request, const 
     std::optional<CueTrackInfo> cueInfo;
     QStringList cueWarnings;
 
-    const QString extension = QFileInfo{options.outputPath}.suffix().toLower();
     if(options.createCueSheet && request.job.preset.destination.outputStyle != OutputStyle::IndividualFiles && !hasDsp
-       && !previewDuration && track.offset() == 0 && (extension == "wav"_L1 || extension == "flac"_L1)) {
+       && !previewDuration && track.offset() == 0) {
         const auto* carrier = dynamic_cast<CarrierDecoder*>(loaded.decoder.get());
         if(auto* provider
            = carrier ? carrier->cueProvider() : dynamic_cast<ConversionCueProvider*>(loaded.decoder.get())) {
@@ -939,7 +938,7 @@ std::vector<ConversionTrackResult> runGroupedOutput(const ConversionRunner::Requ
     const bool createCue = options.writeCueSheet || embedCue;
 
     if(options.writeCueSheet && !request.job.preset.preview.enabled && request.job.preset.processing.dspChain.empty()
-       && (extension == "wav"_L1 || extension == "flac"_L1) && groupTracks.size() <= 99) {
+       && groupTracks.size() <= 99) {
         ConversionPathResult cuePathResult;
         cuePathResult.outputPath = cuePath;
         cuePathResult.status     = ConversionPathStatus::Ready;

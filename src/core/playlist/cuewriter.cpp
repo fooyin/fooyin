@@ -55,8 +55,13 @@ std::expected<QByteArray, QString> generate(const QString& filename, const Track
     }
 
     const QString extension = QFileInfo{filename}.suffix().toLower();
-    if(extension != "wav"_L1 && extension != "flac"_L1) {
-        return std::unexpected{u"CUE creation currently supports WAV and FLAC output"_s};
+    // Formats without a dedicated CUE file type use WAVE, as with FLAC
+    QString fileType{u"WAVE"_s};
+    if(extension == "mp3"_L1) {
+        fileType = u"MP3"_s;
+    }
+    else if(extension == "aif"_L1 || extension == "aiff"_L1 || extension == "aifc"_L1) {
+        fileType = u"AIFF"_s;
     }
 
     QString sheet;
@@ -78,7 +83,7 @@ std::expected<QByteArray, QString> generate(const QString& filename, const Track
         addField({}, u"TITLE"_s, album.album());
     }
 
-    sheet += u"FILE "_s + quotedValue(filename) + u" WAVE\r\n"_s;
+    sheet += u"FILE "_s + quotedValue(filename) + u' ' + fileType + u"\r\n"_s;
 
     uint64_t previousSector{0};
     const auto rate = static_cast<uint64_t>(sampleRate);
