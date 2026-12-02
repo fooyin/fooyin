@@ -14096,7 +14096,7 @@ Detta förbättrar kompatibilitet med andra spelare men lagrar endast hela stjä
     <message>
         <location filename="../../src/plugins/lyrics/lyricseditor.cpp" line="125"/>
         <source>Rewind line (−100 ms)</source>
-        <translation>Backa en rad (−100&#xa0;ms)</translation>
+        <translation>Backa rad (−100&#xa0;ms)</translation>
     </message>
     <message>
         <location filename="../../src/plugins/lyrics/lyricseditor.cpp" line="126"/>
@@ -28151,7 +28151,7 @@ Håll ned %2 för att dela en widget eller %3 för att ersätta den.</translatio
     <message>
         <location filename="../../src/gui/widgets.cpp" line="455"/>
         <source>Saved Filter Tabs</source>
-        <translation>Sparade filterflikar</translation>
+        <translation>Sparade filter-flikar</translation>
     </message>
     <message>
         <location filename="../../src/gui/widgets.cpp" line="462"/>
