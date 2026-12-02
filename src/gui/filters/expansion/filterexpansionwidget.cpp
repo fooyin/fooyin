@@ -376,11 +376,11 @@ void FilterExpansionWidget::setBackground(const BackgroundConfig& config, const 
 
     auto background{config};
     background.fadeDuration = 0;
-    if(m_previewMode && background.imageMode == static_cast<int>(BackgroundImageMode::AlbumCover)) {
-        background.imageMode = static_cast<int>(BackgroundImageMode::None);
-    }
     m_background->setConfig(background);
     m_backgroundSource->setConfig(background);
+    if(m_previewMode && background.imageMode == static_cast<int>(BackgroundImageMode::AlbumCover)) {
+        m_background->setPixmap(m_artwork);
+    }
 
     updatePalette();
 }
