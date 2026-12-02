@@ -3325,7 +3325,7 @@ Rensa för att stänga av sortering.</translation>
     <message>
         <location filename="../../src/gui/widgets/backgroundconfigwidget.cpp" line="76"/>
         <source>Fade length</source>
-        <translation>Toningslängd</translation>
+        <translation>Toningstid</translation>
     </message>
     <message>
         <location filename="../../src/gui/widgets/backgroundconfigwidget.cpp" line="84"/>
@@ -3472,7 +3472,7 @@ Rensa för att stänga av sortering.</translation>
     <message>
         <location filename="../../src/gui/widgets/backgroundconfigwidget.cpp" line="188"/>
         <source>Original size</source>
-        <translation>Originalstorlek</translation>
+        <translation>Originell storlek</translation>
     </message>
     <message>
         <location filename="../../src/gui/widgets/backgroundconfigwidget.cpp" line="189"/>
@@ -3578,7 +3578,7 @@ Rensa för att stänga av sortering.</translation>
     <message>
         <location filename="../../src/gui/widgets/backgroundconfigwidget.cpp" line="222"/>
         <source>Duration for fading between background images; set to 0 to disable</source>
-        <translation>Tidslängd för toning mellan bakgrundsbilder; sätt till 0 för att stänga av</translation>
+        <translation>Toningstid mellan bakgrundsbilder; sätt till 0 för att stänga av</translation>
     </message>
     <message>
         <location filename="../../src/gui/widgets/backgroundconfigwidget.cpp" line="242"/>
@@ -5178,7 +5178,7 @@ Paranoid: utför de noggrannaste tillgängliga kontroller och additionella åter
     <message>
         <location filename="../../src/gui/conversion/convertersetupdialog.cpp" line="449"/>
         <source>ReplayGain is applied permanently to the converted audio.</source>
-        <translation>ReplayGain verkställs permanent på det konverterade ljudet.</translation>
+        <translation>ReplayGain appliceras permanent på det konverterade ljudet.</translation>
     </message>
     <message>
         <location filename="../../src/gui/conversion/convertersetupdialog.cpp" line="480"/>
@@ -5262,7 +5262,7 @@ Automatisk använder de tillgängliga processortrådarna.</translation>
     <message>
         <location filename="../../src/gui/conversion/convertersetupdialog.cpp" line="834"/>
         <source>Default settings</source>
-        <translation>Default-inställningar</translation>
+        <translation>Defaultinställningar</translation>
     </message>
     <message>
         <location filename="../../src/gui/conversion/convertersetupdialog.cpp" line="863"/>
@@ -5546,7 +5546,7 @@ Automatisk använder de tillgängliga processortrådarna.</translation>
     <message>
         <location filename="../../src/gui/widgets/coverwidgetconfigwidget.cpp" line="44"/>
         <source>Fade length</source>
-        <translation>Toningslängd</translation>
+        <translation>Toningstid</translation>
     </message>
     <message>
         <location filename="../../src/gui/widgets/coverwidgetconfigwidget.cpp" line="48"/>
@@ -5886,7 +5886,7 @@ Automatisk använder de tillgängliga processortrådarna.</translation>
     <message>
         <location filename="../../src/gui/dirbrowser/dirbrowser.cpp" line="720"/>
         <source>Display</source>
-        <translation>Visa</translation>
+        <translation>Vy</translation>
     </message>
     <message>
         <location filename="../../src/gui/dirbrowser/dirbrowser.cpp" line="723"/>
@@ -6992,7 +6992,7 @@ Effekter här bearbetar den slutgiltiga kombinerade utgången.</translation>
     <message>
         <location filename="../../src/gui/conversion/encoderprofiledialog.cpp" line="282"/>
         <source>Encoding effort</source>
-        <translation>Kodarinsatts</translation>
+        <translation>Kodaransträngning</translation>
     </message>
 </context>
 <context>
@@ -9502,7 +9502,7 @@ Håll ned Ctrl och rulla för att ändra antalet kolumner.</translation>
     <message>
         <location filename="../../src/gui/filters/filterwidget.cpp" line="2065"/>
         <source>Display</source>
-        <translation>Visa</translation>
+        <translation>Vy</translation>
     </message>
     <message>
         <location filename="../../src/gui/filters/filterwidget.cpp" line="1254"/>
@@ -10132,7 +10132,7 @@ Håll ned Ctrl och rulla för att ändra antalet kolumner.</translation>
     <message>
         <location filename="../../src/plugins/gme/gmesettings.cpp" line="56"/>
         <source>Default length</source>
-        <translation>Default-längd</translation>
+        <translation>Defaultlängd</translation>
     </message>
     <message>
         <location filename="../../src/plugins/gme/gmesettings.cpp" line="62"/>
@@ -10142,7 +10142,7 @@ Håll ned Ctrl och rulla för att ändra antalet kolumner.</translation>
     <message>
         <location filename="../../src/plugins/gme/gmesettings.cpp" line="66"/>
         <source>Fade length</source>
-        <translation>Toningslängd</translation>
+        <translation>Toningstid</translation>
     </message>
 </context>
 <context>
@@ -12643,7 +12643,7 @@ Också använt i betygsredigerare när ”Använd egna betygsymboler” är på.
     <message>
         <location filename="../../src/gui/menubar/librarymenu.cpp" line="62"/>
         <source>Remove non-library tracks not in any playlists and expired playback statistics</source>
-        <translation>Ta bort icke-biblioteksspår som inte är i några spellistor och utgången uppspelningsstatistik</translation>
+        <translation>Ta bort icke-biblioteksspår som inte är i några spellistor, och utgången uppspelningsstatistik</translation>
     </message>
     <message>
         <location filename="../../src/gui/menubar/librarymenu.cpp" line="66"/>
@@ -15083,7 +15083,7 @@ Lokala låttexter läses in ändå.</translation>
     <message>
         <location filename="../../src/gui/metadatalookup/metadatalookupdialog.cpp" line="807"/>
         <source>The selected release does not contain the queried disc.</source>
-        <translation>Det valda utsläppet innehåller inte den efterfrågade skiven.</translation>
+        <translation>Det valda utsläppet innehåller inte den efterfrågade skivan.</translation>
     </message>
     <message>
         <location filename="../../src/gui/metadatalookup/metadatalookupdialog.cpp" line="881"/>
@@ -18625,7 +18625,7 @@ Högre värden förbättrar stabilitet men ökar latens och må göra visualiser
     <message>
         <location filename="../../src/gui/playlist/playlistwidget.cpp" line="1496"/>
         <source>Discard local column changes and restore the assigned preset’s saved layout</source>
-        <translation>Förkasta lokala kolumnändringar och återställ den tilldelade förinställningens sparade layout</translation>
+        <translation>Kasta lokala kolumnändringar och återställ den tilldelade förinställningens sparade layout</translation>
     </message>
     <message>
         <location filename="../../src/gui/playlist/playlistwidget.cpp" line="1504"/>
@@ -18640,7 +18640,7 @@ Högre värden förbättrar stabilitet men ökar latens och må göra visualiser
     <message>
         <location filename="../../src/gui/playlist/playlistwidget.cpp" line="1514"/>
         <source>Use default playlist layout</source>
-        <translation>Använd default-spellistslayout</translation>
+        <translation>Använd defaultspellistslayout</translation>
     </message>
     <message>
         <location filename="../../src/gui/playlist/playlistwidget.cpp" line="1516"/>
@@ -23675,7 +23675,7 @@ Håll ned Ctrl och rulla för att ändra antalet kolumner. Automatiskt avstånd 
         <location filename="../../src/gui/search/searchwidget.cpp" line="151"/>
         <location filename="../../src/gui/search/searchwidget.cpp" line="205"/>
         <source>Manage connected widgets</source>
-        <translation>Hantera anslutna widgetar</translation>
+        <translation>Hantera kopplade widgetar</translation>
     </message>
     <message>
         <location filename="../../src/gui/search/searchwidget.cpp" line="547"/>
@@ -25656,7 +25656,7 @@ Högre värden ger fler detaljer och kräver mer minne.</translation>
     <message>
         <location filename="../../src/gui/settings/widgets/statuswidgetpage.cpp" line="78"/>
         <source>Display</source>
-        <translation>Visa</translation>
+        <translation>Visning</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/widgets/statuswidgetpage.cpp" line="69"/>
