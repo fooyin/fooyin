@@ -23,11 +23,16 @@
   - Unify browsing actions and clarify current, playing, and results playlist destinations ([#1893](https://github.com/fooyin/fooyin/issues/1893))
   - Add optional contextual overlays to no-label Filter artwork views
   - Add optional selection rubber bands
+  - Add widget style selection to Quick Setup
+  - Prompt to configure the library in empty library viewers
+  - Use multi-column selectors for long option lists
+  - Show album cover backgrounds in Filter expansion preview
   - Preserve pixel scrolling in Filters
   - Restore modifier hints for expanded layout move targets
   - Add configurable double-click actions to playlist widgets
   - Preserve layout window sizes when constraints change ([#1927](https://github.com/fooyin/fooyin/issues/1927))
   - Make the Log window a dialog with a close button ([#1900](https://github.com/fooyin/fooyin/issues/1900))
+- **Library & Metadata:** Support parent directories in filename tag fill patterns
 - **Performance**
   - Move database queries off the main thread
   - Defer Spectrogram image rebuilds while hidden
@@ -38,7 +43,9 @@
 
 ### Fixes
 
-- **Audio & Playback:** Fix fades at end of file and while buffering
+- **Audio & Playback**
+  - Fix fades at end of file and while buffering
+  - Fix stream retention after gapless and crossfade transitions ([#1950](https://github.com/fooyin/fooyin/issues/1950))
 - **Filters**
   - Preserve selected row backgrounds on hover
   - Fix icon selection when dragging from empty space
@@ -49,17 +56,22 @@
   - Preserve Windows taskbar progress updates while minimised ([#1918](https://github.com/fooyin/fooyin/issues/1918))
   - Fix slider tooltips clipping at the top of windows ([#1935](https://github.com/fooyin/fooyin/issues/1935))
   - Fix a crash when right-clicking the menu bar during layout editing ([#1925](https://github.com/fooyin/fooyin/issues/1925))
-  - Fix the duplicate count in import summaries in Radio Browser ([#1939](https://github.com/fooyin/fooyin/issues/1939))
+  - Always paint unplayed WaveBar backgrounds ([#1949](https://github.com/fooyin/fooyin/issues/1949))
 - **Metadata:** Preserve MP4 metadata when updating tags ([#1904](https://github.com/fooyin/fooyin/issues/1904))
 - **Playlists**
   - Prevent following the current track during inline editing
   - Avoid saving temporary playlists ([#1912](https://github.com/fooyin/fooyin/issues/1912))
   - Fix a save crash with native dialogs on older Qt versions ([#1914](https://github.com/fooyin/fooyin/issues/1914))
   - Fix CUE imports failing on unreadable image files ([#1934](https://github.com/fooyin/fooyin/issues/1934))
+- **Radio Browser**
+  - Fix the duplicate count in import summaries ([#1939](https://github.com/fooyin/fooyin/issues/1939))
+  - Ignore invalid category names containing URLs
 
 ### Dev/API
 
+- **Interface:** Add appearance component registration and multi-column combo box APIs
 - **Playback:** Add listening history, library statistics, and live listening tracker APIs
+- **Playlists:** Add autoplaylist editor requests to `PlaylistInteractor`
 - **Track Selection:** Add shared browsing action and results playlist APIs
 
 
