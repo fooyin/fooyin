@@ -137,7 +137,7 @@ ScrobblerPageWidget::ScrobblerPageWidget(SettingsManager* settings)
     auto* syncLayout = new QGridLayout(syncGroup);
 
     m_syncPlaybackStats->setToolTip(
-        tr("Import play counts and Loved status from enabled services when a track starts playing"));
+        tr("Import play counts and Loved status, where supported, from enabled services when a track starts playing"));
     syncLayout->addWidget(m_syncPlaybackStats, 0, 0, 1, 2);
     syncLayout->setColumnStretch(1, 1);
 

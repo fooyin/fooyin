@@ -129,6 +129,11 @@ bool ScrobblerService::supportsTrackStatsSync() const
     return false;
 }
 
+bool ScrobblerService::supportsPlayCountSync() const
+{
+    return supportsTrackStatsSync();
+}
+
 bool ScrobblerService::isCustom() const
 {
     return m_details.isCustom();
@@ -404,7 +409,7 @@ void ScrobblerService::updateLoved(const Track& track)
 
 bool ScrobblerService::hasPendingLoved(const Track& track)
 {
-    if(!m_details.submitLoved || !m_lovedCache) {
+    if(!supportsLoved() || !m_details.submitLoved || !m_lovedCache) {
         return false;
     }
 
@@ -686,8 +691,8 @@ void ScrobblerService::doDelayedLovedSubmit(const bool initial)
     if(isAuthenticated() && !synchroniseAccount()) {
         return;
     }
-    if(m_lovedSubmitted || !m_lovedCache || m_lovedCache->count() == 0 || !m_details.submitLoved || !isEnabled()
-       || !isAuthenticated()) {
+    if(!supportsLoved() || m_lovedSubmitted || !m_lovedCache || m_lovedCache->count() == 0 || !m_details.submitLoved
+       || !isEnabled() || !isAuthenticated()) {
         return;
     }
 
@@ -743,7 +748,7 @@ void ScrobblerService::timerEvent(QTimerEvent* event)
     else if(event->timerId() == m_lovedSubmitTimer.timerId()) {
         m_lovedSubmitTimer.stop();
 
-        if(m_details.submitLoved && isEnabled() && synchroniseAccount()) {
+        if(supportsLoved() && m_details.submitLoved && isEnabled() && synchroniseAccount()) {
             if(const auto item = m_lovedCache->first()) {
                 m_lovedSubmitted = true;
                 submitLoved(*item);

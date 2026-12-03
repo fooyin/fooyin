@@ -38,6 +38,16 @@ QUrl LibreFmService::authUrl() const
     return QString::fromLatin1(AuthUrl);
 }
 
+bool LibreFmService::supportsLoved() const
+{
+    return true;
+}
+
+bool LibreFmService::supportsTrackStatsSync() const
+{
+    return true;
+}
+
 QString LibreFmService::apiKey() const
 {
     return QString::fromLatin1(QByteArray::fromBase64(ApiKey));

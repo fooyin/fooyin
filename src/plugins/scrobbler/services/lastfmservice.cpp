@@ -179,12 +179,12 @@ bool LastFmService::isAuthenticated() const
 
 bool LastFmService::supportsLoved() const
 {
-    return true;
+    return false;
 }
 
 bool LastFmService::supportsTrackStatsSync() const
 {
-    return true;
+    return false;
 }
 
 void LastFmService::saveSession()

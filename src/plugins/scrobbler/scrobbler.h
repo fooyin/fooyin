@@ -90,7 +90,7 @@ private:
     struct RemoteLovedState
     {
         bool loved{false};
-        int playCount{-1};
+        std::optional<int> playCount;
         QString serviceName;
         int64_t timestamp{0};
     };

@@ -415,10 +415,10 @@ void Scrobbler::handleFetchedTrackStats(const RemoteTrackStats& stats)
         changedStats |= Track::Stat::Playcount;
     }
 
-    if(stats.loved && stats.playCount) {
+    if(stats.loved) {
         const auto now = static_cast<int64_t>(QDateTime::currentMSecsSinceEpoch());
-        m_remoteLovedStates[trackKey].insert_or_assign(service->name(), RemoteLovedState{.loved     = *stats.loved,
-                                                                                         .playCount = *stats.playCount,
+        m_remoteLovedStates[trackKey].insert_or_assign(service->name(), RemoteLovedState{.loved       = *stats.loved,
+                                                                                         .playCount   = stats.playCount,
                                                                                          .serviceName = service->name(),
                                                                                          .timestamp   = now});
         applyRemoteLovedState(track, trackKey, changedStats, now);

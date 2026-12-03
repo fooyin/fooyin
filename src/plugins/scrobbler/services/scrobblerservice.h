@@ -80,6 +80,7 @@ public:
     [[nodiscard]] virtual bool isAuthenticated() const;
     [[nodiscard]] virtual bool supportsLoved() const;
     [[nodiscard]] virtual bool supportsTrackStatsSync() const;
+    [[nodiscard]] virtual bool supportsPlayCountSync() const;
 
     [[nodiscard]] bool isCustom() const;
     [[nodiscard]] ServiceDetails details() const;

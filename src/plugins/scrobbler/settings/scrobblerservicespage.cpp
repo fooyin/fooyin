@@ -328,9 +328,12 @@ void ScrobblerServicesPageWidget::addService(ScrobblerService* service)
         layout->addWidget(context.submitLoved, 3, 0, 1, 2);
     }
     if(service->supportsTrackStatsSync()) {
-        context.syncPlaybackStats = new QCheckBox(tr("Synchronise playback statistics"), this);
+        const bool syncPlayCount  = service->supportsPlayCountSync();
+        context.syncPlaybackStats = new QCheckBox(
+            syncPlayCount ? tr("Synchronise playback statistics") : tr("Synchronise Loved status"), this);
         context.syncPlaybackStats->setToolTip(
-            tr("Import play counts and Loved status from this service when a track starts playing"));
+            syncPlayCount ? tr("Import play counts and Loved status from this service when a track starts playing")
+                          : tr("Import Loved status from this service when a track starts playing."));
         layout->addWidget(context.syncPlaybackStats, 4, 0, 1, 2);
     }
 
