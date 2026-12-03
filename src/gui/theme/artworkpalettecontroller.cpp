@@ -134,6 +134,23 @@ QColor mix(const QColor& first, const QColor& second, double amount)
                             std::lerp(first.blueF(), second.blueF(), amount), first.alphaF());
 }
 
+QColor backgroundColour(const QPalette& palette, QPalette::ColorGroup group, QPalette::ColorRole role)
+{
+    const auto colour = palette.color(group, role);
+    if(colour.alpha() == 255) {
+        return colour;
+    }
+
+    auto background = palette.color(group, QPalette::Window);
+    if(role == QPalette::AlternateBase) {
+        const auto surface = palette.color(group, QPalette::Base);
+        background         = mix(background, surface, surface.alphaF());
+    }
+
+    // Contrast must use the visible background, including translucent alternate-row tints on Windows.
+    return mix(background, colour, colour.alphaF());
+}
+
 QColor readableColour(const QColor& colour, std::initializer_list<QColor> backgrounds, double minimum)
 {
     if(minimumContrast(colour, backgrounds) >= minimum) {
@@ -405,24 +422,24 @@ QPalette ArtworkPaletteController::palette(const QPalette& base) const
                         std::pair{QPalette::ButtonText, QPalette::Button},
                         std::pair{QPalette::ToolTipText, QPalette::ToolTipBase},
                     }) {
-                    palette.setColor(
-                        group, foreground,
-                        readableColour(palette.color(group, foreground), {palette.color(group, background)}, contrast));
+                    palette.setColor(group, foreground,
+                                     readableColour(palette.color(group, foreground),
+                                                    {backgroundColour(palette, group, background)}, contrast));
                 }
                 palette.setColor(group, QPalette::Text,
                                  readableColour(palette.color(group, QPalette::Text),
-                                                {palette.color(group, QPalette::Base),
-                                                 palette.color(group, QPalette::AlternateBase)},
+                                                {backgroundColour(palette, group, QPalette::Base),
+                                                 backgroundColour(palette, group, QPalette::AlternateBase)},
                                                 contrast));
                 palette.setColor(group, QPalette::PlaceholderText,
                                  readableColour(palette.color(group, QPalette::PlaceholderText),
-                                                {palette.color(group, QPalette::Base)}, contrast));
+                                                {backgroundColour(palette, group, QPalette::Base)}, contrast));
             }
         }
 
-        const auto window    = palette.color(group, QPalette::Window);
-        const auto surface   = palette.color(group, QPalette::Base);
-        const auto alternate = palette.color(group, QPalette::AlternateBase);
+        const auto window    = backgroundColour(palette, group, QPalette::Window);
+        const auto surface   = backgroundColour(palette, group, QPalette::Base);
+        const auto alternate = backgroundColour(palette, group, QPalette::AlternateBase);
 
         auto highlight = readableColour(colour, {window, surface, alternate}, 3.0);
         if(group == QPalette::Disabled) {
