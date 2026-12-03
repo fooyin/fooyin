@@ -282,8 +282,9 @@ void WaveSeekBar::paintEvent(QPaintEvent* event)
 {
     QPainter painter{this};
 
+    painter.fillRect(event->rect(), m_colours.colour(Colours::Type::BgUnplayed, palette()));
+
     if(!m_data.empty()) {
-        painter.fillRect(event->rect(), m_colours.colour(Colours::Type::BgUnplayed, palette()));
         const double posX   = positionFromValue(static_cast<double>(m_position), width());
         const QColor played = m_colours.colour(Colours::Type::BgPlayed, palette());
         const double radius = std::max(2.0, static_cast<double>(m_barWidth) * 2.0);
