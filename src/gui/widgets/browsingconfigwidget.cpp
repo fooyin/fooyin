@@ -24,6 +24,7 @@
 
 #include <QCheckBox>
 #include <QComboBox>
+#include <QEvent>
 #include <QGridLayout>
 #include <QLabel>
 #include <QLineEdit>
@@ -37,10 +38,13 @@ namespace Fooyin {
 BrowsingActionConfigWidget::BrowsingActionConfigWidget(const BrowsingActionControls& controls, QWidget* parent)
     : QGroupBox{tr("Click actions"), parent}
     , m_controls{controls}
+    , m_currentPlaylistHint{new HintLabel(
+          tr("‘Current playlist’ is the playlist currently shown, which may differ from the playing playlist."), this)}
     , m_resultsHint{new HintLabel(
           tr("Showing browsing results makes the results playlist current before a click action runs. "
              "To append to another playlist, turn off automatic switching below and open that playlist."),
           this)}
+    , m_playNowHint{new HintLabel(tr("‘Play now’ plays directly from this browser."), this)}
     , m_resultsAvailable{true}
 {
     const bool expanded = controls.expandedDoubleClick;
@@ -75,11 +79,7 @@ BrowsingActionConfigWidget::BrowsingActionConfigWidget(const BrowsingActionContr
 
     layout->addWidget(controls.startPlayback, row++, 0, 1, expanded ? 3 : 2);
 
-    auto* currentPlaylistHint = new HintLabel(
-        tr("‘Current playlist’ is the playlist currently shown, which may differ from the playing playlist."), this);
-    auto* playNowHint = new HintLabel(tr("‘Play now’ plays directly from this browser."), this);
-
-    for(auto* hint : {currentPlaylistHint, m_resultsHint, playNowHint}) {
+    for(auto* hint : {m_currentPlaylistHint, m_resultsHint, m_playNowHint}) {
         hint->setWordWrap(true);
         layout->addWidget(hint, row++, 0, 1, expanded ? 3 : 2);
     }
@@ -89,16 +89,18 @@ BrowsingActionConfigWidget::BrowsingActionConfigWidget(const BrowsingActionContr
         layout->setColumnStretch(2, 1);
     }
 
-    for(const auto* combo :
+    for(auto* combo :
         {controls.doubleClick, controls.middleClick, controls.expandedDoubleClick, controls.expandedMiddleClick}) {
         if(combo) {
+            combo->installEventFilter(this);
             QObject::connect(combo, &QComboBox::currentIndexChanged, this, &BrowsingActionConfigWidget::updateControls);
         }
     }
 
-    if(controls.resultsEnabled) {
-        QObject::connect(controls.resultsEnabled, &QCheckBox::toggled, this,
-                         &BrowsingActionConfigWidget::updateControls);
+    for(const auto* checkbox : {controls.resultsEnabled, controls.resultsShow}) {
+        if(checkbox) {
+            QObject::connect(checkbox, &QCheckBox::toggled, this, &BrowsingActionConfigWidget::updateControls);
+        }
     }
 
     updateControls();
@@ -106,8 +108,10 @@ BrowsingActionConfigWidget::BrowsingActionConfigWidget(const BrowsingActionContr
 
 void BrowsingActionConfigWidget::addResultsActions(QComboBox* combo)
 {
-    TrackSelectionController::addAction(combo, tr("Play in results playlist"), TrackAction::PlayResultsPlaylist);
-    TrackSelectionController::addAction(combo, tr("Replace results playlist"), TrackAction::ReplaceResultsPlaylist);
+    const int index = combo->findData(static_cast<int>(TrackAction::AddActivePlaylist));
+    combo->insertItem(index, tr("Play in results playlist"), static_cast<int>(TrackAction::PlayResultsPlaylist));
+    combo->insertItem(index + 1, tr("Replace results playlist"), static_cast<int>(TrackAction::ReplaceResultsPlaylist));
+    combo->insertSeparator(index + 2);
 }
 
 void BrowsingActionConfigWidget::setResultsAvailable(bool available)
@@ -116,26 +120,44 @@ void BrowsingActionConfigWidget::setResultsAvailable(bool available)
     updateControls();
 }
 
+bool BrowsingActionConfigWidget::eventFilter(QObject* watched, QEvent* event)
+{
+    if(event->type() == QEvent::EnabledChange) {
+        updateControls();
+    }
+    return QGroupBox::eventFilter(watched, event);
+}
+
 void BrowsingActionConfigWidget::updateControls()
 {
     bool supportsPlayback{false};
+    bool usesCurrentPlaylist{false};
+    bool usesPlayNow{false};
     const std::array combos{m_controls.doubleClick, m_controls.middleClick, m_controls.expandedDoubleClick,
                             m_controls.expandedMiddleClick};
     for(const auto* combo : combos) {
         if(!combo) {
             continue;
         }
+
         int value = combo->currentData().toInt();
         if(value < 0) {
             value = (combo == m_controls.expandedDoubleClick ? m_controls.doubleClick : m_controls.middleClick)
                         ->currentData()
                         .toInt();
         }
+
         const auto action = static_cast<TrackAction>(value);
         supportsPlayback |= combo->isEnabled()
                          && (action == TrackAction::SendCurrentPlaylist || action == TrackAction::SendNewPlaylist
                              || action == TrackAction::ReplaceResultsPlaylist || action == TrackAction::QueueNext
                              || action == TrackAction::SendToQueue);
+        usesCurrentPlaylist
+            |= combo->isEnabled()
+            && (action == TrackAction::AddCurrentPlaylist || action == TrackAction::AddCurrentPlaylistAndPlayIfStopped
+                || action == TrackAction::SendCurrentPlaylist);
+        usesPlayNow |= combo->isEnabled() && action == TrackAction::Play;
+
         if(m_controls.resultsEnabled) {
             if(const auto* model = qobject_cast<QStandardItemModel*>(combo->model())) {
                 for(const auto resultAction : {TrackAction::PlayResultsPlaylist, TrackAction::ReplaceResultsPlaylist}) {
@@ -146,8 +168,13 @@ void BrowsingActionConfigWidget::updateControls()
             }
         }
     }
+
     m_controls.startPlayback->setEnabled(supportsPlayback);
-    m_resultsHint->setVisible(m_controls.resultsEnabled && m_resultsAvailable);
+    m_currentPlaylistHint->setVisible(usesCurrentPlaylist);
+    m_resultsHint->setVisible(usesCurrentPlaylist && m_resultsAvailable && m_controls.resultsEnabled
+                              && m_controls.resultsEnabled->isChecked() && m_controls.resultsShow
+                              && m_controls.resultsShow->isChecked());
+    m_playNowHint->setVisible(usesPlayNow);
 
     for(auto* combo : {m_controls.expandedDoubleClick, m_controls.expandedMiddleClick}) {
         if(combo) {

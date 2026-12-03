@@ -132,6 +132,7 @@ FilterConfigDialog::FilterConfigDialog(FilterWidget* filterWidget, FilterColumnR
                                                            .middleClick         = m_middleClick,
                                                            .startPlayback       = m_playbackOnSend,
                                                            .resultsEnabled      = m_playlistEnabled,
+                                                           .resultsShow         = m_autoSwitch,
                                                            .expandedDoubleClick = m_expansionDoubleClick,
                                                            .expandedMiddleClick = m_expansionMiddleClick},
                                                           generalTab);

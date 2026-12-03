@@ -90,7 +90,8 @@ LibraryTreeConfigDialog::LibraryTreeConfigDialog(LibraryTreeWidget* libraryTree,
     auto* clickBehaviour = new BrowsingActionConfigWidget({.doubleClick    = m_doubleClick,
                                                            .middleClick    = m_middleClick,
                                                            .startPlayback  = m_playbackOnSend,
-                                                           .resultsEnabled = m_playlistEnabled},
+                                                           .resultsEnabled = m_playlistEnabled,
+                                                           .resultsShow    = m_autoSwitch},
                                                           generalTab);
     clickBehaviour->layout()->addWidget(m_expandOnSingleClick);
 

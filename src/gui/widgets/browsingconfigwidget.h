@@ -33,6 +33,7 @@ struct BrowsingActionControls
     QComboBox* middleClick{nullptr};
     QCheckBox* startPlayback{nullptr};
     QCheckBox* resultsEnabled{nullptr};
+    QCheckBox* resultsShow{nullptr};
     // TODO: Generalise these
     QComboBox* expandedDoubleClick{nullptr};
     QComboBox* expandedMiddleClick{nullptr};
@@ -49,11 +50,15 @@ public:
 
     static void addResultsActions(QComboBox* combo);
 
+    bool eventFilter(QObject* watched, QEvent* event) override;
+
 private:
     void updateControls();
 
     BrowsingActionControls m_controls;
+    HintLabel* m_currentPlaylistHint;
     HintLabel* m_resultsHint;
+    HintLabel* m_playNowHint;
     bool m_resultsAvailable;
 };
 
