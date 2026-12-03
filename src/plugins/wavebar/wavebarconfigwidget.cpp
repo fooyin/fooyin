@@ -23,6 +23,7 @@
 #include "wavebarcolours.h"
 
 #include <gui/widgets/backgroundconfigwidget.h>
+#include <gui/widgets/brushsourcebutton.h>
 #include <gui/widgets/colourbutton.h>
 
 #include <QButtonGroup>
@@ -64,19 +65,19 @@ WaveBarConfigDialog::WaveBarConfigDialog(WaveBarWidget* waveBar, QWidget* parent
     , m_maxScale{new QDoubleSpinBox(this)}
     , m_centreGap{new QSpinBox(this)}
     , m_colourGroup{new QGroupBox(tr("Custom colours"), this)}
-    , m_bgUnplayed{new ColourButton(true, this)}
-    , m_bgPlayed{new ColourButton(true, this)}
-    , m_maxUnplayed{new ColourButton(true, this)}
-    , m_maxPlayed{new ColourButton(true, this)}
+    , m_bgUnplayed{new BrushSourceButton({}, true, this, true)}
+    , m_bgPlayed{new BrushSourceButton({}, true, this, true)}
+    , m_maxUnplayed{new BrushSourceButton({}, true, this, true)}
+    , m_maxPlayed{new BrushSourceButton({}, true, this, true)}
     , m_maxBorder{new ColourButton(true, this)}
-    , m_minUnplayed{new ColourButton(true, this)}
-    , m_minPlayed{new ColourButton(true, this)}
+    , m_minUnplayed{new BrushSourceButton({}, true, this, true)}
+    , m_minPlayed{new BrushSourceButton({}, true, this, true)}
     , m_minBorder{new ColourButton(true, this)}
-    , m_rmsMaxUnplayed{new ColourButton(true, this)}
-    , m_rmsMaxPlayed{new ColourButton(true, this)}
+    , m_rmsMaxUnplayed{new BrushSourceButton({}, true, this, true)}
+    , m_rmsMaxPlayed{new BrushSourceButton({}, true, this, true)}
     , m_rmsMaxBorder{new ColourButton(true, this)}
-    , m_rmsMinUnplayed{new ColourButton(true, this)}
-    , m_rmsMinPlayed{new ColourButton(true, this)}
+    , m_rmsMinUnplayed{new BrushSourceButton({}, true, this, true)}
+    , m_rmsMinPlayed{new BrushSourceButton({}, true, this, true)}
     , m_rmsMinBorder{new ColourButton(true, this)}
     , m_cursorColour{new ColourButton(true, this)}
     , m_seekingCursorColour{new ColourButton(true, this)}
@@ -217,6 +218,11 @@ WaveBarConfigDialog::WaveBarConfigDialog(WaveBarWidget* waveBar, QWidget* parent
     renderingGroupLayout->setColumnStretch(2, 1);
 
     auto* coloursLayout = new QGridLayout(m_colourGroup);
+
+    for(auto* button : {m_bgUnplayed, m_bgPlayed, m_maxUnplayed, m_maxPlayed, m_minUnplayed, m_minPlayed,
+                        m_rmsMaxUnplayed, m_rmsMaxPlayed, m_rmsMinUnplayed, m_rmsMinPlayed}) {
+        button->setSwatchOnly(true);
+    }
 
     row = 0;
     coloursLayout->addWidget(new QLabel(tr("Unplayed"), this), row, 1, Qt::AlignCenter);
@@ -359,19 +365,25 @@ WaveBarWidget::ConfigData WaveBarConfigDialog::config() const
         }
     };
 
-    applyColour(m_bgUnplayed, Colours::Type::BgUnplayed);
-    applyColour(m_bgPlayed, Colours::Type::BgPlayed);
-    applyColour(m_maxUnplayed, Colours::Type::MaxUnplayed);
-    applyColour(m_maxPlayed, Colours::Type::MaxPlayed);
+    const auto applyBrush = [&colours](BrushSourceButton* button, Colours::Type type) {
+        if(button->isChecked()) {
+            colours.setBrush(type, button->value());
+        }
+    };
+
+    applyBrush(m_bgUnplayed, Colours::Type::BgUnplayed);
+    applyBrush(m_bgPlayed, Colours::Type::BgPlayed);
+    applyBrush(m_maxUnplayed, Colours::Type::MaxUnplayed);
+    applyBrush(m_maxPlayed, Colours::Type::MaxPlayed);
     applyColour(m_maxBorder, Colours::Type::MaxBorder);
-    applyColour(m_minUnplayed, Colours::Type::MinUnplayed);
-    applyColour(m_minPlayed, Colours::Type::MinPlayed);
+    applyBrush(m_minUnplayed, Colours::Type::MinUnplayed);
+    applyBrush(m_minPlayed, Colours::Type::MinPlayed);
     applyColour(m_minBorder, Colours::Type::MinBorder);
-    applyColour(m_rmsMaxUnplayed, Colours::Type::RmsMaxUnplayed);
-    applyColour(m_rmsMaxPlayed, Colours::Type::RmsMaxPlayed);
+    applyBrush(m_rmsMaxUnplayed, Colours::Type::RmsMaxUnplayed);
+    applyBrush(m_rmsMaxPlayed, Colours::Type::RmsMaxPlayed);
     applyColour(m_rmsMaxBorder, Colours::Type::RmsMaxBorder);
-    applyColour(m_rmsMinUnplayed, Colours::Type::RmsMinUnplayed);
-    applyColour(m_rmsMinPlayed, Colours::Type::RmsMinPlayed);
+    applyBrush(m_rmsMinUnplayed, Colours::Type::RmsMinUnplayed);
+    applyBrush(m_rmsMinPlayed, Colours::Type::RmsMinPlayed);
     applyColour(m_rmsMinBorder, Colours::Type::RmsMinBorder);
     applyColour(m_cursorColour, Colours::Type::Cursor);
     applyColour(m_seekingCursorColour, Colours::Type::SeekingCursor);
@@ -430,19 +442,24 @@ void WaveBarConfigDialog::setConfig(const WaveBarWidget::ConfigData& config)
         button->setColour(colours.colour(type, palette()));
     };
 
-    loadColour(m_bgUnplayed, Colours::Type::BgUnplayed);
-    loadColour(m_bgPlayed, Colours::Type::BgPlayed);
-    loadColour(m_maxUnplayed, Colours::Type::MaxUnplayed);
-    loadColour(m_maxPlayed, Colours::Type::MaxPlayed);
+    const auto loadBrush = [this, &colours](BrushSourceButton* button, Colours::Type type) {
+        button->setChecked(colours.hasOverride(type));
+        button->setValue(colours.brush(type, widget()->palette()), widget()->palette(), QPalette::Active);
+    };
+
+    loadBrush(m_bgUnplayed, Colours::Type::BgUnplayed);
+    loadBrush(m_bgPlayed, Colours::Type::BgPlayed);
+    loadBrush(m_maxUnplayed, Colours::Type::MaxUnplayed);
+    loadBrush(m_maxPlayed, Colours::Type::MaxPlayed);
     loadColour(m_maxBorder, Colours::Type::MaxBorder);
-    loadColour(m_minUnplayed, Colours::Type::MinUnplayed);
-    loadColour(m_minPlayed, Colours::Type::MinPlayed);
+    loadBrush(m_minUnplayed, Colours::Type::MinUnplayed);
+    loadBrush(m_minPlayed, Colours::Type::MinPlayed);
     loadColour(m_minBorder, Colours::Type::MinBorder);
-    loadColour(m_rmsMaxUnplayed, Colours::Type::RmsMaxUnplayed);
-    loadColour(m_rmsMaxPlayed, Colours::Type::RmsMaxPlayed);
+    loadBrush(m_rmsMaxUnplayed, Colours::Type::RmsMaxUnplayed);
+    loadBrush(m_rmsMaxPlayed, Colours::Type::RmsMaxPlayed);
     loadColour(m_rmsMaxBorder, Colours::Type::RmsMaxBorder);
-    loadColour(m_rmsMinUnplayed, Colours::Type::RmsMinUnplayed);
-    loadColour(m_rmsMinPlayed, Colours::Type::RmsMinPlayed);
+    loadBrush(m_rmsMinUnplayed, Colours::Type::RmsMinUnplayed);
+    loadBrush(m_rmsMinPlayed, Colours::Type::RmsMinPlayed);
     loadColour(m_rmsMinBorder, Colours::Type::RmsMinBorder);
     loadColour(m_cursorColour, Colours::Type::Cursor);
     loadColour(m_seekingCursorColour, Colours::Type::SeekingCursor);

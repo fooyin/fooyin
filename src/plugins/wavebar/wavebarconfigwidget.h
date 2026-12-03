@@ -34,6 +34,7 @@ class QSpinBox;
 
 namespace Fooyin {
 class BackgroundConfigWidget;
+class BrushSourceButton;
 class ColourButton;
 
 namespace WaveBar {
@@ -86,19 +87,19 @@ private:
 
     QGroupBox* m_colourGroup;
 
-    ColourButton* m_bgUnplayed;
-    ColourButton* m_bgPlayed;
-    ColourButton* m_maxUnplayed;
-    ColourButton* m_maxPlayed;
+    BrushSourceButton* m_bgUnplayed;
+    BrushSourceButton* m_bgPlayed;
+    BrushSourceButton* m_maxUnplayed;
+    BrushSourceButton* m_maxPlayed;
     ColourButton* m_maxBorder;
-    ColourButton* m_minUnplayed;
-    ColourButton* m_minPlayed;
+    BrushSourceButton* m_minUnplayed;
+    BrushSourceButton* m_minPlayed;
     ColourButton* m_minBorder;
-    ColourButton* m_rmsMaxUnplayed;
-    ColourButton* m_rmsMaxPlayed;
+    BrushSourceButton* m_rmsMaxUnplayed;
+    BrushSourceButton* m_rmsMaxPlayed;
     ColourButton* m_rmsMaxBorder;
-    ColourButton* m_rmsMinUnplayed;
-    ColourButton* m_rmsMinPlayed;
+    BrushSourceButton* m_rmsMinUnplayed;
+    BrushSourceButton* m_rmsMinPlayed;
     ColourButton* m_rmsMinBorder;
     ColourButton* m_cursorColour;
     ColourButton* m_seekingCursorColour;

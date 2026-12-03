@@ -102,8 +102,10 @@ private:
     void updateMousePosition(const QPoint& pos);
     void updateRange(double first, double last);
 
+    void drawPlayedBackground(QPainter& painter, const QRect& dirtyRect);
     void invalidateWaveformCache();
     void ensureWaveformCache();
+    void ensureTransitionCache();
     [[nodiscard]] int cachedRenderWidth() const;
     void drawCachedWaveform(QPainter& painter, const QRect& dirtyRect);
     void drawCachedTransition(QPainter& painter, double positionX);
@@ -113,7 +115,7 @@ private:
     void drawChannel(QPainter& painter, int channel, double height, int first, int last, int y, double renderWidth,
                      PlaybackColourMode colourMode);
     void drawSilence(QPainter& painter, double first, double last, double y, double currentPosition,
-                     PlaybackColourMode colourMode);
+                     PlaybackColourMode colourMode, const QRectF& bounds);
     void drawSeekTip();
 
     void invalidate();

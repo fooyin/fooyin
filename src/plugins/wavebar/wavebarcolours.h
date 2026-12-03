@@ -19,6 +19,8 @@
 
 #pragma once
 
+#include <gui/brushsource.h>
+
 #include <QApplication>
 #include <QColor>
 #include <QDataStream>
@@ -26,11 +28,14 @@
 #include <QMetaType>
 #include <QPalette>
 
-constexpr quint8 SerialisationVersion = 1;
+#include <map>
 
 namespace Fooyin::WaveBar {
 struct Colours
 {
+    static constexpr qint32 Magic   = 0x57415645;
+    static constexpr qint32 Version = 2;
+
     enum class Type : uint8_t
     {
         BgUnplayed = 0,
@@ -52,9 +57,9 @@ struct Colours
         PlayedThreshold
     };
 
-    QMap<Type, QColor> waveColours;
+    std::map<Type, BrushSource> waveBrushes;
 
-    [[nodiscard]] static QColor defaultColour(Type type, const QPalette& palette = QApplication::palette())
+    static QColor defaultColour(Type type, const QPalette& palette = QApplication::palette())
     {
         const QColor highlight = palette.color(QPalette::Active, QPalette::Highlight);
         const QColor rmsPlayed = highlight.darker(150);
@@ -91,26 +96,73 @@ struct Colours
 
     [[nodiscard]] QColor colour(Type type, const QPalette& palette = QApplication::palette()) const
     {
-        return waveColours.value(type, defaultColour(type, palette));
+        const auto source = brush(type, palette);
+        if(const auto* colour = std::get_if<QColor>(&source)) {
+            return *colour;
+        }
+        if(const auto* role = std::get_if<QPalette::ColorRole>(&source)) {
+            return palette.color(*role);
+        }
+        return defaultColour(type, palette);
+    }
+
+    [[nodiscard]] BrushSource brush(Type type, const QPalette& palette = QApplication::palette()) const
+    {
+        const auto found = waveBrushes.find(type);
+        return found != waveBrushes.end() ? found->second : BrushSource{defaultColour(type, palette)};
+    }
+
+    static bool supportsGradient(Type type)
+    {
+        switch(type) {
+            case Type::BgUnplayed:
+            case Type::BgPlayed:
+            case Type::MaxUnplayed:
+            case Type::MaxPlayed:
+            case Type::MinUnplayed:
+            case Type::MinPlayed:
+            case Type::RmsMaxUnplayed:
+            case Type::RmsMaxPlayed:
+            case Type::RmsMinUnplayed:
+            case Type::RmsMinPlayed:
+                return true;
+            default:
+                return false;
+        }
+    }
+
+    [[nodiscard]] bool hasWaveformGradient() const
+    {
+        return std::ranges::any_of(waveBrushes, [](const auto& entry) {
+            return entry.first != Type::BgUnplayed && entry.first != Type::BgPlayed
+                && std::holds_alternative<LinearGradientSource>(entry.second);
+        });
     }
 
     [[nodiscard]] bool hasOverride(Type type) const
     {
-        return waveColours.contains(type);
+        return waveBrushes.contains(type);
     }
 
     [[nodiscard]] bool isEmpty() const
     {
-        return waveColours.isEmpty();
+        return waveBrushes.empty();
+    }
+
+    void setBrush(Type type, const BrushSource& brush)
+    {
+        if(supportsGradient(type) || !std::holds_alternative<LinearGradientSource>(brush)) {
+            waveBrushes[type] = brush;
+        }
     }
 
     void setColour(Type type, const QColor& colour)
     {
         if(colour.isValid()) {
-            waveColours[type] = colour;
+            setBrush(type, colour);
         }
         else {
-            waveColours.remove(type);
+            waveBrushes.erase(type);
         }
     }
 
@@ -118,14 +170,51 @@ struct Colours
 
     friend QDataStream& operator<<(QDataStream& stream, const Colours& colours)
     {
-        stream << SerialisationVersion;
-        stream << colours.waveColours;
+        QMap<Type, QJsonObject> sources;
+        for(const auto& [type, brush] : colours.waveBrushes) {
+            sources.insert(type, brushSourceToJson(brush));
+        }
+        stream << Magic;
+        stream << Version;
+        stream << sources;
         return stream;
     }
 
     friend QDataStream& operator>>(QDataStream& stream, Colours& colours)
     {
-        colours.waveColours.clear();
+        colours = {};
+
+        stream.startTransaction();
+        qint32 magic{0};
+        stream >> magic;
+
+        if(magic == Magic) {
+            qint32 version{0};
+            stream >> version;
+            if(version != Version) {
+                stream.abortTransaction();
+                return stream;
+            }
+
+            QMap<Type, QJsonObject> sources;
+            stream >> sources;
+            for(auto it = sources.cbegin(); it != sources.cend(); ++it) {
+                const auto brush = readBrushSource(it.value(), QString{});
+                if(!brush || it.key() > Type::PlayedThreshold
+                   || (!supportsGradient(it.key()) && std::holds_alternative<LinearGradientSource>(*brush))) {
+                    stream.setStatus(QDataStream::ReadCorruptData);
+                    break;
+                }
+                colours.setBrush(it.key(), *brush);
+            }
+            if(!stream.commitTransaction()) {
+                colours = {};
+            }
+            return stream;
+        }
+
+        stream.rollbackTransaction();
+        stream.resetStatus();
 
         stream.startTransaction();
 
@@ -134,16 +223,24 @@ struct Colours
 
         QMap<Type, QColor> savedColours;
 
-        if(version == SerialisationVersion) {
+        if(version == 1) {
             stream >> savedColours;
+            if(stream.status() == QDataStream::Ok && (!savedColours.isEmpty() || stream.atEnd())) {
+                stream.commitTransaction();
+                for(auto it = savedColours.cbegin(); it != savedColours.cend(); ++it) {
+                    colours.setColour(it.key(), it.value());
+                }
+                return stream;
+            }
+            stream.resetStatus();
+            stream.rollbackTransaction();
+        }
+        else {
+            stream.rollbackTransaction();
         }
 
-        if(version == SerialisationVersion && stream.commitTransaction()) {
-            colours.waveColours = std::move(savedColours);
-            return stream;
-        }
-
-        stream.rollbackTransaction();
+        stream.resetStatus();
+        stream.startTransaction();
 
         QColor bgUnplayed;
         QColor bgPlayed;
@@ -192,6 +289,10 @@ struct Colours
         colours.setColour(Type::RmsMinPlayed, rmsMinPlayed);
         colours.setColour(Type::RmsMinBorder, rmsMinBorder);
         colours.setColour(Type::Cursor, cursor);
+
+        if(!stream.commitTransaction()) {
+            colours = {};
+        }
         return stream;
     }
 };

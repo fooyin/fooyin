@@ -48,10 +48,10 @@ QColor blendColors(const QColor& color1, const QColor& color2, double ratio)
 }
 
 void setupPainter(QPainter& painter, bool isInProgress, bool isPlayed, int barWidth, double progress,
-                  const QColor& unplayed, const QColor& played, const QColor& border)
+                  const QBrush& unplayed, const QBrush& played, const QColor& border)
 {
     if(isInProgress) {
-        painter.setBrush(blendColors(unplayed, played, progress));
+        painter.setBrush(blendColors(unplayed.color(), played.color(), progress));
     }
     else {
         painter.setBrush(isPlayed ? played : unplayed);
@@ -282,26 +282,16 @@ void WaveSeekBar::paintEvent(QPaintEvent* event)
 {
     QPainter painter{this};
 
-    painter.fillRect(event->rect(), m_colours.colour(Colours::Type::BgUnplayed, palette()));
+    painter.fillRect(event->rect(), resolveBrush(m_colours.brush(Colours::Type::BgUnplayed, palette()), palette(),
+                                                 QPalette::Active, rect()));
 
     if(!m_data.empty()) {
-        const double posX   = positionFromValue(static_cast<double>(m_position), width());
-        const QColor played = m_colours.colour(Colours::Type::BgPlayed, palette());
-        const double radius = std::max(2.0, static_cast<double>(m_barWidth) * 2.0);
-
-        QColor transparentPlayed{played};
-        transparentPlayed.setAlpha(0);
-
-        QLinearGradient gradient{QPointF{posX - radius, 0.0}, QPointF{posX + radius, 0.0}};
-        gradient.setColorAt(0.0, played);
-        gradient.setColorAt(1.0, transparentPlayed);
-
-        painter.fillRect(event->rect(), gradient);
+        drawPlayedBackground(painter, event->rect());
     }
 
     m_background->draw(painter);
 
-    if(m_data.empty() || m_supersampleFactor <= 1) {
+    if(m_data.empty() || (m_supersampleFactor <= 1 && !m_colours.hasWaveformGradient())) {
         paintWaveform(painter, event->rect(), width());
     }
     else {
@@ -486,6 +476,42 @@ void WaveSeekBar::updateRange(double first, double last)
     }
 }
 
+void WaveSeekBar::drawPlayedBackground(QPainter& painter, const QRect& dirtyRect)
+{
+    const double posX   = positionFromValue(static_cast<double>(m_position));
+    const double radius = std::max(2.0, static_cast<double>(m_barWidth) * 2.0);
+    const auto played
+        = resolveBrush(m_colours.brush(Colours::Type::BgPlayed, palette()), palette(), QPalette::Active, rect());
+    QLinearGradient fade{QPointF{posX - radius, 0.0}, QPointF{posX + radius, 0.0}};
+
+    if(!played.gradient()) {
+        QColor transparent{played.color()};
+        transparent.setAlpha(0);
+        fade.setColorAt(0.0, played.color());
+        fade.setColorAt(1.0, transparent);
+        painter.fillRect(dirtyRect, fade);
+        return;
+    }
+
+    ensureTransitionCache();
+    {
+        QPainter layer{&m_transitionCache};
+        layer.setClipRect(dirtyRect);
+        layer.setCompositionMode(QPainter::CompositionMode_Source);
+        layer.fillRect(dirtyRect, played);
+
+        fade.setColorAt(0.0, QColor{255, 255, 255, 255});
+        fade.setColorAt(1.0, QColor{255, 255, 255, 0});
+        layer.setCompositionMode(QPainter::CompositionMode_DestinationIn);
+        layer.fillRect(dirtyRect, fade);
+    }
+
+    painter.save();
+    painter.setClipRect(dirtyRect, Qt::IntersectClip);
+    painter.drawImage(QPointF{}, m_transitionCache);
+    painter.restore();
+}
+
 void WaveSeekBar::invalidateWaveformCache()
 {
     m_waveformCacheDirty = true;
@@ -534,9 +560,24 @@ void WaveSeekBar::ensureWaveformCache()
     m_waveformCacheDirty = false;
 }
 
+void WaveSeekBar::ensureTransitionCache()
+{
+    const qreal dpr = devicePixelRatioF();
+    const QSize pixelSize{qCeil(width() * dpr), qCeil(height() * dpr)};
+
+    if(m_transitionCache.size() != pixelSize || !qFuzzyCompare(m_transitionCache.devicePixelRatio(), dpr)) {
+        m_transitionCache = QImage{pixelSize, QImage::Format_ARGB32_Premultiplied};
+        m_transitionCache.setDevicePixelRatio(dpr);
+        m_transitionCache.fill(Qt::transparent);
+    }
+}
+
 int WaveSeekBar::cachedRenderWidth() const
 {
     const int widgetWidth = std::max(1, width());
+    if(m_supersampleFactor <= 1) {
+        return widgetWidth;
+    }
     return std::max(widgetWidth * m_supersampleFactor, m_data.sampleCount() * m_sampleWidth);
 }
 
@@ -588,16 +629,7 @@ void WaveSeekBar::drawCachedTransition(QPainter& painter, double positionX)
         return;
     }
 
-    const qreal dpr = devicePixelRatioF();
-    const QSize pixelSize{qCeil(width() * dpr), qCeil(height() * dpr)};
-
-    // Allocate only on resize
-    if(m_transitionCache.size() != pixelSize || !qFuzzyCompare(m_transitionCache.devicePixelRatio(), dpr)) {
-        m_transitionCache = QImage{pixelSize, QImage::Format_ARGB32_Premultiplied};
-
-        m_transitionCache.setDevicePixelRatio(dpr);
-        m_transitionCache.fill(Qt::transparent);
-    }
+    ensureTransitionCache();
 
     const QRect clearRect = clipped.toAlignedRect().adjusted(-2, 0, 2, 0).intersected(rect());
     if(clearRect.isEmpty()) {
@@ -677,7 +709,9 @@ void WaveSeekBar::paintWaveform(QPainter& painter, const QRect& rect, double ren
     const QRect waveformRect{rect.left(), 0, rect.width(), height()};
 
     if(m_data.empty()) {
-        painter.setPen({m_colours.colour(Colours::Type::MaxUnplayed, palette()), 1, Qt::SolidLine, Qt::FlatCap});
+        const auto brush = resolveBrush(m_colours.brush(Colours::Type::MaxUnplayed, palette()), palette(),
+                                        QPalette::Active, QRectF{0.0, 0.0, renderWidth, static_cast<double>(height())});
+        painter.setPen(QPen{brush, 1, Qt::SolidLine, Qt::FlatCap});
         const int centreY = height() / 2;
         painter.drawLine(waveformRect.left(), centreY, waveformRect.right(), centreY);
         return;
@@ -713,6 +747,7 @@ void WaveSeekBar::drawChannel(QPainter& painter, int channel, double height, int
     const bool drawMax     = maxScale > 0;
     const bool drawMin     = minScale > 0;
     const double centreGap = drawMax && drawMin ? m_centreGap : 0;
+    const QRectF bounds{0.0, static_cast<double>(y), renderWidth, height + centreGap};
 
     double rmsScale{1.0};
     if(m_mode & Rms && !(m_mode & MinMax)) {
@@ -726,13 +761,13 @@ void WaveSeekBar::drawChannel(QPainter& painter, int channel, double height, int
         const auto finalX    = static_cast<double>(total * m_sampleWidth);
         const double endX    = renderWidth;
         const double centreY = centre + (centreGap > 0 ? centreGap / 2 : 0);
-        drawSilence(painter, finalX, endX, centreY, currentPosition, colourMode);
+        drawSilence(painter, finalX, endX, centreY, currentPosition, colourMode, bounds);
     }
     else if(m_mode & Silence && drawMax && drawMin) {
         const auto firstX    = static_cast<double>(first * m_sampleWidth);
         const auto lastX     = static_cast<double>((last + 1) * m_sampleWidth);
         const double centreY = centre + (centreGap > 0 ? centreGap / 2 : 0);
-        drawSilence(painter, firstX, lastX, centreY, currentPosition, colourMode);
+        drawSilence(painter, firstX, lastX, centreY, currentPosition, colourMode, bounds);
     }
 
     const auto clipH    = static_cast<double>(this->height());
@@ -740,7 +775,7 @@ void WaveSeekBar::drawChannel(QPainter& painter, int channel, double height, int
     const auto firstX   = static_cast<double>(drawFirst * m_sampleWidth);
 
     auto drawComponent = [this, &painter](double x, double barWidth, double waveCentre, double amplitude, double scale,
-                                          bool draw, const QColor& unplayed, const QColor& played, const QColor& border,
+                                          bool draw, const QBrush& unplayed, const QBrush& played, const QColor& border,
                                           bool inProgress, bool isPlayed, double progress) {
         if(!draw) {
             return;
@@ -753,31 +788,40 @@ void WaveSeekBar::drawChannel(QPainter& painter, int channel, double height, int
         painter.drawRect(rect);
     };
 
-    auto drawBar = [&](int i, bool inProgress, bool isPlayed, double progress) {
+    const auto brush = [this, &bounds](Colours::Type type) {
+        return resolveBrush(m_colours.brush(type, palette()), palette(), QPalette::Active, bounds);
+    };
+
+    const auto maxUnplayed    = brush(Colours::Type::MaxUnplayed);
+    const auto maxPlayed      = brush(Colours::Type::MaxPlayed);
+    const auto minUnplayed    = brush(Colours::Type::MinUnplayed);
+    const auto minPlayed      = brush(Colours::Type::MinPlayed);
+    const auto rmsMaxUnplayed = brush(Colours::Type::RmsMaxUnplayed);
+    const auto rmsMaxPlayed   = brush(Colours::Type::RmsMaxPlayed);
+    const auto rmsMinUnplayed = brush(Colours::Type::RmsMinUnplayed);
+    const auto rmsMinPlayed   = brush(Colours::Type::RmsMinPlayed);
+    const auto maxBorder      = m_colours.colour(Colours::Type::MaxBorder, palette());
+    const auto minBorder      = m_colours.colour(Colours::Type::MinBorder, palette());
+    const auto rmsMaxBorder   = m_colours.colour(Colours::Type::RmsMaxBorder, palette());
+    const auto rmsMinBorder   = m_colours.colour(Colours::Type::RmsMinBorder, palette());
+
+    const auto drawBar = [&](int i, bool inProgress, bool isPlayed, double progress) {
         const double x        = i * m_sampleWidth;
         const double barWidth = m_barWidth;
 
         if(m_mode & MinMax) {
-            drawComponent(x, barWidth, centre, max[i], maxScale, drawMax,
-                          m_colours.colour(Colours::Type::MaxUnplayed, palette()),
-                          m_colours.colour(Colours::Type::MaxPlayed, palette()),
-                          m_colours.colour(Colours::Type::MaxBorder, palette()), inProgress, isPlayed, progress);
-            drawComponent(x, barWidth, centre + centreGap, min[i], minScale, drawMin,
-                          m_colours.colour(Colours::Type::MinUnplayed, palette()),
-                          m_colours.colour(Colours::Type::MinPlayed, palette()),
-                          m_colours.colour(Colours::Type::MinBorder, palette()), inProgress, isPlayed, progress);
+            drawComponent(x, barWidth, centre, max[i], maxScale, drawMax, maxUnplayed, maxPlayed, maxBorder, inProgress,
+                          isPlayed, progress);
+            drawComponent(x, barWidth, centre + centreGap, min[i], minScale, drawMin, minUnplayed, minPlayed, minBorder,
+                          inProgress, isPlayed, progress);
         }
 
         if(m_mode & Rms) {
             const double rmsAmp = rms[i] / rmsScale;
-            drawComponent(x, barWidth, centre, rmsAmp, maxScale, drawMax,
-                          m_colours.colour(Colours::Type::RmsMaxUnplayed, palette()),
-                          m_colours.colour(Colours::Type::RmsMaxPlayed, palette()),
-                          m_colours.colour(Colours::Type::RmsMaxBorder, palette()), inProgress, isPlayed, progress);
-            drawComponent(x, barWidth, centre + centreGap, -rmsAmp, minScale, drawMin,
-                          m_colours.colour(Colours::Type::RmsMinUnplayed, palette()),
-                          m_colours.colour(Colours::Type::RmsMinPlayed, palette()),
-                          m_colours.colour(Colours::Type::RmsMinBorder, palette()), inProgress, isPlayed, progress);
+            drawComponent(x, barWidth, centre, rmsAmp, maxScale, drawMax, rmsMaxUnplayed, rmsMaxPlayed, rmsMaxBorder,
+                          inProgress, isPlayed, progress);
+            drawComponent(x, barWidth, centre + centreGap, -rmsAmp, minScale, drawMin, rmsMinUnplayed, rmsMinPlayed,
+                          rmsMinBorder, inProgress, isPlayed, progress);
         }
     };
 
@@ -841,13 +885,17 @@ void WaveSeekBar::drawChannel(QPainter& painter, int channel, double height, int
 }
 
 void WaveSeekBar::drawSilence(QPainter& painter, double first, double last, double y, double currentPosition,
-                              PlaybackColourMode colourMode)
+                              PlaybackColourMode colourMode, const QRectF& bounds)
 {
-    const bool showRms        = m_data.complete && m_mode & Rms;
-    const auto unplayedColour = showRms ? m_colours.colour(Colours::Type::RmsMaxUnplayed, palette())
-                                        : m_colours.colour(Colours::Type::MaxUnplayed, palette());
-    const auto playedColour   = showRms ? m_colours.colour(Colours::Type::RmsMaxPlayed, palette())
-                                        : m_colours.colour(Colours::Type::MaxPlayed, palette());
+    const bool showRms = m_data.complete && m_mode & Rms;
+    const auto unplayedBrush
+        = resolveBrush(m_colours.brush(showRms ? Colours::Type::RmsMaxUnplayed : Colours::Type::MaxUnplayed, palette()),
+                       palette(), QPalette::Active, bounds);
+    const auto playedBrush
+        = resolveBrush(m_colours.brush(showRms ? Colours::Type::RmsMaxPlayed : Colours::Type::MaxPlayed, palette()),
+                       palette(), QPalette::Active, bounds);
+    const QPen unplayedColour{unplayedBrush, 1.0};
+    const QPen playedColour{playedBrush, 1.0};
 
     if(colourMode != PlaybackColourMode::Position) {
         painter.setPen(colourMode == PlaybackColourMode::Played ? playedColour : unplayedColour);
