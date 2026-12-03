@@ -22,17 +22,43 @@
 #include "styleutils.h"
 #include "theme/checkappearance.h"
 
+#include <QApplication>
+#include <QCheckBox>
 #include <QPainter>
+#include <QRadioButton>
 #include <QStyleOptionButton>
 
 #include <array>
 
 namespace Fooyin::Style::Check {
+namespace {
+QPalette indicatorPalette(const QStyleOption& option, const QWidget* widget)
+{
+    QPalette palette{option.palette};
+#ifdef Q_OS_WIN
+    if(qobject_cast<const QCheckBox*>(widget) || qobject_cast<const QRadioButton*>(widget)) {
+        const auto inherited = widget->parentWidget() ? widget->parentWidget()->palette() : QApplication::palette();
+        for(const auto group : {QPalette::Active, QPalette::Inactive, QPalette::Disabled}) {
+            for(const auto role : {QPalette::Base, QPalette::Button}) {
+                if(!palette.isBrushSet(group, role)) {
+                    palette.setBrush(group, role, inherited.brush(group, role));
+                }
+            }
+        }
+    }
+#else
+    Q_UNUSED(widget)
+#endif
+    return palette;
+}
+} // namespace
+
 void drawIndicator(const QStyleOption& option, QPainter& painter, bool radio, const CheckAppearance& appearance,
                    const QWidget* widget)
 {
-    const auto group = colourGroup(option);
-    const int extent = std::min({appearance.indicatorExtent, option.rect.width(), option.rect.height()});
+    const auto palette = indicatorPalette(option, widget);
+    const auto group   = colourGroup(option);
+    const int extent   = std::min({appearance.indicatorExtent, option.rect.width(), option.rect.height()});
 
     const QRectF bounds = QStyle::alignedRect(option.direction, Qt::AlignCenter, QSize{extent, extent}, option.rect);
     if(bounds.isEmpty()) {
@@ -73,20 +99,19 @@ void drawIndicator(const QStyleOption& option, QPainter& painter, bool radio, co
     const bool pressed = enabled && (option.state & QStyle::State_Sunken);
 
     const auto& state = stateAppearance(appearance, enabled, hovered, pressed);
-    const auto mark   = resolveBrush(state.markColour, option.palette, group);
+    const auto mark   = resolveBrush(state.markColour, palette, group);
 
-    const auto halo = opacityBrush(resolveBrush(state.haloColour, option.palette, group), state.haloOpacity / 100.0);
+    const auto halo = opacityBrush(resolveBrush(state.haloColour, palette, group), state.haloOpacity / 100.0);
     painter.setBrush(animatedBrush(option, widget, TransitionChannel::Halo, halo));
     shape(indicator.adjusted(0.75, 0.75, -0.75, -0.75), radius + inset - 0.75);
 
-    painter.setBrush(animatedBrush(
-        option, widget, TransitionChannel::Background,
-        resolveBrush(checked ? state.checkedBackgroundColour : state.backgroundColour, option.palette, group)));
+    painter.setBrush(
+        animatedBrush(option, widget, TransitionChannel::Background,
+                      resolveBrush(checked ? state.checkedBackgroundColour : state.backgroundColour, palette, group)));
     shape(body, radius);
 
-    const auto tint
-        = opacityBrush(resolveBrush(checked ? state.checkedTintColour : state.tintColour, option.palette, group),
-                       state.tintOpacity / 100.0);
+    const auto tint = opacityBrush(resolveBrush(checked ? state.checkedTintColour : state.tintColour, palette, group),
+                                   state.tintOpacity / 100.0);
     painter.setBrush(animatedBrush(option, widget, TransitionChannel::Tint, tint));
     shape(body, radius);
 
@@ -95,7 +120,7 @@ void drawIndicator(const QStyleOption& option, QPainter& painter, bool radio, co
                            : checked                                 ? state.checkedBorderColour
                                                                      : state.borderColour;
         painter.setPen(
-            QPen{animatedBrush(option, widget, TransitionChannel::Border, resolveBrush(colour, option.palette, group)),
+            QPen{animatedBrush(option, widget, TransitionChannel::Border, resolveBrush(colour, palette, group)),
                  state.borderWidth});
         painter.setBrush(Qt::NoBrush);
         shape(body, radius);
@@ -127,8 +152,7 @@ void drawIndicator(const QStyleOption& option, QPainter& painter, bool radio, co
     if(enabled && (option.state & QStyle::State_HasFocus) && appearance.focus.borderWidth > 0) {
         const double expansion
             = (state.borderWidth / 2.0) + appearance.focus.spacing + (appearance.focus.borderWidth / 2.0);
-        painter.setPen(
-            QPen{resolveBrush(appearance.focus.borderColour, option.palette, group), appearance.focus.borderWidth});
+        painter.setPen(QPen{resolveBrush(appearance.focus.borderColour, palette, group), appearance.focus.borderWidth});
         painter.setBrush(Qt::NoBrush);
         shape(body.adjusted(-expansion, -expansion, expansion, expansion), radius + expansion);
     }
