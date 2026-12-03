@@ -112,6 +112,7 @@ public:
 
 Q_SIGNALS:
     void valueChanged(const Fooyin::ColourSource& colour);
+    void roleDoubleClicked();
 
 private:
     ColourSource m_value;
@@ -172,6 +173,7 @@ ColourSourcePanel::ColourSourcePanel(const QPalette& palette, QPalette::ColorGro
             Q_EMIT valueChanged(m_value);
         }
     });
+    QObject::connect(m_roles, &QTreeWidget::itemDoubleClicked, this, &ColourSourcePanel::roleDoubleClicked);
     QObject::connect(m_custom, &ColourPicker::colourChanged, this, [this](const QColor& colour) {
         if(!m_updating && currentIndex() == 1 && colour.isValid()) {
             m_value = colour;
@@ -356,6 +358,11 @@ BrushPickerDialog::BrushPickerDialog(const BrushSource& brush, const QPalette& p
         }
         else {
             updateValue();
+        }
+    });
+    QObject::connect(m_colourPanel, &ColourSourcePanel::roleDoubleClicked, this, [this] {
+        if(m_mode->currentIndex() == 0) {
+            accept();
         }
     });
 
