@@ -404,6 +404,17 @@ void PlaylistInteractor::refreshEntries(const UId& playlistId, std::span<const U
     }
 }
 
+bool PlaylistInteractor::editAutoPlaylist(const UId& playlistId)
+{
+    const auto* playlist = p->m_handler ? p->m_handler->playlistById(playlistId) : nullptr;
+    if(!playlist || !playlist->isAutoPlaylist()) {
+        return false;
+    }
+
+    Q_EMIT editAutoPlaylistRequested(playlistId);
+    return true;
+}
+
 void PlaylistInteractor::filesToPlaylist(const QList<QUrl>& urls, const UId& id)
 {
     if(urls.empty()) {

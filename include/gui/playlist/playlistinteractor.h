@@ -64,6 +64,8 @@ public:
     /*! Like refreshPlaylist(), but only for the specified entries. Missing entries and an empty span are ignored. */
     void refreshEntries(const UId& playlistId, std::span<const UId> entryIds);
 
+    bool editAutoPlaylist(const UId& playlistId);
+
     void filesToPlaylist(const QList<QUrl>& urls, const UId& id);
     void filesToCurrentPlaylist(const QList<QUrl>& urls);
     void filesToCurrentPlaylistAndPlayIfStopped(const QList<QUrl>& urls);
@@ -91,6 +93,8 @@ public:
 Q_SIGNALS:
     //! An empty entry list requests all rendered rows.
     void playlistRefreshRequested(const Fooyin::UId& playlistId, const std::vector<Fooyin::UId>& entryIds);
+    //! Handled by the application to open its autoplaylist editor.
+    void editAutoPlaylistRequested(const Fooyin::UId& playlistId);
 
 private:
     std::unique_ptr<PlaylistInteractorPrivate> p;

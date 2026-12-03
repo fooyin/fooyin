@@ -853,6 +853,8 @@ void GuiApplication::setupConnections()
     m_settings->subscribe<Settings::Gui::RatingHalfStarSymbol>(this, &GuiApplication::updateWindowTitle);
     m_settings->subscribe<Settings::Gui::RatingEmptyStarSymbol>(this, &GuiApplication::updateWindowTitle);
 
+    QObject::connect(&m_playlistInteractor, &PlaylistInteractor::editAutoPlaylistRequested, this,
+                     &GuiApplication::editAutoPlaylist);
     QObject::connect(m_playerController, &PlayerController::currentTrackChanged, this,
                      &GuiApplication::updateWindowTitle);
     QObject::connect(m_selectionController.get(), &TrackSelectionController::actionExecuted, m_playlistController.get(),
