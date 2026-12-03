@@ -159,6 +159,18 @@ selector to choose one of the vcpkg presets appropriate for the desired architec
 Visual Studio uses the selected preset to configure the project and vcpkg to install the non-Qt dependencies. Once
 configuration has completed, select **Build All** from the **Build** menu.
 
+### Additional plugin directories
+
+Set the `FOOYIN_PLUGIN_PATH` environment variable before starting fooyin to search additional directories for plugins.
+Separate multiple directories with `:` on Linux and macOS, or `;` on Windows. These directories are searched in
+addition to the default plugin directories.
+
+For example, on Linux:
+
+```sh
+FOOYIN_PLUGIN_PATH="/path/to/plugins:/path/to/more/plugins" fooyin
+```
+
 ## Installing
 
 Once built, fooyin can be installed using the following:
