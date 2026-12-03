@@ -130,6 +130,8 @@ void BrushSourceButtonPrivate::updateButton()
     m_button->setIcon(brushSourceIcon(m_value, m_palette, m_group, m_self->devicePixelRatioF(), size));
 
     m_button->setToolTip(BrushSourceButton::tr("Edit ‘%1’").arg(brushSourceName(m_value)));
+    m_button->setClipboardSource(m_value, m_gradients ? SwatchButton::ClipboardMode::Brush
+                                                      : SwatchButton::ClipboardMode::Palette);
 }
 
 void BrushSourceButtonPrivate::updateButtonState()
@@ -193,6 +195,24 @@ BrushSourceButton::BrushSourceButton(const QString& text, bool checkable, QWidge
 
     setFocusProxy(p->m_button);
     p->m_button->installEventFilter(this);
+
+    QObject::connect(p->m_button, &SwatchButton::pasteRequested, this, [this](const BrushSource& source) {
+        const QPointer guard{this};
+        Q_EMIT editingStarted();
+        if(!guard) {
+            return;
+        }
+        setValue(source, p->m_palette, p->m_group);
+        if(isCheckable()) {
+            setChecked(true);
+        }
+        if(guard) {
+            Q_EMIT valueChanged();
+        }
+        if(guard) {
+            Q_EMIT editingFinished(true);
+        }
+    });
 
     QObject::connect(p->m_button, &QAbstractButton::clicked, this, &BrushSourceButton::openPicker);
     QObject::connect(p->m_checkBox, &QCheckBox::toggled, this, [this](bool checked) {

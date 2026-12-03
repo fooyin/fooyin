@@ -24,6 +24,9 @@
 #include <QAbstractButton>
 #include <QIcon>
 
+#include <optional>
+
+class QAction;
 class QPainter;
 
 namespace Fooyin {
@@ -34,15 +37,42 @@ QIcon brushSourceIcon(const BrushSource& brush, const QPalette& palette, QPalett
 
 class SwatchButton : public QAbstractButton
 {
+    Q_OBJECT
+
 public:
+    enum class ClipboardMode : uint8_t
+    {
+        Colour = 0,
+        Palette,
+        Brush,
+    };
+
     explicit SwatchButton(QWidget* parent);
+
+    void setClipboardSource(const BrushSource& source, ClipboardMode mode);
 
     [[nodiscard]] QSize sizeHint() const override;
     [[nodiscard]] QSize minimumSizeHint() const override;
 
+Q_SIGNALS:
+    void pasteRequested(const Fooyin::BrushSource& source);
+
 protected:
-    void paintEvent(QPaintEvent* event) override;
+    bool event(QEvent* event) override;
     void paintBackground(QPainter& painter) const;
     void paintFocus(QPainter& painter) const;
+    void paintEvent(QPaintEvent* event) override;
+
+private:
+    [[nodiscard]] std::optional<BrushSource> clipboardSource() const;
+    void updateClipboardActions();
+    void showContextMenu(const QPoint& globalPos);
+    void copySource();
+    void pasteSource();
+
+    ClipboardMode m_clipboardMode;
+    BrushSource m_source;
+    QAction* m_copyAction;
+    QAction* m_pasteAction;
 };
 } // namespace Fooyin

@@ -19,12 +19,65 @@
 
 #include "swatchbutton.h"
 
+#include <QAction>
+#include <QApplication>
+#include <QClipboard>
+#include <QContextMenuEvent>
+#include <QJsonDocument>
+#include <QMenu>
+#include <QMimeData>
 #include <QPainter>
 #include <QStyle>
 #include <QStyleOptionFocusRect>
 #include <QStyleOptionToolButton>
 
+using namespace Qt::StringLiterals;
+
+constexpr auto BrushMimeType = "application/x-fooyin-brush"_L1;
+
 namespace Fooyin {
+namespace {
+std::optional<BrushSource> readClipboardSource(const QMimeData* data)
+{
+    if(!data) {
+        return {};
+    }
+
+    if(data->hasFormat(BrushMimeType)) {
+        const auto json = QJsonDocument::fromJson(data->data(BrushMimeType));
+        if(json.isObject()) {
+            if(const auto brush = readBrushSource(json.object(), QString{})) {
+                return *brush;
+            }
+        }
+        return {};
+    }
+
+    if(data->hasColor()) {
+        const auto colour = data->colorData().value<QColor>();
+        if(colour.isValid()) {
+            return colour;
+        }
+    }
+
+    const auto text = data->text().trimmed();
+    if(text.startsWith(u'#') && (text.size() == 7 || text.size() == 9)) {
+        const QColor colour{text};
+        if(colour.isValid()) {
+            return colour;
+        }
+    }
+
+    const auto json = QJsonDocument::fromJson(text.toUtf8());
+    if(json.isObject()) {
+        if(const auto brush = readBrushSource(json.object(), QString{})) {
+            return *brush;
+        }
+    }
+    return {};
+}
+} // namespace
+
 void paintBrushSwatch(QPainter& painter, const BrushSource& brush, const QPalette& palette, QPalette::ColorGroup group,
                       const QRectF& bounds)
 {
@@ -64,9 +117,37 @@ QIcon brushSourceIcon(const BrushSource& brush, const QPalette& palette, QPalett
 
 SwatchButton::SwatchButton(QWidget* parent)
     : QAbstractButton{parent}
+    , m_clipboardMode{ClipboardMode::Colour}
+    , m_source{QColor{}}
+    , m_copyAction{new QAction(tr("Copy"), this)}
+    , m_pasteAction{new QAction(tr("Paste"), this)}
 {
     setFocusPolicy(Qt::StrongFocus);
     setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Preferred);
+
+    m_copyAction->setShortcut(QKeySequence::Copy);
+    m_copyAction->setShortcutContext(Qt::WidgetWithChildrenShortcut);
+    m_pasteAction->setShortcut(QKeySequence::Paste);
+    m_pasteAction->setShortcutContext(Qt::WidgetWithChildrenShortcut);
+
+    auto* owner = parent ? parent : this;
+    owner->addActions({m_copyAction, m_pasteAction});
+    owner->setContextMenuPolicy(Qt::CustomContextMenu);
+
+    QObject::connect(owner, &QWidget::customContextMenuRequested, this,
+                     [this, owner](const QPoint& pos) { showContextMenu(owner->mapToGlobal(pos)); });
+    QObject::connect(m_copyAction, &QAction::triggered, this, &SwatchButton::copySource);
+    QObject::connect(m_pasteAction, &QAction::triggered, this, &SwatchButton::pasteSource);
+    QObject::connect(QApplication::clipboard(), &QClipboard::dataChanged, this, &SwatchButton::updateClipboardActions);
+
+    updateClipboardActions();
+}
+
+void SwatchButton::setClipboardSource(const BrushSource& source, ClipboardMode mode)
+{
+    m_clipboardMode = mode;
+    m_source        = source;
+    updateClipboardActions();
 }
 
 QSize SwatchButton::sizeHint() const
@@ -77,6 +158,16 @@ QSize SwatchButton::sizeHint() const
 QSize SwatchButton::minimumSizeHint() const
 {
     return {20, fontMetrics().height() + 8};
+}
+
+bool SwatchButton::event(QEvent* event)
+{
+    if(event->type() == QEvent::ContextMenu && (!parentWidget() || parentWidget()->isEnabled())) {
+        showContextMenu(static_cast<QContextMenuEvent*>(event)->globalPos());
+        event->accept();
+        return true;
+    }
+    return QAbstractButton::event(event);
 }
 
 void SwatchButton::paintBackground(QPainter& painter) const
@@ -120,4 +211,66 @@ void SwatchButton::paintEvent(QPaintEvent* /*event*/)
 
     paintFocus(painter);
 }
+
+std::optional<BrushSource> SwatchButton::clipboardSource() const
+{
+    auto source = readClipboardSource(QApplication::clipboard()->mimeData());
+    if(!source) {
+        return {};
+    }
+    if(m_clipboardMode == ClipboardMode::Colour && !std::holds_alternative<QColor>(*source)) {
+        return {};
+    }
+    if(m_clipboardMode == ClipboardMode::Palette && std::holds_alternative<LinearGradientSource>(*source)) {
+        return {};
+    }
+    return source;
+}
+
+void SwatchButton::updateClipboardActions()
+{
+    const auto* colour = std::get_if<QColor>(&m_source);
+    m_copyAction->setEnabled(!colour || colour->isValid());
+    m_pasteAction->setEnabled(clipboardSource().has_value());
+}
+
+void SwatchButton::showContextMenu(const QPoint& globalPos)
+{
+    updateClipboardActions();
+
+    auto* menu = new QMenu(parentWidget() ? parentWidget() : this);
+    menu->setAttribute(Qt::WA_DeleteOnClose);
+    menu->addActions({m_copyAction, m_pasteAction});
+    menu->popup(globalPos);
+}
+
+void SwatchButton::copySource()
+{
+    const auto* colour = std::get_if<QColor>(&m_source);
+    if(colour && !colour->isValid()) {
+        return;
+    }
+
+    const auto json = QJsonDocument{brushSourceToJson(m_source)}.toJson(QJsonDocument::Compact);
+
+    auto* mimeData = new QMimeData();
+    mimeData->setData(BrushMimeType, json);
+    if(colour) {
+        mimeData->setColorData(*colour);
+        mimeData->setText(colour->name(QColor::HexArgb));
+    }
+    else {
+        mimeData->setText(QString::fromUtf8(json));
+    }
+    QApplication::clipboard()->setMimeData(mimeData);
+}
+
+void SwatchButton::pasteSource()
+{
+    if(const auto source = clipboardSource()) {
+        Q_EMIT pasteRequested(*source);
+    }
+}
 } // namespace Fooyin
+
+#include "moc_swatchbutton.cpp"

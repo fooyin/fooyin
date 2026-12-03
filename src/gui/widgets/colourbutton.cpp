@@ -80,6 +80,7 @@ private:
     {
         const QSize size = (this->size() - QSize{8, 4}).expandedTo(QSize{16, 12});
         setIcon(brushSourceIcon(m_colour, palette(), QPalette::Active, devicePixelRatioF(), size));
+        setClipboardSource(m_colour, ClipboardMode::Colour);
     }
 
     QColor m_colour;
@@ -177,6 +178,19 @@ ColourButton::ColourButton(const QString& text, const QColor& colour, bool check
     layout->setContentsMargins({});
     layout->addWidget(p->m_checkBox);
     layout->addWidget(p->m_swatch, 1);
+
+    QObject::connect(p->m_swatch, &SwatchButton::pasteRequested, this, [this](const BrushSource& source) {
+        const auto pasted = std::get<QColor>(source);
+        const QPointer guard{this};
+        p->m_changed |= pasted != this->colour();
+        setColour(pasted);
+        if(guard && isCheckable()) {
+            setChecked(true);
+        }
+        if(guard) {
+            Q_EMIT colourSelected(pasted);
+        }
+    });
 
     QObject::connect(p->m_swatch, &QAbstractButton::clicked, this, [this]() {
         const QPointer guard{this};
