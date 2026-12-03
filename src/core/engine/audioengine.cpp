@@ -932,6 +932,10 @@ bool AudioEngine::commitPreparedCrossfadeTransition(const Engine::PlaybackItem& 
 
     const StreamId preparedStreamId = m_preparedCrossfadeTransition.streamId;
 
+    if(m_decoder.activeStreamId() != preparedStreamId && !m_pipeline.hasOrphanStream()) {
+        cleanupDecoderActiveStreamFromPipeline(false);
+    }
+
     if(!initDecoder(item, true)) {
         clearPreparedCrossfadeTransition();
         return false;
@@ -2009,6 +2013,11 @@ bool AudioEngine::startTrackCrossfade(const Engine::PlaybackItem& item, bool isM
                     << "hasOrphanStream=" << m_pipeline.hasOrphanStream() << "targetTrackId=" << track.id()
                     << "targetItemId=" << item.itemId;
 
+    const bool crossfadeInProgress = crossfadeMix && m_pipeline.hasOrphanStream();
+    if(!crossfadeInProgress) {
+        m_pipeline.unregisterStream(preTransitionActiveStreamId);
+    }
+
     if(autoGaplessHandoff) {
         m_positionCoordinator.setGaplessHold(result.streamId);
     }
@@ -2016,7 +2025,6 @@ bool AudioEngine::startTrackCrossfade(const Engine::PlaybackItem& item, bool isM
         m_positionCoordinator.clearGaplessHold();
     }
 
-    const bool crossfadeInProgress = crossfadeMix && m_pipeline.hasOrphanStream();
     if(crossfadeInProgress) {
         setPhase(Playback::Phase::TrackCrossfading, PhaseChangeReason::AutoTransitionCrossfadeActive);
     }
@@ -5092,6 +5100,10 @@ void AudioEngine::clearPreparedCrossfadeTransition()
 
 void AudioEngine::clearPreparedGaplessTransition()
 {
+    if(const auto& previousStream = m_preparedGaplessTransition.preCommitTimingStream) {
+        // The mixer retains the outgoing stream until its buffered audio has drained
+        m_pipeline.unregisterStream(previousStream->id());
+    }
     m_preparedGaplessTransition = {};
 }
 

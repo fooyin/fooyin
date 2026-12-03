@@ -718,6 +718,16 @@ public:
         return engine.m_decoder.activeStream();
     }
 
+    static void stopActiveStream(AudioEngine& engine)
+    {
+        engine.m_pipeline.sendStreamCommand(engine.m_decoder.activeStreamId(), AudioStream::Command::Stop);
+    }
+
+    static bool hasOrphanStream(const AudioEngine& engine)
+    {
+        return engine.m_pipeline.hasOrphanStream();
+    }
+
     static uint64_t trackGeneration(const AudioEngine& engine)
     {
         return engine.m_trackGeneration;
@@ -2625,6 +2635,76 @@ FOOYIN_AUDIOENGINE_SENSITIVE_TEST(AudioEngineTest, FiniteRepeatOccurrenceUsesPre
     EXPECT_EQ(harness.outputStats->uninitCalls.load(), outputUninitBefore);
     EXPECT_EQ(harness.decoderStats->initCalls.load(), decoderInitBefore);
     EXPECT_EQ(harness.engine.playbackState(), Engine::PlaybackState::Playing);
+}
+
+FOOYIN_AUDIOENGINE_SENSITIVE_TEST(AudioEngineTest, PreparedTransitionsReleasePreviousStream)
+{
+    for(const auto& [crossfade, late] : {std::pair{false, false}, std::pair{true, false}, std::pair{true, true}}) {
+        SCOPED_TRACE(crossfade ? (late ? "late crossfade" : "crossfade") : "gapless");
+
+        EngineHarness harness{false};
+        AudioEngineTestAccessor::setGaplessEnabled(harness.engine, true);
+        AudioEngineTestAccessor::setPlaybackBufferLengthMs(harness.engine, 1000);
+        harness.outputStats->freeFrames.store(0, std::memory_order_relaxed);
+        harness.decoderStats->sourceEndMs.store(2000, std::memory_order_relaxed);
+
+        Engine::CrossfadingValues crossfadingValues;
+        crossfadingValues.autoChange.out = 120;
+        crossfadingValues.autoChange.in  = 120;
+        AudioEngineTestAccessor::setCrossfadeConfig(harness.engine, crossfade, crossfadingValues,
+                                                    Engine::CrossfadeSwitchPolicy::OverlapStart);
+
+        const auto currentItem = makePlaybackItem(harness.createTrack(u"release-current.fyt"_s, 0, 2000), 1);
+        const auto nextItem    = makePlaybackItem(harness.createTrack(u"release-next.fyt"_s, 0, 2000), 2);
+
+        harness.engine.loadTrack(currentItem, false);
+        ASSERT_TRUE(pumpUntil([&harness]() { return harness.engine.trackStatus() == Engine::TrackStatus::Loaded; }));
+        harness.engine.play();
+        ASSERT_TRUE(
+            pumpUntil([&harness]() { return harness.engine.playbackState() == Engine::PlaybackState::Playing; }));
+
+        const std::weak_ptr previousStream = AudioEngineTestAccessor::activeStream(harness.engine);
+        ASSERT_FALSE(previousStream.expired());
+        ASSERT_TRUE(AudioEngineTestAccessor::prepareNextTrackImmediate(harness.engine, nextItem, 1200));
+
+        const uint64_t generation = AudioEngineTestAccessor::trackGeneration(harness.engine);
+        const auto mode
+            = crossfade ? AudioEngine::AutoTransitionMode::Crossfade : AudioEngine::AutoTransitionMode::Gapless;
+        AudioEngineTestAccessor::setAutoAdvanceState(harness.engine, generation, mode, false, false, false);
+
+        if(late) {
+            AudioEngineTestAccessor::stopActiveStream(harness.engine);
+            ASSERT_TRUE(pumpUntil([&previousStream]() {
+                const auto stream = previousStream.lock();
+                return stream && stream->state() == AudioStream::State::Stopped;
+            }));
+        }
+
+        if(crossfade) {
+            ASSERT_TRUE(harness.engine.armPreparedCrossfadeTransition(nextItem, generation));
+            if(late) {
+                EXPECT_FALSE(AudioEngineTestAccessor::hasOrphanStream(harness.engine));
+            }
+            ASSERT_TRUE(harness.engine.commitPreparedCrossfadeTransition(nextItem));
+        }
+        else {
+            ASSERT_TRUE(harness.engine.armPreparedGaplessTransition(nextItem, generation));
+            ASSERT_TRUE(harness.engine.commitPreparedGaplessTransition(nextItem));
+        }
+
+        ASSERT_EQ(AudioEngineTestAccessor::currentTrackItemId(harness.engine), nextItem.itemId);
+        if(!late) {
+            EXPECT_FALSE(previousStream.expired());
+        }
+        harness.outputStats->freeFrames.store(256, std::memory_order_relaxed);
+
+        ASSERT_TRUE(pumpUntil([&previousStream]() {
+            const auto stream = previousStream.lock();
+            return !stream || stream->state() == AudioStream::State::Stopped;
+        }));
+        EXPECT_TRUE(pumpUntil([&previousStream]() { return previousStream.expired(); }))
+            << "The outgoing stream is still owned after playback has finished";
+    }
 }
 
 FOOYIN_AUDIOENGINE_REGULAR_TEST(AudioEngineTest, TimelineTransitionHintsFollowRepeatOwnership)
