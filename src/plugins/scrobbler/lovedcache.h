@@ -48,6 +48,7 @@ public:
     [[nodiscard]] QString account() const;
     void setAccount(const QString& account);
     [[nodiscard]] bool contains(const Metadata& metadata) const;
+    [[nodiscard]] bool contains(const LovedItem& item) const;
     [[nodiscard]] std::optional<LovedItem> first() const;
     void remove(const QString& key, uint64_t revision);
     [[nodiscard]] int count() const;

@@ -72,6 +72,12 @@ bool LovedCache::contains(const Metadata& metadata) const
     return m_items.contains({m_account, itemKey(metadata)});
 }
 
+bool LovedCache::contains(const LovedItem& item) const
+{
+    const auto pending = m_items.find({m_account, item.key});
+    return item.account == m_account && pending != m_items.cend() && pending->second.revision == item.revision;
+}
+
 std::optional<LovedItem> LovedCache::first() const
 {
     const auto item
@@ -137,6 +143,7 @@ void LovedCache::writeCache()
         object["Key"_L1]                = item.key;
         object["Title"_L1]              = item.metadata.title;
         object["Artist"_L1]             = item.metadata.artist;
+        object["Album"_L1]              = item.metadata.album;
         object["MusicbrainzTrackId"_L1] = item.metadata.musicBrainzId;
         object["Loved"_L1]              = item.loved;
         object["Revision"_L1]           = QJsonValue::fromVariant(QVariant::fromValue(item.revision));
@@ -188,12 +195,13 @@ void LovedCache::readCache()
 
         LovedItem item;
         item.account                = object.value("Account"_L1).toString();
-        item.key                    = object.value("Key"_L1).toString();
         item.metadata.title         = object.value("Title"_L1).toString();
         item.metadata.artist        = object.value("Artist"_L1).toString();
+        item.metadata.album         = object.value("Album"_L1).toString();
         item.metadata.musicBrainzId = object.value("MusicbrainzTrackId"_L1).toString();
         item.loved                  = object.value("Loved"_L1).toBool();
         item.revision               = object.value("Revision"_L1).toVariant().toULongLong();
+        item.key                    = itemKey(item.metadata);
 
         if(item.key.isEmpty() || item.metadata.title.isEmpty() || item.metadata.artist.isEmpty()) {
             continue;
@@ -223,6 +231,6 @@ QString LovedCache::itemKey(const Metadata& metadata)
         return {};
     }
     return u"metadata:"_s + metadata.artist.toCaseFolded() + QLatin1StringView{Constants::UnitSeparator}
-         + metadata.title.toCaseFolded();
+         + metadata.title.toCaseFolded() + QLatin1StringView{Constants::UnitSeparator} + metadata.album.toCaseFolded();
 }
 } // namespace Fooyin::Scrobbler
