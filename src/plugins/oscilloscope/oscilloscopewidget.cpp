@@ -316,24 +316,25 @@ OscilloscopeWidget::ConfigData OscilloscopeWidget::configFromLayout(const QJsonO
         if(layout.value("UseCustomColours"_L1).toBool()) {
             Colours colours;
 
-            const auto setColour = [&layout, &colours](const QString& key, Colours::Type type) {
-                if(!layout.contains(key)) {
-                    return;
+            const auto readBrush = [&layout](const QString& key, std::optional<BrushSource>& target) {
+                const auto value = layout.value(key);
+                if(value.isString()) {
+                    if(const QColor colour{value.toString()}; colour.isValid()) {
+                        target = colour;
+                    }
                 }
-
-                const QColor colour{layout.value(key).toString()};
-                if(colour.isValid()) {
-                    colours.setColour(type, colour);
+                else if(value.isObject()) {
+                    if(const auto brush = readBrushSource(value, key)) {
+                        target = *brush;
+                    }
                 }
             };
 
-            setColour(u"BackgroundColour"_s, Colours::Type::Background);
-            setColour(u"WaveformColour"_s, Colours::Type::Waveform);
-            setColour(u"ZeroLineColour"_s, Colours::Type::ZeroLine);
+            readBrush(u"BackgroundColour"_s, colours.background);
+            readBrush(u"WaveformColour"_s, colours.waveform);
+            colours.zeroLine = QColor{layout.value("ZeroLineColour"_L1).toString()};
 
-            if(!colours.isEmpty()) {
-                config.colours = QVariant::fromValue(colours);
-            }
+            config.colours = colours.isEmpty() ? QVariant{} : QVariant::fromValue(colours);
         }
         else {
             config.colours = QVariant{};
@@ -361,19 +362,23 @@ void OscilloscopeWidget::saveConfigToLayout(const ConfigData& config, QJsonObjec
     layout["UseCustomColours"_L1] = customColours;
 
     const Colours colours = customColours ? config.colours.value<Colours>() : Colours{};
-    const auto saveColour = [&layout, &colours](const QString& key, Colours::Type type) {
-        const QColor colour = colours.customColour(type);
-        if(colour.isValid()) {
-            layout[key] = colour.name(QColor::HexArgb);
+    const auto saveBrush  = [&layout](const QString& key, const std::optional<BrushSource>& brush) {
+        if(brush) {
+            layout[key] = brushSourceToJson(*brush);
         }
         else {
             layout.remove(key);
         }
     };
 
-    saveColour(u"BackgroundColour"_s, Colours::Type::Background);
-    saveColour(u"WaveformColour"_s, Colours::Type::Waveform);
-    saveColour(u"ZeroLineColour"_s, Colours::Type::ZeroLine);
+    saveBrush(u"BackgroundColour"_s, colours.background);
+    saveBrush(u"WaveformColour"_s, colours.waveform);
+    if(colours.zeroLine.isValid()) {
+        layout["ZeroLineColour"_L1] = colours.zeroLine.name(QColor::HexArgb);
+    }
+    else {
+        layout.remove("ZeroLineColour"_L1);
+    }
 }
 
 QSize OscilloscopeWidget::minimumSizeHint() const
@@ -572,14 +577,13 @@ void OscilloscopeWidget::tick()
 void OscilloscopeWidget::paint(QPainter& painter, const QRect& rect, const QPalette& palette) const
 {
     const Colours customColours{colours()};
-    const QColor background = customColours.colour(Colours::Type::Background, palette);
-    const QColor waveform   = customColours.colour(Colours::Type::Waveform, palette);
-    const QColor zeroLine   = customColours.colour(Colours::Type::ZeroLine, palette);
+    const auto background
+        = resolveBrush(customColours.backgroundBrush(), palette, palette.currentColorGroup(), rect, m_orientation);
+    const auto waveform   = customColours.waveformBrush();
+    const QColor zeroLine = customColours.zeroLineColour(palette);
 
     painter.fillRect(rect, Qt::transparent);
-    if(background.alpha() > 0) {
-        painter.fillRect(rect, background);
-    }
+    painter.fillRect(rect, background);
 
     m_background->draw(painter);
 
@@ -625,7 +629,12 @@ void OscilloscopeWidget::paint(QPainter& painter, const QRect& rect, const QPale
         const int channels      = m_window.format.channelCount();
         const int frames        = m_window.frameCount;
 
-        QPen waveformPen{waveform};
+        const QRectF waveformBounds = horizontal ? QRectF{static_cast<qreal>(rect.left()), centerY - amplitude,
+                                                          static_cast<qreal>(rect.width()), amplitude * 2.0F}
+                                                 : QRectF{centerX - amplitude, static_cast<qreal>(rect.top()),
+                                                          amplitude * 2.0F, static_cast<qreal>(rect.height())};
+        QPen waveformPen{resolveBrush(waveform, palette, palette.currentColorGroup(), waveformBounds, m_orientation),
+                         1.0};
         waveformPen.setCosmetic(true);
         waveformPen.setCapStyle(Qt::RoundCap);
         painter.setPen(waveformPen);

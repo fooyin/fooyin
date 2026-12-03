@@ -45,7 +45,7 @@ class TrackSelectionController;
 class WidgetBackground;
 
 namespace Oscilloscope {
-class Colours;
+struct Colours;
 
 class OscilloscopeWidget : public FyWidget
 {

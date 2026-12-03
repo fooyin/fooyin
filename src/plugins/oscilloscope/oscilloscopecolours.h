@@ -19,82 +19,49 @@
 
 #pragma once
 
-#include <QColor>
+#include <gui/brushsource.h>
+
 #include <QDataStream>
 #include <QMetaType>
-#include <QPalette>
+
+#include <optional>
 
 namespace Fooyin::Oscilloscope {
-class Colours
+struct Colours
 {
-public:
     static constexpr qint32 Magic   = 0x4F53434F;
-    static constexpr qint32 Version = 1;
+    static constexpr qint32 Version = 2;
 
-    enum class Type : uint8_t
-    {
-        Background = 0,
-        Waveform,
-        ZeroLine
-    };
+    std::optional<BrushSource> background;
+    std::optional<BrushSource> waveform;
+    QColor zeroLine;
 
-    void setColour(Type type, const QColor& colour)
+    [[nodiscard]] BrushSource backgroundBrush() const
     {
-        switch(type) {
-            case Type::Background:
-                m_background = colour;
-                break;
-            case Type::Waveform:
-                m_waveform = colour;
-                break;
-            case Type::ZeroLine:
-                m_zeroLine = colour;
-                break;
-        }
+        return background.value_or(BrushSource{QPalette::Window});
     }
 
-    [[nodiscard]] QColor customColour(Type type) const
+    [[nodiscard]] BrushSource waveformBrush() const
     {
-        switch(type) {
-            case Type::Background:
-                return m_background;
-            case Type::Waveform:
-                return m_waveform;
-            case Type::ZeroLine:
-                return m_zeroLine;
-        }
-
-        return {};
+        return waveform.value_or(BrushSource{QPalette::Text});
     }
 
-    [[nodiscard]] bool hasOverride(Type type) const
+    [[nodiscard]] QColor zeroLineColour(const QPalette& palette) const
     {
-        return customColour(type).isValid();
-    }
-
-    [[nodiscard]] QColor colour(Type type, const QPalette& palette) const
-    {
-        switch(type) {
-            case Type::Background:
-                return m_background.isValid() ? m_background : palette.color(QPalette::Window);
-            case Type::Waveform:
-                return m_waveform.isValid() ? m_waveform : palette.color(QPalette::Text);
-            case Type::ZeroLine: {
-                if(m_zeroLine.isValid()) {
-                    return m_zeroLine;
-                }
-                QColor zeroLine{colour(Type::Waveform, palette)};
-                zeroLine.setAlpha(96);
-                return zeroLine;
-            }
+        if(zeroLine.isValid()) {
+            return zeroLine;
         }
 
-        return {};
+        const auto brush     = resolveBrush(waveformBrush(), palette, palette.currentColorGroup(), QRectF{0, 0, 1, 1});
+        const auto* gradient = brush.gradient();
+        QColor colour = gradient && !gradient->stops().isEmpty() ? gradient->stops().front().second : brush.color();
+        colour.setAlpha(96);
+        return colour;
     }
 
     [[nodiscard]] bool isEmpty() const
     {
-        return !m_background.isValid() && !m_waveform.isValid() && !m_zeroLine.isValid();
+        return !background.has_value() && !waveform.has_value() && !zeroLine.isValid();
     }
 
     bool operator==(const Colours& other) const = default;
@@ -103,9 +70,9 @@ public:
     {
         stream << Magic;
         stream << Version;
-        stream << colours.m_background;
-        stream << colours.m_waveform;
-        stream << colours.m_zeroLine;
+        stream << (colours.background ? brushSourceToJson(*colours.background) : QJsonObject{});
+        stream << (colours.waveform ? brushSourceToJson(*colours.waveform) : QJsonObject{});
+        stream << colours.zeroLine;
         return stream;
     }
 
@@ -118,15 +85,44 @@ public:
         stream >> magic;
         stream >> version;
 
-        if(magic != Magic || version != Version) {
+        if(magic != Magic || (version != 1 && version != Version)) {
             stream.rollbackTransaction();
             colours = {};
             return stream;
         }
 
-        stream >> colours.m_background;
-        stream >> colours.m_waveform;
-        stream >> colours.m_zeroLine;
+        colours = {};
+
+        if(version == 1) {
+            QColor background;
+            QColor waveform;
+            stream >> background;
+            stream >> waveform;
+            if(background.isValid()) {
+                colours.background = background;
+            }
+            if(waveform.isValid()) {
+                colours.waveform = waveform;
+            }
+        }
+        else {
+            const auto readBrush = [&stream](std::optional<BrushSource>& target) {
+                QJsonObject source;
+                stream >> source;
+                if(!source.isEmpty()) {
+                    if(const auto brush = readBrushSource(source, QString{})) {
+                        target = *brush;
+                    }
+                    else {
+                        stream.setStatus(QDataStream::ReadCorruptData);
+                    }
+                }
+            };
+            readBrush(colours.background);
+            readBrush(colours.waveform);
+        }
+
+        stream >> colours.zeroLine;
 
         if(!stream.commitTransaction()) {
             colours = {};
@@ -134,11 +130,6 @@ public:
 
         return stream;
     }
-
-private:
-    QColor m_background;
-    QColor m_waveform;
-    QColor m_zeroLine;
 };
 } // namespace Fooyin::Oscilloscope
 

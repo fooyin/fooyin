@@ -23,6 +23,7 @@
 
 #include <gui/framerate.h>
 #include <gui/widgets/backgroundconfigwidget.h>
+#include <gui/widgets/brushsourcebutton.h>
 #include <gui/widgets/colourbutton.h>
 
 #include <QCheckBox>
@@ -46,8 +47,8 @@ OscilloscopeConfigDialog::OscilloscopeConfigDialog(OscilloscopeWidget* oscillosc
     , m_showZeroLine{new QCheckBox(tr("Show zero line"), this)}
     , m_clearWhenPaused{new QCheckBox(tr("Clear when paused"), this)}
     , m_colourGroup{new QGroupBox(tr("Custom colours"), this)}
-    , m_backgroundColour{new ColourButton(tr("Background colour") + ":"_L1, true, this)}
-    , m_waveformColour{new ColourButton(tr("Waveform colour") + ":"_L1, true, this)}
+    , m_backgroundColour{new BrushSourceButton(tr("Background colour") + ":"_L1, true, this, true)}
+    , m_waveformColour{new BrushSourceButton(tr("Waveform colour") + ":"_L1, true, this, true)}
     , m_zeroLineColour{new ColourButton(tr("Zero line colour") + ":"_L1, true, this)}
     , m_background{new BackgroundConfigWidget(this)}
 {
@@ -101,7 +102,12 @@ OscilloscopeConfigDialog::OscilloscopeConfigDialog(OscilloscopeWidget* oscillosc
 
     auto* coloursLayout = new QGridLayout(m_colourGroup);
 
-    ColourButton::alignLabels({m_backgroundColour, m_waveformColour, m_zeroLineColour});
+    const int colourLabelWidth = ColourButton::alignLabels(
+        {m_zeroLineColour}, std::max(m_backgroundColour->labelWidthHint(), m_waveformColour->labelWidthHint()));
+    m_backgroundColour->setLabelWidth(colourLabelWidth);
+    m_waveformColour->setLabelWidth(colourLabelWidth);
+    m_backgroundColour->setSwatchOnly(true);
+    m_waveformColour->setSwatchOnly(true);
 
     row = 0;
     coloursLayout->addWidget(m_backgroundColour, row++, 0, 1, 2);
@@ -145,13 +151,13 @@ OscilloscopeWidget::ConfigData OscilloscopeConfigDialog::config() const
 
     Colours colours;
     if(m_backgroundColour->isChecked()) {
-        colours.setColour(Colours::Type::Background, m_backgroundColour->colour());
+        colours.background = m_backgroundColour->value();
     }
     if(m_waveformColour->isChecked()) {
-        colours.setColour(Colours::Type::Waveform, m_waveformColour->colour());
+        colours.waveform = m_waveformColour->value();
     }
     if(m_zeroLineColour->isChecked()) {
-        colours.setColour(Colours::Type::ZeroLine, m_zeroLineColour->colour());
+        colours.zeroLine = m_zeroLineColour->colour();
     }
     if(!colours.isEmpty()) {
         config.colours = QVariant::fromValue(colours);
@@ -198,12 +204,13 @@ void OscilloscopeConfigDialog::setConfig(const OscilloscopeWidget::ConfigData& c
                             && !config.colours.value<Colours>().isEmpty();
     const Colours colours    = customColours ? config.colours.value<Colours>() : Colours{};
 
-    m_backgroundColour->setChecked(colours.hasOverride(Colours::Type::Background));
-    m_backgroundColour->setColour(colours.colour(Colours::Type::Background, widget()->palette()));
-    m_waveformColour->setChecked(colours.hasOverride(Colours::Type::Waveform));
-    m_waveformColour->setColour(colours.colour(Colours::Type::Waveform, widget()->palette()));
-    m_zeroLineColour->setChecked(colours.hasOverride(Colours::Type::ZeroLine));
-    m_zeroLineColour->setColour(colours.colour(Colours::Type::ZeroLine, widget()->palette()));
+    const auto palette = widget()->palette();
+    m_backgroundColour->setChecked(colours.background.has_value());
+    m_backgroundColour->setValue(colours.backgroundBrush(), palette, palette.currentColorGroup());
+    m_waveformColour->setChecked(colours.waveform.has_value());
+    m_waveformColour->setValue(colours.waveformBrush(), palette, palette.currentColorGroup());
+    m_zeroLineColour->setChecked(colours.zeroLine.isValid());
+    m_zeroLineColour->setColour(colours.zeroLineColour(palette));
 }
 
 void OscilloscopeConfigDialog::mergeExternalConfig(const OscilloscopeWidget::ConfigData& previous,
