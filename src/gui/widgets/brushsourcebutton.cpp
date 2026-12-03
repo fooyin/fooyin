@@ -23,6 +23,7 @@
 #include "swatchbutton.h"
 
 #include <QAbstractButton>
+#include <QCheckBox>
 #include <QHBoxLayout>
 #include <QPainter>
 #include <QPointer>
@@ -97,17 +98,20 @@ private:
 class BrushSourceButtonPrivate
 {
 public:
-    BrushSourceButtonPrivate(BrushSourceButton* self, bool gradients)
+    BrushSourceButtonPrivate(BrushSourceButton* self, const QString& text, bool gradients)
         : m_self{self}
+        , m_checkBox{new QCheckBox(text, m_self)}
         , m_button{new BrushValueButton(m_self)}
         , m_palette{m_self->palette()}
         , m_gradients{gradients}
     { }
 
     void updateButton();
+    void updateButtonState();
     void openPicker();
 
     BrushSourceButton* m_self;
+    QCheckBox* m_checkBox;
     BrushValueButton* m_button;
     QPointer<BrushPickerDialog> m_dialog;
     BrushSource m_value{QPalette::Window};
@@ -122,10 +126,15 @@ void BrushSourceButtonPrivate::updateButton()
 {
     m_button->setText(brushSourceName(m_value));
 
-    const QSize size = m_swatchOnly ? (m_self->size() - QSize{8, 4}).expandedTo(QSize{16, 12}) : QSize{16, 12};
+    const QSize size = m_swatchOnly ? (m_button->size() - QSize{8, 4}).expandedTo(QSize{16, 12}) : QSize{16, 12};
     m_button->setIcon(brushSourceIcon(m_value, m_palette, m_group, m_self->devicePixelRatioF(), size));
 
     m_button->setToolTip(BrushSourceButton::tr("Edit ‘%1’").arg(brushSourceName(m_value)));
+}
+
+void BrushSourceButtonPrivate::updateButtonState()
+{
+    m_button->setEnabled(m_self->isChecked());
 }
 
 void BrushSourceButtonPrivate::openPicker()
@@ -168,17 +177,30 @@ void BrushSourceButtonPrivate::openPicker()
 }
 
 BrushSourceButton::BrushSourceButton(QWidget* parent, bool gradients)
+    : BrushSourceButton{{}, false, parent, gradients}
+{ }
+
+BrushSourceButton::BrushSourceButton(const QString& text, bool checkable, QWidget* parent, bool gradients)
     : QWidget{parent}
-    , p{std::make_unique<BrushSourceButtonPrivate>(this, gradients)}
+    , p{std::make_unique<BrushSourceButtonPrivate>(this, text, gradients)}
 {
+    p->m_checkBox->setVisible(checkable);
+
     auto* layout = new QHBoxLayout(this);
     layout->setContentsMargins({});
-    layout->addWidget(p->m_button);
+    layout->addWidget(p->m_checkBox);
+    layout->addWidget(p->m_button, 1);
 
     setFocusProxy(p->m_button);
+    p->m_button->installEventFilter(this);
 
     QObject::connect(p->m_button, &QAbstractButton::clicked, this, &BrushSourceButton::openPicker);
+    QObject::connect(p->m_checkBox, &QCheckBox::toggled, this, [this](bool checked) {
+        p->updateButtonState();
+        Q_EMIT toggled(checked);
+    });
     p->updateButton();
+    p->updateButtonState();
 }
 
 BrushSourceButton::~BrushSourceButton() = default;
@@ -186,11 +208,6 @@ BrushSourceButton::~BrushSourceButton() = default;
 const BrushSource& BrushSourceButton::value() const
 {
     return p->m_value;
-}
-
-bool BrushSourceButton::choosingSource() const
-{
-    return !p->m_dialog.isNull();
 }
 
 void BrushSourceButton::setValue(const BrushSource& brush, const QPalette& palette, QPalette::ColorGroup group)
@@ -205,6 +222,55 @@ void BrushSourceButton::setValue(const BrushSource& brush, const QPalette& palet
     if(p->m_dialog && paletteChanged) {
         p->m_dialog->setColourPalette(palette, group);
     }
+}
+
+bool BrushSourceButton::choosingSource() const
+{
+    return !p->m_dialog.isNull();
+}
+
+bool BrushSourceButton::isCheckable() const
+{
+    return !p->m_checkBox->isHidden();
+}
+
+void BrushSourceButton::setCheckable(bool checkable)
+{
+    p->m_checkBox->setVisible(checkable);
+    p->updateButtonState();
+    updateGeometry();
+}
+
+bool BrushSourceButton::isChecked() const
+{
+    return !isCheckable() || p->m_checkBox->isChecked();
+}
+
+void BrushSourceButton::setChecked(bool checked)
+{
+    p->m_checkBox->setChecked(checked);
+}
+
+int BrushSourceButton::labelWidthHint() const
+{
+    return p->m_checkBox->sizeHint().width();
+}
+
+void BrushSourceButton::setLabelWidth(int width)
+{
+    p->m_checkBox->setMinimumWidth(std::max(width, labelWidthHint()));
+    updateGeometry();
+}
+
+QString BrushSourceButton::text() const
+{
+    return p->m_checkBox->text();
+}
+
+void BrushSourceButton::setText(const QString& text)
+{
+    p->m_checkBox->setText(text);
+    updateGeometry();
 }
 
 void BrushSourceButton::setDirectionControlVisible(bool visible)
@@ -226,6 +292,14 @@ void BrushSourceButton::setSwatchOnly(bool swatchOnly)
 void BrushSourceButton::openPicker()
 {
     p->openPicker();
+}
+
+bool BrushSourceButton::eventFilter(QObject* watched, QEvent* event)
+{
+    if(watched == p->m_button && event->type() == QEvent::Resize && p->m_swatchOnly) {
+        p->updateButton();
+    }
+    return QWidget::eventFilter(watched, event);
 }
 
 void BrushSourceButton::resizeEvent(QResizeEvent* event)

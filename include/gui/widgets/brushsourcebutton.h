@@ -38,21 +38,38 @@ class FYGUI_EXPORT BrushSourceButton : public QWidget
 
 public:
     explicit BrushSourceButton(QWidget* parent = nullptr, bool gradients = false);
+    explicit BrushSourceButton(const QString& text, bool checkable, QWidget* parent = nullptr, bool gradients = false);
     ~BrushSourceButton() override;
 
     [[nodiscard]] const BrushSource& value() const;
+    void setValue(const BrushSource& brush, const QPalette& palette, QPalette::ColorGroup group);
+
     [[nodiscard]] bool choosingSource() const;
 
-    void setValue(const BrushSource& brush, const QPalette& palette, QPalette::ColorGroup group);
+    [[nodiscard]] bool isCheckable() const;
+    void setCheckable(bool checkable);
+
+    [[nodiscard]] bool isChecked() const;
+    void setChecked(bool checked);
+
+    [[nodiscard]] int labelWidthHint() const;
+    void setLabelWidth(int width);
+
+    [[nodiscard]] QString text() const;
+    void setText(const QString& text);
+
     void setDirectionControlVisible(bool visible);
     void setSwatchOnly(bool swatchOnly);
 
     void openPicker();
 
+    bool eventFilter(QObject* watched, QEvent* event) override;
+
 Q_SIGNALS:
     void valueChanged();
     void editingStarted();
     void editingFinished(bool accepted);
+    void toggled(bool checked);
 
 protected:
     void resizeEvent(QResizeEvent* event) override;
