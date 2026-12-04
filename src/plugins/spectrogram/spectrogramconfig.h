@@ -26,6 +26,7 @@
 #include <QColor>
 
 #include <array>
+#include <optional>
 #include <vector>
 
 namespace Fooyin::Spectrogram {
@@ -63,8 +64,8 @@ struct SpectrogramConfig
     int cursorWidth{3};
     QColor cursorColour;
     QColor seekingCursorColour;
-    QColor playedOverlayColour;
-    QColor unplayedOverlayColour;
+    std::optional<BrushSource> playedOverlayBrush;
+    std::optional<BrushSource> unplayedOverlayBrush;
     int channelSpacing{0};
     int fftSize{8192};
     int timeColumns{1024};

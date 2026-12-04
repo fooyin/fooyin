@@ -55,8 +55,8 @@ SpectrogramConfigDialog::SpectrogramConfigDialog(SpectrogramWidget* widget, QWid
     , m_colours{new BrushSourceButton(this, true)}
     , m_cursorColour{new ColourButton(tr("Playing") + u":"_s, true, this)}
     , m_seekingCursorColour{new ColourButton(tr("Seeking") + u":"_s, true, this)}
-    , m_playedOverlayColour{new ColourButton(tr("Played") + u":"_s, true, this)}
-    , m_unplayedOverlayColour{new ColourButton(tr("Unplayed") + u":"_s, true, this)}
+    , m_playedOverlayColour{new BrushSourceButton(tr("Played") + u":"_s, true, this, true)}
+    , m_unplayedOverlayColour{new BrushSourceButton(tr("Unplayed") + u":"_s, true, this, true)}
 {
     auto* generalGroup  = new QGroupBox(tr("General"), this);
     auto* generalLayout = new QGridLayout(generalGroup);
@@ -187,7 +187,13 @@ SpectrogramConfigDialog::SpectrogramConfigDialog(SpectrogramWidget* widget, QWid
     spectrogramColoursLayout->addWidget(m_colours, 0, 1);
     spectrogramColoursLayout->setColumnStretch(1, 1);
 
-    ColourButton::alignLabels({m_cursorColour, m_seekingCursorColour, m_playedOverlayColour, m_unplayedOverlayColour});
+    const int colourLabelWidth = ColourButton::alignLabels(
+        {m_cursorColour, m_seekingCursorColour},
+        std::max(m_playedOverlayColour->labelWidthHint(), m_unplayedOverlayColour->labelWidthHint()));
+    for(auto* button : {m_playedOverlayColour, m_unplayedOverlayColour}) {
+        button->setLabelWidth(colourLabelWidth);
+        button->setSwatchOnly(true);
+    }
 
     auto* cursorColoursGroup  = new QGroupBox(tr("Cursors"), this);
     auto* cursorColoursLayout = new QGridLayout(cursorColoursGroup);
@@ -245,28 +251,30 @@ SpectrogramConfigDialog::SpectrogramConfigDialog(SpectrogramWidget* widget, QWid
 SpectrogramConfig SpectrogramConfigDialog::config() const
 {
     return {
-        .channelMode           = static_cast<ChannelMode>(m_channelMode->currentData().toInt()),
-        .presentationMode      = static_cast<PresentationMode>(m_presentationMode->currentData().toInt()),
-        .trackPreference       = m_trackPreference->currentData().toInt(),
-        .logFrequency          = m_logFrequency->isChecked(),
-        .clearOnTrackChange    = m_clearOnTrackChange->isChecked(),
-        .showTopLabels         = m_showTopLabels->isChecked(),
-        .showBottomLabels      = m_showBottomLabels->isChecked(),
-        .showLeftLabels        = m_showLeftLabels->isChecked(),
-        .showRightLabels       = m_showRightLabels->isChecked(),
-        .showCursor            = m_showCursor->isChecked(),
-        .cursorWidth           = m_cursorWidth->value(),
-        .cursorColour          = m_cursorColour->isChecked() ? m_cursorColour->colour() : QColor{},
-        .seekingCursorColour   = m_seekingCursorColour->isChecked() ? m_seekingCursorColour->colour() : QColor{},
-        .playedOverlayColour   = m_playedOverlayColour->isChecked() ? m_playedOverlayColour->colour() : QColor{},
-        .unplayedOverlayColour = m_unplayedOverlayColour->isChecked() ? m_unplayedOverlayColour->colour() : QColor{},
-        .channelSpacing        = m_channelSpacing->value(),
-        .fftSize               = m_fftSize->currentData().toInt(),
-        .timeColumns           = m_timeColumns->currentData().toInt(),
-        .minDb                 = m_minDb->value(),
-        .maxDb                 = m_maxDb->value(),
-        .windowFunction        = m_windowFunction->currentData().toInt(),
-        .gradient              = m_colours->value(),
+        .channelMode         = static_cast<ChannelMode>(m_channelMode->currentData().toInt()),
+        .presentationMode    = static_cast<PresentationMode>(m_presentationMode->currentData().toInt()),
+        .trackPreference     = m_trackPreference->currentData().toInt(),
+        .logFrequency        = m_logFrequency->isChecked(),
+        .clearOnTrackChange  = m_clearOnTrackChange->isChecked(),
+        .showTopLabels       = m_showTopLabels->isChecked(),
+        .showBottomLabels    = m_showBottomLabels->isChecked(),
+        .showLeftLabels      = m_showLeftLabels->isChecked(),
+        .showRightLabels     = m_showRightLabels->isChecked(),
+        .showCursor          = m_showCursor->isChecked(),
+        .cursorWidth         = m_cursorWidth->value(),
+        .cursorColour        = m_cursorColour->isChecked() ? m_cursorColour->colour() : QColor{},
+        .seekingCursorColour = m_seekingCursorColour->isChecked() ? m_seekingCursorColour->colour() : QColor{},
+        .playedOverlayBrush
+        = m_playedOverlayColour->isChecked() ? std::optional{m_playedOverlayColour->value()} : std::nullopt,
+        .unplayedOverlayBrush
+        = m_unplayedOverlayColour->isChecked() ? std::optional{m_unplayedOverlayColour->value()} : std::nullopt,
+        .channelSpacing = m_channelSpacing->value(),
+        .fftSize        = m_fftSize->currentData().toInt(),
+        .timeColumns    = m_timeColumns->currentData().toInt(),
+        .minDb          = m_minDb->value(),
+        .maxDb          = m_maxDb->value(),
+        .windowFunction = m_windowFunction->currentData().toInt(),
+        .gradient       = m_colours->value(),
     };
 }
 
@@ -289,12 +297,13 @@ void SpectrogramConfigDialog::setConfig(const SpectrogramConfig& config)
     m_seekingCursorColour->setColour(config.seekingCursorColour.isValid() ? config.seekingCursorColour
                                                                           : highlight.darker(150));
     m_seekingCursorColour->setChecked(config.seekingCursorColour.isValid());
-    m_playedOverlayColour->setColour(config.playedOverlayColour.isValid() ? config.playedOverlayColour
-                                                                          : QColor{Qt::transparent});
-    m_playedOverlayColour->setChecked(config.playedOverlayColour.isValid());
-    m_unplayedOverlayColour->setColour(config.unplayedOverlayColour.isValid() ? config.unplayedOverlayColour
-                                                                              : QColor{Qt::transparent});
-    m_unplayedOverlayColour->setChecked(config.unplayedOverlayColour.isValid());
+    const BrushSource transparent{QColor{Qt::transparent}};
+    m_playedOverlayColour->setChecked(config.playedOverlayBrush.has_value());
+    m_playedOverlayColour->setValue(config.playedOverlayBrush ? *config.playedOverlayBrush : transparent,
+                                    widget()->palette(), widget()->palette().currentColorGroup());
+    m_unplayedOverlayColour->setChecked(config.unplayedOverlayBrush.has_value());
+    m_unplayedOverlayColour->setValue(config.unplayedOverlayBrush ? *config.unplayedOverlayBrush : transparent,
+                                      widget()->palette(), widget()->palette().currentColorGroup());
 
     m_showTopLabels->setChecked(config.showTopLabels);
     m_showBottomLabels->setChecked(config.showBottomLabels);
@@ -339,8 +348,8 @@ void SpectrogramConfigDialog::mergeExternalConfig(const SpectrogramConfig& previ
                         &SpectrogramConfig::showBottomLabels, &SpectrogramConfig::showLeftLabels,
                         &SpectrogramConfig::showRightLabels, &SpectrogramConfig::showCursor,
                         &SpectrogramConfig::cursorWidth, &SpectrogramConfig::cursorColour,
-                        &SpectrogramConfig::seekingCursorColour, &SpectrogramConfig::playedOverlayColour,
-                        &SpectrogramConfig::unplayedOverlayColour, &SpectrogramConfig::channelSpacing,
+                        &SpectrogramConfig::seekingCursorColour, &SpectrogramConfig::playedOverlayBrush,
+                        &SpectrogramConfig::unplayedOverlayBrush, &SpectrogramConfig::channelSpacing,
                         &SpectrogramConfig::fftSize, &SpectrogramConfig::timeColumns, &SpectrogramConfig::minDb,
                         &SpectrogramConfig::maxDb, &SpectrogramConfig::windowFunction, &SpectrogramConfig::gradient);
 }

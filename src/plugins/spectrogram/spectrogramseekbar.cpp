@@ -247,16 +247,18 @@ void SpectrogramSeekBar::paintEvent(QPaintEvent* /*event*/)
                 : 0.0;
         const double playedWidth = ratio * plot.width();
 
-        if(m_config.playedOverlayColour.isValid()) {
-            painter.fillRect(QRectF{static_cast<double>(plot.left()), static_cast<double>(plot.top()), playedWidth,
-                                    static_cast<double>(plot.height())},
-                             m_config.playedOverlayColour);
+        if(m_config.playedOverlayBrush) {
+            painter.fillRect(
+                QRectF{static_cast<double>(plot.left()), static_cast<double>(plot.top()), playedWidth,
+                       static_cast<double>(plot.height())},
+                resolveBrush(*m_config.playedOverlayBrush, palette(), palette().currentColorGroup(), plot));
         }
 
-        if(m_config.unplayedOverlayColour.isValid()) {
-            painter.fillRect(QRectF{plot.left() + playedWidth, static_cast<double>(plot.top()),
-                                    plot.width() - playedWidth, static_cast<double>(plot.height())},
-                             m_config.unplayedOverlayColour);
+        if(m_config.unplayedOverlayBrush) {
+            painter.fillRect(
+                QRectF{plot.left() + playedWidth, static_cast<double>(plot.top()), plot.width() - playedWidth,
+                       static_cast<double>(plot.height())},
+                resolveBrush(*m_config.unplayedOverlayBrush, palette(), palette().currentColorGroup(), plot));
         }
     }
 

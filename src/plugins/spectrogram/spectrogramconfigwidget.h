@@ -65,8 +65,8 @@ private:
     BrushSourceButton* m_colours;
     ColourButton* m_cursorColour;
     ColourButton* m_seekingCursorColour;
-    ColourButton* m_playedOverlayColour;
-    ColourButton* m_unplayedOverlayColour;
+    BrushSourceButton* m_playedOverlayColour;
+    BrushSourceButton* m_unplayedOverlayColour;
 };
 } // namespace Spectrogram
 } // namespace Fooyin

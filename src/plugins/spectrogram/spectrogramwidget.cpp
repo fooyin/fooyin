@@ -79,6 +79,21 @@ BrushSource defaultGradient()
                                               {.position = 1.0, .colour = QColor{255, 0, 0}}}};
 }
 
+std::optional<BrushSource> readOverlayBrush(const QJsonValue& value, const std::optional<BrushSource>& fallback = {})
+{
+    if(value.isUndefined()) {
+        return fallback;
+    }
+    if(value.isString()) {
+        const QColor colour{value.toString()};
+        return colour.isValid() ? std::optional<BrushSource>{colour} : std::nullopt;
+    }
+    if(const auto brush = readBrushSource(value, QString{})) {
+        return *brush;
+    }
+    return {};
+}
+
 BrushSource normaliseGradient(const BrushSource& gradient)
 {
     return readBrushSource(brushSourceToJson(gradient), QString{}).value_or(defaultGradient());
@@ -202,27 +217,29 @@ SpectrogramConfig SpectrogramWidget::defaultConfig() const
 
     config.channelMode
         = static_cast<ChannelMode>(m_settings->fileValue(ChannelModeKey, static_cast<int>(config.channelMode)).toInt());
-    config.presentationMode      = normalisePresentationMode(static_cast<PresentationMode>(
+    config.presentationMode    = normalisePresentationMode(static_cast<PresentationMode>(
         m_settings->fileValue(PresentationModeKey, static_cast<int>(config.presentationMode)).toInt()));
-    config.trackPreference       = m_settings->fileValue(TrackPreferenceKey, config.trackPreference).toInt();
-    config.logFrequency          = m_settings->fileValue(LogFrequencyKey, config.logFrequency).toBool();
-    config.clearOnTrackChange    = m_settings->fileValue(ClearOnTrackChangeKey, config.clearOnTrackChange).toBool();
-    config.showTopLabels         = m_settings->fileValue(ShowTopLabelsKey, config.showTopLabels).toBool();
-    config.showBottomLabels      = m_settings->fileValue(ShowBottomLabelsKey, config.showBottomLabels).toBool();
-    config.showLeftLabels        = m_settings->fileValue(ShowLeftLabelsKey, config.showLeftLabels).toBool();
-    config.showRightLabels       = m_settings->fileValue(ShowRightLabelsKey, config.showRightLabels).toBool();
-    config.showCursor            = m_settings->fileValue(ShowCursorKey, config.showCursor).toBool();
-    config.cursorWidth           = m_settings->fileValue(CursorWidthKey, config.cursorWidth).toInt();
-    config.cursorColour          = QColor{m_settings->fileValue(CursorColourKey).toString()};
-    config.seekingCursorColour   = QColor{m_settings->fileValue(SeekingCursorColourKey).toString()};
-    config.playedOverlayColour   = QColor{m_settings->fileValue(PlayedOverlayColourKey).toString()};
-    config.unplayedOverlayColour = QColor{m_settings->fileValue(UnplayedOverlayColourKey).toString()};
-    config.channelSpacing        = m_settings->fileValue(ChannelSpacingKey, config.channelSpacing).toInt();
-    config.fftSize               = m_settings->fileValue(FftSizeKey, config.fftSize).toInt();
-    config.timeColumns           = m_settings->fileValue(TimeColumnsKey, config.timeColumns).toInt();
-    config.minDb                 = m_settings->fileValue(MinDbKey, config.minDb).toInt();
-    config.maxDb                 = m_settings->fileValue(MaxDbKey, config.maxDb).toInt();
-    config.windowFunction        = m_settings->fileValue(WindowFunctionKey, config.windowFunction).toInt();
+    config.trackPreference     = m_settings->fileValue(TrackPreferenceKey, config.trackPreference).toInt();
+    config.logFrequency        = m_settings->fileValue(LogFrequencyKey, config.logFrequency).toBool();
+    config.clearOnTrackChange  = m_settings->fileValue(ClearOnTrackChangeKey, config.clearOnTrackChange).toBool();
+    config.showTopLabels       = m_settings->fileValue(ShowTopLabelsKey, config.showTopLabels).toBool();
+    config.showBottomLabels    = m_settings->fileValue(ShowBottomLabelsKey, config.showBottomLabels).toBool();
+    config.showLeftLabels      = m_settings->fileValue(ShowLeftLabelsKey, config.showLeftLabels).toBool();
+    config.showRightLabels     = m_settings->fileValue(ShowRightLabelsKey, config.showRightLabels).toBool();
+    config.showCursor          = m_settings->fileValue(ShowCursorKey, config.showCursor).toBool();
+    config.cursorWidth         = m_settings->fileValue(CursorWidthKey, config.cursorWidth).toInt();
+    config.cursorColour        = QColor{m_settings->fileValue(CursorColourKey).toString()};
+    config.seekingCursorColour = QColor{m_settings->fileValue(SeekingCursorColourKey).toString()};
+    config.playedOverlayBrush
+        = readOverlayBrush(QJsonValue::fromVariant(m_settings->fileValue(PlayedOverlayColourKey)));
+    config.unplayedOverlayBrush
+        = readOverlayBrush(QJsonValue::fromVariant(m_settings->fileValue(UnplayedOverlayColourKey)));
+    config.channelSpacing = m_settings->fileValue(ChannelSpacingKey, config.channelSpacing).toInt();
+    config.fftSize        = m_settings->fileValue(FftSizeKey, config.fftSize).toInt();
+    config.timeColumns    = m_settings->fileValue(TimeColumnsKey, config.timeColumns).toInt();
+    config.minDb          = m_settings->fileValue(MinDbKey, config.minDb).toInt();
+    config.maxDb          = m_settings->fileValue(MaxDbKey, config.maxDb).toInt();
+    config.windowFunction = m_settings->fileValue(WindowFunctionKey, config.windowFunction).toInt();
 
     if(const auto savedGradient = m_settings->fileValue(GradientKey); savedGradient.isValid()) {
         if(const auto parsed
@@ -281,12 +298,14 @@ void SpectrogramWidget::saveDefaults(const SpectrogramConfig& config) const
     m_settings->fileSet(SeekingCursorColourKey, validated.seekingCursorColour.isValid()
                                                     ? validated.seekingCursorColour.name(QColor::HexArgb)
                                                     : QString{});
-    m_settings->fileSet(PlayedOverlayColourKey, validated.playedOverlayColour.isValid()
-                                                    ? validated.playedOverlayColour.name(QColor::HexArgb)
-                                                    : QString{});
-    m_settings->fileSet(UnplayedOverlayColourKey, validated.unplayedOverlayColour.isValid()
-                                                      ? validated.unplayedOverlayColour.name(QColor::HexArgb)
-                                                      : QString{});
+    m_settings->fileSet(PlayedOverlayColourKey,
+                        validated.playedOverlayBrush
+                            ? QVariant{brushSourceToJson(*validated.playedOverlayBrush).toVariantMap()}
+                            : QVariant{});
+    m_settings->fileSet(UnplayedOverlayColourKey,
+                        validated.unplayedOverlayBrush
+                            ? QVariant{brushSourceToJson(*validated.unplayedOverlayBrush).toVariantMap()}
+                            : QVariant{});
     m_settings->fileSet(ChannelSpacingKey, validated.channelSpacing);
     m_settings->fileSet(FftSizeKey, validated.fftSize);
     m_settings->fileSet(TimeColumnsKey, validated.timeColumns);
@@ -396,12 +415,9 @@ SpectrogramConfig SpectrogramWidget::configFromLayout(const QJsonObject& layout)
     if(layout.contains("SeekingCursorColour"_L1)) {
         config.seekingCursorColour = QColor{layout.value("SeekingCursorColour"_L1).toString()};
     }
-    if(layout.contains("PlayedOverlayColour"_L1)) {
-        config.playedOverlayColour = QColor{layout.value("PlayedOverlayColour"_L1).toString()};
-    }
-    if(layout.contains("UnplayedOverlayColour"_L1)) {
-        config.unplayedOverlayColour = QColor{layout.value("UnplayedOverlayColour"_L1).toString()};
-    }
+    config.playedOverlayBrush = readOverlayBrush(layout.value("PlayedOverlayColour"_L1), config.playedOverlayBrush);
+    config.unplayedOverlayBrush
+        = readOverlayBrush(layout.value("UnplayedOverlayColour"_L1), config.unplayedOverlayBrush);
 
     config.channelSpacing = layout.value("ChannelSpacing"_L1).toInt(config.channelSpacing);
     config.fftSize        = layout.value("FftSize"_L1).toInt(config.fftSize);
@@ -446,9 +462,9 @@ void SpectrogramWidget::saveConfigToLayout(const SpectrogramConfig& config, QJso
     layout["SeekingCursorColour"_L1]
         = config.seekingCursorColour.isValid() ? config.seekingCursorColour.name(QColor::HexArgb) : QString{};
     layout["PlayedOverlayColour"_L1]
-        = config.playedOverlayColour.isValid() ? config.playedOverlayColour.name(QColor::HexArgb) : QString{};
+        = config.playedOverlayBrush ? QJsonValue{brushSourceToJson(*config.playedOverlayBrush)} : QJsonValue{};
     layout["UnplayedOverlayColour"_L1]
-        = config.unplayedOverlayColour.isValid() ? config.unplayedOverlayColour.name(QColor::HexArgb) : QString{};
+        = config.unplayedOverlayBrush ? QJsonValue{brushSourceToJson(*config.unplayedOverlayBrush)} : QJsonValue{};
     layout["ChannelSpacing"_L1] = config.channelSpacing;
     layout["FftSize"_L1]        = config.fftSize;
     layout["TimeColumns"_L1]    = config.timeColumns;
