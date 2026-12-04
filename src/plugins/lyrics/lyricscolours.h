@@ -19,19 +19,25 @@
 
 #pragma once
 
+#include <gui/brushsource.h>
+
 #include <QApplication>
 #include <QColor>
 #include <QDataStream>
 #include <QMetaType>
 #include <QPalette>
 
+#include <optional>
+
 namespace Fooyin::Lyrics {
 struct Colours
 {
+    static constexpr qint32 Magic   = 0x4C595243;
+    static constexpr qint32 Version = 1;
+
     enum class Type : uint8_t
     {
-        Background = 0,
-        LineUnplayed,
+        LineUnplayed = 1,
         LinePlayed,
         LineSynced,
         WordLineSynced,
@@ -40,6 +46,13 @@ struct Colours
     };
 
     QMap<Type, QColor> lyricsColours;
+    std::optional<BrushSource> background;
+
+    [[nodiscard]] const BrushSource& backgroundBrush() const
+    {
+        static constexpr BrushSource fallback{QPalette::Base};
+        return background ? *background : fallback;
+    }
 
     [[nodiscard]] static QColor dimmedTextColour(const QPalette& palette = QApplication::palette())
     {
@@ -51,8 +64,6 @@ struct Colours
     [[nodiscard]] static QColor defaultColour(Type type, const QPalette& palette = QApplication::palette())
     {
         switch(type) {
-            case Type::Background:
-                return palette.color(QPalette::Active, QPalette::Base);
             case Type::LineUnplayed:
             case Type::LinePlayed:
             case Type::WordLineSynced:
@@ -83,7 +94,7 @@ struct Colours
 
     [[nodiscard]] bool isEmpty() const
     {
-        return lyricsColours.isEmpty();
+        return lyricsColours.isEmpty() && !background;
     }
 
     void setColour(Type type, const QColor& colour)
@@ -100,13 +111,59 @@ struct Colours
 
     friend QDataStream& operator<<(QDataStream& stream, const Colours& colours)
     {
-        stream << colours.lyricsColours;
+        stream << Magic << Version << colours.lyricsColours;
+        stream << (colours.background ? brushSourceToJson(*colours.background) : QJsonObject{});
         return stream;
     }
 
     friend QDataStream& operator>>(QDataStream& stream, Colours& colours)
     {
-        stream >> colours.lyricsColours;
+        colours = {};
+        stream.startTransaction();
+
+        qint32 magic{0};
+        stream >> magic;
+        if(magic == Magic) {
+            qint32 version{0};
+            stream >> version;
+            if(version != Version) {
+                stream.abortTransaction();
+                return stream;
+            }
+
+            QJsonObject background;
+            stream >> colours.lyricsColours >> background;
+            if(!background.isEmpty()) {
+                if(const auto brush = readBrushSource(background, QString{})) {
+                    colours.background = *brush;
+                }
+                else {
+                    stream.setStatus(QDataStream::ReadCorruptData);
+                }
+            }
+        }
+        else {
+            stream.rollbackTransaction();
+            stream.resetStatus();
+            stream.startTransaction();
+
+            QMap<quint8, QColor> savedColours;
+            stream >> savedColours;
+            for(auto it = savedColours.cbegin(); it != savedColours.cend(); ++it) {
+                if(it.key() == 0) {
+                    if(it.value().isValid()) {
+                        colours.background = it.value();
+                    }
+                }
+                else {
+                    colours.setColour(static_cast<Type>(it.key()), it.value());
+                }
+            }
+        }
+
+        if(!stream.commitTransaction()) {
+            colours = {};
+        }
         return stream;
     }
 };

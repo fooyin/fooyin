@@ -164,9 +164,8 @@ void LyricsView::contextMenuEvent(QContextMenuEvent* event)
 
 void LyricsView::paintEvent(QPaintEvent* event)
 {
-    const QColor background = backgroundColour();
     QPainter painter{viewport()};
-    painter.fillRect(event->rect(), background);
+    painter.fillRect(event->rect(), backgroundBrush());
     m_background->draw(painter);
 
     if(!m_displayString.empty()) {
@@ -324,7 +323,7 @@ void LyricsView::scrollContentsBy(const int dx, const int dy)
 {
     QListView::scrollContentsBy(dx, dy);
 
-    if((m_edgeFadeEnabled || m_background->hasImage()) && (dx != 0 || dy != 0)) {
+    if((m_edgeFadeEnabled || m_background->hasImage() || backgroundBrush().gradient()) && (dx != 0 || dy != 0)) {
         viewport()->update();
     }
 }
@@ -412,10 +411,11 @@ QString LyricsView::seekText(const QModelIndex& index, const QPoint& pos) const
     return Utils::msToString(timestamp);
 }
 
-QColor LyricsView::backgroundColour() const
+QBrush LyricsView::backgroundBrush() const
 {
     if(const auto* lyricsModel = qobject_cast<const LyricsModel*>(model())) {
-        return lyricsModel->backgroundColour(palette());
+        return resolveBrush(lyricsModel->backgroundBrush(), palette(), palette().currentColorGroup(),
+                            viewport()->rect());
     }
 
     return palette().color(QPalette::Base);

@@ -23,6 +23,7 @@
 
 #include <gui/guiutils.h>
 #include <gui/widgets/backgroundconfigwidget.h>
+#include <gui/widgets/brushsourcebutton.h>
 #include <gui/widgets/colourbutton.h>
 #include <gui/widgets/fontbutton.h>
 #include <gui/widgets/hintlabel.h>
@@ -66,7 +67,7 @@ LyricsConfigDialog::LyricsConfigDialog(LyricsWidget* lyricsWidget, GuiStyleProvi
     , m_rightMargin{new QSpinBox(this)}
     , m_bottomMargin{new QSpinBox(this)}
     , m_coloursGroup{new QGroupBox(tr("Colours"), this)}
-    , m_bgColourBtn{new ColourButton(tr("Background colour") + ":"_L1, true, this)}
+    , m_bgColourBtn{new BrushSourceButton(tr("Background colour") + u":"_s, true, this, true)}
     , m_lineColourBtn{new ColourButton(tr("Line colour") + ":"_L1, true, this)}
     , m_unplayedColourBtn{new ColourButton(tr("Unplayed line colour") + ":"_L1, true, this)}
     , m_playedColourBtn{new ColourButton(tr("Played line colour") + ":"_L1, true, this)}
@@ -226,8 +227,12 @@ LyricsConfigDialog::LyricsConfigDialog(LyricsWidget* lyricsWidget, GuiStyleProvi
 
     auto* coloursLayout = new QGridLayout(m_coloursGroup);
 
-    ColourButton::alignLabels({m_bgColourBtn, m_lineColourBtn, m_unplayedColourBtn, m_playedColourBtn,
-                               m_syncedLineColourBtn, m_wordLineColourBtn, m_wordColourBtn});
+    const int colourLabelWidth
+        = ColourButton::alignLabels({m_lineColourBtn, m_unplayedColourBtn, m_playedColourBtn, m_syncedLineColourBtn,
+                                     m_wordLineColourBtn, m_wordColourBtn},
+                                    m_bgColourBtn->labelWidthHint());
+    m_bgColourBtn->setLabelWidth(colourLabelWidth);
+    m_bgColourBtn->setSwatchOnly(true);
 
     row = 0;
     coloursLayout->addWidget(Gui::createSectionHeader(tr("General"), stylePage), row++, 0, 1, 2);
@@ -301,7 +306,9 @@ LyricsWidget::ConfigData LyricsConfigDialog::config() const
         }
     };
 
-    applyColour(m_bgColourBtn, Colours::Type::Background);
+    if(m_bgColourBtn->isChecked()) {
+        colours.background = m_bgColourBtn->value();
+    }
     applyColour(m_lineColourBtn, Colours::Type::LineUnsynced);
     applyColour(m_unplayedColourBtn, Colours::Type::LineUnplayed);
     applyColour(m_playedColourBtn, Colours::Type::LinePlayed);
@@ -364,7 +371,9 @@ void LyricsConfigDialog::setConfig(const LyricsWidget::ConfigData& config)
         button->setColour(currentColours.colour(type, palette()));
     };
 
-    loadColour(m_bgColourBtn, Colours::Type::Background);
+    m_bgColourBtn->setChecked(currentColours.background.has_value());
+    m_bgColourBtn->setValue(currentColours.backgroundBrush(), widget()->palette(),
+                            widget()->palette().currentColorGroup());
     loadColour(m_lineColourBtn, Colours::Type::LineUnsynced);
     loadColour(m_unplayedColourBtn, Colours::Type::LineUnplayed);
     loadColour(m_playedColourBtn, Colours::Type::LinePlayed);

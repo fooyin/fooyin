@@ -27,6 +27,7 @@
 #include <QPointer>
 #include <QTextDocument>
 
+class QBrush;
 class QColor;
 class QPaintEvent;
 class QPainter;
@@ -82,7 +83,7 @@ private:
     [[nodiscard]] QModelIndex seekableIndexAt(const QPoint& pos) const;
     [[nodiscard]] bool isSeekableIndex(const QModelIndex& index) const;
     [[nodiscard]] QString seekText(const QModelIndex& index, const QPoint& pos) const;
-    [[nodiscard]] QColor backgroundColour() const;
+    [[nodiscard]] QBrush backgroundBrush() const;
     [[nodiscard]] int edgeFadeHeight() const;
     [[nodiscard]] int visiblePaddingHeight(bool top) const;
 

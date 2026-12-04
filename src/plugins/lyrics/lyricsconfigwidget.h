@@ -32,6 +32,7 @@ class QTabWidget;
 
 namespace Fooyin {
 class ColourButton;
+class BrushSourceButton;
 class BackgroundConfigWidget;
 class FontButton;
 class ScriptLineEdit;
@@ -82,7 +83,7 @@ private:
     QSpinBox* m_bottomMargin;
 
     QGroupBox* m_coloursGroup;
-    ColourButton* m_bgColourBtn;
+    BrushSourceButton* m_bgColourBtn;
     ColourButton* m_lineColourBtn;
     ColourButton* m_unplayedColourBtn;
     ColourButton* m_playedColourBtn;

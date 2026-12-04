@@ -162,9 +162,9 @@ void LyricsModel::setColours(const Colours& colours)
     }
 }
 
-QColor LyricsModel::backgroundColour(const QPalette& palette) const
+const BrushSource& LyricsModel::backgroundBrush() const
 {
-    return m_colours.colour(Colours::Type::Background, palette);
+    return m_colours.backgroundBrush();
 }
 
 void LyricsModel::setFonts(const QString& baseFont, const QString& lineFont, const QString& wordLineFont,
@@ -297,10 +297,6 @@ QVariant LyricsModel::data(const QModelIndex& index, int role) const
     if(role == IsPaddingRole) {
         return isPadding;
     }
-    if(role == Qt::BackgroundRole) {
-        return m_colours.colour(Colours::Type::Background);
-    }
-
     if(isPadding) {
         if(role == Qt::SizeHintRole) {
             if(isTopPadding) {

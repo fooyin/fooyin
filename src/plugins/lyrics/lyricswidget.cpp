@@ -470,6 +470,7 @@ void LyricsWidget::applyConfig(const ConfigData& config)
         m_lyricsView->setDisplayString(noLyricsDisplayText(m_currentTrack));
     }
 
+    m_lyricsView->viewport()->update();
     Q_EMIT configChanged();
 }
 
@@ -514,7 +515,17 @@ LyricsWidget::ConfigData LyricsWidget::configFromLayout(const QJsonObject& layou
                 }
             };
 
-            setColour(u"BackgroundColour"_s, Colours::Type::Background);
+            const auto background = layout.value("BackgroundColour"_L1);
+            if(background.isString()) {
+                if(const QColor colour{background.toString()}; colour.isValid()) {
+                    colours.background = colour;
+                }
+            }
+            else if(background.isObject()) {
+                if(const auto brush = readBrushSource(background, QString{})) {
+                    colours.background = *brush;
+                }
+            }
             setColour(u"UnsyncedLineColour"_s, Colours::Type::LineUnsynced);
             setColour(u"UnplayedLineColour"_s, Colours::Type::LineUnplayed);
             setColour(u"PlayedLineColour"_s, Colours::Type::LinePlayed);
@@ -571,8 +582,9 @@ void LyricsWidget::saveConfigToLayout(const ConfigData& config, QJsonObject& lay
     };
 
     if(customColours) {
-        const Colours colours = config.colours.value<Colours>();
-        saveColour(colours, u"BackgroundColour"_s, Colours::Type::Background);
+        const auto colours = config.colours.value<Colours>();
+        layout["BackgroundColour"_L1]
+            = colours.background ? QJsonValue{brushSourceToJson(*colours.background)} : QJsonValue{};
         saveColour(colours, u"UnsyncedLineColour"_s, Colours::Type::LineUnsynced);
         saveColour(colours, u"UnplayedLineColour"_s, Colours::Type::LineUnplayed);
         saveColour(colours, u"PlayedLineColour"_s, Colours::Type::LinePlayed);
