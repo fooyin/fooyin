@@ -84,8 +84,8 @@ ArtworkPageWidget::ArtworkPageWidget(SettingsManager* settings, CoverRepository*
     , m_artworkColourModes{new QButtonGroup(this)}
     , m_artworkColourHint{new HintLabel(this)}
     , m_artworkStyleHint{new HintLabel(
-          tr("Some styles may not fully support artwork colours. Select Fusion in Interface → General for more "
-             "consistent results."),
+          tr("Some styles may not fully support artwork colours. Select Fooyin or Fusion in Interface → Theme "
+             "for more consistent results."),
           this)}
     , m_thumbnailGroupScript{new ScriptLineEdit(this)}
     , m_pixmapCache{new QSpinBox(this)}
@@ -245,17 +245,21 @@ void ArtworkPageWidget::updateArtworkColourOptions()
     }
 
     const bool supported = Gui::styleSupportsCustomPalette(styleName);
-    for(auto* button : m_artworkColourModes->buttons()) {
+    const auto buttons   = m_artworkColourModes->buttons();
+    for(auto* button : buttons) {
         button->setEnabled(supported);
     }
 
     m_artworkColourHint->setText(
         supported ? tr("The selected theme supplies the base appearance and is restored when playback stops or "
                        "artwork is missing.")
-                  : tr("Artwork colours are only supported with the Fusion style on Windows."));
+                  : tr("Artwork colours are unavailable with this style. Select Fooyin or Fusion in "
+                       "Interface → Theme."));
+    const bool fullColourSupport = styleName.compare("Fooyin"_L1, Qt::CaseInsensitive) == 0
+                                || styleName.compare("Fusion"_L1, Qt::CaseInsensitive) == 0;
     m_artworkStyleHint->setVisible(supported
                                    && m_artworkColourModes->checkedId() == static_cast<int>(ArtworkColourMode::Adaptive)
-                                   && styleName.compare("Fusion"_L1, Qt::CaseInsensitive) != 0);
+                                   && !fullColourSupport);
 }
 
 void ArtworkPageWidget::updateCacheSize()
