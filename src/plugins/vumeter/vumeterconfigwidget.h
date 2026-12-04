@@ -68,7 +68,7 @@ private:
 
     QGroupBox* m_colourGroup;
     QCheckBox* m_barGradientEnabled;
-    ColourButton* m_bgColour;
+    BrushSourceButton* m_bgColour;
     ColourButton* m_peakColour;
     ColourButton* m_legendColour;
     ColourButton* m_gridlinesColour;

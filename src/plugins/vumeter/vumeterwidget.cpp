@@ -1290,7 +1290,17 @@ VuMeterWidget::ConfigData VuMeterWidget::configFromLayout(const QJsonObject& lay
                 }
             };
 
-            setColour(u"BackgroundColour"_s, Colours::Type::Background);
+            const auto background = layout.value("BackgroundColour"_L1);
+            if(background.isString()) {
+                if(const QColor colour{background.toString()}; colour.isValid()) {
+                    colours.background = colour;
+                }
+            }
+            else if(background.isObject()) {
+                if(const auto brush = readBrushSource(background, QString{})) {
+                    colours.background = *brush;
+                }
+            }
             setColour(u"PeakColour"_s, Colours::Type::Peak);
             setColour(u"LegendColour"_s, Colours::Type::Legend);
             setColour(u"GridlinesColour"_s, Colours::Type::Gridlines);
@@ -1324,9 +1334,7 @@ VuMeterWidget::ConfigData VuMeterWidget::configFromLayout(const QJsonObject& lay
                 colours.setLegacyGradient(gradient);
             }
 
-            if(!colours.isEmpty()) {
-                config.meterColours = QVariant::fromValue(colours);
-            }
+            config.meterColours = colours.isEmpty() ? QVariant{} : QVariant::fromValue(colours);
         }
         else {
             config.meterColours = QVariant{};
@@ -1375,7 +1383,8 @@ void VuMeterWidget::saveConfigToLayout(const ConfigData& config, QJsonObject& la
             }
         };
 
-        saveColour(u"BackgroundColour"_s, Colours::Type::Background);
+        layout["BackgroundColour"_L1]
+            = colours.background ? QJsonValue{brushSourceToJson(*colours.background)} : QJsonValue{};
         saveColour(u"PeakColour"_s, Colours::Type::Peak);
         saveColour(u"LegendColour"_s, Colours::Type::Legend);
         saveColour(u"GridlinesColour"_s, Colours::Type::Gridlines);
@@ -1424,7 +1433,8 @@ void VuMeterWidget::timerEvent(QTimerEvent* event)
 void VuMeterWidget::paintEvent(QPaintEvent* event)
 {
     QPainter painter{this};
-    painter.fillRect(rect(), p->m_colours.colour(Colours::Type::Background, palette()));
+    painter.fillRect(rect(),
+                     resolveBrush(p->m_colours.backgroundBrush(), palette(), palette().currentColorGroup(), rect()));
     m_background->draw(painter);
     p->ensureStaticLayer();
 

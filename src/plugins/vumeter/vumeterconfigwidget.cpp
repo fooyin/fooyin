@@ -64,7 +64,7 @@ VuMeterConfigDialog::VuMeterConfigDialog(VuMeter::VuMeterWidget* vuMeter, QWidge
     , m_sectionSpacing{new QSpinBox(this)}
     , m_colourGroup{new QGroupBox(tr("Custom colours"), this)}
     , m_barGradientEnabled{new QCheckBox(tr("Bar gradient") + ":"_L1, this)}
-    , m_bgColour{new ColourButton(tr("Background colour") + ":"_L1, true, this)}
+    , m_bgColour{new BrushSourceButton(tr("Background colour") + u":"_s, true, this, true)}
     , m_peakColour{new ColourButton(tr("Peak colour") + ":"_L1, true, this)}
     , m_legendColour{new ColourButton(tr("Legend colour") + ":"_L1, true, this)}
     , m_gridlinesColour{new ColourButton(tr("Gridlines") + ":"_L1, true, this)}
@@ -82,6 +82,7 @@ VuMeterConfigDialog::VuMeterConfigDialog(VuMeter::VuMeterWidget* vuMeter, QWidge
     m_peakFalloff->setSuffix(u" dB/s"_s);
 
     m_barGradient->setSwatchOnly(true);
+    m_bgColour->setSwatchOnly(true);
 
     m_updateFps->setEditable(true);
     m_updateFps->setValidator(new QIntValidator(Gui::FrameRate::minFps(), Gui::FrameRate::maxFps(), m_updateFps));
@@ -154,8 +155,10 @@ VuMeterConfigDialog::VuMeterConfigDialog(VuMeter::VuMeterWidget* vuMeter, QWidge
 
     auto* coloursLayout = new QGridLayout(m_colourGroup);
 
-    const int colourLabelWidth = ColourButton::alignLabels(
-        {m_bgColour, m_peakColour, m_legendColour, m_gridlinesColour}, m_barGradientEnabled->sizeHint().width());
+    const int colourLabelWidth
+        = ColourButton::alignLabels({m_peakColour, m_legendColour, m_gridlinesColour},
+                                    std::max(m_bgColour->labelWidthHint(), m_barGradientEnabled->sizeHint().width()));
+    m_bgColour->setLabelWidth(colourLabelWidth);
     m_barGradientEnabled->setMinimumWidth(colourLabelWidth);
 
     row = 0;
@@ -229,7 +232,7 @@ VuMeterWidget::ConfigData VuMeterConfigDialog::config() const
 
     Colours colours;
     if(m_bgColour->isChecked()) {
-        colours.setColour(Colours::Type::Background, m_bgColour->colour());
+        colours.background = m_bgColour->value();
     }
     if(m_peakColour->isChecked()) {
         colours.setColour(Colours::Type::Peak, m_peakColour->colour());
@@ -281,8 +284,8 @@ void VuMeterConfigDialog::setConfig(const VuMeterWidget::ConfigData& config)
                             && !config.meterColours.value<Colours>().isEmpty();
     const Colours colours    = customColours ? config.meterColours.value<Colours>() : Colours{};
 
-    m_bgColour->setChecked(colours.hasOverride(Colours::Type::Background));
-    m_bgColour->setColour(colours.colour(Colours::Type::Background, palette()));
+    m_bgColour->setChecked(colours.background.has_value());
+    m_bgColour->setValue(colours.backgroundBrush(), widget()->palette(), widget()->palette().currentColorGroup());
     m_peakColour->setChecked(colours.hasOverride(Colours::Type::Peak));
     m_peakColour->setColour(colours.colour(Colours::Type::Peak, palette()));
     m_legendColour->setChecked(colours.hasOverride(Colours::Type::Legend));

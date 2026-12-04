@@ -35,12 +35,11 @@ namespace Fooyin::VuMeter {
 struct Colours
 {
     static constexpr qint32 Magic   = 0x5655434F;
-    static constexpr qint32 Version = 2;
+    static constexpr qint32 Version = 3;
 
     enum class Type : uint8_t
     {
-        Background = 0,
-        Peak,
+        Peak = 1,
         Legend,
         // Retained for reading legacy binary colour maps
         Gradient1,
@@ -51,8 +50,6 @@ struct Colours
     static QColor defaultColour(Type type, const QPalette& palette = QApplication::palette())
     {
         switch(type) {
-            case Type::Background:
-                return palette.color(QPalette::Window);
             case Type::Peak:
                 return {190, 40, 10};
             case Type::Legend:
@@ -80,6 +77,13 @@ struct Colours
 
     QMap<Type, QColor> meterColours;
     std::optional<BrushSource> barGradient;
+    std::optional<BrushSource> background;
+
+    [[nodiscard]] const BrushSource& backgroundBrush() const
+    {
+        static constexpr BrushSource fallback{QPalette::Window};
+        return background ? *background : fallback;
+    }
 
     [[nodiscard]] QColor colour(Type type, const QPalette& palette = QApplication::palette()) const
     {
@@ -93,7 +97,7 @@ struct Colours
 
     [[nodiscard]] bool isEmpty() const
     {
-        return meterColours.isEmpty() && !barGradient.has_value();
+        return meterColours.isEmpty() && !barGradient.has_value() && !background.has_value();
     }
 
     [[nodiscard]] BrushSource gradient() const
@@ -153,11 +157,14 @@ struct Colours
         stream << Version;
         stream << colours.meterColours;
         stream << (colours.barGradient ? brushSourceToJson(*colours.barGradient) : QJsonObject{});
+        stream << (colours.background ? brushSourceToJson(*colours.background) : QJsonObject{});
         return stream;
     }
 
     friend QDataStream& operator>>(QDataStream& stream, Colours& colours)
     {
+        colours = {};
+
         qint32 magic{0};
         qint32 version{0};
 
@@ -165,8 +172,19 @@ struct Colours
         stream >> magic;
         stream >> version;
 
-        if(magic == Magic && (version == 1 || version == Version)) {
+        const auto migrateBackground = [&colours]() {
+            // Background occupied the first entry in legacy colour maps
+            const QColor background = colours.meterColours.take(static_cast<Type>(0));
+            if(background.isValid()) {
+                colours.background = background;
+            }
+        };
+
+        if(magic == Magic && version >= 1 && version <= Version) {
             stream >> colours.meterColours;
+            if(version < 3) {
+                migrateBackground();
+            }
 
             if(version == 1) {
                 std::vector<QColor> legacy;
@@ -174,18 +192,21 @@ struct Colours
                 colours.setLegacyGradient(legacy);
             }
             else {
-                QJsonObject source;
-                stream >> source;
-
-                colours.barGradient.reset();
-
-                if(!source.isEmpty()) {
-                    if(const auto brush = readBrushSource(source, QString{})) {
-                        colours.barGradient = *brush;
+                const auto readBrush = [&stream](std::optional<BrushSource>& target) {
+                    QJsonObject source;
+                    stream >> source;
+                    if(!source.isEmpty()) {
+                        if(const auto brush = readBrushSource(source, QString{})) {
+                            target = *brush;
+                        }
+                        else {
+                            stream.setStatus(QDataStream::ReadCorruptData);
+                        }
                     }
-                    else {
-                        stream.setStatus(QDataStream::ReadCorruptData);
-                    }
+                };
+                readBrush(colours.barGradient);
+                if(version >= 3) {
+                    readBrush(colours.background);
                 }
             }
 
@@ -205,7 +226,11 @@ struct Colours
         }
 
         QMap<Type, QColor> legacyColours;
+        stream.startTransaction();
         stream >> legacyColours;
+        if(!stream.commitTransaction()) {
+            return stream;
+        }
 
         std::vector<QColor> legacyGradient;
         if(legacyColours.contains(Type::Gradient1)) {
@@ -218,6 +243,7 @@ struct Colours
         }
 
         colours.meterColours = std::move(legacyColours);
+        migrateBackground();
         colours.setLegacyGradient(legacyGradient);
         return stream;
     }
