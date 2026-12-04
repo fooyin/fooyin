@@ -37,8 +37,8 @@ struct InputAppearance
     {
         bool backgroundVisible{true};
         double borderWidth{1.0};
-        ColourSource backgroundColour{QPalette::Base};
-        ColourSource editableBackgroundColour{QPalette::Base};
+        BrushSource backgroundColour{QPalette::Base};
+        BrushSource editableBackgroundColour{QPalette::Base};
         ColourSource borderColour{QPalette::Mid};
 
         bool operator==(const Surface& other) const = default;
@@ -72,7 +72,7 @@ struct InputAppearance
 
     struct ActionState
     {
-        ColourSource backgroundColour{QPalette::Highlight};
+        BrushSource backgroundColour{QPalette::Highlight};
         int backgroundOpacity{0};
         double borderWidth{0.0};
         ColourSource borderColour{QPalette::Mid};

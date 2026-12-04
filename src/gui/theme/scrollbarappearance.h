@@ -19,7 +19,7 @@
 
 #pragma once
 
-#include <gui/coloursource.h>
+#include <gui/brushsource.h>
 
 #include <QJsonObject>
 #include <QPalette>
@@ -32,7 +32,7 @@ struct ScrollBarAppearance
     struct TrackState
     {
         bool visible{true};
-        ColourSource backgroundColour{QPalette::Window};
+        BrushSource backgroundColour{QPalette::Window};
 
         bool operator==(const TrackState& other) const = default;
     };
@@ -54,7 +54,7 @@ struct ScrollBarAppearance
         int cornerRadius{100};
         int opacity{45};
         double borderWidth{0.0};
-        ColourSource backgroundColour{QPalette::WindowText};
+        BrushSource backgroundColour{QPalette::WindowText};
         ColourSource borderColour{QPalette::Highlight};
 
         bool operator==(const Thumb& other) const = default;

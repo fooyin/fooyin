@@ -67,14 +67,19 @@ std::expected<ScrollBarAppearance::Thumb, QString> readThumb(const QJsonValue& v
     }
     resolved.borderWidth = *borderWidth;
 
-    for(const auto& [name, target] : std::array{std::pair{"backgroundColour"_L1, &resolved.backgroundColour},
-                                                std::pair{"borderColour"_L1, &resolved.borderColour}}) {
-        const auto field = readColourSource(object->value(name), path + u'.' + name, *target);
-        if(!field) {
-            return std::unexpected{field.error()};
-        }
-        *target = *field;
+    const auto backgroundColour = readBrushSource(object->value("backgroundColour"_L1), path + u".backgroundColour"_s,
+                                                  resolved.backgroundColour);
+    if(!backgroundColour) {
+        return std::unexpected{backgroundColour.error()};
     }
+    resolved.backgroundColour = *backgroundColour;
+
+    const auto borderColour
+        = readColourSource(object->value("borderColour"_L1), path + u".borderColour"_s, resolved.borderColour);
+    if(!borderColour) {
+        return std::unexpected{borderColour.error()};
+    }
+    resolved.borderColour = *borderColour;
 
     if(resolved.sideInset * 2 >= appearance.width) {
         return std::unexpected{
@@ -114,8 +119,8 @@ std::expected<ScrollBarAppearance::TrackState, QString> readTrack(const QJsonVal
     }
     resolved.visible = *visible;
 
-    const auto backgroundColour = readColourSource(object->value("backgroundColour"_L1), path + u".backgroundColour"_s,
-                                                   resolved.backgroundColour);
+    const auto backgroundColour = readBrushSource(object->value("backgroundColour"_L1), path + u".backgroundColour"_s,
+                                                  resolved.backgroundColour);
     if(!backgroundColour) {
         return std::unexpected{backgroundColour.error()};
     }

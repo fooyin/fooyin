@@ -19,7 +19,7 @@
 
 #pragma once
 
-#include <gui/coloursource.h>
+#include <gui/brushsource.h>
 
 #include <QFont>
 #include <QJsonObject>
@@ -49,7 +49,7 @@ struct GroupBoxAppearance
     struct Colours
     {
         bool backgroundVisible{true};
-        ColourSource backgroundColour{QPalette::Window};
+        BrushSource backgroundColour{QPalette::Window};
         ColourSource backgroundTintColour{QPalette::WindowText};
         double backgroundTintOpacity{2.5};
         ColourSource borderColour{QPalette::Mid};

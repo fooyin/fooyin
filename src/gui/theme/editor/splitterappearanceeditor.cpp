@@ -167,7 +167,7 @@ SplitterAppearanceEditor::SplitterAppearanceEditor(AppearancePropertyModel* prop
         auto* page        = addPage(name);
         const auto group  = stateColourGroup(name);
 
-        addColour(page, tr("Background colour"), name, u"backgroundColour"_s, state.backgroundColour, group);
+        addBrush(page, tr("Background"), name, u"backgroundColour"_s, state.backgroundColour, group);
 
         auto* backgroundOpacity   = addNumber(page, tr("Background opacity"), name, u"backgroundOpacity"_s,
                                               state.backgroundOpacity, 0, 100, 0);

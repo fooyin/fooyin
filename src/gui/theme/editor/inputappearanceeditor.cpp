@@ -354,21 +354,20 @@ InputAppearanceEditor::InputAppearanceEditor(AppearancePropertyModel* propertyMo
     auto* frame = addPage(u"frame"_s);
     addNumber(frame, tr("Corner radius"), {}, u"radius"_s, defaults.radius, 0, 128, 2);
 
-    static const std::array surfaces{std::pair{u"normal"_s, defaults.normal}, std::pair{u"hovered"_s, defaults.hovered},
-                                     std::pair{u"focused"_s, defaults.focused},
-                                     std::pair{u"readOnly"_s, defaults.readOnly},
-                                     std::pair{u"disabled"_s, defaults.disabled}};
+    const std::array surfaces{std::pair{u"normal"_s, defaults.normal}, std::pair{u"hovered"_s, defaults.hovered},
+                              std::pair{u"focused"_s, defaults.focused}, std::pair{u"readOnly"_s, defaults.readOnly},
+                              std::pair{u"disabled"_s, defaults.disabled}};
 
     for(const auto& [name, surface] : surfaces) {
         auto* page       = addPage(name);
         const auto group = stateColourGroup(name);
 
         addBool(page, tr("Draw background"), name, u"backgroundVisible"_s, surface.backgroundVisible);
-        addColour(page, tr("Background colour"), name, u"backgroundColour"_s, surface.backgroundColour, group);
+        addBrush(page, tr("Background"), name, u"backgroundColour"_s, surface.backgroundColour, group);
 
         if(type == InputType::ComboBox) {
-            addColour(page, tr("Editable background"), name, u"editableBackgroundColour"_s,
-                      surface.editableBackgroundColour, group);
+            addBrush(page, tr("Editable background"), name, u"editableBackgroundColour"_s,
+                     surface.editableBackgroundColour, group);
         }
 
         addNumber(page, tr("Border width"), name, u"borderWidth"_s, surface.borderWidth, 0, 16, 2);
@@ -411,16 +410,16 @@ InputAppearanceEditor::InputAppearanceEditor(AppearancePropertyModel* propertyMo
         addNumber(action, tr("Symbol size"), u"action"_s, u"glyphSize"_s, defaults.action.glyphSize, 0, 64, 2);
         addNumber(action, tr("Symbol thickness"), u"action"_s, u"glyphWidth"_s, defaults.action.glyphWidth, 0, 16, 2);
 
-        static const std::array states{std::pair{u"actionNormal"_s, defaults.actionNormal},
-                                       std::pair{u"actionHovered"_s, defaults.actionHovered},
-                                       std::pair{u"actionPressed"_s, defaults.actionPressed},
-                                       std::pair{u"actionDisabled"_s, defaults.actionDisabled}};
+        const std::array states{std::pair{u"actionNormal"_s, defaults.actionNormal},
+                                std::pair{u"actionHovered"_s, defaults.actionHovered},
+                                std::pair{u"actionPressed"_s, defaults.actionPressed},
+                                std::pair{u"actionDisabled"_s, defaults.actionDisabled}};
 
         for(const auto& [name, state] : states) {
             auto* page       = addPage(name);
             const auto group = stateColourGroup(name);
 
-            addColour(page, tr("Background colour"), name, u"backgroundColour"_s, state.backgroundColour, group);
+            addBrush(page, tr("Background"), name, u"backgroundColour"_s, state.backgroundColour, group);
 
             auto* opacity   = addNumber(page, tr("Background opacity"), name, u"backgroundOpacity"_s,
                                         state.backgroundOpacity, 0, 100, 0);

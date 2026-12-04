@@ -71,7 +71,9 @@ void draw(const QStyleOption& option, QPainter& painter, const QWidget* widget, 
 
     if(state.backgroundOpacity > 0) {
         painter.setOpacity(opacity * state.backgroundOpacity / 100.0);
-        painter.setBrush(resolveBrush(state.backgroundColour, option.palette, group));
+        const auto orientation = option.state & QStyle::State_Horizontal ? Qt::Vertical : Qt::Horizontal;
+        painter.setBrush(resolveBrush(state.backgroundColour, option.palette, group, rect, orientation,
+                                      orientation == Qt::Horizontal && option.direction == Qt::RightToLeft));
         painter.drawRoundedRect(rect, appearance.backgroundRadius, appearance.backgroundRadius);
     }
     if(grip.isEmpty()) {

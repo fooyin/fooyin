@@ -504,8 +504,13 @@ void drawShape(const QStyleOptionTab& option, QPainter& painter, const QWidget* 
         if(width > margin * 2.0) {
             const double offset = std::clamp(appearance.accent.inset, half, std::max(half, height - half));
             const double y = appearance.accent.edge == TabAppearance::Accent::Edge::Outer ? offset : height - offset;
-            painter.setPen(QPen{resolveBrush(appearance.accent.colour, option.palette, group), appearance.accent.width,
-                                Qt::SolidLine, appearance.accent.rounded ? Qt::RoundCap : Qt::FlatCap});
+            const QRectF accent{margin, y - half, width - (margin * 2.0), appearance.accent.width};
+            auto brush = resolveBrush(appearance.accent.colour, option.palette, group, transform.mapRect(accent),
+                                      vertical ? Qt::Vertical : Qt::Horizontal,
+                                      !vertical && option.direction == Qt::RightToLeft);
+            brush.setTransform(transform.inverted());
+            painter.setPen(QPen{brush, appearance.accent.width, Qt::SolidLine,
+                                appearance.accent.rounded ? Qt::RoundCap : Qt::FlatCap});
             painter.drawLine(QPointF{margin, y}, QPointF{width - margin, y});
         }
     }

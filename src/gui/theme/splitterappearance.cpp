@@ -38,14 +38,19 @@ std::expected<SplitterAppearance::State, QString> readState(const QJsonValue& va
         return std::unexpected{object.error()};
     }
 
-    for(const auto& [name, target] : std::array{std::pair{"backgroundColour"_L1, &resolved.backgroundColour},
-                                                std::pair{"gripColour"_L1, &resolved.gripColour}}) {
-        const auto colour = readColourSource(object->value(name), path + u'.' + name, *target);
-        if(!colour) {
-            return std::unexpected{colour.error()};
-        }
-        *target = *colour;
+    const auto backgroundColour = readBrushSource(object->value("backgroundColour"_L1), path + u".backgroundColour"_s,
+                                                  resolved.backgroundColour);
+    if(!backgroundColour) {
+        return std::unexpected{backgroundColour.error()};
     }
+    resolved.backgroundColour = *backgroundColour;
+
+    const auto gripColour
+        = readColourSource(object->value("gripColour"_L1), path + u".gripColour"_s, resolved.gripColour);
+    if(!gripColour) {
+        return std::unexpected{gripColour.error()};
+    }
+    resolved.gripColour = *gripColour;
 
     for(const auto& [name, target] : std::array{std::pair{"backgroundOpacity"_L1, &resolved.backgroundOpacity},
                                                 std::pair{"gripOpacity"_L1, &resolved.gripOpacity}}) {

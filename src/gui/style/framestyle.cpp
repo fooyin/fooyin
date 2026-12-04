@@ -35,6 +35,7 @@
 #include <QVariant>
 
 #include <cmath>
+#include <ranges>
 
 using namespace Qt::StringLiterals;
 
@@ -69,6 +70,24 @@ QColor groupColour(const QStyleOption& option, const Fooyin::ColourSource& colou
     return QColor::fromRgbF(std::lerp(base.redF(), tint.redF(), amount),
                             std::lerp(base.greenF(), tint.greenF(), amount),
                             std::lerp(base.blueF(), tint.blueF(), amount), base.alphaF());
+}
+
+QBrush groupBackgroundBrush(const QStyleOption& option, const Fooyin::GroupBoxAppearance::Colours& colours,
+                            const QRectF& bounds)
+{
+    const auto brush
+        = Fooyin::resolveBrush(colours.backgroundColour, option.palette, Fooyin::Style::colourGroup(option), bounds,
+                               Qt::Horizontal, option.direction == Qt::RightToLeft);
+    if(const auto* source = brush.gradient()) {
+        auto gradient{*source};
+        auto stops = gradient.stops();
+        for(auto& colour : stops | std::views::values) {
+            colour = groupColour(option, colour, colours.backgroundTintColour, colours.backgroundTintOpacity);
+        }
+        gradient.setStops(stops);
+        return QBrush{gradient};
+    }
+    return QBrush{groupColour(option, brush.color(), colours.backgroundTintColour, colours.backgroundTintOpacity)};
 }
 
 QFont titleFont(const QStyleOptionGroupBox& option, const QWidget* widget, const Fooyin::GroupBoxAppearance& appearance)
@@ -168,7 +187,8 @@ void drawRubberBand(const QStyleOptionRubberBand& option, QPainter& painter, con
 
             QPainterPath path;
             path.addRoundedRect(rect, appearance.radius, appearance.radius);
-            painter.fillPath(path, resolveBrush(appearance.backgroundColour, option.palette, group));
+            painter.fillPath(path, resolveBrush(appearance.backgroundColour, option.palette, group, rect,
+                                                Qt::Horizontal, option.direction == Qt::RightToLeft));
 
             if(appearance.borderWidth > 0) {
                 painter.setOpacity(opacity * appearance.borderOpacity / 100.0);
@@ -283,8 +303,7 @@ void drawGroupFrame(const QStyleOptionFrame& option, QPainter& painter, const Gr
         const double radius = std::min({appearance.radius, rect.width() / 2.0, rect.height() / 2.0});
         path.addRoundedRect(rect, radius, radius);
         if(colours.backgroundVisible) {
-            painter.fillPath(path, groupColour(option, colours.backgroundColour, colours.backgroundTintColour,
-                                               colours.backgroundTintOpacity));
+            painter.fillPath(path, groupBackgroundBrush(option, colours, rect));
         }
     }
 

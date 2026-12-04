@@ -19,7 +19,7 @@
 
 #pragma once
 
-#include <gui/coloursource.h>
+#include <gui/brushsource.h>
 
 #include <QJsonObject>
 
@@ -40,7 +40,7 @@ struct SplitterAppearance
 
     struct State
     {
-        ColourSource backgroundColour{QPalette::Highlight};
+        BrushSource backgroundColour{QPalette::Highlight};
         int backgroundOpacity{0};
         ColourSource gripColour{QPalette::WindowText};
         int gripOpacity{40};

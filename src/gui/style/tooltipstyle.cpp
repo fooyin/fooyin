@@ -55,7 +55,8 @@ void drawPanel(const QStyleOption& option, QPainter& painter, const ToolTipAppea
 
     const double opacity = painter.opacity();
     painter.setOpacity(opacity * appearance.backgroundOpacity / 100.0);
-    painter.fillPath(path, resolveBrush(appearance.backgroundColour, palette, QPalette::Inactive));
+    painter.fillPath(path, resolveBrush(appearance.backgroundColour, palette, QPalette::Inactive, rect, Qt::Horizontal,
+                                        option.direction == Qt::RightToLeft));
     painter.setOpacity(opacity);
 
     if(appearance.borderWidth > 0 && appearance.borderOpacity > 0) {

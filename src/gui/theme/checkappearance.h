@@ -27,8 +27,8 @@ struct CheckAppearance
     struct State
     {
         double borderWidth{1.0};
-        ColourSource backgroundColour{QPalette::Base};
-        ColourSource checkedBackgroundColour{QPalette::Highlight};
+        BrushSource backgroundColour{QPalette::Base};
+        BrushSource checkedBackgroundColour{QPalette::Highlight};
         ColourSource borderColour{QPalette::Mid};
         ColourSource checkedBorderColour{QPalette::Highlight};
         ColourSource markColour{QPalette::HighlightedText};

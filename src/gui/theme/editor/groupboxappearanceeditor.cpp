@@ -208,7 +208,7 @@ GroupBoxAppearanceEditor::GroupBoxAppearanceEditor(AppearancePropertyModel* prop
         const auto group = stateColourGroup(name);
 
         addBool(page, tr("Draw background"), name, u"backgroundVisible"_s, colours.backgroundVisible);
-        addColour(page, tr("Background colour"), name, u"backgroundColour"_s, colours.backgroundColour, group);
+        addBrush(page, tr("Background"), name, u"backgroundColour"_s, colours.backgroundColour, group);
         addColour(page, tr("Background tint"), name, u"backgroundTintColour"_s, colours.backgroundTintColour, group);
 
         auto* backgroundTint   = addNumber(page, tr("Background tint amount"), name, u"backgroundTintOpacity"_s,

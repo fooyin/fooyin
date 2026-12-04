@@ -81,11 +81,14 @@ void draw(const QStyle& style, const ScrollBarAppearance& appearance, const QSty
     const bool hovered = enabled && active && (option.state & QStyle::State_MouseOver);
     const bool pressed = enabled && active && (option.state & QStyle::State_Sunken);
     const auto group   = enabled ? colourGroup(option) : QPalette::Disabled;
-    const auto& track  = stateAppearance(appearance.track, enabled, option.state & QStyle::State_MouseOver,
-                                         option.state & QStyle::State_Sunken);
+    const bool upsideDown
+        = option.upsideDown != (option.orientation == Qt::Horizontal && option.direction == Qt::RightToLeft);
+    const auto& track = stateAppearance(appearance.track, enabled, option.state & QStyle::State_MouseOver,
+                                        option.state & QStyle::State_Sunken);
 
     if(track.visible && (option.subControls & QStyle::SC_ScrollBarGroove)) {
-        painter.fillRect(option.rect, resolveBrush(track.backgroundColour, option.palette, group));
+        painter.fillRect(option.rect, resolveBrush(track.backgroundColour, option.palette, group, option.rect,
+                                                   option.orientation, upsideDown));
     }
     if(!(option.subControls & QStyle::SC_ScrollBarSlider)) {
         return;
@@ -115,7 +118,8 @@ void draw(const QStyle& style, const ScrollBarAppearance& appearance, const QSty
     else {
         painter.setPen(Qt::NoPen);
     }
-    painter.setBrush(resolveBrush(state.backgroundColour, option.palette, group));
+    painter.setBrush(
+        resolveBrush(state.backgroundColour, option.palette, group, thumb, option.orientation, upsideDown));
     const double radius = std::min(thumb.width(), thumb.height()) * state.cornerRadius / 200.0;
     painter.drawRoundedRect(thumb, radius, radius);
 
@@ -135,7 +139,8 @@ void drawCorner(const ScrollBarAppearance& appearance, const QStyleOption& optio
 {
     const auto& track = option.state & QStyle::State_Enabled ? appearance.track.normal : appearance.track.disabled;
     if(track.visible) {
-        painter.fillRect(option.rect, resolveBrush(track.backgroundColour, option.palette, colourGroup(option)));
+        painter.fillRect(option.rect, resolveBrush(track.backgroundColour, option.palette, colourGroup(option),
+                                                   option.rect, Qt::Horizontal, option.direction == Qt::RightToLeft));
     }
 }
 

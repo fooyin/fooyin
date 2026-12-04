@@ -108,14 +108,11 @@ std::expected<TabAppearance::Accent, QString> readAccent(const QJsonValue& value
     }
     resolved.rounded = *rounded;
 
-    const std::array colours{std::pair{"colour"_L1, &resolved.colour}};
-    for(const auto& [name, target] : colours) {
-        const auto colour = readColourSource(object->value(name), path + u'.' + name, *target);
-        if(!colour) {
-            return std::unexpected{colour.error()};
-        }
-        *target = *colour;
+    const auto colour = readBrushSource(object->value("colour"_L1), path + u".colour"_s, resolved.colour);
+    if(!colour) {
+        return std::unexpected{colour.error()};
     }
+    resolved.colour = *colour;
 
     const auto edge = object->value("edge"_L1);
     if(!edge.isUndefined()) {

@@ -48,14 +48,19 @@ std::expected<RubberBandAppearance, QString> resolveRubberBandAppearance(const Q
         *target = *number;
     }
 
-    for(const auto& [name, target] : std::array{std::pair{"backgroundColour"_L1, &resolved.backgroundColour},
-                                                std::pair{"borderColour"_L1, &resolved.borderColour}}) {
-        const auto colour = readColourSource(object->value(name), path + u'.' + name, *target);
-        if(!colour) {
-            return std::unexpected{colour.error()};
-        }
-        *target = *colour;
+    const auto backgroundColour = readBrushSource(object->value("backgroundColour"_L1), path + u".backgroundColour"_s,
+                                                  resolved.backgroundColour);
+    if(!backgroundColour) {
+        return std::unexpected{backgroundColour.error()};
     }
+    resolved.backgroundColour = *backgroundColour;
+
+    const auto borderColour
+        = readColourSource(object->value("borderColour"_L1), path + u".borderColour"_s, resolved.borderColour);
+    if(!borderColour) {
+        return std::unexpected{borderColour.error()};
+    }
+    resolved.borderColour = *borderColour;
 
     for(const auto& [name, target] : std::array{std::pair{"backgroundOpacity"_L1, &resolved.backgroundOpacity},
                                                 std::pair{"borderOpacity"_L1, &resolved.borderOpacity}}) {

@@ -57,19 +57,24 @@ std::expected<InputAppearance::Surface, QString> readSurface(const QJsonValue& v
     }
     resolved.borderWidth = *borderWidth;
 
-    for(const auto& [name, target] : std::array{std::pair{"backgroundColour"_L1, &resolved.backgroundColour},
-                                                std::pair{"borderColour"_L1, &resolved.borderColour}}) {
-        const auto field = readColourSource(object->value(name), path + u'.' + name, *target);
-        if(!field) {
-            return std::unexpected{field.error()};
-        }
-        *target = *field;
+    const auto backgroundColour = readBrushSource(object->value("backgroundColour"_L1), path + u".backgroundColour"_s,
+                                                  resolved.backgroundColour);
+    if(!backgroundColour) {
+        return std::unexpected{backgroundColour.error()};
     }
+    resolved.backgroundColour = *backgroundColour;
+
+    const auto borderColour
+        = readColourSource(object->value("borderColour"_L1), path + u".borderColour"_s, resolved.borderColour);
+    if(!borderColour) {
+        return std::unexpected{borderColour.error()};
+    }
+    resolved.borderColour = *borderColour;
 
     if(combo) {
         const auto editableBackgroundColour
-            = readColourSource(object->value("editableBackgroundColour"_L1), path + u".editableBackgroundColour"_s,
-                               resolved.editableBackgroundColour);
+            = readBrushSource(object->value("editableBackgroundColour"_L1), path + u".editableBackgroundColour"_s,
+                              resolved.editableBackgroundColour);
         if(!editableBackgroundColour) {
             return std::unexpected{editableBackgroundColour.error()};
         }
@@ -106,8 +111,14 @@ readActionState(const QJsonValue& value, const QString& path, const InputAppeara
     }
     resolved.borderWidth = *borderWidth;
 
-    for(const auto& [name, target] : std::array{std::pair{"backgroundColour"_L1, &resolved.backgroundColour},
-                                                std::pair{"borderColour"_L1, &resolved.borderColour},
+    const auto backgroundColour = readBrushSource(object->value("backgroundColour"_L1), path + u".backgroundColour"_s,
+                                                  resolved.backgroundColour);
+    if(!backgroundColour) {
+        return std::unexpected{backgroundColour.error()};
+    }
+    resolved.backgroundColour = *backgroundColour;
+
+    for(const auto& [name, target] : std::array{std::pair{"borderColour"_L1, &resolved.borderColour},
                                                 std::pair{"foregroundColour"_L1, &resolved.foregroundColour}}) {
         const auto field = readColourSource(object->value(name), path + u'.' + name, *target);
         if(!field) {

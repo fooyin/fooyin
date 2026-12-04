@@ -19,7 +19,7 @@
 
 #pragma once
 
-#include <gui/coloursource.h>
+#include <gui/brushsource.h>
 
 #include <QJsonObject>
 
@@ -30,7 +30,7 @@ struct RubberBandAppearance
 {
     double radius{3.0};
     double borderWidth{1.0};
-    ColourSource backgroundColour{QPalette::Highlight};
+    BrushSource backgroundColour{QPalette::Highlight};
     int backgroundOpacity{20};
     ColourSource borderColour{QPalette::Highlight};
     int borderOpacity{100};

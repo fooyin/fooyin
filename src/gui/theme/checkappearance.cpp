@@ -49,9 +49,17 @@ std::expected<CheckAppearance::State, QString> readState(const QJsonValue& value
     }
     resolved.borderWidth = *borderWidth;
 
-    const std::array colours{std::pair{"backgroundColour"_L1, &resolved.backgroundColour},
-                             std::pair{"checkedBackgroundColour"_L1, &resolved.checkedBackgroundColour},
-                             std::pair{"borderColour"_L1, &resolved.borderColour},
+    for(const auto& [name, target] :
+        std::array{std::pair{"backgroundColour"_L1, &resolved.backgroundColour},
+                   std::pair{"checkedBackgroundColour"_L1, &resolved.checkedBackgroundColour}}) {
+        const auto brush = readBrushSource(object->value(name), path + u'.' + name, *target);
+        if(!brush) {
+            return std::unexpected{brush.error()};
+        }
+        *target = *brush;
+    }
+
+    const std::array colours{std::pair{"borderColour"_L1, &resolved.borderColour},
                              std::pair{"checkedBorderColour"_L1, &resolved.checkedBorderColour},
                              std::pair{"markColour"_L1, &resolved.markColour},
                              std::pair{"tintColour"_L1, &resolved.tintColour},

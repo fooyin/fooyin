@@ -158,10 +158,11 @@ void drawSurface(const QStyleOption& option, QPainter& painter, bool frame, bool
     const auto& surface = surfaceFor(option, appearance);
     const auto group    = Fooyin::Style::colourGroup(option);
     const auto& colour  = editable ? surface.editableBackgroundColour : surface.backgroundColour;
+    const auto brush    = Fooyin::resolveBrush(colour, option.palette, group, option.rect, Qt::Horizontal,
+                                               option.direction == Qt::RightToLeft);
     const auto background
-        = fill ? Fooyin::Style::animatedBrush(option, widget, Fooyin::Style::TransitionChannel::Background,
-                                              Fooyin::resolveBrush(colour, option.palette, group))
-               : Fooyin::resolveBrush(colour, option.palette, group);
+        = fill ? Fooyin::Style::animatedBrush(option, widget, Fooyin::Style::TransitionChannel::Background, brush)
+               : brush;
 
     if(!frame) {
         if(fill && surface.backgroundVisible) {
@@ -225,7 +226,8 @@ void drawAction(const QStyleOption& option, const QRect& rect, QPainter& painter
     if(state.backgroundOpacity > 0) {
         const double opacity = painter.opacity();
         painter.setOpacity(opacity * state.backgroundOpacity / 100.0);
-        painter.setBrush(Fooyin::resolveBrush(state.backgroundColour, option.palette, group));
+        painter.setBrush(Fooyin::resolveBrush(state.backgroundColour, option.palette, group, body, Qt::Horizontal,
+                                              option.direction == Qt::RightToLeft));
         painter.drawRoundedRect(body, radius, radius);
         painter.setOpacity(opacity);
     }

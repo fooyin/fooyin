@@ -107,7 +107,8 @@ void drawIndicator(const QStyleOption& option, QPainter& painter, bool radio, co
 
     painter.setBrush(
         animatedBrush(option, widget, TransitionChannel::Background,
-                      resolveBrush(checked ? state.checkedBackgroundColour : state.backgroundColour, palette, group)));
+                      resolveBrush(checked ? state.checkedBackgroundColour : state.backgroundColour, palette, group,
+                                   body, Qt::Horizontal, option.direction == Qt::RightToLeft)));
     shape(body, radius);
 
     const auto tint = opacityBrush(resolveBrush(checked ? state.checkedTintColour : state.tintColour, palette, group),

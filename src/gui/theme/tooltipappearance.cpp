@@ -56,8 +56,14 @@ std::expected<ToolTipAppearance, QString> resolveToolTipAppearance(const QJsonOb
         *target = *field;
     }
 
-    for(const auto& [name, target] : std::array{std::pair{"backgroundColour"_L1, &resolved.backgroundColour},
-                                                std::pair{"foregroundColour"_L1, &resolved.foregroundColour},
+    const auto backgroundColour = readBrushSource(object->value("backgroundColour"_L1), path + u".backgroundColour"_s,
+                                                  resolved.backgroundColour);
+    if(!backgroundColour) {
+        return std::unexpected{backgroundColour.error()};
+    }
+    resolved.backgroundColour = *backgroundColour;
+
+    for(const auto& [name, target] : std::array{std::pair{"foregroundColour"_L1, &resolved.foregroundColour},
                                                 std::pair{"borderColour"_L1, &resolved.borderColour}}) {
         const auto colour = readColourSource(object->value(name), path + u'.' + name, *target);
         if(!colour) {

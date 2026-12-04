@@ -173,18 +173,18 @@ CheckAppearanceEditor::CheckAppearanceEditor(AppearancePropertyModel* propertyMo
     }
     mark->addHint(new HintLabel(tr("Marks shrink to fit inside the indicator when necessary."), mark));
 
-    static const std::array stateDefaults{
-        std::pair{u"normal"_s, defaults.normal}, std::pair{u"hovered"_s, defaults.hovered},
-        std::pair{u"pressed"_s, defaults.pressed}, std::pair{u"disabled"_s, defaults.disabled}};
+    const std::array stateDefaults{std::pair{u"normal"_s, defaults.normal}, std::pair{u"hovered"_s, defaults.hovered},
+                                   std::pair{u"pressed"_s, defaults.pressed},
+                                   std::pair{u"disabled"_s, defaults.disabled}};
 
     for(const auto& [name, state] : stateDefaults) {
         auto* page       = addPage(name);
         const auto group = stateColourGroup(name);
 
         addNumber(page, tr("Border width"), name, u"borderWidth"_s, state.borderWidth, 0, 32, 2);
-        addColour(page, tr("Unchecked background"), name, u"backgroundColour"_s, state.backgroundColour, group);
-        addColour(page, tr("Checked background"), name, u"checkedBackgroundColour"_s, state.checkedBackgroundColour,
-                  group);
+        addBrush(page, tr("Unchecked background"), name, u"backgroundColour"_s, state.backgroundColour, group);
+        addBrush(page, tr("Checked background"), name, u"checkedBackgroundColour"_s, state.checkedBackgroundColour,
+                 group);
         addColour(page, tr("Unchecked border"), name, u"borderColour"_s, state.borderColour, group);
         addColour(page, tr("Checked border"), name, u"checkedBorderColour"_s, state.checkedBorderColour, group);
         addColour(page, radio ? tr("Dot colour") : tr("Checkmark colour"), name, u"markColour"_s, state.markColour,

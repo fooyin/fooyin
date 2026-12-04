@@ -256,8 +256,7 @@ ScrollBarAppearanceEditor::ScrollBarAppearanceEditor(AppearancePropertyModel* pr
     for(const auto& [name, state] : trackDefaults) {
         auto* page = addPage(name);
         addBool(page, tr("Visible track"), name, u"visible"_s, state.visible);
-        addColour(page, tr("Background colour"), name, u"backgroundColour"_s, state.backgroundColour,
-                  stateColourGroup(name));
+        addBrush(page, tr("Background"), name, u"backgroundColour"_s, state.backgroundColour, stateColourGroup(name));
     }
 
     const std::array thumbDefaults{std::pair{u"normal"_s, defaults.normal}, std::pair{u"hovered"_s, defaults.hovered},
@@ -277,7 +276,7 @@ ScrollBarAppearanceEditor::ScrollBarAppearanceEditor(AppearancePropertyModel* pr
 
         addNumber(page, tr("Border width"), name, u"borderWidth"_s, state.borderWidth, 0, 32, 2);
         const auto group = stateColourGroup(name);
-        addColour(page, tr("Background colour"), name, u"backgroundColour"_s, state.backgroundColour, group);
+        addBrush(page, tr("Background"), name, u"backgroundColour"_s, state.backgroundColour, group);
         addColour(page, tr("Border colour"), name, u"borderColour"_s, state.borderColour, group);
     }
 

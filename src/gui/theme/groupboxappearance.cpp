@@ -140,8 +140,14 @@ std::expected<GroupBoxAppearance::Colours, QString> readColours(const QJsonValue
     }
     resolved.backgroundVisible = *visible;
 
-    const std::array colours{std::pair{"backgroundColour"_L1, &resolved.backgroundColour},
-                             std::pair{"backgroundTintColour"_L1, &resolved.backgroundTintColour},
+    const auto backgroundColour = readBrushSource(object->value("backgroundColour"_L1), path + u".backgroundColour"_s,
+                                                  resolved.backgroundColour);
+    if(!backgroundColour) {
+        return std::unexpected{backgroundColour.error()};
+    }
+    resolved.backgroundColour = *backgroundColour;
+
+    const std::array colours{std::pair{"backgroundTintColour"_L1, &resolved.backgroundTintColour},
                              std::pair{"borderColour"_L1, &resolved.borderColour},
                              std::pair{"borderTintColour"_L1, &resolved.borderTintColour},
                              std::pair{"titleColour"_L1, &resolved.titleColour}};

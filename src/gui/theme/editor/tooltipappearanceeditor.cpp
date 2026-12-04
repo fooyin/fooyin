@@ -103,7 +103,7 @@ ToolTipAppearanceEditor::ToolTipAppearanceEditor(AppearancePropertyModel* proper
     addNumber(dimensions, tr("Corner radius"), {}, u"radius"_s, defaults.radius, 0, 128, 2);
 
     auto* background = addPage(u"background"_s);
-    addColour(background, tr("Colour"), {}, u"backgroundColour"_s, defaults.backgroundColour, QPalette::Inactive);
+    addBrush(background, tr("Background"), {}, u"backgroundColour"_s, defaults.backgroundColour, QPalette::Inactive);
     auto* backgroundOpacity
         = addNumber(background, tr("Opacity"), {}, u"backgroundOpacity"_s, defaults.backgroundOpacity, 0, 100, 0);
     backgroundOpacity->suffix = tr(" %");

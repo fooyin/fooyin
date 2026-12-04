@@ -67,7 +67,7 @@ struct TabAppearance
         double inset{2.0};
         Edge edge{Edge::Page};
         bool rounded{true};
-        ColourSource colour{QPalette::Highlight};
+        BrushSource colour{QPalette::Highlight};
 
         bool operator==(const Accent& other) const = default;
     };

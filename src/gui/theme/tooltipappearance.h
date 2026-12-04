@@ -19,7 +19,7 @@
 
 #pragma once
 
-#include <gui/coloursource.h>
+#include <gui/brushsource.h>
 
 #include <QJsonObject>
 
@@ -31,7 +31,7 @@ struct ToolTipAppearance
     int padding{5};
     double radius{4.0};
     double borderWidth{1.0};
-    ColourSource backgroundColour{QPalette::ToolTipBase};
+    BrushSource backgroundColour{QPalette::ToolTipBase};
     int backgroundOpacity{100};
     ColourSource foregroundColour{QPalette::ToolTipText};
     ColourSource borderColour{QPalette::ToolTipText};

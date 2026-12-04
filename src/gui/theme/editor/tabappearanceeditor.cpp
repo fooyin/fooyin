@@ -360,7 +360,7 @@ TabAppearanceEditor::TabAppearanceEditor(AppearancePropertyModel* propertyModel)
               defaults.accent.edge == TabAppearance::Accent::Edge::Outer ? u"outer"_s : u"page"_s,
               {{tr("Page edge"), u"page"_s}, {tr("Outer edge"), u"outer"_s}});
     addBool(accent, tr("Rounded ends"), u"accent"_s, u"rounded"_s, defaults.accent.rounded);
-    addColour(accent, tr("Colour"), u"accent"_s, u"colour"_s, defaults.accent.colour);
+    addBrush(accent, tr("Brush"), u"accent"_s, u"colour"_s, defaults.accent.colour);
 
     auto* focus = addPage(u"focus"_s);
     addNumber(focus, tr("Border width"), u"focus"_s, u"borderWidth"_s, defaults.focus.borderWidth, 0, 32, 2);
