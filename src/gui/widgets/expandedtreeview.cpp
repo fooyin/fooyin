@@ -1763,15 +1763,14 @@ void ExpandedTreeView::setExpandedIndex(const QModelIndex& index)
     }
 
     // Opposite sides of adjacent icon rows share an insertion point
-    const bool relocating = switching && !previousSnapshot.isNull() && !snapshot.isNull() && iconView
-                         && previousRow != iconView->expansionRow(expanded, p->m_expansionAbove);
+    const bool relocating
+        = switching && iconView && previousRow != iconView->expansionRow(expanded, p->m_expansionAbove);
     // Animate whichever side has a snapshot when the other expansion is too large
-    const bool closingOnly = switching && !previousSnapshot.isNull() && snapshot.isNull();
-    const bool animate
-        = canAnimate && (opening || closing || relocating || closingOnly || (switching && previousSnapshot.isNull()));
+    const bool closingOnly = relocating && !previousSnapshot.isNull() && snapshot.isNull();
+    const bool animate     = canAnimate && (opening || closing || relocating);
 
     if(animate && (!snapshot.isNull() || closingOnly)) {
-        const bool closePrevious         = relocating || closingOnly;
+        const bool closePrevious         = relocating && !previousSnapshot.isNull();
         p->m_expansionSnapshot           = std::move(snapshot);
         p->m_expansionPreviousSnapshot   = std::move(previousSnapshot);
         p->m_expansionAnimationViewSize  = size();
@@ -1787,7 +1786,7 @@ void ExpandedTreeView::setExpandedIndex(const QModelIndex& index)
             p->m_expansionAnimation.setEasingCurve(QEasingCurve::InOutQuad);
             p->m_expansionAnimation.setKeyValues(
                 {{0.0, p->m_expansionAnimationHeight}, {1.0, closingOnly ? 0 : targetHeight}});
-            if(relocating) {
+            if(closePrevious && !closingOnly) {
                 p->m_expansionAnimation.setKeyValueAt(0.5, 0);
             }
             p->m_expansionAnimation.setCurrentTime(0);
