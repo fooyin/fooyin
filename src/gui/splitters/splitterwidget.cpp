@@ -33,7 +33,6 @@
 #include <QJsonArray>
 #include <QJsonObject>
 #include <QMenu>
-#include <QMouseEvent>
 #include <QSplitter>
 
 using namespace Qt::StringLiterals;
@@ -55,16 +54,11 @@ public:
     [[nodiscard]] QSize sizeHint() const override;
 
 protected:
-    void mousePressEvent(QMouseEvent* event) override;
-    void mouseMoveEvent(QMouseEvent* event) override;
-    void mouseReleaseEvent(QMouseEvent* event) override;
-    void enterEvent(QEnterEvent* event) override;
     void paintEvent(QPaintEvent* event) override;
 
 private:
     bool m_showHandle{true};
     int m_customSize{-1};
-    bool m_lockHandle{false};
 };
 
 void SplitterHandle::showHandle(bool show)
@@ -75,7 +69,7 @@ void SplitterHandle::showHandle(bool show)
 
 void SplitterHandle::setHandleLocked(bool locked)
 {
-    m_lockHandle = locked;
+    setEnabled(!locked);
 }
 
 void SplitterHandle::setHandleSize(int size)
@@ -98,48 +92,6 @@ QSize SplitterHandle::sizeHint() const
     }
 
     return size;
-}
-
-void SplitterHandle::mousePressEvent(QMouseEvent* event)
-{
-    if(m_lockHandle) {
-        event->ignore();
-    }
-    else {
-        FySplitterHandle::mousePressEvent(event);
-    }
-}
-
-void SplitterHandle::mouseMoveEvent(QMouseEvent* event)
-{
-    if(m_lockHandle) {
-        event->ignore();
-    }
-    else {
-        FySplitterHandle::mouseMoveEvent(event);
-    }
-}
-
-void SplitterHandle::mouseReleaseEvent(QMouseEvent* event)
-{
-    if(m_lockHandle) {
-        event->ignore();
-    }
-    else {
-        FySplitterHandle::mouseReleaseEvent(event);
-    }
-}
-
-void SplitterHandle::enterEvent(QEnterEvent* event)
-{
-    FySplitterHandle::enterEvent(event);
-
-    if(m_lockHandle) {
-        setCursor({});
-    }
-    else {
-        setCursor(orientation() == Qt::Horizontal ? Qt::SplitHCursor : Qt::SplitVCursor);
-    }
 }
 
 void SplitterHandle::paintEvent(QPaintEvent* event)
