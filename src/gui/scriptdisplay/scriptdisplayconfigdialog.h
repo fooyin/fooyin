@@ -28,6 +28,7 @@ class QTabWidget;
 
 namespace Fooyin {
 class BackgroundConfigWidget;
+class BrushSourceButton;
 class ColourButton;
 class FontButton;
 class ScriptTextEdit;
@@ -60,7 +61,7 @@ private:
     FontButton* m_font;
 
     ColourButton* m_textColour;
-    ColourButton* m_backgroundColour;
+    BrushSourceButton* m_backgroundColour;
     ColourButton* m_linkColour;
 };
 } // namespace Fooyin

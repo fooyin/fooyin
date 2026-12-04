@@ -85,6 +85,7 @@ constexpr auto TrackPreferenceKey     = "TextWidget/TrackPreference";
 
 Q_LOGGING_CATEGORY(SCRIPT_DISPLAY, "fy.scriptdisplay")
 
+namespace Fooyin {
 namespace {
 QFont fontFromString(const QString& fontString)
 {
@@ -101,6 +102,21 @@ QString normaliseColour(const QString& colour)
     return parsedColour.isValid() ? parsedColour.name(QColor::HexArgb) : QString{};
 }
 
+std::optional<BrushSource> readBackgroundBrush(const QJsonValue& value, const std::optional<BrushSource>& fallback = {})
+{
+    if(value.isUndefined()) {
+        return fallback;
+    }
+    if(value.isString()) {
+        const QColor colour{value.toString()};
+        return colour.isValid() ? std::optional<BrushSource>{colour} : std::nullopt;
+    }
+    if(const auto brush = readBrushSource(value, QString{})) {
+        return *brush;
+    }
+    return {};
+}
+
 QString alignmentToCss(const int alignment)
 {
     if((alignment & Qt::AlignRight) != 0) {
@@ -113,7 +129,6 @@ QString alignmentToCss(const int alignment)
 }
 } // namespace
 
-namespace Fooyin {
 // Used to make QTextBrowser::setViewportMargins public
 class TextBrowser : public QTextBrowser
 {
@@ -190,6 +205,7 @@ ScriptDisplay::ScriptDisplay(Application* core, TrackSelectionController* trackS
                 updateText();
             }
             else if(changes.palette) {
+                update();
                 m_text->viewport()->update();
             }
         });
@@ -221,11 +237,11 @@ ScriptDisplay::ConfigData ScriptDisplay::defaultConfig() const
     auto config{factoryConfig()};
     config.background.loadLayout(QJsonObject::fromVariantMap(m_settings->fileValue(BackgroundKey).toMap()));
 
-    config.script              = m_settings->fileValue(ScriptKey, config.script).toString();
-    config.font                = m_settings->fileValue(FontKey, config.font).toString();
-    config.bgColour            = normaliseColour(m_settings->fileValue(BackgroundColourKey, {}).toString());
-    config.fgColour            = normaliseColour(m_settings->fileValue(ForegroundColourKey, {}).toString());
-    config.linkColour          = normaliseColour(m_settings->fileValue(LinkColourKey, {}).toString());
+    config.script          = m_settings->fileValue(ScriptKey, config.script).toString();
+    config.font            = m_settings->fileValue(FontKey, config.font).toString();
+    config.backgroundBrush = readBackgroundBrush(QJsonValue::fromVariant(m_settings->fileValue(BackgroundColourKey)));
+    config.fgColour        = normaliseColour(m_settings->fileValue(ForegroundColourKey, {}).toString());
+    config.linkColour      = normaliseColour(m_settings->fileValue(LinkColourKey, {}).toString());
     config.horizontalAlignment = m_settings->fileValue(HorizontalAlignmentKey, config.horizontalAlignment).toInt();
     config.verticalAlignment   = m_settings->fileValue(VerticalAlignmentKey, config.verticalAlignment).toInt();
     config.showScrollBar       = m_settings->fileValue(ScrollBarKey, config.showScrollBar).toBool();
@@ -248,7 +264,7 @@ ScriptDisplay::ConfigData ScriptDisplay::factoryConfig()
 $crlf()
 <alpha=190>%2</alpha>)"_s.arg(tr("Script Display"), tr("Right-click to configure this panel.")),
         .font   = {},
-        .bgColour            = {},
+        .backgroundBrush     = {},
         .fgColour            = {},
         .linkColour          = {},
         .horizontalAlignment = Qt::AlignLeft,
@@ -265,7 +281,7 @@ void ScriptDisplay::applyConfig(const ConfigData& config)
 {
     m_config.script              = config.script;
     m_config.font                = config.font;
-    m_config.bgColour            = normaliseColour(config.bgColour);
+    m_config.backgroundBrush     = config.backgroundBrush;
     m_config.fgColour            = normaliseColour(config.fgColour);
     m_config.linkColour          = normaliseColour(config.linkColour);
     m_config.horizontalAlignment = config.horizontalAlignment;
@@ -290,7 +306,9 @@ void ScriptDisplay::saveDefaults(const ConfigData& config) const
 {
     m_settings->fileSet(ScriptKey, config.script);
     m_settings->fileSet(FontKey, config.font);
-    m_settings->fileSet(BackgroundColourKey, normaliseColour(config.bgColour));
+    m_settings->fileSet(BackgroundColourKey, config.backgroundBrush
+                                                 ? QVariant{brushSourceToJson(*config.backgroundBrush).toVariantMap()}
+                                                 : QVariant{});
     m_settings->fileSet(ForegroundColourKey, normaliseColour(config.fgColour));
     m_settings->fileSet(LinkColourKey, normaliseColour(config.linkColour));
     m_settings->fileSet(HorizontalAlignmentKey, config.horizontalAlignment);
@@ -326,7 +344,7 @@ ScriptDisplay::ConfigData ScriptDisplay::configFromLayout(const QJsonObject& lay
 
     config.script              = layout.value("Script"_L1).toString(config.script);
     config.font                = layout.value("Font"_L1).toString(config.font);
-    config.bgColour            = normaliseColour(layout.value("BackgroundColour"_L1).toString(config.bgColour));
+    config.backgroundBrush     = readBackgroundBrush(layout.value("BackgroundColour"_L1), config.backgroundBrush);
     config.fgColour            = normaliseColour(layout.value("ForegroundColour"_L1).toString(config.fgColour));
     config.linkColour          = normaliseColour(layout.value("LinkColour"_L1).toString(config.linkColour));
     config.horizontalAlignment = layout.value("HorizontalAlignment"_L1).toInt(config.horizontalAlignment);
@@ -348,9 +366,10 @@ ScriptDisplay::ConfigData ScriptDisplay::configFromLayout(const QJsonObject& lay
 void ScriptDisplay::saveConfigToLayout(const ConfigData& config, QJsonObject& layout)
 {
     config.background.saveLayout(layout);
-    layout["Script"_L1]              = config.script;
-    layout["Font"_L1]                = config.font;
-    layout["BackgroundColour"_L1]    = normaliseColour(config.bgColour);
+    layout["Script"_L1] = config.script;
+    layout["Font"_L1]   = config.font;
+    layout["BackgroundColour"_L1]
+        = config.backgroundBrush ? QJsonValue{brushSourceToJson(*config.backgroundBrush)} : QJsonValue{};
     layout["ForegroundColour"_L1]    = normaliseColour(config.fgColour);
     layout["LinkColour"_L1]          = normaliseColour(config.linkColour);
     layout["HorizontalAlignment"_L1] = config.horizontalAlignment;
@@ -458,9 +477,13 @@ void ScriptDisplay::resizeEvent(QResizeEvent* event)
     updateViewportAlignment();
 }
 
-void ScriptDisplay::paintEvent(QPaintEvent*)
+void ScriptDisplay::paintEvent(QPaintEvent* /*event*/)
 {
     QPainter painter{this};
+    if(m_config.backgroundBrush) {
+        painter.fillRect(rect(),
+                         resolveBrush(*m_config.backgroundBrush, palette(), palette().currentColorGroup(), rect()));
+    }
     m_background->draw(painter);
 }
 
@@ -473,32 +496,15 @@ void ScriptDisplay::applyAppearance()
         m_text->setFont(fontFromString(m_config.font));
     }
 
-    const bool customBackground = !m_config.bgColour.isEmpty();
-    if(customBackground) {
-        QPalette pal{palette()};
-        pal.setColor(QPalette::Window, QColor{m_config.bgColour});
-        setPalette(pal);
-    }
-    else {
-        setPalette(QPalette{});
-    }
-    setAutoFillBackground(customBackground);
-
-    const bool fillBrowserBackground
-        = customBackground && m_config.background.imageMode == static_cast<int>(BackgroundImageMode::None);
     QPalette browserPalette{m_text->palette()};
-    if(fillBrowserBackground) {
-        browserPalette.setColor(QPalette::Base, QColor{m_config.bgColour});
-    }
-    else {
-        browserPalette.setBrush(QPalette::Base, Qt::NoBrush);
-    }
+    browserPalette.setBrush(QPalette::Base, Qt::NoBrush);
     m_text->setPalette(browserPalette);
-    m_text->viewport()->setAutoFillBackground(fillBrowserBackground);
+    m_text->viewport()->setAutoFillBackground(false);
 
     m_text->show();
     m_text->setVerticalScrollBarPolicy(m_config.showScrollBar ? Qt::ScrollBarAsNeeded : Qt::ScrollBarAlwaysOff);
     updateViewportAlignment();
+    update();
 }
 
 void ScriptDisplay::updateText()

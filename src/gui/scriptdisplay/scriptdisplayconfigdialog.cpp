@@ -20,6 +20,7 @@
 #include "scriptdisplayconfigdialog.h"
 
 #include <gui/widgets/backgroundconfigwidget.h>
+#include <gui/widgets/brushsourcebutton.h>
 #include <gui/widgets/colourbutton.h>
 #include <gui/widgets/fontbutton.h>
 #include <gui/widgets/scriptlineedit.h>
@@ -67,7 +68,7 @@ ScriptDisplayConfigDialog::ScriptDisplayConfigDialog(ScriptDisplay* widget, QWid
     , m_verticalAlignment{new QComboBox(this)}
     , m_font{new FontButton(tr("Default") + u":"_s, true, this)}
     , m_textColour{new ColourButton(tr("Text"), true, this)}
-    , m_backgroundColour{new ColourButton(tr("Background"), true, this)}
+    , m_backgroundColour{new BrushSourceButton(tr("Background"), true, this, true)}
     , m_linkColour{new ColourButton(tr("Links"), true, this)}
 {
     auto* layout{contentLayout()};
@@ -104,7 +105,10 @@ ScriptDisplayConfigDialog::ScriptDisplayConfigDialog(ScriptDisplay* widget, QWid
     auto* colourGroup  = new QGroupBox(tr("Colours"), m_styleTab);
     auto* colourLayout = new QGridLayout(colourGroup);
 
-    ColourButton::alignLabels({m_textColour, m_backgroundColour, m_linkColour});
+    const int colourLabelWidth
+        = ColourButton::alignLabels({m_textColour, m_linkColour}, m_backgroundColour->labelWidthHint());
+    m_backgroundColour->setLabelWidth(colourLabelWidth);
+    m_backgroundColour->setSwatchOnly(true);
 
     colourLayout->addWidget(m_textColour, 0, 0, 1, 2);
     colourLayout->addWidget(m_backgroundColour, 1, 0, 1, 2);
@@ -146,9 +150,7 @@ ScriptDisplay::ConfigData ScriptDisplayConfigDialog::config() const
 
         .font = m_font->isChecked() ? m_font->buttonFont().toString() : QString{},
 
-        .bgColour = m_backgroundColour->isChecked()
-                      ? normaliseColour(m_backgroundColour->colour().name(QColor::HexArgb))
-                      : QString{},
+        .backgroundBrush = m_backgroundColour->isChecked() ? std::optional{m_backgroundColour->value()} : std::nullopt,
         .fgColour
         = m_textColour->isChecked() ? normaliseColour(m_textColour->colour().name(QColor::HexArgb)) : QString{},
         .linkColour
@@ -175,8 +177,9 @@ void ScriptDisplayConfigDialog::setConfig(const ScriptDisplay::ConfigData& confi
     m_textColour->setChecked(!config.fgColour.isEmpty());
     m_textColour->setColour(colourOrDefault(config.fgColour, widget()->palette().color(QPalette::WindowText)));
 
-    m_backgroundColour->setChecked(!config.bgColour.isEmpty());
-    m_backgroundColour->setColour(colourOrDefault(config.bgColour, widget()->palette().color(QPalette::Window)));
+    m_backgroundColour->setChecked(config.backgroundBrush.has_value());
+    m_backgroundColour->setValue(config.backgroundBrush.value_or(BrushSource{QPalette::Window}), widget()->palette(),
+                                 widget()->palette().currentColorGroup());
 
     m_linkColour->setChecked(!config.linkColour.isEmpty());
     m_linkColour->setColour(colourOrDefault(config.linkColour, widget()->palette().color(QPalette::Link)));
@@ -193,7 +196,7 @@ void ScriptDisplayConfigDialog::mergeExternalConfig(const ScriptDisplay::ConfigD
                                                     const ScriptDisplay::ConfigData& current)
 {
     mergeExternalFields(previous, current, &ScriptDisplay::ConfigData::script, &ScriptDisplay::ConfigData::font,
-                        &ScriptDisplay::ConfigData::bgColour, &ScriptDisplay::ConfigData::fgColour,
+                        &ScriptDisplay::ConfigData::backgroundBrush, &ScriptDisplay::ConfigData::fgColour,
                         &ScriptDisplay::ConfigData::linkColour, &ScriptDisplay::ConfigData::horizontalAlignment,
                         &ScriptDisplay::ConfigData::verticalAlignment, &ScriptDisplay::ConfigData::showScrollBar,
                         &ScriptDisplay::ConfigData::trackPreference, &ScriptDisplay::ConfigData::background);

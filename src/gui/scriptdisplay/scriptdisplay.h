@@ -21,11 +21,14 @@
 
 #include <core/scripting/scriptparser.h>
 #include <core/track.h>
+#include <gui/brushsource.h>
 #include <gui/fywidget.h>
 #include <gui/trackdisplay.h>
 #include <gui/widgets/backgroundconfig.h>
 
 #include <QString>
+
+#include <optional>
 
 class QContextMenuEvent;
 class QHBoxLayout;
@@ -62,7 +65,7 @@ public:
     {
         QString script;
         QString font;
-        QString bgColour;
+        std::optional<BrushSource> backgroundBrush;
         QString fgColour;
         QString linkColour;
         int horizontalAlignment{Qt::AlignLeft};
