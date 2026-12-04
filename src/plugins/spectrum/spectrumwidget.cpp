@@ -674,7 +674,17 @@ SpectrumWidget::ConfigData SpectrumWidget::configFromLayout(const QJsonObject& l
                 }
             };
 
-            setColour(u"BackgroundColour"_s, Colours::Type::Background);
+            const auto background = layout.value("BackgroundColour"_L1);
+            if(background.isString()) {
+                if(const QColor colour{background.toString()}; colour.isValid()) {
+                    colours.setBackground(colour);
+                }
+            }
+            else if(background.isObject()) {
+                if(const auto brush = readBrushSource(background, QString{})) {
+                    colours.setBackground(*brush);
+                }
+            }
             setColour(u"PeaksColour"_s, Colours::Type::Peaks);
             setColour(u"TextColour"_s, Colours::Type::Text);
             setColour(u"HorizontalGridColour"_s, Colours::Type::HorizontalGrid);
@@ -712,9 +722,7 @@ SpectrumWidget::ConfigData SpectrumWidget::configFromLayout(const QJsonObject& l
                 colours.setLegacyGradient(gradient);
             }
 
-            if(!colours.isEmpty()) {
-                config.colours = QVariant::fromValue(colours);
-            }
+            config.colours = colours.isEmpty() ? QVariant{} : QVariant::fromValue(colours);
         }
         else {
             config.colours = QVariant{};
@@ -789,7 +797,8 @@ void SpectrumWidget::saveConfigToLayout(const ConfigData& config, QJsonObject& l
         }
     };
 
-    saveColour(u"BackgroundColour"_s, Colours::Type::Background);
+    const auto& backgroundBrush   = colours.customBackground();
+    layout["BackgroundColour"_L1] = backgroundBrush ? QJsonValue{brushSourceToJson(*backgroundBrush)} : QJsonValue{};
     saveColour(u"PeaksColour"_s, Colours::Type::Peaks);
     saveColour(u"TextColour"_s, Colours::Type::Text);
     saveColour(u"HorizontalGridColour"_s, Colours::Type::HorizontalGrid);

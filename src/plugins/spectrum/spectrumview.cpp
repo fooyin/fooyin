@@ -248,7 +248,9 @@ void SpectrumView::paintEvent(QPaintEvent* /*event*/)
 #endif
 
     QPainter painter{this};
-    painter.fillRect(rect(), colours().colour(Colours::Type::Background, palette()));
+    const auto customColours{colours()};
+    painter.fillRect(rect(),
+                     resolveBrush(customColours.backgroundBrush(), palette(), palette().currentColorGroup(), rect()));
     m_background->draw(painter);
     painter.setRenderHint(QPainter::Antialiasing, false);
     paint(painter, rect(), palette());

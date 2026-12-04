@@ -35,12 +35,11 @@ class Colours
 {
 public:
     static constexpr qint32 Magic   = 0x5350434F;
-    static constexpr qint32 Version = 2;
+    static constexpr qint32 Version = 3;
 
     enum class Type : uint8_t
     {
-        Background = 0,
-        BarGradient,
+        BarGradient = 1,
         Peaks,
         Text,
         HorizontalGrid,
@@ -53,9 +52,6 @@ public:
     void setColour(Type type, const QColor& colour)
     {
         switch(type) {
-            case Type::Background:
-                m_background = colour;
-                break;
             case Type::BarGradient:
                 if(colour.isValid()) {
                     setGradient(BrushSource{colour});
@@ -86,6 +82,11 @@ public:
                 m_blackKey = colour;
                 break;
         }
+    }
+
+    void setBackground(const BrushSource& brush)
+    {
+        m_background = brush;
     }
 
     void setGradient(const BrushSource& brush)
@@ -130,6 +131,17 @@ public:
                                      {.position = 1.0, .colour = low}}};
     }
 
+    [[nodiscard]] const BrushSource& backgroundBrush() const
+    {
+        static constexpr BrushSource fallback{QPalette::Window};
+        return m_background ? *m_background : fallback;
+    }
+
+    [[nodiscard]] const std::optional<BrushSource>& customBackground() const
+    {
+        return m_background;
+    }
+
     [[nodiscard]] BrushSource gradient(const QPalette& palette) const
     {
         return m_barGradient ? *m_barGradient : defaultGradient(palette);
@@ -143,8 +155,6 @@ public:
     [[nodiscard]] QColor customColour(Type type) const
     {
         switch(type) {
-            case Type::Background:
-                return m_background;
             case Type::BarGradient:
                 return m_barGradient ? colour(type, QPalette{}) : QColor{};
             case Type::Peaks:
@@ -190,8 +200,6 @@ public:
     [[nodiscard]] QColor colour(Type type, const QPalette& palette) const
     {
         switch(type) {
-            case Type::Background:
-                return m_background.isValid() ? m_background : palette.color(QPalette::Window);
             case Type::BarGradient: {
                 const auto brush = resolveBrush(gradient(palette), palette, QPalette::Active, QRectF{0, 0, 1, 1});
                 return brush.gradient() ? brush.gradient()->stops().front().second : brush.color();
@@ -217,7 +225,7 @@ public:
 
     [[nodiscard]] bool isEmpty() const
     {
-        return !m_background.isValid() && !m_barGradient.has_value() && !m_peaks.isValid() && !m_text.isValid()
+        return !m_background.has_value() && !m_barGradient.has_value() && !m_peaks.isValid() && !m_text.isValid()
             && !m_horizontalGrid.isValid() && !m_verticalGrid.isValid() && !m_octaveGrid.isValid()
             && !m_whiteKey.isValid() && !m_blackKey.isValid();
     }
@@ -226,7 +234,7 @@ public:
     {
         stream << Magic;
         stream << Version;
-        stream << colours.m_background;
+        stream << (colours.m_background ? brushSourceToJson(*colours.m_background) : QJsonObject{});
         stream << (colours.m_barGradient ? brushSourceToJson(*colours.m_barGradient) : QJsonObject{});
         stream << colours.m_peaks;
         stream << colours.m_text;
@@ -240,6 +248,7 @@ public:
 
     friend QDataStream& operator>>(QDataStream& stream, Colours& colours)
     {
+        colours = {};
         qint32 magic{0};
         qint32 version{0};
 
@@ -247,13 +256,35 @@ public:
         stream >> magic;
         stream >> version;
 
-        if(magic != Magic || (version != 1 && version != Version)) {
+        if(magic != Magic || version < 1 || version > Version) {
             stream.rollbackTransaction();
             colours = {};
             return stream;
         }
 
-        stream >> colours.m_background;
+        const auto readBrush = [&stream](std::optional<BrushSource>& target) {
+            QJsonObject source;
+            stream >> source;
+            if(!source.isEmpty()) {
+                if(const auto brush = readBrushSource(source, QString{})) {
+                    target = *brush;
+                }
+                else {
+                    stream.setStatus(QDataStream::ReadCorruptData);
+                }
+            }
+        };
+
+        if(version < 3) {
+            QColor background;
+            stream >> background;
+            if(background.isValid()) {
+                colours.m_background = background;
+            }
+        }
+        else {
+            readBrush(colours.m_background);
+        }
 
         if(version == 1) {
             std::vector<QColor> legacy;
@@ -261,19 +292,7 @@ public:
             colours.setLegacyGradient(legacy);
         }
         else {
-            QJsonObject source;
-            stream >> source;
-
-            colours.m_barGradient.reset();
-
-            if(!source.isEmpty()) {
-                if(const auto brush = readBrushSource(source, QString{})) {
-                    colours.m_barGradient = *brush;
-                }
-                else {
-                    stream.setStatus(QDataStream::ReadCorruptData);
-                }
-            }
+            readBrush(colours.m_barGradient);
         }
         stream >> colours.m_peaks;
         stream >> colours.m_text;
@@ -301,7 +320,7 @@ private:
                       blend(base.blue(), accent.blue()), blend(base.alpha(), accent.alpha())};
     }
 
-    QColor m_background;
+    std::optional<BrushSource> m_background;
     std::optional<BrushSource> m_barGradient;
     QColor m_peaks;
     QColor m_text;

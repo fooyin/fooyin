@@ -89,7 +89,8 @@ private:
                                                                         int maxPriority, qreal dpr) const;
     [[nodiscard]] std::vector<AmplitudeLabel> amplitudeLabels(const QFontMetrics& metrics, int height,
                                                               const QRect& plotRect) const;
-    void drawKeyBackgrounds(QPainter& painter, const SpectrumPlotGeometry& geometry, const QPalette& palette) const;
+    void drawKeyBackgrounds(QPainter& painter, const SpectrumPlotGeometry& geometry, const QSize& size,
+                            const QPalette& palette) const;
 
     SpectrumWidget::ConfigData m_config;
 };

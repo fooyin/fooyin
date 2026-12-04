@@ -90,7 +90,7 @@ private:
     QGroupBox* m_colourGroup;
     QCheckBox* m_barGradientEnabled;
     ColourButton* m_textColour;
-    ColourButton* m_backgroundColour;
+    BrushSourceButton* m_backgroundColour;
     BrushSourceButton* m_barGradient;
     ColourButton* m_peaksColour;
     ColourButton* m_horizontalGridColour;

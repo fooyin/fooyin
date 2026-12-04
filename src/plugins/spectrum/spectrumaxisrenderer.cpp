@@ -30,7 +30,7 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
-#include <utility>
+#include <ranges>
 
 using namespace Qt::StringLiterals;
 
@@ -278,7 +278,7 @@ void SpectrumAxisRenderer::paint(QPainter& painter, const SpectrumPlotGeometry& 
                                         ? customColours.colour(Colours::Type::OctaveGrid, palette)
                                         : customColours.colour(Colours::Type::VerticalGrid, palette);
 
-    drawKeyBackgrounds(painter, geometry, palette);
+    drawKeyBackgrounds(painter, geometry, size, palette);
 
     if(m_config.showHorizontalGrid) {
         painter.setPen(cosmeticPen(gridColour));
@@ -722,7 +722,7 @@ SpectrumAxisRenderer::amplitudeLabels(const QFontMetrics& metrics, int height, c
 }
 
 void SpectrumAxisRenderer::drawKeyBackgrounds(QPainter& painter, const SpectrumPlotGeometry& geometry,
-                                              const QPalette& palette) const
+                                              const QSize& size, const QPalette& palette) const
 {
     if(m_config.labelMode != LabelMode::Notes || geometry.plotRect.isEmpty()) {
         return;
@@ -734,12 +734,26 @@ void SpectrumAxisRenderer::drawKeyBackgrounds(QPainter& painter, const SpectrumP
         return;
     }
 
-    const Colours customColours  = m_config.colours.isValid() && m_config.colours.canConvert<Colours>()
-                                     ? m_config.colours.value<Colours>()
-                                     : Colours{};
-    const QColor whiteKeyColour  = customColours.colour(Colours::Type::WhiteKey, palette);
-    const QColor blackKeyColour  = customColours.colour(Colours::Type::BlackKey, palette);
-    const QColor separatorColour = customColours.colour(Colours::Type::Background, palette).darker(130);
+    const Colours customColours = m_config.colours.isValid() && m_config.colours.canConvert<Colours>()
+                                    ? m_config.colours.value<Colours>()
+                                    : Colours{};
+    const QColor whiteKeyColour = customColours.colour(Colours::Type::WhiteKey, palette);
+    const QColor blackKeyColour = customColours.colour(Colours::Type::BlackKey, palette);
+
+    auto separatorBrush
+        = resolveBrush(customColours.backgroundBrush(), palette, palette.currentColorGroup(), QRect{QPoint{}, size});
+    if(const auto* source = separatorBrush.gradient()) {
+        auto gradient = *source;
+        auto stops    = gradient.stops();
+        for(auto& colour : stops | std::views::values) {
+            colour = colour.darker(130);
+        }
+        gradient.setStops(stops);
+        separatorBrush = QBrush{gradient};
+    }
+    else {
+        separatorBrush.setColor(separatorBrush.color().darker(130));
+    }
 
     const int startNote    = m_config.minNote;
     const int endNote      = m_config.maxNote;
@@ -773,7 +787,9 @@ void SpectrumAxisRenderer::drawKeyBackgrounds(QPainter& painter, const SpectrumP
     }
 
     if(noteWidth > 2.0) {
-        painter.setPen(cosmeticPen(separatorColour));
+        QPen separatorPen{separatorBrush, 1.0};
+        separatorPen.setCosmetic(true);
+        painter.setPen(separatorPen);
         const qreal separatorTop    = devicePixelToLogical(deviceKeyRect.top, deviceKeyRect.dpr);
         const qreal separatorBottom = devicePixelToLogical(deviceKeyRect.top + deviceKeyRect.height, deviceKeyRect.dpr);
         for(int note = startNote + 1; note <= endNote; ++note) {

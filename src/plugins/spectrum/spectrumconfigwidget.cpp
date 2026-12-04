@@ -184,7 +184,7 @@ SpectrumConfigDialog::SpectrumConfigDialog(SpectrumWidget* spectrum, QWidget* pa
     , m_colourGroup{new QGroupBox(tr("Colours"), this)}
     , m_barGradientEnabled{new QCheckBox(tr("Bar gradient") + ":"_L1, this)}
     , m_textColour{new ColourButton(tr("Text colour") + ":"_L1, true, this)}
-    , m_backgroundColour{new ColourButton(tr("Background colour") + ":"_L1, true, this)}
+    , m_backgroundColour{new BrushSourceButton(tr("Background colour") + u":"_s, true, this, true)}
     , m_barGradient{new BrushSourceButton(this, true)}
     , m_peaksColour{new ColourButton(tr("Peaks colour") + ":"_L1, true, this)}
     , m_horizontalGridColour{new ColourButton(tr("Horizontal gridlines") + ":"_L1, true, this)}
@@ -312,12 +312,14 @@ SpectrumConfigDialog::SpectrumConfigDialog(SpectrumWidget* spectrum, QWidget* pa
         spinBox->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed);
     }
 
-    for(ColourButton* button : {m_textColour, m_backgroundColour, m_peaksColour, m_horizontalGridColour,
-                                m_verticalGridColour, m_octaveGridColour, m_whiteKeyColour, m_blackKeyColour}) {
+    for(ColourButton* button : {m_textColour, m_peaksColour, m_horizontalGridColour, m_verticalGridColour,
+                                m_octaveGridColour, m_whiteKeyColour, m_blackKeyColour}) {
         button->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
     }
     m_barGradient->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
     m_barGradient->setSwatchOnly(true);
+    m_backgroundColour->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
+    m_backgroundColour->setSwatchOnly(true);
 
     auto* frequencyRange  = new QWidget(this);
     auto* frequencyLayout = new QHBoxLayout(frequencyRange);
@@ -444,8 +446,10 @@ SpectrumConfigDialog::SpectrumConfigDialog(SpectrumWidget* spectrum, QWidget* pa
     leftColoursLayout->setContentsMargins({});
     rightColoursLayout->setContentsMargins({});
 
-    ColourButton::alignLabels({m_textColour, m_backgroundColour, m_horizontalGridColour, m_verticalGridColour,
-                               m_octaveGridColour, m_whiteKeyColour, m_blackKeyColour});
+    const int colourLabelWidth = ColourButton::alignLabels({m_textColour, m_horizontalGridColour, m_verticalGridColour,
+                                                            m_octaveGridColour, m_whiteKeyColour, m_blackKeyColour},
+                                                           m_backgroundColour->labelWidthHint());
+    m_backgroundColour->setLabelWidth(colourLabelWidth);
     const int barsLabelWidth = ColourButton::alignLabels({m_peaksColour}, m_barGradientEnabled->sizeHint().width());
     m_barGradientEnabled->setMinimumWidth(barsLabelWidth);
 
@@ -580,7 +584,9 @@ SpectrumWidget::ConfigData SpectrumConfigDialog::config() const
     };
 
     applyColour(m_textColour, Colours::Type::Text);
-    applyColour(m_backgroundColour, Colours::Type::Background);
+    if(m_backgroundColour->isChecked()) {
+        colours.setBackground(m_backgroundColour->value());
+    }
     if(m_barGradientEnabled->isChecked()) {
         colours.setGradient(m_barGradient->value());
     }
@@ -693,7 +699,9 @@ void SpectrumConfigDialog::setConfig(const SpectrumWidget::ConfigData& config)
     };
 
     loadColour(m_textColour, Colours::Type::Text);
-    loadColour(m_backgroundColour, Colours::Type::Background);
+    m_backgroundColour->setChecked(colours.customBackground().has_value());
+    m_backgroundColour->setValue(colours.backgroundBrush(), widget()->palette(),
+                                 widget()->palette().currentColorGroup());
 
     m_barGradientEnabled->setChecked(colours.customGradient().has_value());
     m_barGradient->setValue(colours.gradient(widget()->palette()), widget()->palette(), QPalette::Active);
