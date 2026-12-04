@@ -128,6 +128,11 @@ void AppearancePropertyPanel::setPage(AppearancePropertyPage* page)
     restoreViewState();
 }
 
+void AppearancePropertyPanel::finishEditing()
+{
+    m_view->finishEditing();
+}
+
 QTreeView* AppearancePropertyPanel::view() const
 {
     return m_view;

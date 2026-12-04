@@ -58,7 +58,11 @@ public:
 
     [[nodiscard]] QJsonObject appearance() const;
 
+    void accept() override;
     void done(int result) override;
+
+Q_SIGNALS:
+    void appearanceApplied(const QJsonObject& appearance);
 
 protected:
     void showEvent(QShowEvent* event) override;
@@ -66,6 +70,8 @@ protected:
     void keyPressEvent(QKeyEvent* event) override;
 
 private:
+    bool apply();
+
     void addGeneralPage(const QPalette& palette, const QFont& font);
     QTreeWidgetItem* addComponent(std::unique_ptr<ComponentAppearanceEditor> editor, const QPalette& palette,
                                   const QFont& font, QTreeWidgetItem* parent = nullptr);

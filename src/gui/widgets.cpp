@@ -517,7 +517,8 @@ void Widgets::registerPages()
     new GuiBackgroundPage(m_settings, this);
     new SelectionInfoSettingsPage(m_selectionInfoFieldRegistry, m_settings, this);
     new GuiLayoutPage(m_gui->layoutProvider(), m_gui->editableLayout(), m_gui->widgetProvider(), m_settings, this);
-    new GuiThemesPage(m_gui->themeRegistry(), m_settings, m_gui->widgetProvider(), this);
+    new GuiThemesPage(m_gui->themeRegistry(), m_settings, m_gui->widgetProvider(), m_gui->actionManager(), m_window,
+                      this);
     new TrackContextMenuPage(m_gui->trackSelection(), m_settings, this);
 
     new StaticContextMenuPage(

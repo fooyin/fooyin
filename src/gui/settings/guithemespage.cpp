@@ -33,6 +33,9 @@
 #include <gui/widgets/colourbutton.h>
 #include <gui/widgets/fontbutton.h>
 #include <gui/widgets/hintlabel.h>
+#include <utils/actions/actioncontainer.h>
+#include <utils/actions/actionmanager.h>
+#include <utils/actions/command.h>
 #include <utils/helpers.h>
 #include <utils/settings/settingsmanager.h>
 
@@ -51,8 +54,8 @@
 #include <QLineEdit>
 #include <QMenu>
 #include <QMessageBox>
-#include <QPointer>
 #include <QPushButton>
+#include <QScopedValueRollback>
 #include <QSignalBlocker>
 #include <QSplitter>
 #include <QStyleFactory>
@@ -421,11 +424,10 @@ class GuiColoursPageWidget : public SettingsPageWidget
     Q_OBJECT
 
 public:
-    explicit GuiColoursPageWidget(ThemeRegistry* themeRegistry, SettingsManager* settings, WidgetProvider* provider);
+    explicit GuiColoursPageWidget(ThemeRegistry* themeRegistry, SettingsManager* settings, GuiThemesPage* themePage);
 
     void load() override;
     void apply() override;
-    void finish() override;
     void reset() override;
 
     [[nodiscard]] QString validationError() const override;
@@ -457,7 +459,7 @@ private:
     void loadTheme();
     void deleteTheme();
 
-    WidgetProvider* m_provider;
+    GuiThemesPage* m_themePage;
     ThemeRegistry* m_themeRegistry;
     SettingsManager* m_settings;
 
@@ -475,7 +477,6 @@ private:
     QLabel* m_modifiedHint;
     QTabWidget* m_themeDetails;
     QPushButton* m_editAppearance;
-    QPointer<ThemeAppearanceDialog> m_appearanceEditor;
     std::array<ThemePresetSelector*, 3> m_presetSelectors;
     QJsonObject m_appearanceDraft;
     QLabel* m_colourHint;
@@ -493,8 +494,8 @@ private:
 };
 
 GuiColoursPageWidget::GuiColoursPageWidget(ThemeRegistry* themeRegistry, SettingsManager* settings,
-                                           WidgetProvider* provider)
-    : m_provider{provider}
+                                           GuiThemesPage* themePage)
+    : m_themePage{themePage}
     , m_themeRegistry{themeRegistry}
     , m_settings{settings}
     , m_styles{new QComboBox(this)}
@@ -558,12 +559,16 @@ GuiColoursPageWidget::GuiColoursPageWidget(ThemeRegistry* themeRegistry, Setting
 #endif
 
     QObject::connect(m_editAppearance, &QPushButton::clicked, this, &GuiColoursPageWidget::editAppearance);
+    QObject::connect(m_themePage, &GuiThemesPage::appearanceApplying, this, [this](const QJsonObject& appearance) {
+        m_appearanceDraft = appearance;
+        updateDraftState();
+    });
 
     static constexpr std::array parts{ThemePart::Colours, ThemePart::Fonts, ThemePart::Appearance};
     for(size_t index{0}; index < parts.size(); ++index) {
         if(parts[index] == ThemePart::Appearance) {
-            QObject::connect(m_presetSelectors[index], &ThemePresetSelector::presetDeleted, this,
-                             &GuiColoursPageWidget::finish);
+            QObject::connect(m_presetSelectors[index], &ThemePresetSelector::presetDeleted, m_themePage,
+                             &GuiThemesPage::closeAppearanceEditor);
         }
         QObject::connect(m_presetSelectors[index], &ThemePresetSelector::presetSelected, this,
                          [this, part = parts[index]](const FyTheme& preset) {
@@ -720,8 +725,9 @@ void GuiColoursPageWidget::load()
     }
 
     m_themeBaseline = m_settings->value<Settings::Gui::CustomTheme>().value<FyTheme>();
-    m_isLoaded      = true;
     displayTheme(m_themeBaseline, true);
+    m_isLoaded = true;
+    updateDraftState(true);
     updateColourOptionState();
 }
 
@@ -744,13 +750,6 @@ void GuiColoursPageWidget::apply()
 
     m_themeBaseline = m_settings->value<Settings::Gui::CustomTheme>().value<FyTheme>();
     displayTheme(m_themeBaseline);
-}
-
-void GuiColoursPageWidget::finish()
-{
-    if(m_appearanceEditor) {
-        m_appearanceEditor->reject();
-    }
 }
 
 void GuiColoursPageWidget::reset()
@@ -894,32 +893,7 @@ void GuiColoursPageWidget::updateFontOptions() const
 
 void GuiColoursPageWidget::editAppearance()
 {
-    if(m_appearanceEditor) {
-        m_appearanceEditor->show();
-        m_appearanceEditor->raise();
-        m_appearanceEditor->activateWindow();
-        return;
-    }
-
-    const auto theme = currentTheme();
-    auto palette     = m_settings->value<Settings::Gui::Internal::SystemPalette>().value<QPalette>();
-    for(const auto& [key, colour] : Utils::asRange(theme.colours)) {
-        palette.setColor(key.group, key.role, colour);
-    }
-
-    const auto systemFont = m_settings->value<Settings::Gui::Internal::SystemFont>().value<QFont>();
-
-    m_appearanceEditor = new ThemeAppearanceDialog(
-        m_appearanceDraft, palette, m_themeRegistry->resolveFont(u"QSlider"_s, theme, systemFont), m_provider, this);
-    m_appearanceEditor->setAttribute(Qt::WA_DeleteOnClose);
-    QObject::connect(m_appearanceEditor, &QDialog::finished, this, [this, dialog = m_appearanceEditor](int result) {
-        m_appearanceEditor = nullptr;
-        if(result == QDialog::Accepted) {
-            m_appearanceDraft = dialog->appearance();
-            updateDraftState();
-        }
-    });
-    m_appearanceEditor->show();
+    m_themePage->editAppearance(currentTheme());
 }
 
 std::optional<FyTheme> GuiColoursPageWidget::selectedTheme() const
@@ -979,11 +953,10 @@ void GuiColoursPageWidget::loadDefaults()
 
 void GuiColoursPageWidget::displayTheme(const FyTheme& theme, bool resetPresetSelection)
 {
-    if(m_appearanceEditor) {
+    if(m_isLoaded) {
         const auto previous = currentTheme();
-        if(resetPresetSelection || theme.id != previous.id || theme.name != previous.name
-           || theme.appearance != previous.appearance) {
-            m_appearanceEditor->reject();
+        if(theme.id != previous.id || theme.name != previous.name || theme.appearance != previous.appearance) {
+            m_themePage->closeAppearanceEditor();
         }
     }
 
@@ -1187,14 +1160,90 @@ void GuiColoursPageWidget::deleteTheme()
 }
 
 GuiThemesPage::GuiThemesPage(ThemeRegistry* colourRegistry, SettingsManager* settings, WidgetProvider* provider,
-                             QObject* parent)
+                             ActionManager* actionManager, QWidget* editorParent, QObject* parent)
     : SettingsPage{settings->settingsDialog(), parent}
+    , m_themeRegistry{colourRegistry}
+    , m_settings{settings}
+    , m_provider{provider}
+    , m_editorParent{editorParent}
+    , m_appearanceEditor{nullptr}
+    , m_applyingAppearance{false}
 {
     setId(Constants::Page::InterfaceTheme);
     setName(tr("Theme"));
     setCategory({tr("Interface"), tr("Theme")});
-    setWidgetCreator(
-        [colourRegistry, settings, provider] { return new GuiColoursPageWidget(colourRegistry, settings, provider); });
+    setWidgetCreator([this]() { return new GuiColoursPageWidget(m_themeRegistry, m_settings, this); });
+
+    auto* editAppearance = new QAction(tr("Edit theme appearance…"), this);
+    editAppearance->setStatusTip(tr("Open the Theme Editor for the active appearance"));
+    auto* command = actionManager->registerAction(editAppearance, Constants::Actions::EditThemeAppearance);
+    command->setCategories({tr("Edit")});
+    QObject::connect(editAppearance, &QAction::triggered, this, [this]() {
+        this->editAppearance(m_settings->value<Settings::Gui::CustomTheme>().value<FyTheme>());
+    });
+
+    const auto updateAction = [this, editAppearance]() {
+        const auto style    = m_settings->value<Settings::Gui::Style>();
+        const auto resolved = style.isEmpty() ? m_settings->value<Settings::Gui::Internal::SystemStyle>() : style;
+        editAppearance->setEnabled(resolved.compare("Fooyin"_L1, Qt::CaseInsensitive) == 0);
+    };
+    m_settings->subscribe<Settings::Gui::Style>(this, updateAction);
+    updateAction();
+
+    m_settings->subscribe<Settings::Gui::CustomTheme>(this, [this]() {
+        if(!m_appearanceEditor || m_applyingAppearance) {
+            return;
+        }
+        const auto theme = m_settings->value<Settings::Gui::CustomTheme>().value<FyTheme>();
+        if(theme.id != m_editorBaseline.id || theme.name != m_editorBaseline.name
+           || theme.appearance != m_editorBaseline.appearance) {
+            closeAppearanceEditor();
+        }
+    });
+}
+
+void GuiThemesPage::editAppearance(const FyTheme& theme)
+{
+    if(m_appearanceEditor) {
+        m_appearanceEditor->show();
+        m_appearanceEditor->raise();
+        m_appearanceEditor->activateWindow();
+        return;
+    }
+
+    auto palette = m_settings->value<Settings::Gui::Internal::SystemPalette>().value<QPalette>();
+    for(const auto& [key, colour] : Utils::asRange(theme.colours)) {
+        palette.setColor(key.group, key.role, colour);
+    }
+
+    const auto systemFont = m_settings->value<Settings::Gui::Internal::SystemFont>().value<QFont>();
+    m_editorBaseline      = m_settings->value<Settings::Gui::CustomTheme>().value<FyTheme>();
+    m_appearanceEditor    = new ThemeAppearanceDialog(theme.appearance, palette,
+                                                      m_themeRegistry->resolveFont(u"QSlider"_s, theme, systemFont),
+                                                      m_provider, m_editorParent);
+    m_appearanceEditor->setAttribute(Qt::WA_DeleteOnClose);
+    QObject::connect(m_appearanceEditor, &ThemeAppearanceDialog::appearanceApplied, this,
+                     &GuiThemesPage::applyAppearance);
+    QObject::connect(m_appearanceEditor, &QDialog::finished, this, [this]() { m_appearanceEditor = nullptr; });
+    m_appearanceEditor->show();
+}
+
+void GuiThemesPage::closeAppearanceEditor()
+{
+    if(m_appearanceEditor) {
+        m_appearanceEditor->reject();
+    }
+}
+
+void GuiThemesPage::applyAppearance(const QJsonObject& appearance)
+{
+    auto theme       = m_settings->value<Settings::Gui::CustomTheme>().value<FyTheme>();
+    theme.appearance = appearance;
+
+    const QScopedValueRollback applying{m_applyingAppearance, true};
+    Q_EMIT appearanceApplying(appearance);
+    m_settings->set<Settings::Gui::CustomTheme>(QVariant::fromValue(theme));
+    m_editorBaseline = std::move(theme);
 }
 } // namespace Fooyin
 

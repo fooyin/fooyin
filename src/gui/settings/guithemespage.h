@@ -19,9 +19,14 @@
 
 #pragma once
 
+#include <gui/theme/fytheme.h>
 #include <utils/settings/settingspage.h>
 
+#include <QPointer>
+
 namespace Fooyin {
+class ActionManager;
+class ThemeAppearanceDialog;
 class ThemeRegistry;
 class SettingsManager;
 class WidgetProvider;
@@ -32,6 +37,23 @@ class GuiThemesPage : public SettingsPage
 
 public:
     GuiThemesPage(ThemeRegistry* colourRegistry, SettingsManager* settings, WidgetProvider* provider,
-                  QObject* parent = nullptr);
+                  ActionManager* actionManager, QWidget* editorParent, QObject* parent = nullptr);
+
+    void editAppearance(const FyTheme& theme);
+    void closeAppearanceEditor();
+
+Q_SIGNALS:
+    void appearanceApplying(const QJsonObject& appearance);
+
+private:
+    void applyAppearance(const QJsonObject& appearance);
+
+    ThemeRegistry* m_themeRegistry;
+    SettingsManager* m_settings;
+    WidgetProvider* m_provider;
+    QWidget* m_editorParent;
+    QPointer<ThemeAppearanceDialog> m_appearanceEditor;
+    FyTheme m_editorBaseline;
+    bool m_applyingAppearance;
 };
 } // namespace Fooyin

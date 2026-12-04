@@ -38,6 +38,7 @@ public:
     explicit AppearancePropertyPanel(AppearancePropertyModel* model, QWidget* parent = nullptr);
 
     void setPage(AppearancePropertyPage* page);
+    void finishEditing();
 
     [[nodiscard]] QTreeView* view() const;
 

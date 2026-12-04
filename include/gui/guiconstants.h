@@ -185,6 +185,7 @@ constexpr auto ToggleAutoPlaylistSidebar = "Playlist.AutoPlaylist.ToggleSidebar"
 constexpr auto New                       = "File.New";
 constexpr auto Exit                      = "File.Exit";
 constexpr auto Settings                  = "Edit.Settings";
+constexpr auto EditThemeAppearance       = "Edit.ThemeAppearance";
 constexpr auto SearchPlaylist            = "Edit.SearchPlaylist";
 constexpr auto LayoutEditing             = "Layout.LayoutEditing";
 constexpr auto LockSplitters             = "Layout.LockSplitters";
