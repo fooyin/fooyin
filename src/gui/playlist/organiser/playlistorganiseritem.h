@@ -43,6 +43,7 @@ public:
         PlaylistData,
         RichTitle,
         RightRichTitle,
+        PlayingBackground,
     };
 
     PlaylistOrganiserItem();

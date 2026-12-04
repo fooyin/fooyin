@@ -215,6 +215,7 @@ void LibraryTreeDelegate::paint(QPainter* painter, const QStyleOptionViewItem& o
 {
     QStyleOptionViewItem opt = option;
     initStyleOption(&opt, index);
+    opt.backgroundBrush = WidgetBackground::itemBackground(index, opt);
 
     WidgetBackground::clearDelegateBackground(opt);
 

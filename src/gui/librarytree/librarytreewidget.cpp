@@ -573,7 +573,8 @@ LibraryTreeWidget::ConfigData LibraryTreeWidget::defaultConfig() const
     config.iconSize            = m_settings->value<LibTreeIconSize>().toSize();
     config.artworkCornerRadius = m_settings->fileValue(LibTreeArtworkRadiusKey, config.artworkCornerRadius).toInt();
     config.playingRowFont      = m_settings->fileValue(LibTreePlayingRowFontKey, config.playingRowFont).toString();
-    config.playingRowColour    = m_settings->fileValue(LibTreePlayingRowColourKey, config.playingRowColour).toString();
+    config.playingRowBrush
+        = readOptionalBrushSource(QJsonValue::fromVariant(m_settings->fileValue(LibTreePlayingRowColourKey)));
     config.background.loadLayout(QJsonObject::fromVariantMap(m_settings->fileValue(LibTreeBackgroundKey).toMap()));
 
     return config;
@@ -608,7 +609,9 @@ void LibraryTreeWidget::saveDefaults(const ConfigData& config) const
     m_settings->set<LibTreeIconSize>(config.iconSize);
     m_settings->fileSet(LibTreeArtworkRadiusKey, config.artworkCornerRadius);
     m_settings->fileSet(LibTreePlayingRowFontKey, config.playingRowFont);
-    m_settings->fileSet(LibTreePlayingRowColourKey, config.playingRowColour);
+    m_settings->fileSet(LibTreePlayingRowColourKey,
+                        config.playingRowBrush ? QVariant{brushSourceToJson(*config.playingRowBrush).toVariantMap()}
+                                               : QVariant{});
 
     QJsonObject background;
     config.background.saveLayout(background);
@@ -677,7 +680,7 @@ void LibraryTreeWidget::applyConfig(const ConfigData& config)
     setScrollbarEnabled(m_config.showScrollbar);
     m_libraryTree->setAlternatingRowColors(m_config.alternatingRows);
     m_model->setRowHeight(m_config.rowHeight);
-    m_model->setPlayingRowStyle(m_config.playingRowFont, QColor{m_config.playingRowColour});
+    m_model->setPlayingRowStyle(m_config.playingRowFont, m_config.playingRowBrush);
     m_model->setSummaryNodeConfig(m_config.showSummaryNode, m_config.summaryNodeTitle);
     m_libraryTree->setIconSize(m_config.iconSize);
     m_delegate->setArtworkCornerRadius(m_config.artworkCornerRadius);
@@ -728,7 +731,7 @@ LibraryTreeWidget::ConfigData LibraryTreeWidget::configFromLayout(const QJsonObj
 
     config.artworkCornerRadius = layout.value("ArtworkCornerRadius"_L1).toInt(config.artworkCornerRadius);
     config.playingRowFont      = layout.value("PlayingRowFont"_L1).toString(config.playingRowFont);
-    config.playingRowColour    = layout.value("PlayingRowColour"_L1).toString(config.playingRowColour);
+    config.playingRowBrush     = readOptionalBrushSource(layout.value("PlayingRowColour"_L1), config.playingRowBrush);
     config.background.loadLayout(layout.value("Background"_L1).toObject());
 
     if(!config.iconSize.isValid()) {
@@ -771,7 +774,8 @@ void LibraryTreeWidget::saveConfigToLayout(const ConfigData& config, QJsonObject
     layout["IconHeight"_L1]                  = config.iconSize.height();
     layout["ArtworkCornerRadius"_L1]         = config.artworkCornerRadius;
     layout["PlayingRowFont"_L1]              = config.playingRowFont;
-    layout["PlayingRowColour"_L1]            = config.playingRowColour;
+    layout["PlayingRowColour"_L1]
+        = config.playingRowBrush ? QJsonValue{brushSourceToJson(*config.playingRowBrush)} : QJsonValue{};
 
     QJsonObject background;
     config.background.saveLayout(background);

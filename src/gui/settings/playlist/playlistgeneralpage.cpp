@@ -25,7 +25,7 @@
 #include <gui/guiconstants.h>
 #include <gui/guisettings.h>
 #include <gui/guiutils.h>
-#include <gui/widgets/colourbutton.h>
+#include <gui/widgets/brushsourcebutton.h>
 #include <gui/widgets/fontbutton.h>
 #include <gui/widgets/hintlabel.h>
 #include <gui/widgets/scriptlineedit.h>
@@ -34,6 +34,7 @@
 #include <QApplication>
 #include <QCheckBox>
 #include <QComboBox>
+#include <QEvent>
 #include <QGridLayout>
 #include <QGroupBox>
 #include <QLabel>
@@ -42,6 +43,7 @@
 using namespace Qt::StringLiterals;
 
 namespace Fooyin {
+namespace {
 class PlaylistGeneralPageWidget : public SettingsPageWidget
 {
     Q_OBJECT
@@ -53,12 +55,15 @@ public:
     void apply() override;
     void reset() override;
 
+protected:
+    void changeEvent(QEvent* event) override;
+
 private:
     SettingsManager* m_settings;
 
     QSpinBox* m_preloadCount;
     QCheckBox* m_inlineTagEditing;
-    ColourButton* m_playingRowColour;
+    BrushSourceButton* m_playingRowBrush;
     FontButton* m_playingRowFont;
     QCheckBox* m_skipMissing;
     QCheckBox* m_ignoreFolderPlaylists;
@@ -67,12 +72,13 @@ private:
     QComboBox* m_searchMode;
     ScriptLineEdit* m_searchScript;
 };
+} // namespace
 
 PlaylistGeneralPageWidget::PlaylistGeneralPageWidget(SettingsManager* settings)
     : m_settings{settings}
     , m_preloadCount{new QSpinBox(this)}
     , m_inlineTagEditing{new QCheckBox(tr("Enable inline tag editing"), this)}
-    , m_playingRowColour{new ColourButton(tr("Background colour") + u":"_s, true, this)}
+    , m_playingRowBrush{new BrushSourceButton(tr("Background") + u":"_s, true, this, true)}
     , m_playingRowFont{new FontButton(tr("Font") + u":"_s, true, this)}
     , m_skipMissing{new QCheckBox(tr("Skip missing tracks"), this)}
     , m_ignoreFolderPlaylists{new QCheckBox(tr("Ignore playlist files when adding folders"), this)}
@@ -101,13 +107,13 @@ PlaylistGeneralPageWidget::PlaylistGeneralPageWidget(SettingsManager* settings)
     behaviourLayout->addWidget(m_inlineTagEditing, row++, 0, 1, 2);
     behaviourLayout->setColumnStretch(behaviourLayout->columnCount(), 1);
 
-    m_playingRowColour->setToolTip(
-        tr("Use a custom background colour for the currently playing row; transparency is supported"));
+    m_playingRowBrush->setSwatchOnly(true);
+    m_playingRowBrush->setToolTip(tr("Use a custom background for the currently playing row."));
     m_playingRowFont->setToolTip(tr("Use a custom font for the currently playing row"));
 
     auto* playingRow       = new QGroupBox(tr("Playing row"), this);
     auto* playingRowLayout = new QGridLayout(playingRow);
-    playingRowLayout->addWidget(m_playingRowColour, 0, 0);
+    playingRowLayout->addWidget(m_playingRowBrush, 0, 0);
     playingRowLayout->addWidget(m_playingRowFont, 1, 0);
 
     m_skipMissing->setToolTip(tr("Skip unavailable tracks when loading playlists"));
@@ -151,10 +157,11 @@ void PlaylistGeneralPageWidget::load()
 {
     m_preloadCount->setValue(m_settings->value<Settings::Gui::Internal::PlaylistTrackPreloadCount>());
     m_inlineTagEditing->setChecked(m_settings->value<Settings::Gui::Internal::PlaylistInlineTagEditing>());
-    const QVariant playingRowColour = m_settings->value<Settings::Gui::Internal::PlaylistPlayingRowColour>();
-    m_playingRowColour->setChecked(!playingRowColour.isNull());
-    m_playingRowColour->setColour(playingRowColour.isNull() ? Gui::defaultPlayingRowColour()
-                                                            : playingRowColour.value<QColor>());
+    const QVariant configured = m_settings->value<Settings::Gui::Internal::PlaylistPlayingRowColour>();
+    const auto brush          = readOptionalBrushSource(QJsonValue::fromVariant(configured));
+    m_playingRowBrush->setChecked(brush.has_value());
+    const BrushSource defaultBrush{Gui::defaultPlayingRowColour()};
+    m_playingRowBrush->setValue(brush ? *brush : defaultBrush, palette(), palette().currentColorGroup());
     const QVariant playingRowFont = m_settings->value<Settings::Gui::Internal::PlaylistPlayingRowFont>();
     m_playingRowFont->setChecked(!playingRowFont.isNull());
     m_playingRowFont->setButtonFont(playingRowFont.isNull() ? QApplication::font() : playingRowFont.value<QFont>());
@@ -171,8 +178,9 @@ void PlaylistGeneralPageWidget::apply()
 {
     m_settings->set<Settings::Gui::Internal::PlaylistTrackPreloadCount>(m_preloadCount->value());
     m_settings->set<Settings::Gui::Internal::PlaylistInlineTagEditing>(m_inlineTagEditing->isChecked());
-    if(m_playingRowColour->isChecked()) {
-        m_settings->set<Settings::Gui::Internal::PlaylistPlayingRowColour>(m_playingRowColour->colour());
+    if(m_playingRowBrush->isChecked()) {
+        m_settings->set<Settings::Gui::Internal::PlaylistPlayingRowColour>(
+            brushSourceToJson(m_playingRowBrush->value()).toVariantMap());
     }
     else {
         m_settings->reset<Settings::Gui::Internal::PlaylistPlayingRowColour>();
@@ -203,6 +211,16 @@ void PlaylistGeneralPageWidget::reset()
     m_settings->reset<Settings::Gui::PlaylistIntegratedSearch>();
     m_settings->reset<Settings::Gui::PlaylistSearchMode>();
     m_settings->reset<Settings::Gui::PlaylistSearchScript>();
+}
+
+void PlaylistGeneralPageWidget::changeEvent(QEvent* event)
+{
+    SettingsPageWidget::changeEvent(event);
+    if(event->type() == QEvent::PaletteChange || event->type() == QEvent::ActivationChange) {
+        m_playingRowBrush->setValue(m_playingRowBrush->isChecked() ? m_playingRowBrush->value()
+                                                                   : BrushSource{Gui::defaultPlayingRowColour()},
+                                    palette(), palette().currentColorGroup());
+    }
 }
 
 PlaylistGeneralPage::PlaylistGeneralPage(SettingsManager* settings, QObject* parent)

@@ -21,12 +21,15 @@
 
 #include "radiostation.h"
 
+#include <gui/brushsource.h>
+
 #include <QAbstractTableModel>
 #include <QCache>
 #include <QIcon>
 #include <QSize>
 
 #include <map>
+#include <optional>
 #include <set>
 #include <unordered_map>
 #include <vector>
@@ -87,7 +90,7 @@ public:
     void setApiSortingEnabled(bool enabled);
     void clearSort();
     void setCurrentStation(const RadioStation& station);
-    void setPlayingRowColour(const QColor& colour);
+    void setPlayingRowBrush(const std::optional<BrushSource>& brush);
     void updateColours();
     [[nodiscard]] bool reorderEnabled() const;
     [[nodiscard]] RadioStation stationAt(int row) const;
@@ -114,7 +117,7 @@ private:
     RadioStationList m_stations;
     RadioStationList m_savedStations;
     RadioStation m_currentStation;
-    QColor m_playingColour;
+    std::optional<BrushSource> m_playingBrush;
     RadioIconProvider* m_iconProvider;
     mutable QCache<QString, QIcon> m_placeholderIcons;
     mutable std::map<QString, QIcon> m_pinnedPlaceholderIcons;

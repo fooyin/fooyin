@@ -209,4 +209,21 @@ std::expected<BrushSource, QString> readBrushSource(const QJsonValue& value, con
 
     return resolved;
 }
+
+std::optional<BrushSource> readOptionalBrushSource(const QJsonValue& value, const std::optional<BrushSource>& fallback)
+{
+    if(value.isUndefined()) {
+        return fallback;
+    }
+    if(value.isString()) {
+        const QColor colour{value.toString()};
+        return colour.isValid() ? std::optional<BrushSource>{colour} : std::nullopt;
+    }
+    if(value.isObject()) {
+        if(const auto brush = readBrushSource(value, QString{})) {
+            return *brush;
+        }
+    }
+    return {};
+}
 } // namespace Fooyin

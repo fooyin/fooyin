@@ -22,7 +22,7 @@
 #include <gui/guiutils.h>
 #include <gui/trackselectioncontroller.h>
 #include <gui/widgets/backgroundconfigwidget.h>
-#include <gui/widgets/colourbutton.h>
+#include <gui/widgets/brushsourcebutton.h>
 #include <gui/widgets/hintlabel.h>
 
 #include <QCheckBox>
@@ -67,9 +67,10 @@ RadioBrowserConfigDialog::RadioBrowserConfigDialog(RadioBrowserWidget* radioBrow
     , m_iconBottomMargin{new QSpinBox(this)}
     , m_iconCornerRadius{new QSpinBox(this)}
     , m_uniformStationIcons{new QCheckBox(tr("Use uniform station icon sizes"), this)}
-    , m_playingRowColour{new ColourButton(tr("Background colour") + u":"_s, true, this)}
+    , m_playingRowBrush{new BrushSourceButton(tr("Background") + u":"_s, true, this, true)}
     , m_background{new BackgroundConfigWidget(this)}
 {
+    m_playingRowBrush->setSwatchOnly(true);
     m_displayMode->addItem(tr("Columns"), static_cast<int>(ExpandedTreeView::ViewMode::Tree));
     m_displayMode->addItem(tr("Icons"), static_cast<int>(ExpandedTreeView::ViewMode::Icon));
     m_captions->addItem(tr("Right"), static_cast<int>(ExpandedTreeView::CaptionDisplay::Right));
@@ -212,12 +213,11 @@ RadioBrowserConfigDialog::RadioBrowserConfigDialog(RadioBrowserWidget* radioBrow
     iconLayout->setColumnStretch(2, 1);
     iconLayout->setRowStretch(row, 1);
 
-    m_playingRowColour->setToolTip(
-        tr("Use a custom background colour for the currently playing row; transparency is supported"));
+    m_playingRowBrush->setToolTip(tr("Use a custom background for the currently playing row."));
 
     auto* playingRowGroup  = new QGroupBox(tr("Playing Row"), this);
     auto* playingRowLayout = new QGridLayout(playingRowGroup);
-    playingRowLayout->addWidget(m_playingRowColour, 0, 0);
+    playingRowLayout->addWidget(m_playingRowBrush, 0, 0);
 
     auto* generalPage = new QWidget(this);
     auto* layout      = new QGridLayout(generalPage);
@@ -269,8 +269,10 @@ void RadioBrowserConfigDialog::changeEvent(QEvent* event)
 {
     WidgetConfigDialog::changeEvent(event);
 
-    if(event->type() == QEvent::PaletteChange && !m_playingRowColour->isChecked()) {
-        m_playingRowColour->setColour(Gui::defaultPlayingRowColour());
+    if(event->type() == QEvent::PaletteChange || event->type() == QEvent::ActivationChange) {
+        m_playingRowBrush->setValue(m_playingRowBrush->isChecked() ? m_playingRowBrush->value()
+                                                                   : BrushSource{Gui::defaultPlayingRowColour()},
+                                    palette(), palette().currentColorGroup());
     }
 }
 
@@ -282,16 +284,15 @@ RadioBrowserWidget::ConfigData RadioBrowserConfigDialog::config() const
     config.playbackOnSend    = m_playbackOnSend->isChecked();
     config.hideBroken        = m_hideBroken->isChecked();
     config.showFilterBar     = m_showSearchBar->isChecked();
-    config.playingRowColour
-        = m_playingRowColour->isChecked() ? m_playingRowColour->colour().name(QColor::HexArgb) : QString{};
-    config.background           = m_background->config();
-    config.view.viewMode        = static_cast<ExpandedTreeView::ViewMode>(m_displayMode->currentData().toInt());
-    config.view.captions        = static_cast<ExpandedTreeView::CaptionDisplay>(m_captions->currentData().toInt());
-    config.view.showHeader      = m_showHeader->isChecked();
-    config.view.showScrollbar   = m_showScrollbar->isChecked();
-    config.view.alternatingRows = m_alternatingRows->isChecked();
-    config.view.showIcons       = m_showStationIcons->isChecked();
-    config.view.rowHeight       = m_overrideRowHeight->isChecked() ? m_rowHeight->value() : 0;
+    config.playingRowBrush = m_playingRowBrush->isChecked() ? std::optional{m_playingRowBrush->value()} : std::nullopt;
+    config.background      = m_background->config();
+    config.view.viewMode   = static_cast<ExpandedTreeView::ViewMode>(m_displayMode->currentData().toInt());
+    config.view.captions   = static_cast<ExpandedTreeView::CaptionDisplay>(m_captions->currentData().toInt());
+    config.view.showHeader = m_showHeader->isChecked();
+    config.view.showScrollbar                  = m_showScrollbar->isChecked();
+    config.view.alternatingRows                = m_alternatingRows->isChecked();
+    config.view.showIcons                      = m_showStationIcons->isChecked();
+    config.view.rowHeight                      = m_overrideRowHeight->isChecked() ? m_rowHeight->value() : 0;
     config.view.showSavedStationIcons          = m_showSavedStationIcons->isChecked();
     config.view.showToolTips                   = m_showToolTips->isChecked();
     config.view.separateSavedStationsViewState = m_separateSavedStationsViewState->isChecked();
@@ -316,9 +317,10 @@ void RadioBrowserConfigDialog::setConfig(const RadioBrowserWidget::ConfigData& c
     m_hideBroken->setChecked(config.hideBroken);
     m_showSearchBar->setChecked(config.showFilterBar);
     m_showSearchBar->setVisible(widget()->filterBarToggleAllowed());
-    const QColor playingRowColour{config.playingRowColour};
-    m_playingRowColour->setChecked(playingRowColour.isValid());
-    m_playingRowColour->setColour(playingRowColour.isValid() ? playingRowColour : Gui::defaultPlayingRowColour());
+    m_playingRowBrush->setChecked(config.playingRowBrush.has_value());
+    const BrushSource defaultBrush{Gui::defaultPlayingRowColour()};
+    m_playingRowBrush->setValue(config.playingRowBrush ? *config.playingRowBrush : defaultBrush, palette(),
+                                palette().currentColorGroup());
     m_background->setConfig(config.background);
     m_displayMode->setCurrentIndex(m_displayMode->findData(static_cast<int>(config.view.viewMode)));
     m_captions->setCurrentIndex(m_captions->findData(static_cast<int>(config.view.captions)));
@@ -355,7 +357,7 @@ void RadioBrowserConfigDialog::mergeExternalConfig(const RadioBrowserWidget::Con
         previous, current, draft, &RadioBrowserWidget::ConfigData::doubleClickAction,
         &RadioBrowserWidget::ConfigData::middleClickAction, &RadioBrowserWidget::ConfigData::playbackOnSend,
         &RadioBrowserWidget::ConfigData::hideBroken, &RadioBrowserWidget::ConfigData::showFilterBar,
-        &RadioBrowserWidget::ConfigData::playingRowColour, &RadioBrowserWidget::ConfigData::background);
+        &RadioBrowserWidget::ConfigData::playingRowBrush, &RadioBrowserWidget::ConfigData::background);
     mergeExternalFieldValues(
         previous.view, current.view, draft.view, &RadioBrowserWidget::ConfigData::ViewConfig::viewMode,
         &RadioBrowserWidget::ConfigData::ViewConfig::captions, &RadioBrowserWidget::ConfigData::ViewConfig::showHeader,

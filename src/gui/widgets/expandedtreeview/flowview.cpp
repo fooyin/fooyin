@@ -531,7 +531,7 @@ void FlowView::drawItem(QPainter* painter, QStyleOptionViewItem option, const QM
                                         : option.state & QStyle::State_Active   ? QPalette::Active
                                                                                 : QPalette::Inactive);
 
-    const auto background = index.data(Qt::BackgroundRole).value<QBrush>();
+    const auto background = WidgetBackground::itemBackground(index, option);
     if(WidgetBackground::hasTransparentRows(m_view) && !option.state.testFlag(QStyle::State_Selected)) {
         WidgetBackground::makeRowPaletteTransparent(option.palette);
     }

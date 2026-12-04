@@ -24,12 +24,13 @@
 
 #include <core/engine/audioloader.h>
 #include <core/player/playerdefs.h>
+#include <gui/brushsource.h>
 #include <utils/stringcollator.h>
 #include <utils/treemodel.h>
 
 #include <QSortFilterProxyModel>
 
-class QColor;
+#include <optional>
 
 namespace Fooyin {
 class CoverRepository;
@@ -70,7 +71,7 @@ public:
     void resetPalette();
     void refreshText();
     void setRowHeight(int height);
-    void setPlayingRowStyle(const QString& font, const QColor& colour);
+    void setPlayingRowStyle(const QString& font, const std::optional<BrushSource>& brush);
     void setSummaryNodeConfig(bool show, const QString& title);
     void setPlayState(Player::PlayState state);
     void setPlayingTrack(const QString& parentNode, const Track& track);

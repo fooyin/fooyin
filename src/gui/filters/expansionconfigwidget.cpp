@@ -25,7 +25,6 @@
 #include <gui/guiutils.h>
 #include <gui/widgets/backgroundconfigwidget.h>
 #include <gui/widgets/brushsourcebutton.h>
-#include <gui/widgets/colourbutton.h>
 #include <gui/widgets/fontbutton.h>
 #include <gui/widgets/hintlabel.h>
 #include <gui/widgets/scriptlineedit.h>
@@ -61,7 +60,7 @@ ExpansionConfigWidget::ExpansionConfigWidget(FilterWidget* filterWidget, QWidget
     , m_expansionBackground{new BackgroundConfigWidget(Qt::Horizontal, this)}
     , m_expansionBackgroundColour{new BrushSourceButton(tr("Background") + u":"_s, true, this, true)}
     , m_expansionPlayingRowFont{new FontButton(tr("Font") + u":"_s, true, this)}
-    , m_expansionPlayingRowColour{new ColourButton(tr("Background colour") + u":"_s, true, this)}
+    , m_expansionPlayingRowBrush{new BrushSourceButton(tr("Background") + u":"_s, true, this, true)}
     , m_expandGroups{new QCheckBox(tr("Expand selected group"), this)}
     , m_expansionPosition{new QComboBox(this)}
     , m_expansionAnimated{new QCheckBox(tr("Enable animations"), this)}
@@ -86,6 +85,7 @@ ExpansionConfigWidget::ExpansionConfigWidget(FilterWidget* filterWidget, QWidget
     , m_expansionColumnSizing{new QComboBox(this)}
     , m_expansionMinimumColumnWidth{new QSpinBox(this)}
 {
+    m_expansionPlayingRowBrush->setSwatchOnly(true);
     m_expansionBackground->setOptions({});
     m_expansionBackgroundColour->setSwatchOnly(true);
 
@@ -242,7 +242,7 @@ ExpansionConfigWidget::ExpansionConfigWidget(FilterWidget* filterWidget, QWidget
     appearanceLayout->addWidget(Gui::createSectionHeader(tr("Track rows"), appearancePage), row++, 3, 1, 3);
     appearanceLayout->addWidget(m_expansionAlternatingRows, row++, 3, 1, 3);
     appearanceLayout->addWidget(Gui::createSectionHeader(tr("Playing track"), appearancePage), row++, 3, 1, 3);
-    appearanceLayout->addWidget(m_expansionPlayingRowColour, row++, 3, 1, 3);
+    appearanceLayout->addWidget(m_expansionPlayingRowBrush, row++, 3, 1, 3);
     appearanceLayout->addWidget(m_expansionPlayingRowFont, row++, 3, 1, 3);
     appearanceLayout->setColumnStretch(2, 1);
     appearanceLayout->setColumnStretch(5, 1);
@@ -266,8 +266,7 @@ ExpansionConfigWidget::ExpansionConfigWidget(FilterWidget* filterWidget, QWidget
         tr("The minimum column width is relative to the default width at the current font size.\n"
            "Longer content can exceed this minimum."));
 
-    m_expansionPlayingRowColour->setToolTip(
-        tr("Use a custom background colour for the currently playing row; transparency is supported"));
+    m_expansionPlayingRowBrush->setToolTip(tr("Use a custom background for the currently playing row."));
     m_expansionPlayingRowFont->setToolTip(tr("Use a custom font for the currently playing row"));
 
     m_expansionPosition->addItem(tr("Automatic"), static_cast<int>(ExpandedTreeView::ExpansionPosition::Automatic));
@@ -359,9 +358,8 @@ void ExpansionConfigWidget::updateConfig(FilterWidget::ConfigData& config) const
         = m_expansionBackgroundColour->isChecked() ? std::optional{m_expansionBackgroundColour->value()} : std::nullopt;
     config.expansionPlayingRowFont
         = m_expansionPlayingRowFont->isChecked() ? m_expansionPlayingRowFont->buttonFont().toString() : QString{};
-    config.expansionPlayingRowColour = m_expansionPlayingRowColour->isChecked()
-                                         ? m_expansionPlayingRowColour->colour().name(QColor::HexArgb)
-                                         : QString{};
+    config.expansionPlayingRowBrush
+        = m_expansionPlayingRowBrush->isChecked() ? std::optional{m_expansionPlayingRowBrush->value()} : std::nullopt;
 }
 
 void ExpansionConfigWidget::setConfig(const FilterWidget::ConfigData& config)
@@ -382,10 +380,11 @@ void ExpansionConfigWidget::setConfig(const FilterWidget::ConfigData& config)
         m_expansionPlayingRowFont->setButtonFont(config.expansionPlayingRowFont);
     }
 
-    const QColor playingRowColour{config.expansionPlayingRowColour};
-    m_expansionPlayingRowColour->setChecked(playingRowColour.isValid());
-    m_expansionPlayingRowColour->setColour(playingRowColour.isValid() ? playingRowColour
-                                                                      : Gui::defaultPlayingRowColour());
+    m_expansionPlayingRowBrush->setChecked(config.expansionPlayingRowBrush.has_value());
+    const BrushSource defaultPlayingBrush{Gui::defaultPlayingRowColour()};
+    m_expansionPlayingRowBrush->setValue(config.expansionPlayingRowBrush ? *config.expansionPlayingRowBrush
+                                                                         : defaultPlayingBrush,
+                                         m_preview->palette(), m_preview->palette().currentColorGroup());
 
     m_expandGroups->setChecked(config.expandGroups);
     m_expansionPosition->setCurrentIndex(m_expansionPosition->findData(static_cast<int>(config.expansionPosition)));
@@ -432,9 +431,11 @@ void ExpansionConfigWidget::changeEvent(QEvent* event)
                                                       ? m_expansionBackgroundColour->value()
                                                       : BrushSource{m_preview->defaultBackgroundColour()},
                                                   m_preview->palette(), m_preview->palette().currentColorGroup());
-            if(!m_expansionPlayingRowColour->isChecked()) {
-                m_expansionPlayingRowColour->setColour(Gui::defaultPlayingRowColour());
-            }
+            m_expansionPlayingRowBrush->setValue(m_expansionPlayingRowBrush->isChecked()
+                                                     ? m_expansionPlayingRowBrush->value()
+                                                     : BrushSource{Gui::defaultPlayingRowColour()},
+                                                 m_preview->palette(), m_preview->palette().currentColorGroup());
+            break;
         default:
             break;
     }
@@ -522,9 +523,11 @@ void ExpansionConfigWidget::setupConnections()
     QObject::connect(m_expansionPlayingRowFont, &FontButton::fontUpdated, this,
                      &ExpansionConfigWidget::schedulePreview);
     QObject::connect(m_expansionPlayingRowFont, &FontButton::toggled, this, &ExpansionConfigWidget::schedulePreview);
-    QObject::connect(m_expansionPlayingRowColour, &ColourButton::colourUpdated, this,
+    QObject::connect(m_expansionPlayingRowBrush, &BrushSourceButton::valueChanged, this,
                      &ExpansionConfigWidget::schedulePreview);
-    QObject::connect(m_expansionPlayingRowColour, &ColourButton::toggled, this,
+    QObject::connect(m_expansionPlayingRowBrush, &BrushSourceButton::toggled, this,
+                     &ExpansionConfigWidget::schedulePreview);
+    QObject::connect(m_expansionPlayingRowBrush, &BrushSourceButton::editingFinished, this,
                      &ExpansionConfigWidget::schedulePreview);
 
     QObject::connect(m_preview, &FilterExpansionWidget::populated, this, &ExpansionConfigWidget::applyPreview);
@@ -543,7 +546,7 @@ void ExpansionConfigWidget::updateExpansionControls()
     m_expansionBackground->setEnabled(enabled);
     m_expansionBackgroundColour->setEnabled(enabled);
     m_expansionPlayingRowFont->setEnabled(enabled);
-    m_expansionPlayingRowColour->setEnabled(enabled);
+    m_expansionPlayingRowBrush->setEnabled(enabled);
     m_expansionCloseButton->setEnabled(enabled);
     m_expandedArtwork->setEnabled(enabled);
     m_expansionMaximumColumns->setEnabled(enabled);
@@ -659,13 +662,13 @@ void ExpansionConfigWidget::updatePreview(bool synchronous)
         }
     }
 
-    auto request             = m_filterWidget->expansionPreviewRequest(scripts(), m_previewTracks);
-    request.generation       = m_previewGeneration;
-    request.playingRowFont   = m_expansionPlayingRowFont->isChecked()
-                                 ? std::optional{m_expansionPlayingRowFont->buttonFont()}
-                                 : std::nullopt;
-    request.playingRowColour = m_expansionPlayingRowColour->isChecked() ? m_expansionPlayingRowColour->colour()
-                                                                        : Gui::defaultPlayingRowColour();
+    auto request           = m_filterWidget->expansionPreviewRequest(scripts(), m_previewTracks);
+    request.generation     = m_previewGeneration;
+    request.playingRowFont = m_expansionPlayingRowFont->isChecked()
+                               ? std::optional{m_expansionPlayingRowFont->buttonFont()}
+                               : std::nullopt;
+    request.playingRowBrush
+        = m_expansionPlayingRowBrush->isChecked() ? std::optional{m_expansionPlayingRowBrush->value()} : std::nullopt;
 
     if(!request.tracks->empty()) {
         request.context.playback.track     = request.tracks->front();

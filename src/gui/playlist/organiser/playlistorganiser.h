@@ -21,11 +21,13 @@
 
 #include "playlist/playlistclickaction.h"
 
+#include <gui/brushsource.h>
 #include <gui/fywidget.h>
 
 #include <QPersistentModelIndex>
 
 #include <functional>
+#include <optional>
 
 class QJsonObject;
 class QTreeView;
@@ -59,7 +61,7 @@ public:
     {
         QString displayScript;
         QString playingTextColour;
-        QString playingBackgroundColour;
+        std::optional<BrushSource> playingBackgroundBrush;
         PlaylistClickAction doubleClickAction{PlaylistClickAction::Rename};
     };
 

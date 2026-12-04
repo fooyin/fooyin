@@ -23,6 +23,7 @@
 
 #include <core/player/playbackqueue.h>
 #include <core/player/playerdefs.h>
+#include <gui/brushsource.h>
 #include <gui/fywidget.h>
 #include <gui/widgets/backgroundconfig.h>
 
@@ -31,6 +32,8 @@
 #include <QPointer>
 #include <QStringList>
 #include <QUndoStack>
+
+#include <optional>
 
 class QAction;
 class QFileIconProvider;
@@ -107,7 +110,7 @@ public:
             QDir::homePath(),
         };
         QString playingRowFont;
-        QString playingRowColour;
+        std::optional<BrushSource> playingRowBrush;
         BackgroundConfig background;
     };
 

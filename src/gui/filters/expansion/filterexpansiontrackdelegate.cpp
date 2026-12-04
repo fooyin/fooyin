@@ -35,6 +35,7 @@ void ExpansionTrackDelegate::paint(QPainter* painter, const QStyleOptionViewItem
 {
     QStyleOptionViewItem opt{option};
     initStyleOption(&opt, index);
+    opt.backgroundBrush = WidgetBackground::itemBackground(index, opt);
     opt.text.clear();
     WidgetBackground::clearDelegateBackground(opt);
 

@@ -187,7 +187,7 @@ QVariant DirProxyModel::data(const QModelIndex& proxyIndex, int role) const
 
     if(isPlayingTrack) {
         if(role == Qt::BackgroundRole) {
-            return m_playingColour.isValid() ? m_playingColour : Gui::defaultPlayingRowColour();
+            return QVariant::fromValue(m_playingBrush ? *m_playingBrush : BrushSource{Gui::defaultPlayingRowColour()});
         }
         if(role == Qt::FontRole && m_playingFont) {
             return *m_playingFont;
@@ -349,11 +349,11 @@ void DirProxyModel::setIconsEnabled(bool enabled)
     Utils::recursiveDataChanged(this, {});
 }
 
-void DirProxyModel::setPlayingRowStyle(const QString& font, const QColor& colour)
+void DirProxyModel::setPlayingRowStyle(const QString& font, const std::optional<BrushSource>& brush)
 {
     QFont playingFont;
-    m_playingFont   = !font.isEmpty() && playingFont.fromString(font) ? std::optional{playingFont} : std::nullopt;
-    m_playingColour = colour;
+    m_playingFont  = !font.isEmpty() && playingFont.fromString(font) ? std::optional{playingFont} : std::nullopt;
+    m_playingBrush = brush;
     Utils::recursiveDataChanged(this, {}, {Qt::BackgroundRole, Qt::FontRole});
 }
 

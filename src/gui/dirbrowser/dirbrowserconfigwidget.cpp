@@ -24,7 +24,7 @@
 #include <gui/guiutils.h>
 #include <gui/trackselectioncontroller.h>
 #include <gui/widgets/backgroundconfigwidget.h>
-#include <gui/widgets/colourbutton.h>
+#include <gui/widgets/brushsourcebutton.h>
 #include <gui/widgets/fontbutton.h>
 
 #include <QCheckBox>
@@ -57,11 +57,9 @@ DirBrowserConfigDialog::DirBrowserConfigDialog(DirBrowser* browser, QWidget* par
     , m_middleClick{new QComboBox(this)}
     , m_playbackOnSend{new QCheckBox(this)}
     , m_playingRowFont{new FontButton(tr("Font") + u":"_s, true, this)}
-    , m_playingRowColour{new ColourButton(tr("Background colour") + u":"_s, true, this)}
+    , m_playingRowBrush{new BrushSourceButton(tr("Background") + u":"_s, true, this, true)}
     , m_background{new BackgroundConfigWidget(this)}
 {
-    m_restoreSort->setToolTip(tr("Restore the sort column on startup and when changing directories."));
-
     auto* generalPage    = new QWidget(this);
     auto* clickBehaviour = new BrowsingActionConfigWidget(
         {.doubleClick = m_doubleClick, .middleClick = m_middleClick, .startPlayback = m_playbackOnSend}, generalPage);
@@ -80,6 +78,8 @@ DirBrowserConfigDialog::DirBrowserConfigDialog(DirBrowser* browser, QWidget* par
     m_controlsPosition->addItem(tr("Top"), static_cast<int>(DirBrowser::ControlsPosition::Top));
     m_controlsPosition->addItem(tr("Bottom"), static_cast<int>(DirBrowser::ControlsPosition::Bottom));
 
+    m_restoreSort->setToolTip(tr("Restore the sort column on startup and when changing directories."));
+
     auto* displayOptions       = new QGroupBox(tr("Display Options"), generalPage);
     auto* displayOptionsLayout = new QGridLayout(displayOptions);
 
@@ -94,17 +94,18 @@ DirBrowserConfigDialog::DirBrowserConfigDialog(DirBrowser* browser, QWidget* par
     displayOptionsLayout->setColumnStretch(1, 1);
     displayOptionsLayout->setColumnStretch(3, 1);
 
-    const int playingRowLabelWidth = std::max(m_playingRowColour->labelWidthHint(), m_playingRowFont->labelWidthHint());
-    m_playingRowColour->setLabelWidth(playingRowLabelWidth);
+    m_playingRowBrush->setSwatchOnly(true);
+
+    const int playingRowLabelWidth = std::max(m_playingRowBrush->labelWidthHint(), m_playingRowFont->labelWidthHint());
+    m_playingRowBrush->setLabelWidth(playingRowLabelWidth);
     m_playingRowFont->setLabelWidth(playingRowLabelWidth);
-    m_playingRowColour->setToolTip(
-        tr("Use a custom background colour for the currently playing row; transparency is supported"));
+    m_playingRowBrush->setToolTip(tr("Use a custom background for the currently playing row."));
     m_playingRowFont->setToolTip(tr("Use a custom font for the currently playing row"));
 
     auto* playingRowGroup  = new QGroupBox(tr("Playing Row"), generalPage);
     auto* playingRowLayout = new QGridLayout(playingRowGroup);
 
-    playingRowLayout->addWidget(m_playingRowColour, 0, 0);
+    playingRowLayout->addWidget(m_playingRowBrush, 0, 0);
     playingRowLayout->addWidget(m_playingRowFont, 1, 0);
 
     auto* mainLayout = new QGridLayout(generalPage);
@@ -146,8 +147,10 @@ void DirBrowserConfigDialog::changeEvent(QEvent* event)
 {
     WidgetConfigDialog::changeEvent(event);
 
-    if(event->type() == QEvent::PaletteChange && !m_playingRowColour->isChecked()) {
-        m_playingRowColour->setColour(Gui::defaultPlayingRowColour());
+    if(event->type() == QEvent::PaletteChange || event->type() == QEvent::ActivationChange) {
+        m_playingRowBrush->setValue(m_playingRowBrush->isChecked() ? m_playingRowBrush->value()
+                                                                   : BrushSource{Gui::defaultPlayingRowColour()},
+                                    palette(), palette().currentColorGroup());
     }
 }
 
@@ -169,9 +172,8 @@ DirBrowser::ConfigData DirBrowserConfigDialog::config() const
         .showHidden        = m_showHidden->isChecked(),
         .rootPath          = widget()->currentConfig().rootPath,
         .playingRowFont    = m_playingRowFont->isChecked() ? m_playingRowFont->buttonFont().toString() : QString{},
-        .playingRowColour
-        = m_playingRowColour->isChecked() ? m_playingRowColour->colour().name(QColor::HexArgb) : QString{},
-        .background = m_background->config(),
+        .playingRowBrush   = m_playingRowBrush->isChecked() ? std::optional{m_playingRowBrush->value()} : std::nullopt,
+        .background        = m_background->config(),
     };
 }
 
@@ -195,9 +197,10 @@ void DirBrowserConfigDialog::setConfig(const DirBrowser::ConfigData& config)
     else {
         m_playingRowFont->setButtonFont(config.playingRowFont);
     }
-    const QColor playingRowColour{config.playingRowColour};
-    m_playingRowColour->setChecked(playingRowColour.isValid());
-    m_playingRowColour->setColour(playingRowColour.isValid() ? playingRowColour : Gui::defaultPlayingRowColour());
+    m_playingRowBrush->setChecked(config.playingRowBrush.has_value());
+    const BrushSource defaultBrush{Gui::defaultPlayingRowColour()};
+    m_playingRowBrush->setValue(config.playingRowBrush ? *config.playingRowBrush : defaultBrush, palette(),
+                                palette().currentColorGroup());
     m_background->setConfig(config.background);
 
     if(config.mode == DirBrowser::Mode::List) {
@@ -221,6 +224,6 @@ void DirBrowserConfigDialog::mergeExternalConfig(const DirBrowser::ConfigData& p
         &DirBrowser::ConfigData::controlsPosition, &DirBrowser::ConfigData::showControls,
         &DirBrowser::ConfigData::showLocation, &DirBrowser::ConfigData::showSymLinks,
         &DirBrowser::ConfigData::showHidden, &DirBrowser::ConfigData::rootPath, &DirBrowser::ConfigData::playingRowFont,
-        &DirBrowser::ConfigData::playingRowColour, &DirBrowser::ConfigData::background);
+        &DirBrowser::ConfigData::playingRowBrush, &DirBrowser::ConfigData::background);
 }
 } // namespace Fooyin

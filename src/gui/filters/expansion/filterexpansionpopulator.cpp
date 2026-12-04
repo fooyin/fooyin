@@ -383,7 +383,7 @@ void FilterExpansionPopulator::evaluateTracks(std::stop_token stop)
             resultRow.playingIcon = data.playingIcon;
             if(playing) {
                 resultRow.font       = m_request.playingRowFont;
-                resultRow.background = m_request.playingRowColour;
+                resultRow.background = m_request.playingRowBrush;
             }
 
             m_result.rows.emplace_back(row, std::move(resultRow));

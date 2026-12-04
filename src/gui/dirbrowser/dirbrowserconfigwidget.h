@@ -29,7 +29,7 @@ class QRadioButton;
 
 namespace Fooyin {
 class BackgroundConfigWidget;
-class ColourButton;
+class BrushSourceButton;
 class FontButton;
 
 class DirBrowserConfigDialog : public WidgetConfigDialog<DirBrowser, DirBrowser::ConfigData>
@@ -64,7 +64,7 @@ private:
     QComboBox* m_middleClick;
     QCheckBox* m_playbackOnSend;
     FontButton* m_playingRowFont;
-    ColourButton* m_playingRowColour;
+    BrushSourceButton* m_playingRowBrush;
     BackgroundConfigWidget* m_background;
 };
 } // namespace Fooyin

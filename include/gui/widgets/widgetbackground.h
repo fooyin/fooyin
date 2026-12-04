@@ -25,6 +25,8 @@
 
 #include <QObject>
 
+class QBrush;
+class QModelIndex;
 class QPainter;
 class QPalette;
 class QPixmap;
@@ -50,6 +52,8 @@ public:
 
     static bool hasTransparentRows(const QWidget* view);
     static void makeRowPaletteTransparent(QPalette& palette);
+    //! Resolve explicit item backgrounds, anchoring brush sources across the whole row in column views
+    static QBrush itemBackground(const QModelIndex& index, const QStyleOptionViewItem& option);
     //! Keep the background already painted by the view, preserving selection and explicit row colours
     static void clearDelegateBackground(QStyleOptionViewItem& option);
     //! Paint the native item background, retaining hover feedback over explicit row colours

@@ -29,7 +29,7 @@ class QSpinBox;
 
 namespace Fooyin {
 class BackgroundConfigWidget;
-class ColourButton;
+class BrushSourceButton;
 
 namespace RadioBrowser {
 class RadioBrowserConfigDialog : public WidgetConfigDialog<RadioBrowserWidget, RadioBrowserWidget::ConfigData>
@@ -80,7 +80,7 @@ private:
     QSpinBox* m_iconBottomMargin;
     QSpinBox* m_iconCornerRadius;
     QCheckBox* m_uniformStationIcons;
-    ColourButton* m_playingRowColour;
+    BrushSourceButton* m_playingRowBrush;
     BackgroundConfigWidget* m_background;
 };
 } // namespace RadioBrowser

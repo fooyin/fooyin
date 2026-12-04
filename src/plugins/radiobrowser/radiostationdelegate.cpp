@@ -451,6 +451,7 @@ void RadioStationDelegate::paint(QPainter* painter, const QStyleOptionViewItem& 
 {
     QStyleOptionViewItem opt{option};
     initStyleOption(&opt, index);
+    opt.backgroundBrush = WidgetBackground::itemBackground(index, opt);
     // initStyleOption can replace the configured decoration size with the icon's actual size
     opt.decorationSize = option.decorationSize;
     WidgetBackground::clearDelegateBackground(opt);

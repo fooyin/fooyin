@@ -789,7 +789,7 @@ void IconView::drawItem(QPainter* painter, const QStyleOptionViewItem& option, c
 
     opt.rect = mapToViewport(indexToViewItem(index).rect());
 
-    const auto bg = iconIndex.data(Qt::BackgroundRole).value<QBrush>();
+    const auto bg = WidgetBackground::itemBackground(iconIndex, opt);
     if(WidgetBackground::hasTransparentRows(m_view) && !opt.state.testFlag(QStyle::State_Selected)
        && bg.style() == Qt::NoBrush) {
         WidgetBackground::makeRowPaletteTransparent(opt.palette);

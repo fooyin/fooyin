@@ -22,6 +22,7 @@
 #include "playlistorganiseritem.h"
 
 #include <core/scripting/scriptparser.h>
+#include <gui/brushsource.h>
 #include <gui/scripting/richtext.h>
 #include <gui/scripting/scriptformatter.h>
 #include <utils/id.h>
@@ -29,6 +30,8 @@
 
 #include <QColor>
 #include <QIcon>
+
+#include <optional>
 
 namespace Fooyin {
 class Id;
@@ -59,7 +62,7 @@ public:
     bool restoreModel(QByteArray data);
 
     void setDisplayScript(const QString& displayScript);
-    void setColours(const QColor& playingTextColour, const QColor& playingBackgroundColour);
+    void setColours(const QColor& playingTextColour, const std::optional<BrushSource>& playingBackgroundBrush);
 
     QModelIndex createGroup(const QModelIndex& parent);
     QModelIndex createPlaylist(Playlist* playlist, const QModelIndex& parent);
@@ -125,7 +128,7 @@ private:
 
     QString m_activePlaylistKey;
     QColor m_playingTextColour;
-    QColor m_playingColour;
+    std::optional<BrushSource> m_playingBackgroundBrush;
 
     mutable ScriptParser m_scriptParser;
     mutable ScriptFormatter m_scriptFormatter;

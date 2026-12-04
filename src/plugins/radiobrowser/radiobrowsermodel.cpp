@@ -119,7 +119,6 @@ int radioIconBucketSize(const QSize& size)
 
 RadioBrowserModel::RadioBrowserModel(QObject* parent)
     : QAbstractTableModel{parent}
-    , m_playingColour{}
     , m_iconProvider{nullptr}
     , m_placeholderIcons{MaxCachedPlaceholderBytes}
     , m_iconSize{DefaultRadioIconSize, DefaultRadioIconSize}
@@ -157,7 +156,7 @@ QVariant RadioBrowserModel::data(const QModelIndex& index, const int role) const
     }
     if(isCurrentStation(station)) {
         if(role == Qt::BackgroundRole || role == IconBackgroundRole) {
-            return m_playingColour.isValid() ? m_playingColour : Gui::defaultPlayingRowColour();
+            return QVariant::fromValue(m_playingBrush ? *m_playingBrush : BrushSource{Gui::defaultPlayingRowColour()});
         }
     }
 
@@ -601,9 +600,9 @@ void RadioBrowserModel::setCurrentStation(const RadioStation& station)
     }
 }
 
-void RadioBrowserModel::setPlayingRowColour(const QColor& colour)
+void RadioBrowserModel::setPlayingRowBrush(const std::optional<BrushSource>& brush)
 {
-    if(std::exchange(m_playingColour, colour) != colour) {
+    if(std::exchange(m_playingBrush, brush) != brush) {
         updateColours();
     }
 }

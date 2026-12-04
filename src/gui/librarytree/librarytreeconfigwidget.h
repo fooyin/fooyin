@@ -31,7 +31,7 @@ class QSpinBox;
 
 namespace Fooyin {
 class BackgroundConfigWidget;
-class ColourButton;
+class BrushSourceButton;
 class FontButton;
 class LibraryTreeGroupRegistry;
 
@@ -81,7 +81,7 @@ private:
     QSpinBox* m_iconHeight;
     QSpinBox* m_artworkCornerRadius;
     FontButton* m_playingRowFont;
-    ColourButton* m_playingRowColour;
+    BrushSourceButton* m_playingRowBrush;
     BackgroundConfigWidget* m_background;
     QPushButton* m_manageGroupings;
 };

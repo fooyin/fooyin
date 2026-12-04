@@ -26,7 +26,7 @@
 #include <gui/guiutils.h>
 #include <gui/trackselectioncontroller.h>
 #include <gui/widgets/backgroundconfigwidget.h>
-#include <gui/widgets/colourbutton.h>
+#include <gui/widgets/brushsourcebutton.h>
 #include <gui/widgets/fontbutton.h>
 #include <gui/widgets/hintlabel.h>
 
@@ -73,7 +73,7 @@ LibraryTreeConfigDialog::LibraryTreeConfigDialog(LibraryTreeWidget* libraryTree,
     , m_iconHeight{new QSpinBox(this)}
     , m_artworkCornerRadius{new QSpinBox(this)}
     , m_playingRowFont{new FontButton(tr("Font") + u":"_s, true, this)}
-    , m_playingRowColour{new ColourButton(tr("Background colour") + u":"_s, true, this)}
+    , m_playingRowBrush{new BrushSourceButton(tr("Background") + u":"_s, true, this, true)}
     , m_background{new BackgroundConfigWidget(this)}
     , m_manageGroupings{new QPushButton(tr("Manage groupings…"), this)}
 {
@@ -169,17 +169,18 @@ LibraryTreeConfigDialog::LibraryTreeConfigDialog(LibraryTreeWidget* libraryTree,
     iconGroupLayout->addWidget(iconSizeHint, row, 0, 1, 4);
     iconGroupLayout->setColumnStretch(2, 1);
 
-    const int playingRowLabelWidth = std::max(m_playingRowColour->labelWidthHint(), m_playingRowFont->labelWidthHint());
-    m_playingRowColour->setLabelWidth(playingRowLabelWidth);
+    m_playingRowBrush->setSwatchOnly(true);
+
+    const int playingRowLabelWidth = std::max(m_playingRowBrush->labelWidthHint(), m_playingRowFont->labelWidthHint());
+    m_playingRowBrush->setLabelWidth(playingRowLabelWidth);
     m_playingRowFont->setLabelWidth(playingRowLabelWidth);
-    m_playingRowColour->setToolTip(
-        tr("Use a custom background colour for the currently playing row; transparency is supported"));
+    m_playingRowBrush->setToolTip(tr("Use a custom background for the currently playing row."));
     m_playingRowFont->setToolTip(tr("Use a custom font for the currently playing row"));
 
     auto* playingRowGroup  = new QGroupBox(tr("Playing Row"), styleTab);
     auto* playingRowLayout = new QGridLayout(playingRowGroup);
 
-    playingRowLayout->addWidget(m_playingRowColour, 0, 0);
+    playingRowLayout->addWidget(m_playingRowBrush, 0, 0);
     playingRowLayout->addWidget(m_playingRowFont, 1, 0);
 
     m_rowHeight->setMinimum(1);
@@ -252,8 +253,10 @@ void LibraryTreeConfigDialog::changeEvent(QEvent* event)
 {
     WidgetConfigDialog::changeEvent(event);
 
-    if(event->type() == QEvent::PaletteChange && !m_playingRowColour->isChecked()) {
-        m_playingRowColour->setColour(Gui::defaultPlayingRowColour());
+    if(event->type() == QEvent::PaletteChange || event->type() == QEvent::ActivationChange) {
+        m_playingRowBrush->setValue(m_playingRowBrush->isChecked() ? m_playingRowBrush->value()
+                                                                   : BrushSource{Gui::defaultPlayingRowColour()},
+                                    palette(), palette().currentColorGroup());
     }
 }
 
@@ -281,10 +284,9 @@ LibraryTreeWidget::ConfigData LibraryTreeConfigDialog::config() const
         .rowHeight                   = m_overrideRowHeight->isChecked() ? m_rowHeight->value() : 0,
         .iconSize                    = {m_iconWidth->value(), m_iconHeight->value()},
         .artworkCornerRadius         = m_artworkCornerRadius->value(),
-        .playingRowFont = m_playingRowFont->isChecked() ? m_playingRowFont->buttonFont().toString() : QString{},
-        .playingRowColour
-        = m_playingRowColour->isChecked() ? m_playingRowColour->colour().name(QColor::HexArgb) : QString{},
-        .background = m_background->config(),
+        .playingRowFont  = m_playingRowFont->isChecked() ? m_playingRowFont->buttonFont().toString() : QString{},
+        .playingRowBrush = m_playingRowBrush->isChecked() ? std::optional{m_playingRowBrush->value()} : std::nullopt,
+        .background      = m_background->config(),
     };
 }
 
@@ -325,9 +327,10 @@ void LibraryTreeConfigDialog::setConfig(const LibraryTreeWidget::ConfigData& con
     else {
         m_playingRowFont->setButtonFont(config.playingRowFont);
     }
-    const QColor playingRowColour{config.playingRowColour};
-    m_playingRowColour->setChecked(playingRowColour.isValid());
-    m_playingRowColour->setColour(playingRowColour.isValid() ? playingRowColour : Gui::defaultPlayingRowColour());
+    m_playingRowBrush->setChecked(config.playingRowBrush.has_value());
+    const BrushSource defaultBrush{Gui::defaultPlayingRowColour()};
+    m_playingRowBrush->setValue(config.playingRowBrush ? *config.playingRowBrush : defaultBrush, palette(),
+                                palette().currentColorGroup());
 
     m_background->setConfig(config.background);
 }
@@ -347,7 +350,7 @@ void LibraryTreeConfigDialog::mergeExternalConfig(const LibraryTreeWidget::Confi
         &LibraryTreeWidget::ConfigData::alternatingRows, &LibraryTreeWidget::ConfigData::showSummaryNode,
         &LibraryTreeWidget::ConfigData::summaryNodeTitle, &LibraryTreeWidget::ConfigData::rowHeight,
         &LibraryTreeWidget::ConfigData::iconSize, &LibraryTreeWidget::ConfigData::artworkCornerRadius,
-        &LibraryTreeWidget::ConfigData::playingRowFont, &LibraryTreeWidget::ConfigData::playingRowColour,
+        &LibraryTreeWidget::ConfigData::playingRowFont, &LibraryTreeWidget::ConfigData::playingRowBrush,
         &LibraryTreeWidget::ConfigData::background);
 }
 } // namespace Fooyin

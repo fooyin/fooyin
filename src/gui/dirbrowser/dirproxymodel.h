@@ -20,6 +20,7 @@
 #pragma once
 
 #include <core/player/playerdefs.h>
+#include <gui/brushsource.h>
 
 #include <QColor>
 #include <QFont>
@@ -77,7 +78,7 @@ public:
 
     void setFlat(bool isFlat);
     void setIconsEnabled(bool enabled);
-    void setPlayingRowStyle(const QString& font, const QColor& colour);
+    void setPlayingRowStyle(const QString& font, const std::optional<BrushSource>& brush);
     void setPlayState(Player::PlayState state);
     void setPlayingPath(const QString& path);
     void setSearchText(const QString& text);
@@ -105,7 +106,7 @@ private:
     QString m_searchText;
 
     bool m_showIcons;
-    QColor m_playingColour;
+    std::optional<BrushSource> m_playingBrush;
     std::optional<QFont> m_playingFont;
     std::array<Qt::Alignment, 4> m_columnAlignments;
 };

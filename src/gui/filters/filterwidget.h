@@ -196,7 +196,7 @@ public:
         BackgroundConfig expansionBackground;
         std::optional<BrushSource> expansionBackgroundBrush;
         QString expansionPlayingRowFont;
-        QString expansionPlayingRowColour;
+        std::optional<BrushSource> expansionPlayingRowBrush;
     };
 
     [[nodiscard]] ConfigData factoryConfig() const;

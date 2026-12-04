@@ -23,6 +23,7 @@
 
 #include <QRectF>
 
+#include <optional>
 #include <vector>
 
 namespace Fooyin {
@@ -60,4 +61,7 @@ FYGUI_EXPORT QString brushSourceName(const BrushSource& brush);
 FYGUI_EXPORT QJsonObject brushSourceToJson(const BrushSource& brush);
 FYGUI_EXPORT std::expected<BrushSource, QString> readBrushSource(const QJsonValue& value, const QString& path,
                                                                  const BrushSource& fallback = QPalette::Window);
+//! Read an optional brush setting, accepting legacy colour strings. Undefined values retain the fallback.
+FYGUI_EXPORT std::optional<BrushSource> readOptionalBrushSource(const QJsonValue& value,
+                                                                const std::optional<BrushSource>& fallback = {});
 } // namespace Fooyin

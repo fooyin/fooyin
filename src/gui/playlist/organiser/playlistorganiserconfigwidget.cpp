@@ -19,6 +19,7 @@
 
 #include "playlistorganiserconfigwidget.h"
 
+#include <gui/widgets/brushsourcebutton.h>
 #include <gui/widgets/colourbutton.h>
 #include <gui/widgets/hintlabel.h>
 #include <gui/widgets/scriptlineedit.h>
@@ -58,7 +59,7 @@ PlaylistOrganiserConfigDialog::PlaylistOrganiserConfigDialog(PlaylistOrganiser* 
     : WidgetConfigDialog{organiser, tr("Playlist Organiser Settings"), parent}
     , m_displayScript{new ScriptTextEdit(this)}
     , m_playingTextColour{new ColourButton(tr("Playing text"), true, this)}
-    , m_playingBackgroundColour{new ColourButton(tr("Playing background"), true, this)}
+    , m_playingBackgroundColour{new BrushSourceButton(tr("Playing background"), true, this, true)}
     , m_doubleClick{new QComboBox(this)}
 {
     auto* scriptGroup       = new QGroupBox(tr("Display script"), this);
@@ -80,7 +81,10 @@ PlaylistOrganiserConfigDialog::PlaylistOrganiserConfigDialog(PlaylistOrganiser* 
     auto* appearanceGroup       = new QGroupBox(tr("Colours"), this);
     auto* appearanceGroupLayout = new QGridLayout(appearanceGroup);
 
-    ColourButton::alignLabels({m_playingTextColour, m_playingBackgroundColour});
+    const int colourLabelWidth
+        = ColourButton::alignLabels({m_playingTextColour}, m_playingBackgroundColour->labelWidthHint());
+    m_playingBackgroundColour->setLabelWidth(colourLabelWidth);
+    m_playingBackgroundColour->setSwatchOnly(true);
 
     appearanceGroupLayout->addWidget(m_playingTextColour, 0, 0, 1, 2);
     appearanceGroupLayout->addWidget(m_playingBackgroundColour, 1, 0, 1, 2);
@@ -110,14 +114,13 @@ PlaylistOrganiserConfigDialog::PlaylistOrganiserConfigDialog(PlaylistOrganiser* 
 PlaylistOrganiser::ConfigData PlaylistOrganiserConfigDialog::config() const
 {
     return {
-        .displayScript           = m_displayScript->text(),
-        .playingTextColour       = m_playingTextColour->isChecked()
-                                     ? normaliseColour(m_playingTextColour->colour().name(QColor::HexArgb))
-                                     : QString{},
-        .playingBackgroundColour = m_playingBackgroundColour->isChecked()
-                                     ? normaliseColour(m_playingBackgroundColour->colour().name(QColor::HexArgb))
-                                     : QString{},
-        .doubleClickAction       = playlistClickActionFromInt(m_doubleClick->currentData().toInt()),
+        .displayScript     = m_displayScript->text(),
+        .playingTextColour = m_playingTextColour->isChecked()
+                               ? normaliseColour(m_playingTextColour->colour().name(QColor::HexArgb))
+                               : QString{},
+        .playingBackgroundBrush
+        = m_playingBackgroundColour->isChecked() ? std::optional{m_playingBackgroundColour->value()} : std::nullopt,
+        .doubleClickAction = playlistClickActionFromInt(m_doubleClick->currentData().toInt()),
     };
 }
 
@@ -130,8 +133,10 @@ void PlaylistOrganiserConfigDialog::setConfig(const PlaylistOrganiser::ConfigDat
     m_playingTextColour->setColour(
         colourOrDefault(config.playingTextColour, widget()->palette().color(QPalette::Text)));
 
-    m_playingBackgroundColour->setChecked(!config.playingBackgroundColour.isEmpty());
-    m_playingBackgroundColour->setColour(
-        colourOrDefault(config.playingBackgroundColour, defaultPlayingBackgroundColour(widget())));
+    m_playingBackgroundColour->setChecked(config.playingBackgroundBrush.has_value());
+    const BrushSource defaultBackground{defaultPlayingBackgroundColour(widget())};
+    m_playingBackgroundColour->setValue(config.playingBackgroundBrush ? *config.playingBackgroundBrush
+                                                                      : defaultBackground,
+                                        widget()->palette(), widget()->palette().currentColorGroup());
 }
 } // namespace Fooyin

@@ -588,10 +588,11 @@ std::optional<QModelIndexList> restoreIndexes(QAbstractItemModel* model, QByteAr
     return result;
 }
 
-QColor playingRowColour(const SettingsManager& settings)
+BrushSource playingRowBrush(const SettingsManager& settings)
 {
     const QVariant configured = settings.value<Settings::Gui::Internal::PlaylistPlayingRowColour>();
-    return configured.isNull() ? Gui::defaultPlayingRowColour() : configured.value<QColor>();
+    const auto brush          = readOptionalBrushSource(QJsonValue::fromVariant(configured));
+    return brush ? *brush : BrushSource{Gui::defaultPlayingRowColour()};
 }
 
 QColor disabledRowColor()
@@ -616,7 +617,7 @@ PlaylistModel::PlaylistModel(PlaylistInteractor* playlistInteractor, AudioLoader
     , m_coverProvider{coverProvider}
     , m_id{UId::create()}
     , m_resetting{false}
-    , m_playingColour{playingRowColour(*settings)}
+    , m_playingBrush{playingRowBrush(*settings)}
     , m_playingFont{settings->value<Settings::Gui::Internal::PlaylistPlayingRowFont>()}
     , m_disabledColour{disabledRowColor()}
     , m_populationGeneration{0}
@@ -1321,7 +1322,7 @@ void PlaylistModel::setPixmapPadding(int padding, int topPadding)
 
 void PlaylistModel::updateColours()
 {
-    m_playingColour = playingRowColour(*m_settings);
+    m_playingBrush = playingRowBrush(*m_settings);
     notifyDataChangedForSubtree({}, {Qt::BackgroundRole});
 }
 
@@ -2597,8 +2598,11 @@ QVariant PlaylistModel::trackData(PlaylistItem* item, const QModelIndex& index, 
             if(!track.isEnabled()) {
                 return m_disabledColour;
             }
-            if(isPlaying && m_playingColour.alpha() > 0) {
-                return m_playingColour;
+            if(isPlaying) {
+                const auto* colour = std::get_if<QColor>(&m_playingBrush);
+                if(!colour || colour->alpha() > 0) {
+                    return QVariant::fromValue(m_playingBrush);
+                }
             }
 
             break;

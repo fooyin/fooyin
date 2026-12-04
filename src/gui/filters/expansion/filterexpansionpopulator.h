@@ -25,6 +25,7 @@
 
 #include <core/player/playbackqueue.h>
 #include <core/scripting/scriptcontextservice.h>
+#include <gui/brushsource.h>
 #include <gui/scripting/scriptformatter.h>
 #include <utils/worker.h>
 
@@ -81,7 +82,7 @@ struct ExpansionRow
     int height{0};
     InlineTrackEditors inlineEditors;
     std::optional<QFont> font{};
-    QColor background{};
+    std::optional<BrushSource> background{};
 };
 
 struct ExpansionSubheader
@@ -107,7 +108,7 @@ struct ExpansionRequest
     QueueTracks queue;
     QFont font;
     std::optional<QFont> playingRowFont;
-    QColor playingRowColour;
+    std::optional<BrushSource> playingRowBrush;
     bool rebuild{true};
     uint8_t sections{ExpansionAll};
     //! Empty means all rows when ExpansionTracks is requested

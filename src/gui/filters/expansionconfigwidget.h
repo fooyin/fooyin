@@ -31,7 +31,6 @@ class QSpinBox;
 namespace Fooyin {
 class BackgroundConfigWidget;
 class BrushSourceButton;
-class ColourButton;
 class FontButton;
 class ScriptSubscription;
 class ScriptTextEdit;
@@ -83,7 +82,7 @@ private:
     BackgroundConfigWidget* m_expansionBackground;
     BrushSourceButton* m_expansionBackgroundColour;
     FontButton* m_expansionPlayingRowFont;
-    ColourButton* m_expansionPlayingRowColour;
+    BrushSourceButton* m_expansionPlayingRowBrush;
     QCheckBox* m_expandGroups;
     QComboBox* m_expansionPosition;
     QCheckBox* m_expansionAnimated;

@@ -28,6 +28,7 @@ class QComboBox;
 
 namespace Fooyin {
 class ColourButton;
+class BrushSourceButton;
 class ScriptTextEdit;
 
 class PlaylistOrganiserConfigDialog : public WidgetConfigDialog<PlaylistOrganiser, PlaylistOrganiser::ConfigData>
@@ -44,7 +45,7 @@ protected:
 private:
     ScriptTextEdit* m_displayScript;
     ColourButton* m_playingTextColour;
-    ColourButton* m_playingBackgroundColour;
+    BrushSourceButton* m_playingBackgroundColour;
     QComboBox* m_doubleClick;
 };
 } // namespace Fooyin

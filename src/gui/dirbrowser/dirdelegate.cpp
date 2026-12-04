@@ -32,6 +32,7 @@ void DirDelegate::paint(QPainter* painter, const QStyleOptionViewItem& option, c
 {
     QStyleOptionViewItem opt = option;
     initStyleOption(&opt, index);
+    opt.backgroundBrush = WidgetBackground::itemBackground(index, opt);
     WidgetBackground::clearDelegateBackground(opt);
 
     const QStyle* style     = option.widget ? option.widget->style() : QApplication::style();

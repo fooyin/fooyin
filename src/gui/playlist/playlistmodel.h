@@ -27,6 +27,7 @@
 #include <core/player/playerdefs.h>
 #include <core/playlist/playlist.h>
 #include <core/scripting/scriptcontextservice.h>
+#include <gui/brushsource.h>
 #include <gui/guisettings.h>
 #include <utils/treemodel.h>
 
@@ -320,7 +321,7 @@ private:
     bool m_resetting;
     QString m_headerText;
 
-    QColor m_playingColour;
+    BrushSource m_playingBrush;
     QVariant m_playingFont;
     QColor m_disabledColour;
 

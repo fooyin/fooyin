@@ -22,11 +22,17 @@
 #include "backgroundrenderer.h"
 #include "globalbackgroundcontroller.h"
 
+#include <gui/brushsource.h>
+#include <gui/widgets/expandedtreeview.h>
+
 #include <QApplication>
 #include <QEvent>
+#include <QHeaderView>
 #include <QPainter>
 #include <QPointer>
 #include <QStyleOptionViewItem>
+#include <QTableView>
+#include <QTreeView>
 #include <QWidget>
 
 #include <vector>
@@ -177,6 +183,38 @@ void WidgetBackground::makeRowPaletteTransparent(QPalette& palette)
         alternate.setAlpha(alternate.alpha() >= OpaqueAltAlphaThreshold ? TransparentAltAlpha : alternate.alpha());
         palette.setColor(group, QPalette::AlternateBase, alternate);
     }
+}
+
+QBrush WidgetBackground::itemBackground(const QModelIndex& index, const QStyleOptionViewItem& option)
+{
+    const auto value = index.data(Qt::BackgroundRole);
+    if(!value.canConvert<BrushSource>()) {
+        return value.value<QBrush>();
+    }
+
+    QRectF bounds{option.rect};
+    const auto* expanded = qobject_cast<const ExpandedTreeView*>(option.widget);
+    if(!expanded || expanded->viewMode() == ExpandedTreeView::ViewMode::Tree) {
+        const auto* tree   = qobject_cast<const QTreeView*>(option.widget);
+        const auto* table  = qobject_cast<const QTableView*>(option.widget);
+        const auto* header = expanded ? expanded->header()
+                           : tree     ? tree->header()
+                           : table    ? table->horizontalHeader()
+                                      : nullptr;
+        if(header && index.model()->columnCount(index.parent()) > 1) {
+            const auto* view = qobject_cast<const QAbstractItemView*>(option.widget);
+            bounds.setLeft(option.direction == Qt::RightToLeft
+                               ? view->viewport()->width() + header->offset() - header->length()
+                               : -header->offset());
+            bounds.setWidth(header->length());
+        }
+    }
+    // Item styles set the brush origin to the item top left corner
+    bounds.translate(-option.rect.topLeft());
+    const auto group = !(option.state & QStyle::State_Enabled) ? QPalette::Disabled
+                     : option.state & QStyle::State_Active     ? QPalette::Active
+                                                               : QPalette::Inactive;
+    return resolveBrush(value.value<BrushSource>(), option.palette, group, bounds);
 }
 
 void WidgetBackground::clearDelegateBackground(QStyleOptionViewItem& option)

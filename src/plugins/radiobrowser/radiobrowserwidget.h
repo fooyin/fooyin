@@ -24,6 +24,7 @@
 #include "radiostationview.h"
 #include "radiowidget.h"
 
+#include <gui/brushsource.h>
 #include <gui/trackselectioncontroller.h>
 #include <gui/widgets/backgroundconfig.h>
 
@@ -114,7 +115,7 @@ public:
         };
 
         ViewConfig view;
-        QString playingRowColour;
+        std::optional<BrushSource> playingRowBrush;
         BackgroundConfig background;
         int doubleClickAction{5};
         int middleClickAction{0};

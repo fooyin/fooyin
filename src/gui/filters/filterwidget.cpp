@@ -160,27 +160,6 @@ QJsonObject artworkFrameToJson(const ArtworkFrame& frame)
             {"Colour"_L1, frame.colour.isValid() ? frame.colour.name(QColor::HexArgb) : QString{}}};
 }
 
-QString normaliseColour(const QString& value)
-{
-    const QColor colour{value};
-    return colour.isValid() ? colour.name(QColor::HexArgb) : QString{};
-}
-
-std::optional<BrushSource> readExpansionBackgroundBrush(const QJsonValue& value,
-                                                        const std::optional<BrushSource>& fallback = {})
-{
-    if(value.isUndefined()) {
-        return fallback;
-    }
-    if(value.isString()) {
-        const QColor colour{value.toString()};
-        return colour.isValid() ? std::optional<BrushSource>{colour} : std::nullopt;
-    }
-    if(const auto brush = readBrushSource(value, QString{})) {
-        return *brush;
-    }
-    return {};
-}
 } // namespace
 
 FilterWidget::FilterWidget(ActionManager* actionManager, FilterColumnRegistry* columnRegistry,
@@ -771,15 +750,15 @@ FilterWidget::ConfigData FilterWidget::defaultConfig() const
     config.expansionScripts.load(QJsonObject::fromVariantMap(m_settings->fileValue(FilterExpansionScriptsKey).toMap()));
     config.expansionPlayingRowFont
         = m_settings->fileValue(FilterExpansionPlayingRowFontKey, config.expansionPlayingRowFont).toString();
-    config.expansionPlayingRowColour
-        = m_settings->fileValue(FilterExpansionPlayingRowColourKey, config.expansionPlayingRowColour).toString();
+    config.expansionPlayingRowBrush
+        = readOptionalBrushSource(QJsonValue::fromVariant(m_settings->fileValue(FilterExpansionPlayingRowColourKey)));
 
     config.coverFlow.load(QJsonObject::fromVariantMap(m_settings->fileValue(FilterCoverFlowKey).toMap()));
     config.background.loadLayout(QJsonObject::fromVariantMap(m_settings->fileValue(FilterBackgroundKey).toMap()));
     config.expansionBackground.loadLayout(
         QJsonObject::fromVariantMap(m_settings->fileValue(FilterExpansionBackgroundKey).toMap()));
-    config.expansionBackgroundBrush = readExpansionBackgroundBrush(
-        QJsonValue::fromVariant(m_settings->fileValue(FilterExpansionBackgroundColourKey)));
+    config.expansionBackgroundBrush
+        = readOptionalBrushSource(QJsonValue::fromVariant(m_settings->fileValue(FilterExpansionBackgroundColourKey)));
 
     config.viewMode = static_cast<ExpandedTreeView::ViewMode>(
         m_settings->fileValue(FilterDisplayKey, static_cast<int>(config.viewMode)).toInt());
@@ -858,7 +837,10 @@ void FilterWidget::saveDefaults(const ConfigData& config) const
     m_settings->fileSet(FilterExpansionMinimumColumnWidthKey, config.expansionMinimumColumnWidth);
     m_settings->fileSet(FilterExpansionScriptsKey, config.expansionScripts.toJson().toVariantMap());
     m_settings->fileSet(FilterExpansionPlayingRowFontKey, config.expansionPlayingRowFont);
-    m_settings->fileSet(FilterExpansionPlayingRowColourKey, config.expansionPlayingRowColour);
+    m_settings->fileSet(FilterExpansionPlayingRowColourKey,
+                        config.expansionPlayingRowBrush
+                            ? QVariant{brushSourceToJson(*config.expansionPlayingRowBrush).toVariantMap()}
+                            : QVariant{});
     m_settings->fileSet(FilterCoverFlowKey, config.coverFlow.toJson().toVariantMap());
 
     QJsonObject background;
@@ -960,7 +942,6 @@ void FilterWidget::applyConfig(const ConfigData& config)
     validated.background.normalise();
     validated.expansionBackground.normalise();
     validated.expansionBackground.fadeDuration = 0;
-    validated.expansionPlayingRowColour        = normaliseColour(validated.expansionPlayingRowColour);
 
     if(validated.source != FilterSource::Library && validated.source != FilterSource::CurrentPlaylist) {
         validated.source = FilterSource::Library;
@@ -1083,7 +1064,7 @@ void FilterWidget::applyConfig(const ConfigData& config)
        || m_config.expandedArtwork != validated.expandedArtwork
        || m_config.expansionScripts != validated.expansionScripts
        || m_config.expansionPlayingRowFont != validated.expansionPlayingRowFont
-       || m_config.expansionPlayingRowColour != validated.expansionPlayingRowColour;
+       || m_config.expansionPlayingRowBrush != validated.expansionPlayingRowBrush;
 
     if(hasConfigChanged) {
         ++m_expansionRequest;
@@ -1251,8 +1232,8 @@ FilterWidget::ConfigData FilterWidget::configFromLayout(const QJsonObject& layou
     config.expansionScripts.load(layout.value("ExpansionScripts"_L1).toObject());
     config.expansionPlayingRowFont
         = layout.value("ExpansionPlayingRowFont"_L1).toString(config.expansionPlayingRowFont);
-    config.expansionPlayingRowColour
-        = layout.value("ExpansionPlayingRowColour"_L1).toString(config.expansionPlayingRowColour);
+    config.expansionPlayingRowBrush
+        = readOptionalBrushSource(layout.value("ExpansionPlayingRowColour"_L1), config.expansionPlayingRowBrush);
     config.expandGroups      = layout.value("ExpandGroups"_L1).toBool(config.expandGroups);
     config.expansionAnimated = layout.value("ExpansionAnimated"_L1).toBool(config.expansionAnimated);
     config.expansionPosition = static_cast<ExpandedTreeView::ExpansionPosition>(
@@ -1273,7 +1254,7 @@ FilterWidget::ConfigData FilterWidget::configFromLayout(const QJsonObject& layou
     config.background.loadLayout(layout.value("Background"_L1).toObject());
     config.expansionBackground.loadLayout(layout.value("ExpansionBackground"_L1).toObject());
     config.expansionBackgroundBrush
-        = readExpansionBackgroundBrush(layout.value("ExpansionBackgroundColour"_L1), config.expansionBackgroundBrush);
+        = readOptionalBrushSource(layout.value("ExpansionBackgroundColour"_L1), config.expansionBackgroundBrush);
 
     config.viewMode
         = static_cast<ExpandedTreeView::ViewMode>(layout.value("Display"_L1).toInt(static_cast<int>(config.viewMode)));
@@ -1344,7 +1325,9 @@ void FilterWidget::saveConfigToLayout(const ConfigData& config, QJsonObject& lay
     layout["ExpansionMinimumColumnWidth"_L1]       = config.expansionMinimumColumnWidth;
     layout["ExpansionScripts"_L1]                  = config.expansionScripts.toJson();
     layout["ExpansionPlayingRowFont"_L1]           = config.expansionPlayingRowFont;
-    layout["ExpansionPlayingRowColour"_L1]         = config.expansionPlayingRowColour;
+    layout["ExpansionPlayingRowColour"_L1]         = config.expansionPlayingRowBrush
+                                                       ? QJsonValue{brushSourceToJson(*config.expansionPlayingRowBrush)}
+                                                       : QJsonValue{};
     layout["CoverFlow"_L1]                         = config.coverFlow.toJson();
     QJsonObject background;
     config.background.saveLayout(background);
@@ -1963,7 +1946,7 @@ ExpansionRequest FilterWidget::expansionRequest(std::shared_ptr<const TrackList>
             request.playingRowFont = font;
         }
     }
-    request.playingRowColour = QColor{m_config.expansionPlayingRowColour};
+    request.playingRowBrush = m_config.expansionPlayingRowBrush;
 
     if(m_player) {
         request.queue = m_player->playbackQueue().tracks();

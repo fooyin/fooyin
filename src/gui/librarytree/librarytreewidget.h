@@ -24,6 +24,7 @@
 #include "librarytreescriptcontext.h"
 
 #include <core/track.h>
+#include <gui/brushsource.h>
 #include <gui/fywidget.h>
 #include <gui/widgets/backgroundconfig.h>
 #include <utils/crypto.h>
@@ -33,6 +34,7 @@
 #include <QSize>
 
 #include <map>
+#include <optional>
 #include <vector>
 
 class QAction;
@@ -122,7 +124,7 @@ public:
         QSize iconSize{36, 36};
         int artworkCornerRadius{0};
         QString playingRowFont;
-        QString playingRowColour;
+        std::optional<BrushSource> playingRowBrush;
         BackgroundConfig background;
     };
 

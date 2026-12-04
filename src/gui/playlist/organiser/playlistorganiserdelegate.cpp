@@ -21,8 +21,10 @@
 
 #include "scripting/richtextdelegateutils.h"
 
+#include <gui/brushsource.h>
 #include <gui/guiutils.h>
 #include <gui/scripting/richtext.h>
+#include <gui/widgets/widgetbackground.h>
 
 #include <QAbstractItemModel>
 #include <QAbstractItemView>
@@ -40,7 +42,7 @@ void PlaylistOrganiserDelegate::paint(QPainter* painter, const QStyleOptionViewI
     initStyleOption(&opt, index);
     opt.decorationSize = option.decorationSize;
 
-    QStyle* style = option.widget ? option.widget->style() : QApplication::style();
+    const QStyle* style = option.widget ? option.widget->style() : QApplication::style();
     opt.text.clear();
     opt.showDecorationSelected = true;
 
@@ -49,8 +51,16 @@ void PlaylistOrganiserDelegate::paint(QPainter* painter, const QStyleOptionViewI
 
     painter->save();
 
-    if(opt.backgroundBrush.style() != Qt::NoBrush) {
-        painter->fillRect(option.rect, opt.backgroundBrush);
+    if(const auto source = index.data(PlaylistOrganiserItem::PlayingBackground); source.canConvert<BrushSource>()) {
+        opt.backgroundBrush = resolveBrush(source.value<BrushSource>(), opt.palette, opt.palette.currentColorGroup(),
+                                           QRect{QPoint{}, option.rect.size()});
+    }
+
+    if(opt.backgroundBrush.style() != Qt::NoBrush && opt.state.testFlag(QStyle::State_MouseOver)
+       && !opt.state.testFlag(QStyle::State_Selected)) {
+        QStyleOptionViewItem background{opt};
+        background.state.setFlag(QStyle::State_MouseOver, false);
+        WidgetBackground::drawItemBackground(painter, background);
         opt.backgroundBrush = Qt::NoBrush;
     }
     style->drawControl(QStyle::CE_ItemViewItem, &opt, painter, option.widget);

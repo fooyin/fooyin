@@ -119,7 +119,6 @@ namespace Fooyin {
 PlaylistOrganiserModel::PlaylistOrganiserModel(PlaylistHandler* playlistHandler, PlayerController* playerController)
     : m_playlistHandler{playlistHandler}
     , m_playerController{playerController}
-    , m_playingColour{QApplication::palette().highlight().color()}
 {
     QObject::connect(this, &QAbstractItemModel::dataChanged, this,
                      [this](const QModelIndex& first, const QModelIndex& last, const QList<int>& roles) {
@@ -150,11 +149,9 @@ PlaylistOrganiserModel::PlaylistOrganiserModel(PlaylistHandler* playlistHandler,
                          }
                      });
 
-    m_playingColour.setAlpha(90);
-
     setDisplayScript(defaultDisplayScript());
 
-    const auto playlistChanged = [this](const QString& key, Qt::ItemDataRole role) {
+    const auto playlistChanged = [this](const QString& key, int role) {
         if(m_nodes.contains(key)) {
             const QModelIndex index = indexOfItem(&m_nodes.at(key));
             Q_EMIT dataChanged(index, index, {role});
@@ -166,9 +163,9 @@ PlaylistOrganiserModel::PlaylistOrganiserModel(PlaylistHandler* playlistHandler,
                          if(playlist) {
                              const QString prevKey = std::exchange(m_activePlaylistKey, playlistKey(playlist->name()));
                              playlistChanged(prevKey, Qt::ForegroundRole);
-                             playlistChanged(prevKey, Qt::BackgroundRole);
+                             playlistChanged(prevKey, PlaylistOrganiserItem::PlayingBackground);
                              playlistChanged(m_activePlaylistKey, Qt::ForegroundRole);
-                             playlistChanged(m_activePlaylistKey, Qt::BackgroundRole);
+                             playlistChanged(m_activePlaylistKey, PlaylistOrganiserItem::PlayingBackground);
                          }
                      });
     QObject::connect(m_playerController, &PlayerController::playStateChanged, this,
@@ -306,16 +303,17 @@ void PlaylistOrganiserModel::setDisplayScript(const QString& displayScript)
     refreshData({PlaylistOrganiserItem::RichTitle, PlaylistOrganiserItem::RightRichTitle, Qt::SizeHintRole});
 }
 
-void PlaylistOrganiserModel::setColours(const QColor& playingTextColour, const QColor& playingBackgroundColour)
+void PlaylistOrganiserModel::setColours(const QColor& playingTextColour,
+                                        const std::optional<BrushSource>& playingBackgroundBrush)
 {
-    if(m_playingTextColour == playingTextColour && m_playingColour == playingBackgroundColour) {
+    if(m_playingTextColour == playingTextColour && m_playingBackgroundBrush == playingBackgroundBrush) {
         return;
     }
 
-    m_playingTextColour = playingTextColour;
-    m_playingColour     = playingBackgroundColour;
+    m_playingTextColour      = playingTextColour;
+    m_playingBackgroundBrush = playingBackgroundBrush;
 
-    refreshData({Qt::ForegroundRole, Qt::BackgroundRole});
+    refreshData({Qt::ForegroundRole, PlaylistOrganiserItem::PlayingBackground});
 }
 
 QModelIndex PlaylistOrganiserModel::createGroup(const QModelIndex& parent)
@@ -501,9 +499,14 @@ QVariant PlaylistOrganiserModel::data(const QModelIndex& index, int role) const
                 return m_playingTextColour;
             }
             break;
-        case Qt::BackgroundRole: {
+        case PlaylistOrganiserItem::PlayingBackground: {
             if(currentIsActive) {
-                return m_playingColour;
+                if(m_playingBackgroundBrush) {
+                    return QVariant::fromValue(*m_playingBackgroundBrush);
+                }
+                QColor colour = QApplication::palette().highlight().color();
+                colour.setAlpha(90);
+                return QVariant::fromValue(BrushSource{colour});
             }
             break;
         }

@@ -49,11 +49,12 @@ QVariant ExpansionTrackModel::data(const QModelIndex& index, int role) const
         case Qt::FontRole:
             return row.font ? QVariant::fromValue(*row.font) : QVariant{};
         case Qt::BackgroundRole:
-            if(row.background.isValid()) {
-                return row.background;
+            if(row.background) {
+                return QVariant::fromValue(*row.background);
             }
-            return row.playingIcon != ScriptPlayingIcon::None ? QVariant::fromValue(Gui::defaultPlayingRowColour())
-                                                              : QVariant{};
+            return row.playingIcon != ScriptPlayingIcon::None
+                     ? QVariant::fromValue(BrushSource{Gui::defaultPlayingRowColour()})
+                     : QVariant{};
         case InlineEditorsRole:
             return QVariant::fromValue(row.inlineEditors);
         case LayoutRole:
