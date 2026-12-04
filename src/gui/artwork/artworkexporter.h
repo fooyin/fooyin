@@ -46,7 +46,7 @@ public:
     [[nodiscard]] static QString extractTrackAs(AudioLoader* loader, const Track& track, Track::Cover type,
                                                 QWidget* parent = nullptr);
     [[nodiscard]] static QString extractArtworkAs(const Track& track, Track::Cover type, const ArtworkResult& artwork,
-                                                  QWidget* parent = nullptr);
+                                                  QWidget* parent = nullptr, const QString& title = {});
     [[nodiscard]] static QString statusMessage(const ArtworkExportSummary& summary);
 };
 } // namespace Fooyin

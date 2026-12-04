@@ -22,6 +22,7 @@
 #include "sources/artworksource.h"
 
 #include <core/engine/audioloader.h>
+#include <gui/statusevent.h>
 #include <utils/utils.h>
 
 #include <QFileDialog>
@@ -87,7 +88,7 @@ QString exportSuffix(const Fooyin::ArtworkResult& artwork)
 }
 
 QString exportPath(const Fooyin::Track& track, Fooyin::Track::Cover type, const Fooyin::ArtworkResult& artwork,
-                   QWidget* parent)
+                   QWidget* parent, const QString& title)
 {
     const QString suffix        = exportSuffix(artwork);
     const QString exportDir     = exportDirectory(track);
@@ -96,8 +97,8 @@ QString exportPath(const Fooyin::Track& track, Fooyin::Track::Cover type, const 
 
     auto* dialogParent = parent ? parent : Fooyin::Utils::getMainWindow();
 
-    QFileDialog saveDialog(dialogParent, QObject::tr("Extract Artwork"), QFileInfo{suggestedPath}.absolutePath(),
-                           filter);
+    QFileDialog saveDialog(dialogParent, title.isEmpty() ? QObject::tr("Extract Artwork") : title,
+                           QFileInfo{suggestedPath}.absolutePath(), filter);
     saveDialog.setAcceptMode(QFileDialog::AcceptSave);
     saveDialog.setFileMode(QFileDialog::AnyFile);
     saveDialog.setOption(QFileDialog::DontResolveSymlinks);
@@ -239,7 +240,7 @@ QString ArtworkExporter::extractTrackAs(AudioLoader* loader, const Track& track,
 }
 
 QString ArtworkExporter::extractArtworkAs(const Track& track, Track::Cover type, const ArtworkResult& artwork,
-                                          QWidget* parent)
+                                          QWidget* parent, const QString& title)
 {
     if(!track.isValid()) {
         return {};
@@ -249,8 +250,12 @@ QString ArtworkExporter::extractArtworkAs(const Track& track, Track::Cover type,
         return {};
     }
 
-    const QString path = exportPath(track, type, artwork, parent);
-    if(path.isEmpty() || !writeArtwork(path, artwork)) {
+    QString path = exportPath(track, type, artwork, parent, title);
+    if(path.isEmpty()) {
+        return {};
+    }
+    if(!writeArtwork(path, artwork)) {
+        StatusEvent::post(QObject::tr("Failed to save artwork to %1").arg(QDir::toNativeSeparators(path)));
         return {};
     }
 

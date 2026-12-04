@@ -127,6 +127,7 @@
 #include <gui/output/outputprofilemanager.h>
 #include <gui/playlist/playlistinteractor.h>
 #include <gui/settings/context/staticcontextmenupage.h>
+#include <gui/statusevent.h>
 #include <gui/theme/themeregistry.h>
 #include <gui/trackselectioncontroller.h>
 #include <gui/widgetprovider.h>
@@ -417,6 +418,7 @@ void Widgets::registerWidgets()
                              &TrackSelectionController::requestPropertiesDialog);
             QObject::connect(coverWidget, &CoverWidget::requestArtworkSearch, this, &Widgets::showArtworkDialog);
             QObject::connect(coverWidget, &CoverWidget::requestArtworkRemoval, this, &Widgets::removeArtwork);
+            QObject::connect(coverWidget, &CoverWidget::requestArtworkEmbedding, this, &Widgets::embedArtwork);
             return coverWidget;
         },
         tr("Artwork Panel"));
@@ -1149,6 +1151,18 @@ void Widgets::showArtworkDialog(const TrackList& tracks, Track::Cover type, bool
 void Widgets::removeArtwork(const TrackList& tracks, Track::Cover type)
 {
     m_gui->removeArtwork(tracks, {type});
+}
+
+void Widgets::embedArtwork(const Track& track, Track::Cover type, const CoverImage& image)
+{
+    TrackCoverData coverData;
+    coverData.tracks = {track};
+    coverData.coverData.emplace(type, image);
+
+    m_core->library()->writeTrackCovers(coverData).finished.then(this, [this, track](const WriteResult& result) {
+        m_coverRepository->removeFromCache(track, *m_settings);
+        StatusEvent::post(result.succeeded > 0 ? tr("Embedded artwork in file") : tr("Failed to embed artwork"));
+    });
 }
 
 void Widgets::refreshCoverWidgets()

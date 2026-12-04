@@ -19,7 +19,9 @@
 
 #include "coverwidget.h"
 
+#include "artwork/artworkclipboard.h"
 #include "artwork/artworkexporter.h"
+#include "artwork/artworksaveutils.h"
 #include "artwork/artworkviewerdialog.h"
 #include "artwork/discartwork.h"
 #include "coverwidgetconfigwidget.h"
@@ -29,6 +31,7 @@
 #include <core/engine/audioloader.h>
 #include <core/player/playercontroller.h>
 #include <core/playlist/playlisthandler.h>
+#include <core/scripting/scriptparser.h>
 #include <core/track.h>
 #include <gui/coverprovider.h>
 #include <gui/coverrepository.h>
@@ -45,13 +48,16 @@
 
 #include <QAction>
 #include <QActionGroup>
+#include <QClipboard>
 #include <QContextMenuEvent>
 #include <QDir>
 #include <QFileInfo>
+#include <QGuiApplication>
 #include <QHBoxLayout>
 #include <QJsonObject>
 #include <QMenu>
 #include <QMouseEvent>
+#include <QSaveFile>
 #include <QStylePainter>
 #include <QTimer>
 #include <QTimerEvent>
@@ -582,6 +588,24 @@ void CoverWidget::contextMenuEvent(QContextMenuEvent* event)
         auto* extractAs   = new QAction(tr("Extract as…"), menu);
         auto* remove      = new QAction(tr("Remove artwork"), menu);
 
+        auto* copy = new QAction(tr("Copy image"), menu);
+        copy->setEnabled(!m_cover.isNull());
+        QObject::connect(copy, &QAction::triggered, this, &CoverWidget::copyArtwork);
+
+        auto* pasteMenu = new QMenu(tr("Paste image"), menu);
+        pasteMenu->setEnabled(canPasteArtwork());
+        auto* pasteEmbedded  = pasteMenu->addAction(tr("Embed in file"));
+        auto* pasteDirectory = pasteMenu->addAction(tr("Save to artwork directory"));
+        pasteEmbedded->setEnabled(canWrite());
+        pasteDirectory->setEnabled(!m_track.isRemote() && !m_track.isInArchive());
+        QObject::connect(
+            pasteEmbedded, &QAction::triggered, this,
+            [this, track = m_track, type = m_config.coverType]() { pasteArtwork(track, type, PasteTarget::Embedded); });
+        QObject::connect(pasteDirectory, &QAction::triggered, this,
+                         [this, track = m_track, type = m_config.coverType]() {
+                             pasteArtwork(track, type, PasteTarget::Directory);
+                         });
+
         for(const auto& action : {search, quickSearch, remove}) {
             action->setEnabled(canWriteCover());
         }
@@ -632,6 +656,9 @@ void CoverWidget::contextMenuEvent(QContextMenuEvent* event)
 
         menu->addSeparator();
         menu->addAction(viewFullSize);
+        menu->addSeparator();
+        menu->addAction(copy);
+        menu->addMenu(pasteMenu);
         menu->addSeparator();
         menu->addAction(search);
         menu->addAction(quickSearch);
@@ -919,6 +946,57 @@ void CoverWidget::showArtworkViewer()
             dialog->setCover(cover);
         }
     });
+}
+
+void CoverWidget::copyArtwork()
+{
+    if(!m_track.isValid() || m_cover.isNull()) {
+        return;
+    }
+
+    m_coverProvider->trackCoverOriginal(m_track, m_config.coverType).then(this, [](const QPixmap& cover) {
+        if(!cover.isNull()) {
+            QGuiApplication::clipboard()->setPixmap(cover);
+        }
+    });
+}
+
+void CoverWidget::pasteArtwork(const Track& track, Track::Cover type, PasteTarget target)
+{
+    const auto artwork = artworkFromClipboard();
+    if(artwork.image.isEmpty()) {
+        return;
+    }
+
+    const auto options
+        = m_settings->value<Settings::Gui::Internal::ArtworkSaveMethods>().value<ArtworkSaveMethods>().value(type);
+    const auto result = prepareArtworkForSave(artwork, options.format, options.quality);
+
+    if(target == PasteTarget::Embedded) {
+        Q_EMIT requestArtworkEmbedding(track, type, CoverImage{.mimeType = result.mimeType, .data = result.image});
+        return;
+    }
+
+    QString path;
+    if(target == PasteTarget::File) {
+        path = ArtworkExporter::extractArtworkAs(track, type, {.mimeType = result.mimeType, .image = result.image},
+                                                 this, tr("Save Artwork"));
+        if(path.isEmpty()) {
+            return;
+        }
+    }
+    else {
+        ScriptParser parser;
+        path = QDir::cleanPath(parser.evaluate(u"%1/%2.%3"_s.arg(options.dir, options.filename, result.suffix), track));
+        QSaveFile file{path};
+        if(!file.open(QIODevice::WriteOnly) || file.write(result.image) != result.image.size() || !file.commit()) {
+            StatusEvent::post(tr("Failed to save artwork to %1").arg(QDir::toNativeSeparators(path)));
+            return;
+        }
+    }
+
+    m_coverProvider->removeFromCache(track, *m_settings);
+    StatusEvent::post(tr("Saved artwork to %1").arg(QDir::toNativeSeparators(path)));
 }
 
 void CoverWidget::openContainingFolder() const

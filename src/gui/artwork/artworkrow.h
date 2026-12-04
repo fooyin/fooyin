@@ -27,6 +27,8 @@ class QLabel;
 class QPushButton;
 
 namespace Fooyin {
+class SettingsManager;
+
 class ArtworkRow : public QWidget
 {
     Q_OBJECT
@@ -40,9 +42,11 @@ public:
         Removed
     };
 
-    explicit ArtworkRow(const QString& name, Track::Cover cover, bool readOnly, QWidget* parent);
+    explicit ArtworkRow(const QString& name, Track::Cover cover, bool readOnly, SettingsManager* settings,
+                        QWidget* parent);
 
     void replaceImage();
+    void pasteImage();
     void removeImage();
 
     void loadImage(const QByteArray& imageData, bool replace = false);
@@ -64,6 +68,7 @@ protected:
     void contextMenuEvent(QContextMenuEvent* event) override;
 
 private:
+    SettingsManager* m_settings;
     Track::Cover m_type;
     QLabel* m_name;
     QLabel* m_image;

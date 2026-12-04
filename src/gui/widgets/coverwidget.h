@@ -101,6 +101,8 @@ Q_SIGNALS:
     void requestPropertiesDialog(const Fooyin::TrackList& tracks);
     void requestArtworkSearch(const Fooyin::TrackList& tracks, Fooyin::Track::Cover type, bool quick);
     void requestArtworkRemoval(const Fooyin::TrackList& tracks, Fooyin::Track::Cover type);
+    void requestArtworkEmbedding(const Fooyin::Track& track, Fooyin::Track::Cover type,
+                                 const Fooyin::CoverImage& image);
 
 protected:
     void changeEvent(QEvent* event) override;
@@ -113,6 +115,13 @@ protected:
     void openConfigDialog() override;
 
 private:
+    enum class PasteTarget : uint8_t
+    {
+        Embedded = 0,
+        Directory,
+        File,
+    };
+
     [[nodiscard]] QPixmap effectiveCover(const QPixmap& cover) const;
     [[nodiscard]] QPixmap scaledCover(const QPixmap& cover) const;
     [[nodiscard]] qreal discAngle() const;
@@ -131,6 +140,8 @@ private:
 
     void performAction(CoverAction action);
     void showArtworkViewer();
+    void copyArtwork();
+    void pasteArtwork(const Track& track, Track::Cover type, PasteTarget target);
     void openContainingFolder() const;
     void showTrack() const;
     void showNextArtworkType();

@@ -73,9 +73,9 @@ ArtworkProperties::ArtworkProperties(AudioLoader* loader, MusicLibrary* library,
     , m_loading{false}
     , m_writing{false}
     , m_artworkWidget{new QWidget(this)}
-    , m_rows{new ArtworkRow(" "_L1 + tr("Front Cover"), Track::Cover::Front, readOnly, this),
-             new ArtworkRow(" "_L1 + tr("Back Cover"), Track::Cover::Back, readOnly, this),
-             new ArtworkRow(" "_L1 + tr("Artist"), Track::Cover::Artist, readOnly, this)}
+    , m_rows{new ArtworkRow(" "_L1 + tr("Front Cover"), Track::Cover::Front, readOnly, settings, this),
+             new ArtworkRow(" "_L1 + tr("Back Cover"), Track::Cover::Back, readOnly, settings, this),
+             new ArtworkRow(" "_L1 + tr("Artist"), Track::Cover::Artist, readOnly, settings, this)}
 {
     auto* layout = new QGridLayout(this);
     layout->setContentsMargins({});

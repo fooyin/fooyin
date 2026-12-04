@@ -19,9 +19,14 @@
 
 #include "artworkrow.h"
 
+#include "artworkclipboard.h"
+#include "artworksaveutils.h"
+#include "internalguisettings.h"
+
 #include <gui/guiconstants.h>
 #include <gui/iconloader.h>
 #include <gui/widgets/overlaywidget.h>
+#include <utils/settings/settingsmanager.h>
 #include <utils/stringutils.h>
 #include <utils/utils.h>
 
@@ -44,8 +49,10 @@ using namespace Qt::StringLiterals;
 constexpr auto ImageSize = 150;
 
 namespace Fooyin {
-ArtworkRow::ArtworkRow(const QString& name, Track::Cover cover, bool readOnly, QWidget* parent)
+ArtworkRow::ArtworkRow(const QString& name, Track::Cover cover, bool readOnly, SettingsManager* settings,
+                       QWidget* parent)
     : QWidget{parent}
+    , m_settings{settings}
     , m_type{cover}
     , m_name{new QLabel(name, parent)}
     , m_image{new QLabel(parent)}
@@ -109,6 +116,28 @@ void ArtworkRow::replaceImage()
     m_status         = (m_imageData.isEmpty() ? Status::Added : Status::Changed);
 
     loadImage(imageData, true);
+    finalise(0);
+}
+
+void ArtworkRow::pasteImage()
+{
+    if(m_readOnly) {
+        return;
+    }
+
+    const auto artwork = artworkFromClipboard();
+    if(artwork.image.isEmpty()) {
+        return;
+    }
+
+    const auto options
+        = m_settings->value<Settings::Gui::Internal::ArtworkSaveMethods>().value<ArtworkSaveMethods>().value(m_type);
+    const auto result = prepareArtworkForSave(artwork, options.format, options.quality);
+
+    m_multipleImages = false;
+    m_status         = (m_imageData.isEmpty() ? Status::Added : Status::Changed);
+
+    loadImage(result.image, true);
     finalise(0);
 }
 
@@ -294,6 +323,17 @@ void ArtworkRow::contextMenuEvent(QContextMenuEvent* event)
         auto* add = new QAction(hasExistingImage ? tr("Replace image") : tr("Add image"), menu);
         QObject::connect(add, &QAction::triggered, this, &ArtworkRow::replaceImage);
         menu->addAction(add);
+    }
+
+    auto* copy = menu->addAction(tr("Copy image"));
+    copy->setEnabled(hasExistingImage);
+    QObject::connect(copy, &QAction::triggered, this,
+                     [this]() { copyArtworkToClipboard({.mimeType = m_mimeType, .image = m_imageData}); });
+
+    if(!m_readOnly) {
+        auto* paste = menu->addAction(tr("Paste image"));
+        paste->setEnabled(canPasteArtwork());
+        QObject::connect(paste, &QAction::triggered, this, &ArtworkRow::pasteImage);
     }
 
     if(hasExistingImage) {

@@ -84,6 +84,7 @@ public:
     void showLibraryTree();
     void showArtworkDialog(const TrackList& tracks, Track::Cover type, bool quick);
     void removeArtwork(const TrackList& tracks, Track::Cover type);
+    void embedArtwork(const Track& track, Track::Cover type, const CoverImage& image);
     void refreshCoverWidgets();
 
 private:

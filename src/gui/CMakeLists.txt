@@ -94,6 +94,8 @@ set(SOURCES
     ${CMAKE_SOURCE_DIR}/include/gui/widgets/tooltip.h
     ${CMAKE_SOURCE_DIR}/include/gui/widgets/widgetbackground.h
     ${CMAKE_SOURCE_DIR}/include/gui/windowcontroller.h
+    artwork/artworkclipboard.cpp
+    artwork/artworkclipboard.h
     artwork/artworkdelegate.cpp
     artwork/artworkdelegate.h
     artwork/artworkdialog.cpp
