@@ -35,10 +35,11 @@ std::expected<CheckAppearance::State, QString> readState(const QJsonValue& value
                                                          const CheckAppearance::State& defaults)
 {
     auto resolved{defaults};
-    const auto object = readObject(value, path,
-                                   {"borderWidth"_L1, "backgroundColour"_L1, "checkedBackgroundColour"_L1,
-                                    "borderColour"_L1, "checkedBorderColour"_L1, "markColour"_L1, "tintColour"_L1,
-                                    "checkedTintColour"_L1, "tintOpacity"_L1, "haloColour"_L1, "haloOpacity"_L1});
+    const auto object
+        = readObject(value, path,
+                     {"borderWidth"_L1, "backgroundColour"_L1, "checkedBackgroundColour"_L1, "borderColour"_L1,
+                      "uncheckedBorderOpacity"_L1, "checkedBorderColour"_L1, "markColour"_L1, "tintColour"_L1,
+                      "checkedTintColour"_L1, "tintOpacity"_L1, "haloColour"_L1, "haloOpacity"_L1});
     if(!object) {
         return std::unexpected{object.error()};
     }
@@ -73,8 +74,9 @@ std::expected<CheckAppearance::State, QString> readState(const QJsonValue& value
         *colour = *source;
     }
 
-    for(const auto& [name, target] : std::array{std::pair{"tintOpacity"_L1, &resolved.tintOpacity},
-                                                std::pair{"haloOpacity"_L1, &resolved.haloOpacity}}) {
+    for(const auto& [name, target] : std::array{
+            std::pair{"uncheckedBorderOpacity"_L1, &resolved.uncheckedBorderOpacity},
+            std::pair{"tintOpacity"_L1, &resolved.tintOpacity}, std::pair{"haloOpacity"_L1, &resolved.haloOpacity}}) {
         const auto field = readNumber(*object, name, path, *target, 0, 100);
         if(!field) {
             return std::unexpected{field.error()};

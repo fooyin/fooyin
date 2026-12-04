@@ -117,12 +117,12 @@ void drawIndicator(const QStyleOption& option, QPainter& painter, bool radio, co
     shape(body, radius);
 
     if(state.borderWidth > 0) {
-        const auto& colour = (option.state & QStyle::State_Selected) ? state.markColour
-                           : checked                                 ? state.checkedBorderColour
-                                                                     : state.borderColour;
-        painter.setPen(
-            QPen{animatedBrush(option, widget, TransitionChannel::Border, resolveBrush(colour, palette, group)),
-                 state.borderWidth});
+        const bool selected = option.state & QStyle::State_Selected;
+        const auto& colour  = selected ? state.markColour : checked ? state.checkedBorderColour : state.borderColour;
+        const auto border   = checked || selected ? resolveBrush(colour, palette, group)
+                                                  : opacityBrush(resolveBrush(colour, palette, group),
+                                                                 state.uncheckedBorderOpacity / 100.0);
+        painter.setPen(QPen{animatedBrush(option, widget, TransitionChannel::Border, border), state.borderWidth});
         painter.setBrush(Qt::NoBrush);
         shape(body, radius);
     }

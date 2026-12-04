@@ -186,6 +186,9 @@ CheckAppearanceEditor::CheckAppearanceEditor(AppearancePropertyModel* propertyMo
         addBrush(page, tr("Checked background"), name, u"checkedBackgroundColour"_s, state.checkedBackgroundColour,
                  group);
         addColour(page, tr("Unchecked border"), name, u"borderColour"_s, state.borderColour, group);
+        auto* borderOpacity   = addNumber(page, tr("Unchecked border opacity"), name, u"uncheckedBorderOpacity"_s,
+                                          state.uncheckedBorderOpacity, 0, 100, 0);
+        borderOpacity->suffix = tr(" %");
         addColour(page, tr("Checked border"), name, u"checkedBorderColour"_s, state.checkedBorderColour, group);
         addColour(page, radio ? tr("Dot colour") : tr("Checkmark colour"), name, u"markColour"_s, state.markColour,
                   group);

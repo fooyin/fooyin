@@ -30,6 +30,7 @@ struct CheckAppearance
         BrushSource backgroundColour{QPalette::Base};
         BrushSource checkedBackgroundColour{QPalette::Highlight};
         ColourSource borderColour{QPalette::Mid};
+        int uncheckedBorderOpacity{100};
         ColourSource checkedBorderColour{QPalette::Highlight};
         ColourSource markColour{QPalette::HighlightedText};
         ColourSource tintColour{QPalette::Highlight};
@@ -47,7 +48,7 @@ struct CheckAppearance
     double radius{3.0};
     double markSize{8.0};
     double markWidth{1.8};
-    State normal;
+    State normal{.borderColour = QPalette::Text, .uncheckedBorderOpacity = 60};
     State hovered{.borderWidth = 1.5, .borderColour = QPalette::Highlight, .tintOpacity = 10, .haloOpacity = 18};
     State pressed{.borderWidth = 1.5, .borderColour = QPalette::Highlight, .tintOpacity = 22, .haloOpacity = 28};
     State disabled;
