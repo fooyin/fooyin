@@ -944,7 +944,7 @@ void ExpandedTreeViewPrivate::updateExpansionAnimation(const QVariant& value)
     const QModelIndex anchorIndex = m_expandedIndex.isValid() ? m_expandedIndex : m_expansionAnimationIndex;
     const QRect anchor            = m_self->visualRect(anchorIndex);
 
-    if(m_expansionAnimationNextIndex.isValid()
+    if(m_expansionAnimationNextIndex.isValid() && !m_expansionSnapshot.isNull()
        && m_expansionAnimation.currentTime() >= m_expansionAnimation.duration() / 2) {
         m_expansionAnimationIndex = m_expansionAnimationNextIndex;
         m_expansionAnimationAbove = m_expansionAbove;
@@ -961,7 +961,7 @@ void ExpandedTreeViewPrivate::updateExpansionAnimation(const QVariant& value)
         m_expansionAnimationScrollRemainder = scroll - bar->value();
     }
 
-    if(m_expandedIndex.isValid()) {
+    if(m_expandedIndex.isValid() && !m_expansionSnapshot.isNull()) {
         // Artwork and prepared backgrounds can arrive after the opening animation starts
         auto snapshot = captureExpansion();
         if(snapshot.isNull()) {
@@ -1757,29 +1757,36 @@ void ExpandedTreeView::setExpandedIndex(const QModelIndex& index)
         }
     }
 
-    // Opposite sides of adjacent icon rows share an insertion point
-    const bool relocating
-        = switching && iconView && previousRow != iconView->expansionRow(expanded, p->m_expansionAbove);
-    const bool animate     = canAnimate && (opening || closing || relocating);
     const int targetHeight = expanded.isValid() ? std::max(0, p->m_expansionRect.height()) : 0;
-    if(animate && expanded.isValid() && targetHeight > 0) {
+    if(canAnimate && expanded.isValid() && targetHeight > 0) {
         snapshot = p->captureExpansion();
     }
 
-    if(animate && !snapshot.isNull() && (!relocating || !previousSnapshot.isNull())) {
+    // Opposite sides of adjacent icon rows share an insertion point
+    const bool relocating = switching && !previousSnapshot.isNull() && !snapshot.isNull() && iconView
+                         && previousRow != iconView->expansionRow(expanded, p->m_expansionAbove);
+    // Animate whichever side has a snapshot when the other expansion is too large
+    const bool closingOnly = switching && !previousSnapshot.isNull() && snapshot.isNull();
+    const bool animate
+        = canAnimate && (opening || closing || relocating || closingOnly || (switching && previousSnapshot.isNull()));
+
+    if(animate && (!snapshot.isNull() || closingOnly)) {
+        const bool closePrevious         = relocating || closingOnly;
         p->m_expansionSnapshot           = std::move(snapshot);
         p->m_expansionPreviousSnapshot   = std::move(previousSnapshot);
         p->m_expansionAnimationViewSize  = size();
         p->m_expansionAnimationScrollMax = verticalScrollBar()->maximum();
-        p->m_expansionAnimationIndex     = relocating || !expanded.isValid() ? previous : expanded;
-        p->m_expansionAnimationNextIndex = relocating ? expanded : QModelIndex{};
-        p->m_expansionAnimationAbove     = relocating || !expanded.isValid() ? previousAbove : p->m_expansionAbove;
-        p->m_expansionAnimationHeight = relocating || !expanded.isValid() || expanded == previous ? previousHeight : 0;
+        p->m_expansionAnimationIndex     = closePrevious || !expanded.isValid() ? previous : expanded;
+        p->m_expansionAnimationNextIndex = closePrevious ? expanded : QModelIndex{};
+        p->m_expansionAnimationAbove     = closePrevious || !expanded.isValid() ? previousAbove : p->m_expansionAbove;
+        p->m_expansionAnimationHeight
+            = closePrevious || !expanded.isValid() || expanded == previous ? previousHeight : 0;
 
         {
             const QSignalBlocker blocker{&p->m_expansionAnimation};
             p->m_expansionAnimation.setEasingCurve(QEasingCurve::InOutQuad);
-            p->m_expansionAnimation.setKeyValues({{0.0, p->m_expansionAnimationHeight}, {1.0, targetHeight}});
+            p->m_expansionAnimation.setKeyValues(
+                {{0.0, p->m_expansionAnimationHeight}, {1.0, closingOnly ? 0 : targetHeight}});
             if(relocating) {
                 p->m_expansionAnimation.setKeyValueAt(0.5, 0);
             }
