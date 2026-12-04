@@ -75,6 +75,10 @@ private:
     void filterComponents(const QString& text);
     void selectTarget();
 
+    [[nodiscard]] QString navigationKey(const QTreeWidgetItem* item) const;
+    void restoreNavigationState();
+    void saveNavigationState() const;
+
     void updateValidation();
     void updateTransitions();
     void selectState();

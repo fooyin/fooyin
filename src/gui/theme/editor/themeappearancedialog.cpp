@@ -286,6 +286,7 @@ ThemeAppearanceDialog::ThemeAppearanceDialog(QJsonObject appearance, const QPale
     }
     m_properties->view()->header()->resizeSection(0,
                                                   std::max(60, stateSettings.value(PropertyColumnWidth, 170).toInt()));
+    restoreNavigationState();
 }
 
 ThemeAppearanceDialog::~ThemeAppearanceDialog()
@@ -326,6 +327,7 @@ void ThemeAppearanceDialog::done(int result)
     Utils::saveState(this, stateSettings, DialogStateGroup);
     stateSettings.setValue(DockState, m_workspace->saveState(DockStateVersion));
     stateSettings.setValue(PropertyColumnWidth, m_properties->view()->header()->sectionSize(0));
+    saveNavigationState();
 
     QDialog::done(result);
 }
@@ -693,6 +695,78 @@ void ThemeAppearanceDialog::selectTarget()
     m_components->setCurrentItem(selected);
     selectItem(selected);
     updateValidation();
+}
+
+QString ThemeAppearanceDialog::navigationKey(const QTreeWidgetItem* item) const
+{
+    if(!item) {
+        return {};
+    }
+
+    const int component = item->data(0, ComponentRole).toInt();
+    return component < 0 ? u"general"_s : m_editors.at(component)->key() + u'/' + item->data(0, PartRole).toString();
+}
+
+void ThemeAppearanceDialog::restoreNavigationState()
+{
+    FyStateSettings settings;
+    settings.beginGroup(DialogStateGroup);
+
+    const int target = m_target->findData(settings.value("Target"_L1, QString{}).toString());
+    m_target->setCurrentIndex(std::max(0, target));
+    m_selectedState = settings.value("SelectedState"_L1).toString();
+    m_componentFilter->setText(settings.value("ComponentFilter"_L1).toString());
+
+    const auto selected        = settings.value("SelectedComponent"_L1, u"general"_s).toString();
+    const auto expanded        = settings.value("ExpandedComponents"_L1).toStringList();
+    const bool restoreExpanded = settings.contains("ExpandedComponents"_L1);
+
+    QTreeWidgetItem* selection{nullptr};
+    QTreeWidgetItem* fallback{nullptr};
+    for(QTreeWidgetItemIterator it{m_components}; *it; ++it) {
+        const auto key = navigationKey(*it);
+        if(restoreExpanded) {
+            (*it)->setExpanded(expanded.contains(key));
+        }
+
+        bool visible{true};
+        for(const auto* ancestor = *it; ancestor; ancestor = ancestor->parent()) {
+            if(ancestor->isHidden()) {
+                visible = false;
+                break;
+            }
+        }
+        if(visible) {
+            if(!fallback) {
+                fallback = *it;
+            }
+            if(key == selected) {
+                selection = *it;
+            }
+        }
+    }
+
+    const QSignalBlocker blocker{m_components};
+    m_components->setCurrentItem(selection ? selection : fallback);
+    selectItem(m_components->currentItem());
+}
+
+void ThemeAppearanceDialog::saveNavigationState() const
+{
+    QStringList expanded;
+    for(QTreeWidgetItemIterator it{m_components}; *it; ++it) {
+        if((*it)->isExpanded()) {
+            expanded.push_back(navigationKey(*it));
+        }
+    }
+
+    FyStateSettings settings;
+    settings.beginGroup(DialogStateGroup);
+    settings.setValue("Target"_L1, m_target->currentData());
+    settings.setValue("SelectedComponent"_L1, navigationKey(m_components->currentItem()));
+    settings.setValue("SelectedState"_L1, m_selectedState);
+    settings.setValue("ComponentFilter"_L1, m_componentFilter->text());
+    settings.setValue("ExpandedComponents"_L1, expanded);
 }
 
 void ThemeAppearanceDialog::updateValidation()
