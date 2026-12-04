@@ -105,7 +105,7 @@ std::expected<SliderAppearance::GrooveState, QString> readGroove(const QJsonValu
 {
     auto resolved{defaults};
     const auto object = readObject(value, path,
-                                   {"thickness"_L1, "radius"_L1, "borderWidth"_L1, "borderColour"_L1,
+                                   {"thickness"_L1, "taper"_L1, "radius"_L1, "borderWidth"_L1, "borderColour"_L1,
                                     "reliefOpacity"_L1, "reliefStyle"_L1, "backgroundColour"_L1, "filledColour"_L1});
     if(!object) {
         return std::unexpected{object.error()};
@@ -116,6 +116,12 @@ std::expected<SliderAppearance::GrooveState, QString> readGroove(const QJsonValu
         return std::unexpected{thickness.error()};
     }
     resolved.thickness = *thickness;
+
+    const auto taper = readNumber(*object, "taper"_L1, path, resolved.taper, 0, 100);
+    if(!taper) {
+        return std::unexpected{taper.error()};
+    }
+    resolved.taper = *taper;
 
     const auto radius = readNumber(*object, "radius"_L1, path, resolved.radius, 0, 128);
     if(!radius) {

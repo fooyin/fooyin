@@ -214,6 +214,12 @@ SliderAppearanceEditor::SliderAppearanceEditor(AppearancePropertyModel* property
         thickness->toolTip = tr("Drawn thickness of the groove, limited by the interaction size. "
                                 "The interaction area stays the same for every state.");
 
+        auto* taper    = addNumber(page, tr("Taper"), name, u"taper"_s, state.taper, 0, 100, 0);
+        taper->suffix  = tr(" %");
+        taper->toolTip = tr("Reduction in groove thickness at the minimum value. "
+                            "0% keeps a uniform groove; 100% tapers to a point. "
+                            "The maximum value uses the thickness above.");
+
         addNumber(page, tr("Corner radius"), name, u"radius"_s, state.radius, 0, 128, 2);
         addNumber(page, tr("Border width"), name, u"borderWidth"_s, state.borderWidth, 0, 32, 2);
 

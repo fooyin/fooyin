@@ -39,6 +39,7 @@ struct SliderAppearance
         };
 
         int thickness{4};
+        int taper{0};
         double radius{2.0};
         double borderWidth{0.0};
         ColourSource borderColour{QPalette::Mid};

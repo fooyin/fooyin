@@ -22,15 +22,61 @@
 #include "styleutils.h"
 #include "theme/sliderappearance.h"
 
+#include <QLineF>
 #include <QPainter>
 #include <QPainterPath>
 #include <QPainterPathStroker>
 #include <QSlider>
 #include <QStyleOptionSlider>
 
+#include <array>
 #include <cmath>
 
 namespace Fooyin::Style::Slider {
+namespace {
+QPainterPath taperedGroovePath(const QRectF& rect, const SliderAppearance::GrooveState& appearance,
+                               Qt::Orientation orientation, bool upsideDown)
+{
+    if(rect.isEmpty()) {
+        return {};
+    }
+
+    const bool horizontal  = orientation == Qt::Horizontal;
+    const double length    = horizontal ? rect.width() : rect.height();
+    const double thickness = horizontal ? rect.height() : rect.width();
+    const double taper     = thickness * appearance.taper / 100.0;
+    const std::array points{QPointF{0.0, taper}, QPointF{length, 0.0}, QPointF{length, thickness},
+                            QPointF{0.0, thickness}};
+    const size_t count  = appearance.taper == 100 ? 3 : points.size();
+    const double radius = std::min({appearance.radius, length / 2.0, thickness / 2.0});
+
+    QPainterPath path;
+    for(size_t i{0}; i < count; ++i) {
+        const auto& point = points[i];
+        const QLineF incoming{point, points[(i + count - 1) % count]};
+        const QLineF outgoing{point, points[(i + 1) % count]};
+        const double distance = std::min({radius, incoming.length() / 2.0, outgoing.length() / 2.0});
+        const auto start      = incoming.pointAt(distance / incoming.length());
+        const auto end        = outgoing.pointAt(distance / outgoing.length());
+        if(i == 0) {
+            path.moveTo(start);
+        }
+        else {
+            path.lineTo(start);
+        }
+        path.quadTo(point, end);
+    }
+    path.closeSubpath();
+
+    // Build from min to max, then follow the slider’s value direction
+    const double direction = upsideDown ? -1.0 : 1.0;
+    const QTransform transform
+        = horizontal ? QTransform{direction, 0.0, 0.0, 1.0, upsideDown ? rect.right() : rect.left(), rect.top()}
+                     : QTransform{0.0, direction, 1.0, 0.0, rect.left(), upsideDown ? rect.bottom() : rect.top()};
+    return transform.map(path);
+}
+} // namespace
+
 void draw(const QStyle& style, const SliderAppearance& appearance, const QStyleOptionSlider& option, QPainter& painter,
           const QWidget* widget)
 {
@@ -67,9 +113,19 @@ void draw(const QStyle& style, const SliderAppearance& appearance, const QStyleO
                                  std::round(groove.bottom() * scale) / scale);
             }
 
+            const bool tapered = grooveAppearance.taper > 0;
+            const auto groovePath
+                = tapered ? taperedGroovePath(groove, grooveAppearance, option.orientation, option.upsideDown)
+                          : QPainterPath{};
+
             painter.setBrush(resolveBrush(grooveAppearance.backgroundColour, option.palette, group, groove,
                                           option.orientation, option.upsideDown));
-            painter.drawRoundedRect(groove, grooveAppearance.radius, grooveAppearance.radius);
+            if(tapered) {
+                painter.drawPath(groovePath);
+            }
+            else {
+                painter.drawRoundedRect(groove, grooveAppearance.radius, grooveAppearance.radius);
+            }
 
             QRectF filled{groove};
             if(horizontal) {
@@ -90,7 +146,14 @@ void draw(const QStyle& style, const SliderAppearance& appearance, const QStyleO
             if(!filled.isEmpty()) {
                 painter.setBrush(resolveBrush(grooveAppearance.filledColour, option.palette, group, groove,
                                               option.orientation, option.upsideDown));
-                painter.drawRoundedRect(filled, grooveAppearance.radius, grooveAppearance.radius);
+                if(tapered) {
+                    QPainterPath fillClip;
+                    fillClip.addRect(filled);
+                    painter.drawPath(groovePath.intersected(fillClip));
+                }
+                else {
+                    painter.drawRoundedRect(filled, grooveAppearance.radius, grooveAppearance.radius);
+                }
             }
 
             const double borderWidth
@@ -99,16 +162,27 @@ void draw(const QStyle& style, const SliderAppearance& appearance, const QStyleO
                 const double inset  = borderWidth / 2.0;
                 const double radius = std::max(0.0, grooveAppearance.radius - inset);
 
-                QPainterPath path;
-                path.addRoundedRect(groove.adjusted(inset, inset, -inset, -inset), radius, radius);
-                painter.strokePath(
-                    path, QPen{resolveBrush(grooveAppearance.borderColour, option.palette, group), borderWidth});
+                QPainterPath path{groovePath};
+                if(!tapered) {
+                    path.addRoundedRect(groove.adjusted(inset, inset, -inset, -inset), radius, radius);
+                }
+
+                QPainterPath border;
+                if(tapered || grooveAppearance.reliefOpacity > 0) {
+                    QPainterPathStroker stroker;
+                    stroker.setWidth(tapered ? borderWidth * 2.0 : borderWidth);
+                    const auto stroke = stroker.createStroke(path);
+                    border            = tapered ? stroke.intersected(path) : stroke;
+                }
+                if(tapered) {
+                    painter.fillPath(border, resolveBrush(grooveAppearance.borderColour, option.palette, group));
+                }
+                else {
+                    painter.strokePath(
+                        path, QPen{resolveBrush(grooveAppearance.borderColour, option.palette, group), borderWidth});
+                }
 
                 if(grooveAppearance.reliefOpacity > 0) {
-                    QPainterPathStroker stroker;
-                    stroker.setWidth(borderWidth);
-
-                    const auto border = stroker.createStroke(path);
                     const bool sunken
                         = grooveAppearance.reliefStyle == SliderAppearance::GrooveState::ReliefStyle::Sunken;
                     const auto topLeft     = sunken ? QPalette::Shadow : QPalette::Light;
