@@ -736,7 +736,6 @@ void ThemeAppearanceDialog::restoreNavigationState()
 
     const int target = m_target->findData(settings.value("Target"_L1, QString{}).toString());
     m_target->setCurrentIndex(std::max(0, target));
-    m_selectedState = settings.value("SelectedState"_L1).toString();
     m_componentFilter->setText(settings.value("ComponentFilter"_L1).toString());
 
     const auto selected        = settings.value("SelectedComponent"_L1, u"general"_s).toString();
@@ -786,7 +785,6 @@ void ThemeAppearanceDialog::saveNavigationState() const
     settings.beginGroup(DialogStateGroup);
     settings.setValue("Target"_L1, m_target->currentData());
     settings.setValue("SelectedComponent"_L1, navigationKey(m_components->currentItem()));
-    settings.setValue("SelectedState"_L1, m_selectedState);
     settings.setValue("ComponentFilter"_L1, m_componentFilter->text());
     settings.setValue("ExpandedComponents"_L1, expanded);
 }
