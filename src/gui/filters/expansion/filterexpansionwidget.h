@@ -24,6 +24,7 @@
 #include "artwork/artworkreflection.h"
 
 #include <core/track.h>
+#include <gui/brushsource.h>
 #include <gui/coverartworktypes.h>
 #include <gui/widgets/backgroundconfig.h>
 
@@ -68,7 +69,7 @@ public:
 
     void setPreviewMode();
     void setPreviewArtwork(const QPixmap& artwork, bool show);
-    void setBackground(const BackgroundConfig& config, const QString& colour);
+    void setBackground(const BackgroundConfig& config, const std::optional<BrushSource>& brush);
     void setAlternatingRowColors(bool enabled);
     void setMinimumColumnRows(int rows);
     void setMaximumColumns(int columns);
@@ -133,7 +134,7 @@ private:
 
     BackgroundImageSource* m_backgroundSource;
     WidgetBackground* m_background;
-    QString m_backgroundColour;
+    std::optional<BrushSource> m_backgroundBrush;
 
     WidgetContext* m_context;
     QThread m_populatorThread;

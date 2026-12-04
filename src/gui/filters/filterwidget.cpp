@@ -165,6 +165,22 @@ QString normaliseColour(const QString& value)
     const QColor colour{value};
     return colour.isValid() ? colour.name(QColor::HexArgb) : QString{};
 }
+
+std::optional<BrushSource> readExpansionBackgroundBrush(const QJsonValue& value,
+                                                        const std::optional<BrushSource>& fallback = {})
+{
+    if(value.isUndefined()) {
+        return fallback;
+    }
+    if(value.isString()) {
+        const QColor colour{value.toString()};
+        return colour.isValid() ? std::optional<BrushSource>{colour} : std::nullopt;
+    }
+    if(const auto brush = readBrushSource(value, QString{})) {
+        return *brush;
+    }
+    return {};
+}
 } // namespace
 
 FilterWidget::FilterWidget(ActionManager* actionManager, FilterColumnRegistry* columnRegistry,
@@ -762,8 +778,8 @@ FilterWidget::ConfigData FilterWidget::defaultConfig() const
     config.background.loadLayout(QJsonObject::fromVariantMap(m_settings->fileValue(FilterBackgroundKey).toMap()));
     config.expansionBackground.loadLayout(
         QJsonObject::fromVariantMap(m_settings->fileValue(FilterExpansionBackgroundKey).toMap()));
-    config.expansionBackgroundColour
-        = m_settings->fileValue(FilterExpansionBackgroundColourKey, config.expansionBackgroundColour).toString();
+    config.expansionBackgroundBrush = readExpansionBackgroundBrush(
+        QJsonValue::fromVariant(m_settings->fileValue(FilterExpansionBackgroundColourKey)));
 
     config.viewMode = static_cast<ExpandedTreeView::ViewMode>(
         m_settings->fileValue(FilterDisplayKey, static_cast<int>(config.viewMode)).toInt());
@@ -853,7 +869,10 @@ void FilterWidget::saveDefaults(const ConfigData& config) const
     config.expansionBackground.saveLayout(expansionBackground);
 
     m_settings->fileSet(FilterExpansionBackgroundKey, expansionBackground.toVariantMap());
-    m_settings->fileSet(FilterExpansionBackgroundColourKey, config.expansionBackgroundColour);
+    m_settings->fileSet(FilterExpansionBackgroundColourKey,
+                        config.expansionBackgroundBrush
+                            ? QVariant{brushSourceToJson(*config.expansionBackgroundBrush).toVariantMap()}
+                            : QVariant{});
     m_settings->fileSet(FilterDisplayKey, static_cast<int>(config.viewMode));
     m_settings->fileSet(FilterCaptionsKey, static_cast<int>(config.captionDisplay));
     m_settings->fileSet(FilterArtworkKey, static_cast<int>(config.coverType));
@@ -941,7 +960,6 @@ void FilterWidget::applyConfig(const ConfigData& config)
     validated.background.normalise();
     validated.expansionBackground.normalise();
     validated.expansionBackground.fadeDuration = 0;
-    validated.expansionBackgroundColour        = normaliseColour(validated.expansionBackgroundColour);
     validated.expansionPlayingRowColour        = normaliseColour(validated.expansionPlayingRowColour);
 
     if(validated.source != FilterSource::Library && validated.source != FilterSource::CurrentPlaylist) {
@@ -1022,7 +1040,7 @@ void FilterWidget::applyConfig(const ConfigData& config)
     const bool backgroundChanged = m_config.background != validated.background
                                 || m_config.expansionAlternatingRows != validated.expansionAlternatingRows
                                 || m_config.expansionBackground != validated.expansionBackground
-                                || m_config.expansionBackgroundColour != validated.expansionBackgroundColour;
+                                || m_config.expansionBackgroundBrush != validated.expansionBackgroundBrush;
     const bool layoutChanged     = m_config.expansionMinimumRows != validated.expansionMinimumRows
                                 || m_config.expansionMatchGridMargins != validated.expansionMatchGridMargins
                                 || m_config.expansionMaximumColumns != validated.expansionMaximumColumns
@@ -1098,7 +1116,7 @@ void FilterWidget::applyConfig(const ConfigData& config)
     scheduleVisibleCoverPinUpdate();
 
     if(m_expansion) {
-        m_expansion->setBackground(m_config.expansionBackground, m_config.expansionBackgroundColour);
+        m_expansion->setBackground(m_config.expansionBackground, m_config.expansionBackgroundBrush);
         m_expansion->setAlternatingRowColors(m_config.expansionAlternatingRows);
     }
 
@@ -1254,8 +1272,8 @@ FilterWidget::ConfigData FilterWidget::configFromLayout(const QJsonObject& layou
     config.coverFlow.load(layout.value("CoverFlow"_L1).toObject());
     config.background.loadLayout(layout.value("Background"_L1).toObject());
     config.expansionBackground.loadLayout(layout.value("ExpansionBackground"_L1).toObject());
-    config.expansionBackgroundColour
-        = layout.value("ExpansionBackgroundColour"_L1).toString(config.expansionBackgroundColour);
+    config.expansionBackgroundBrush
+        = readExpansionBackgroundBrush(layout.value("ExpansionBackgroundColour"_L1), config.expansionBackgroundBrush);
 
     config.viewMode
         = static_cast<ExpandedTreeView::ViewMode>(layout.value("Display"_L1).toInt(static_cast<int>(config.viewMode)));
@@ -1334,7 +1352,9 @@ void FilterWidget::saveConfigToLayout(const ConfigData& config, QJsonObject& lay
     QJsonObject expansionBackground;
     config.expansionBackground.saveLayout(expansionBackground);
     layout["ExpansionBackground"_L1]       = expansionBackground;
-    layout["ExpansionBackgroundColour"_L1] = config.expansionBackgroundColour;
+    layout["ExpansionBackgroundColour"_L1] = config.expansionBackgroundBrush
+                                               ? QJsonValue{brushSourceToJson(*config.expansionBackgroundBrush)}
+                                               : QJsonValue{};
     layout["Display"_L1]                   = static_cast<int>(config.viewMode);
     layout["Captions"_L1]                  = static_cast<int>(config.captionDisplay);
     layout["Artwork"_L1]                   = static_cast<int>(config.coverType);
@@ -1977,7 +1997,7 @@ void FilterWidget::applyExpansionContent(const ExpansionResult& result)
         return;
     }
 
-    m_expansion->setBackground(m_config.expansionBackground, m_config.expansionBackgroundColour);
+    m_expansion->setBackground(m_config.expansionBackground, m_config.expansionBackgroundBrush);
     m_expansion->setAlternatingRowColors(m_config.expansionAlternatingRows);
     m_expansion->setMinimumColumnRows(m_config.expansionMinimumRows);
     m_expansion->setMaximumColumns(m_config.expansionMaximumColumns);

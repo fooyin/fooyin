@@ -24,6 +24,7 @@
 
 #include <gui/guiutils.h>
 #include <gui/widgets/backgroundconfigwidget.h>
+#include <gui/widgets/brushsourcebutton.h>
 #include <gui/widgets/colourbutton.h>
 #include <gui/widgets/fontbutton.h>
 #include <gui/widgets/hintlabel.h>
@@ -58,7 +59,7 @@ ExpansionConfigWidget::ExpansionConfigWidget(FilterWidget* filterWidget, QWidget
     , m_previewSubscription{nullptr}
     , m_previewGeneration{0}
     , m_expansionBackground{new BackgroundConfigWidget(Qt::Horizontal, this)}
-    , m_expansionBackgroundColour{new ColourButton(tr("Background") + u":"_s, true, this)}
+    , m_expansionBackgroundColour{new BrushSourceButton(tr("Background") + u":"_s, true, this, true)}
     , m_expansionPlayingRowFont{new FontButton(tr("Font") + u":"_s, true, this)}
     , m_expansionPlayingRowColour{new ColourButton(tr("Background colour") + u":"_s, true, this)}
     , m_expandGroups{new QCheckBox(tr("Expand selected group"), this)}
@@ -86,6 +87,7 @@ ExpansionConfigWidget::ExpansionConfigWidget(FilterWidget* filterWidget, QWidget
     , m_expansionMinimumColumnWidth{new QSpinBox(this)}
 {
     m_expansionBackground->setOptions({});
+    m_expansionBackgroundColour->setSwatchOnly(true);
 
     auto* expansionTabs  = new QTabWidget(this);
     auto* generalPage    = new QWidget(expansionTabs);
@@ -353,9 +355,8 @@ void ExpansionConfigWidget::updateConfig(FilterWidget::ConfigData& config) const
                                       m_expansionArtworkRightMargin->value(), m_expansionArtworkBottomMargin->value()};
     config.expansionScripts        = scripts();
     config.expansionBackground     = std::move(expansionBackground);
-    config.expansionBackgroundColour = m_expansionBackgroundColour->isChecked()
-                                         ? m_expansionBackgroundColour->colour().name(QColor::HexArgb)
-                                         : QString{};
+    config.expansionBackgroundBrush
+        = m_expansionBackgroundColour->isChecked() ? std::optional{m_expansionBackgroundColour->value()} : std::nullopt;
     config.expansionPlayingRowFont
         = m_expansionPlayingRowFont->isChecked() ? m_expansionPlayingRowFont->buttonFont().toString() : QString{};
     config.expansionPlayingRowColour = m_expansionPlayingRowColour->isChecked()
@@ -367,10 +368,11 @@ void ExpansionConfigWidget::setConfig(const FilterWidget::ConfigData& config)
 {
     m_expansionBackground->setConfig(config.expansionBackground);
 
-    const QColor backgroundColour{config.expansionBackgroundColour};
-    m_expansionBackgroundColour->setChecked(backgroundColour.isValid());
-    m_expansionBackgroundColour->setColour(backgroundColour.isValid() ? backgroundColour
-                                                                      : m_preview->defaultBackgroundColour());
+    m_expansionBackgroundColour->setChecked(config.expansionBackgroundBrush.has_value());
+    const BrushSource defaultBackground{m_preview->defaultBackgroundColour()};
+    m_expansionBackgroundColour->setValue(config.expansionBackgroundBrush ? *config.expansionBackgroundBrush
+                                                                          : defaultBackground,
+                                          m_preview->palette(), m_preview->palette().currentColorGroup());
 
     m_expansionPlayingRowFont->setChecked(!config.expansionPlayingRowFont.isEmpty());
     if(config.expansionPlayingRowFont.isEmpty()) {
@@ -426,9 +428,10 @@ void ExpansionConfigWidget::changeEvent(QEvent* event)
     switch(event->type()) {
         case QEvent::PaletteChange:
         case QEvent::ActivationChange:
-            if(!m_expansionBackgroundColour->isChecked()) {
-                m_expansionBackgroundColour->setColour(m_preview->defaultBackgroundColour());
-            }
+            m_expansionBackgroundColour->setValue(m_expansionBackgroundColour->isChecked()
+                                                      ? m_expansionBackgroundColour->value()
+                                                      : BrushSource{m_preview->defaultBackgroundColour()},
+                                                  m_preview->palette(), m_preview->palette().currentColorGroup());
             if(!m_expansionPlayingRowColour->isChecked()) {
                 m_expansionPlayingRowColour->setColour(Gui::defaultPlayingRowColour());
             }
@@ -509,9 +512,11 @@ void ExpansionConfigWidget::setupConnections()
 
     QObject::connect(m_expansionBackground, &BackgroundConfigWidget::configChanged, this,
                      &ExpansionConfigWidget::updatePreviewBackground);
-    QObject::connect(m_expansionBackgroundColour, &ColourButton::colourUpdated, this,
+    QObject::connect(m_expansionBackgroundColour, &BrushSourceButton::valueChanged, this,
                      &ExpansionConfigWidget::updatePreviewBackground);
-    QObject::connect(m_expansionBackgroundColour, &ColourButton::toggled, this,
+    QObject::connect(m_expansionBackgroundColour, &BrushSourceButton::toggled, this,
+                     &ExpansionConfigWidget::updatePreviewBackground);
+    QObject::connect(m_expansionBackgroundColour, &BrushSourceButton::editingFinished, this,
                      &ExpansionConfigWidget::updatePreviewBackground);
 
     QObject::connect(m_expansionPlayingRowFont, &FontButton::fontUpdated, this,
@@ -596,10 +601,9 @@ void ExpansionConfigWidget::updatePreviewArtworkReflection()
 
 void ExpansionConfigWidget::updatePreviewBackground()
 {
-    m_preview->setBackground(m_expansionBackground->config(),
-                             m_expansionBackgroundColour->isChecked()
-                                 ? m_expansionBackgroundColour->colour().name(QColor::HexArgb)
-                                 : QString{});
+    m_preview->setBackground(m_expansionBackground->config(), m_expansionBackgroundColour->isChecked()
+                                                                  ? std::optional{m_expansionBackgroundColour->value()}
+                                                                  : std::nullopt);
 }
 
 void ExpansionConfigWidget::applyPreview(const ExpansionResult& result)

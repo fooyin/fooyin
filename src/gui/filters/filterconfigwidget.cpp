@@ -607,7 +607,7 @@ void FilterConfigDialog::mergeExternalConfig(const FilterWidget::ConfigData& pre
         &FilterWidget::ConfigData::expansionArtworkReflectionGap,
         &FilterWidget::ConfigData::expansionArtworkAutoMargins, &FilterWidget::ConfigData::expansionArtworkMargins,
         &FilterWidget::ConfigData::expansionScripts, &FilterWidget::ConfigData::background,
-        &FilterWidget::ConfigData::expansionBackground, &FilterWidget::ConfigData::expansionBackgroundColour,
+        &FilterWidget::ConfigData::expansionBackground, &FilterWidget::ConfigData::expansionBackgroundBrush,
         &FilterWidget::ConfigData::expansionPlayingRowFont, &FilterWidget::ConfigData::expansionPlayingRowColour,
         &FilterWidget::ConfigData::overlayCaptionsOnInteraction);
 }

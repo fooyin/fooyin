@@ -27,6 +27,7 @@
 #include "filterrows.h"
 
 #include <core/track.h>
+#include <gui/brushsource.h>
 #include <gui/coverartworktypes.h>
 #include <gui/fywidget.h>
 #include <gui/trackselectioncontroller.h>
@@ -193,7 +194,7 @@ public:
         QMargins expansionArtworkMargins{10, 10, 10, 10};
         ExpansionScripts expansionScripts;
         BackgroundConfig expansionBackground;
-        QString expansionBackgroundColour;
+        std::optional<BrushSource> expansionBackgroundBrush;
         QString expansionPlayingRowFont;
         QString expansionPlayingRowColour;
     };
