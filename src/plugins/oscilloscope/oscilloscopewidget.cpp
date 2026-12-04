@@ -579,7 +579,7 @@ void OscilloscopeWidget::paint(QPainter& painter, const QRect& rect, const QPale
     const Colours customColours{colours()};
     const auto background
         = resolveBrush(customColours.backgroundBrush(), palette, palette.currentColorGroup(), rect, m_orientation);
-    const auto waveform   = customColours.waveformBrush();
+    const auto& waveform  = customColours.waveformBrush();
     const QColor zeroLine = customColours.zeroLineColour(palette);
 
     painter.fillRect(rect, Qt::transparent);

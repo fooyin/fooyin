@@ -178,8 +178,9 @@ void ScriptDisplayConfigDialog::setConfig(const ScriptDisplay::ConfigData& confi
     m_textColour->setColour(colourOrDefault(config.fgColour, widget()->palette().color(QPalette::WindowText)));
 
     m_backgroundColour->setChecked(config.backgroundBrush.has_value());
-    m_backgroundColour->setValue(config.backgroundBrush.value_or(BrushSource{QPalette::Window}), widget()->palette(),
-                                 widget()->palette().currentColorGroup());
+    static constexpr BrushSource defaultBackground{QPalette::Window};
+    m_backgroundColour->setValue(config.backgroundBrush ? *config.backgroundBrush : defaultBackground,
+                                 widget()->palette(), widget()->palette().currentColorGroup());
 
     m_linkColour->setChecked(!config.linkColour.isEmpty());
     m_linkColour->setColour(colourOrDefault(config.linkColour, widget()->palette().color(QPalette::Link)));

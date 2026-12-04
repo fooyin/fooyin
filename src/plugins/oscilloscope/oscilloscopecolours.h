@@ -36,14 +36,16 @@ struct Colours
     std::optional<BrushSource> waveform;
     QColor zeroLine;
 
-    [[nodiscard]] BrushSource backgroundBrush() const
+    [[nodiscard]] const BrushSource& backgroundBrush() const
     {
-        return background.value_or(BrushSource{QPalette::Window});
+        static constexpr BrushSource fallback{QPalette::Window};
+        return background ? *background : fallback;
     }
 
-    [[nodiscard]] BrushSource waveformBrush() const
+    [[nodiscard]] const BrushSource& waveformBrush() const
     {
-        return waveform.value_or(BrushSource{QPalette::Text});
+        static constexpr BrushSource fallback{QPalette::Text};
+        return waveform ? *waveform : fallback;
     }
 
     [[nodiscard]] QColor zeroLineColour(const QPalette& palette) const
@@ -54,7 +56,12 @@ struct Colours
 
         const auto brush     = resolveBrush(waveformBrush(), palette, palette.currentColorGroup(), QRectF{0, 0, 1, 1});
         const auto* gradient = brush.gradient();
-        QColor colour = gradient && !gradient->stops().isEmpty() ? gradient->stops().front().second : brush.color();
+        QColor colour{brush.color()};
+        if(gradient) {
+            if(const QGradientStops stops = gradient->stops(); !stops.isEmpty()) {
+                colour = stops.front().second;
+            }
+        }
         colour.setAlpha(96);
         return colour;
     }
@@ -94,15 +101,15 @@ struct Colours
         colours = {};
 
         if(version == 1) {
-            QColor background;
-            QColor waveform;
-            stream >> background;
-            stream >> waveform;
-            if(background.isValid()) {
-                colours.background = background;
+            QColor bg;
+            QColor wave;
+            stream >> bg;
+            stream >> wave;
+            if(bg.isValid()) {
+                colours.background = bg;
             }
-            if(waveform.isValid()) {
-                colours.waveform = waveform;
+            if(wave.isValid()) {
+                colours.waveform = wave;
             }
         }
         else {
