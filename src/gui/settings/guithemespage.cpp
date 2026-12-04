@@ -51,6 +51,7 @@
 #include <QLineEdit>
 #include <QMenu>
 #include <QMessageBox>
+#include <QPointer>
 #include <QPushButton>
 #include <QSignalBlocker>
 #include <QSplitter>
@@ -130,6 +131,7 @@ public:
 
 Q_SIGNALS:
     void presetSelected(const Fooyin::FyTheme& preset);
+    void presetDeleted();
 
 private:
     int selectedId() const;
@@ -354,9 +356,10 @@ void ThemePresetSelector::renamePreset()
 
 void ThemePresetSelector::deletePreset()
 {
-    if(const auto selected = selectedPreset(); selected && !selected->isDefault) {
-        m_registry.removeById(selected->id);
+    if(const auto selected = selectedPreset();
+       selected && !selected->isDefault && m_registry.removeById(selected->id)) {
         setCurrentTheme(m_current);
+        Q_EMIT presetDeleted();
     }
 }
 
@@ -422,6 +425,7 @@ public:
 
     void load() override;
     void apply() override;
+    void finish() override;
     void reset() override;
 
     [[nodiscard]] QString validationError() const override;
@@ -471,6 +475,7 @@ private:
     QLabel* m_modifiedHint;
     QTabWidget* m_themeDetails;
     QPushButton* m_editAppearance;
+    QPointer<ThemeAppearanceDialog> m_appearanceEditor;
     std::array<ThemePresetSelector*, 3> m_presetSelectors;
     QJsonObject m_appearanceDraft;
     QLabel* m_colourHint;
@@ -556,6 +561,10 @@ GuiColoursPageWidget::GuiColoursPageWidget(ThemeRegistry* themeRegistry, Setting
 
     static constexpr std::array parts{ThemePart::Colours, ThemePart::Fonts, ThemePart::Appearance};
     for(size_t index{0}; index < parts.size(); ++index) {
+        if(parts[index] == ThemePart::Appearance) {
+            QObject::connect(m_presetSelectors[index], &ThemePresetSelector::presetDeleted, this,
+                             &GuiColoursPageWidget::finish);
+        }
         QObject::connect(m_presetSelectors[index], &ThemePresetSelector::presetSelected, this,
                          [this, part = parts[index]](const FyTheme& preset) {
                              auto theme = currentTheme();
@@ -737,6 +746,13 @@ void GuiColoursPageWidget::apply()
     displayTheme(m_themeBaseline);
 }
 
+void GuiColoursPageWidget::finish()
+{
+    if(m_appearanceEditor) {
+        m_appearanceEditor->reject();
+    }
+}
+
 void GuiColoursPageWidget::reset()
 {
     m_settings->reset<Settings::Gui::Style>();
@@ -878,6 +894,13 @@ void GuiColoursPageWidget::updateFontOptions() const
 
 void GuiColoursPageWidget::editAppearance()
 {
+    if(m_appearanceEditor) {
+        m_appearanceEditor->show();
+        m_appearanceEditor->raise();
+        m_appearanceEditor->activateWindow();
+        return;
+    }
+
     const auto theme = currentTheme();
     auto palette     = m_settings->value<Settings::Gui::Internal::SystemPalette>().value<QPalette>();
     for(const auto& [key, colour] : Utils::asRange(theme.colours)) {
@@ -885,12 +908,18 @@ void GuiColoursPageWidget::editAppearance()
     }
 
     const auto systemFont = m_settings->value<Settings::Gui::Internal::SystemFont>().value<QFont>();
-    ThemeAppearanceDialog dialog{m_appearanceDraft, palette,
-                                 m_themeRegistry->resolveFont(u"QSlider"_s, theme, systemFont), m_provider, this};
-    if(dialog.exec() == QDialog::Accepted) {
-        m_appearanceDraft = dialog.appearance();
-        updateDraftState();
-    }
+
+    m_appearanceEditor = new ThemeAppearanceDialog(
+        m_appearanceDraft, palette, m_themeRegistry->resolveFont(u"QSlider"_s, theme, systemFont), m_provider, this);
+    m_appearanceEditor->setAttribute(Qt::WA_DeleteOnClose);
+    QObject::connect(m_appearanceEditor, &QDialog::finished, this, [this, dialog = m_appearanceEditor](int result) {
+        m_appearanceEditor = nullptr;
+        if(result == QDialog::Accepted) {
+            m_appearanceDraft = dialog->appearance();
+            updateDraftState();
+        }
+    });
+    m_appearanceEditor->show();
 }
 
 std::optional<FyTheme> GuiColoursPageWidget::selectedTheme() const
@@ -950,6 +979,14 @@ void GuiColoursPageWidget::loadDefaults()
 
 void GuiColoursPageWidget::displayTheme(const FyTheme& theme, bool resetPresetSelection)
 {
+    if(m_appearanceEditor) {
+        const auto previous = currentTheme();
+        if(resetPresetSelection || theme.id != previous.id || theme.name != previous.name
+           || theme.appearance != previous.appearance) {
+            m_appearanceEditor->reject();
+        }
+    }
+
     {
         const QSignalBlocker blocker{m_themes};
 
