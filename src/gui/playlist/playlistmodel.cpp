@@ -1520,11 +1520,9 @@ QModelIndexList PlaylistModel::indexesOfTrackId(int id)
         if(m_nodes.contains(parentKey)) {
             auto* parentItem = &m_nodes.at(parentKey);
 
-            if(parentItem->type() == PlaylistItem::Track) {
-                const QModelIndex nodeIndex = indexOfItem(parentItem);
-                if(nodeIndex.isValid()) {
-                    indexes.emplace_back(nodeIndex);
-                }
+            const QModelIndex nodeIndex = indexOfItem(parentItem);
+            if(nodeIndex.isValid()) {
+                indexes.emplace_back(nodeIndex);
             }
         }
     }
@@ -3525,32 +3523,58 @@ void PlaylistModel::refreshScriptData(const ScriptChanges& changes)
 
 void PlaylistModel::coverUpdated(const Track& track)
 {
-    if(!m_trackParents.contains(track.id())) {
+    for(PlaylistItem* header : currentHeadersOfTrack(track.id())) {
+        if(header->type() == PlaylistItem::Header) {
+            const QModelIndex nodeIndex = indexOfItem(header);
+            Q_EMIT dataChanged(nodeIndex, nodeIndex.siblingAtColumn(columnCount(nodeIndex) - 1), {Qt::DecorationRole});
+        }
+    }
+
+    if(m_pixmapColumns.empty()) {
         return;
     }
 
-    const auto parents   = m_trackParents.at(track.id());
-    const bool hasPixmap = !m_pixmapColumns.empty();
-
-    for(const auto& parentKey : parents) {
-        if(m_nodes.contains(parentKey)) {
-            auto* parentItem = &m_nodes.at(parentKey);
-
-            if(parentItem->type() == PlaylistItem::Header) {
-                const QModelIndex nodeIndex = indexOfItem(parentItem);
-                Q_EMIT dataChanged(nodeIndex, nodeIndex.siblingAtColumn(columnCount(nodeIndex) - 1),
-                                   {Qt::DecorationRole});
-            }
-            else if(hasPixmap && parentItem->type() == PlaylistItem::Track) {
-                const QModelIndex nodeIndex = indexOfItem(parentItem);
-                for(const int col : m_pixmapColumns) {
-                    Q_EMIT dataChanged(nodeIndex.siblingAtColumn(col),
-                                       nodeIndex.sibling(rowCount(nodeIndex.parent()) - 1, col),
-                                       {PlaylistItem::Column});
-                }
-            }
+    for(PlaylistItem* item : trackItemsForId(track.id())) {
+        const QModelIndex nodeIndex = indexOfItem(item);
+        for(const int col : m_pixmapColumns) {
+            Q_EMIT dataChanged(nodeIndex.siblingAtColumn(col), nodeIndex.sibling(rowCount(nodeIndex.parent()) - 1, col),
+                               {PlaylistItem::Column});
         }
     }
+}
+
+// which rows show this track?
+std::vector<PlaylistItem*> PlaylistModel::trackItemsForId(int trackId)
+{
+    std::vector<PlaylistItem*> items;
+
+    const auto parents = m_trackParents.find(trackId);
+    if(parents == m_trackParents.end()) {
+        return items;
+    }
+
+    for(const auto& key : parents->second) {
+        if(const auto node = m_nodes.find(key); node != m_nodes.end()) {
+            items.push_back(&node->second);
+        }
+    }
+
+    return items;
+}
+
+// what are the headers for this row?
+std::set<PlaylistItem*> PlaylistModel::currentHeadersOfTrack(int trackId)
+{
+    std::set<PlaylistItem*> headers;
+
+    for(PlaylistItem* item : trackItemsForId(trackId)) {
+        for(PlaylistItem* parent = item->parent(); parent && parent->type() != PlaylistItem::Root;
+            parent               = parent->parent()) {
+            headers.insert(parent);
+        }
+    }
+
+    return headers;
 }
 
 PlaylistTrack PlaylistModel::persistentTrackForIndex(const QModelIndex& index) const
