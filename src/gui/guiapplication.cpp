@@ -53,6 +53,7 @@
 #include "search/searchcontroller.h"
 #include "search/searchwidget.h"
 #include "style/fooyinstyle.h"
+#include "style/nativestyle.h"
 #include "systemtrayicon.h"
 #include "theme/artworkpalettecontroller.h"
 #include "trackstatisticsdialog.h"
@@ -1928,6 +1929,9 @@ void GuiApplication::setStyle()
     }
 
     if(style) {
+        if(Gui::styleName(style).compare("windows11"_L1, Qt::CaseInsensitive) == 0) {
+            style = new NativeStyle(style);
+        }
         m_selectedStyle = style;
         QApplication::setStyle(style);
         m_selectedStyle = QApplication::style();
@@ -1939,7 +1943,7 @@ void GuiApplication::updateColourScheme() const
 #ifdef Q_OS_WIN
     const auto* style = QApplication::style();
     const bool useDarkMode
-        = style && Gui::styleSupportsDarkMode(style->name()) && m_settings->value<Settings::Gui::DarkMode>();
+        = style && Gui::styleSupportsDarkMode(Gui::styleName(style)) && m_settings->value<Settings::Gui::DarkMode>();
     QGuiApplication::styleHints()->setColorScheme(useDarkMode ? Qt::ColorScheme::Dark : Qt::ColorScheme::Unknown);
 #endif
 }
@@ -2005,7 +2009,7 @@ void GuiApplication::applyTheme()
         m_settings->set<Settings::Gui::Internal::SystemPalette>(systemPalette);
 
         auto newPalette{systemPalette};
-        if(const auto* style = QApplication::style(); style && Gui::styleSupportsCustomPalette(style->name())) {
+        if(const auto* style = QApplication::style(); style && Gui::styleSupportsCustomPalette(Gui::styleName(style))) {
             for(const auto& [key, colour] : Utils::asRange(currTheme.colours)) {
                 newPalette.setColor(key.group, key.role, colour);
             }

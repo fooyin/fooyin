@@ -50,7 +50,7 @@ QuickSetupDialog::QuickSetupDialog(LayoutProvider* layoutProvider, ThemeRegistry
     , m_presetRegistry{presetRegistry}
     , m_editableLayout{editableLayout}
     , m_settings{settings}
-    , m_useNativeDarkMode{QApplication::style() && !Gui::styleSupportsCustomPalette(QApplication::style()->name())}
+    , m_useNativeDarkMode{QApplication::style() && !Gui::styleSupportsCustomPalette(Gui::styleName(QApplication::style()))}
     , m_layoutList{new QListWidget(this)}
     , m_themeList{new QListWidget(this)}
     , m_styleList{new QListWidget(this)}
@@ -139,7 +139,7 @@ void QuickSetupDialog::populateThemes() const
         enabled->setData(Id, 1);
 
         const auto* style = QApplication::style();
-        if(!style || !Gui::styleSupportsDarkMode(style->name())) {
+        if(!style || !Gui::styleSupportsDarkMode(Gui::styleName(style))) {
             enabled->setFlags(enabled->flags() & ~Qt::ItemIsEnabled);
             enabled->setToolTip(tr("Dark mode is not supported by the current style."));
         }
@@ -245,7 +245,7 @@ void QuickSetupDialog::changeStyle()
     m_settings->set<Settings::Gui::Style>(m_styleList->currentItem()->data(Id).toString());
 
     const auto* style   = QApplication::style();
-    m_useNativeDarkMode = style && !Gui::styleSupportsCustomPalette(style->name());
+    m_useNativeDarkMode = style && !Gui::styleSupportsCustomPalette(Gui::styleName(style));
     m_themeLabel->setText(m_useNativeDarkMode ? tr("Dark mode") : tr("Colours"));
     populateThemes();
 }

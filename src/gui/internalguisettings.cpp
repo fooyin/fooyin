@@ -195,7 +195,7 @@ GuiSettings::GuiSettings(SettingsManager* settingsManager)
                                                            u"StatusWidget/MiddleClickBehaviour"_s);
 
     m_settings->createTempSetting<Internal::SystemIconTheme>(QIcon::themeName());
-    m_settings->createTempSetting<Internal::SystemStyle>(QApplication::style()->name());
+    m_settings->createTempSetting<Internal::SystemStyle>(Gui::styleName(QApplication::style()));
     m_settings->createTempSetting<Internal::SystemFont>(QApplication::font());
     m_settings->createTempSetting<Internal::SystemPalette>(QApplication::palette());
     m_settings->createTempSetting<Settings::Gui::ResolvedAppStyle>(QVariant::fromValue(appStyle()));

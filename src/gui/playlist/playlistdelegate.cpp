@@ -135,7 +135,7 @@ void paintTrack(QPainter* painter, const QStyleOptionViewItem& option, const QMo
 {
     QStyleOptionViewItem opt = Gui::itemViewPanelTextOption(option);
     const QStyle* style      = opt.widget ? opt.widget->style() : QApplication::style();
-    if(style->name().compare(QStringLiteral("windows11"), Qt::CaseInsensitive) == 0
+    if(Gui::styleName(style).compare(QStringLiteral("windows11"), Qt::CaseInsensitive) == 0
        && opt.state.testFlag(QStyle::State_Selected)) {
         // Track selection always uses the accent colour, including when alternating rows are off
         const auto foreground = option.palette.brush(QPalette::HighlightedText);

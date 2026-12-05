@@ -94,13 +94,13 @@ QColor selectionTextColour(const QStyleOptionViewItem& option)
     const auto* view = qobject_cast<const ExpandedTreeView*>(option.widget);
     if(view && view->viewMode() == ExpandedTreeView::ViewMode::Icon) {
         const QStyle* style = view->style();
-        if(style && style->name().compare("windows11"_L1, Qt::CaseInsensitive) == 0) {
+        if(style && Gui::styleName(style).compare("windows11"_L1, Qt::CaseInsensitive) == 0) {
             if(view->alternatingRowColors() || view->captionDisplay() == ExpandedTreeView::CaptionDisplay::Overlay) {
                 return QApplication::palette().color(option.palette.currentColorGroup(), QPalette::HighlightedText);
             }
             return option.palette.color(QPalette::Text);
         }
-        if(style && style->name().compare("windowsvista"_L1, Qt::CaseInsensitive) == 0) {
+        if(style && Gui::styleName(style).compare("windowsvista"_L1, Qt::CaseInsensitive) == 0) {
             return option.palette.color(QPalette::Text);
         }
         if(view->captionDisplay() == ExpandedTreeView::CaptionDisplay::Overlay) {

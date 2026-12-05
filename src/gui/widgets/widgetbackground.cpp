@@ -23,6 +23,7 @@
 #include "globalbackgroundcontroller.h"
 
 #include <gui/brushsource.h>
+#include <gui/guiutils.h>
 #include <gui/widgets/expandedtreeview.h>
 
 #include <QApplication>
@@ -229,7 +230,7 @@ void WidgetBackground::clearDelegateBackground(QStyleOptionViewItem& option)
 void WidgetBackground::drawItemBackground(QPainter* painter, const QStyleOptionViewItem& option)
 {
     const auto* style      = option.widget ? option.widget->style() : QApplication::style();
-    const bool windows11   = style->name().compare(QStringLiteral("windows11"), Qt::CaseInsensitive) == 0;
+    const bool windows11   = Gui::styleName(style).compare(QStringLiteral("windows11"), Qt::CaseInsensitive) == 0;
     const bool accent      = windows11 && option.widget && option.widget->property("accent_item_selection").toBool();
     const bool hoverColour = option.backgroundBrush.style() != Qt::NoBrush
                           && option.state.testFlag(QStyle::State_MouseOver)

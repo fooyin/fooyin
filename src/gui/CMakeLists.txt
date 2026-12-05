@@ -680,6 +680,8 @@ set(SOURCES
     style/itemviewstyle.h
     style/menustyle.cpp
     style/menustyle.h
+    style/nativestyle.cpp
+    style/nativestyle.h
     style/progressstyle.cpp
     style/progressstyle.h
     style/scrollbarstyle.cpp

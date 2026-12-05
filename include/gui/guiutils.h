@@ -96,6 +96,9 @@ FYGUI_EXPORT QColor defaultPlayingRowColour();
 FYGUI_EXPORT QMap<PaletteKey, QColor> coloursFromPalette();
 FYGUI_EXPORT QMap<PaletteKey, QColor> coloursFromStylePalette();
 FYGUI_EXPORT QMap<PaletteKey, QColor> coloursFromPalette(const QPalette& palette);
+
+//! Returns the underlying style name through any proxy styles.
+FYGUI_EXPORT QString styleName(const QStyle* style);
 FYGUI_EXPORT bool styleSupportsCustomPalette(const QString& styleName);
 FYGUI_EXPORT bool styleSupportsDarkMode(const QString& styleName);
 FYGUI_EXPORT bool styleUsesNormalItemViewSelectionText(const QString& styleName, bool alternatingRows = false);

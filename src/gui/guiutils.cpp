@@ -42,6 +42,7 @@
 #include <QMimeData>
 #include <QPainter>
 #include <QPainterPath>
+#include <QProxyStyle>
 #include <QSet>
 #include <QStyle>
 #include <QTreeView>
@@ -403,6 +404,14 @@ QMap<PaletteKey, QColor> coloursFromPalette(const QPalette& palette)
     return colours;
 }
 
+QString styleName(const QStyle* style)
+{
+    while(const auto* proxy = qobject_cast<const QProxyStyle*>(style)) {
+        style = proxy->baseStyle();
+    }
+    return style ? style->name() : QString{};
+}
+
 bool styleSupportsCustomPalette(const QString& styleName)
 {
 #ifdef Q_OS_WIN
@@ -440,7 +449,7 @@ bool itemViewUsesSelectionText(const QStyleOptionViewItem& option)
     const auto* view    = qobject_cast<const QAbstractItemView*>(option.widget);
     const QStyle* style = option.widget ? option.widget->style() : QApplication::style();
     return (option.state & QStyle::State_MouseOver) && view && view->alternatingRowColors() && style
-        && style->name().compare("windows11"_L1, Qt::CaseInsensitive) == 0;
+        && styleName(style).compare("windows11"_L1, Qt::CaseInsensitive) == 0;
 }
 
 QPalette::ColorRole itemViewSelectionTextRole(const QStyleOptionViewItem& option)
@@ -448,7 +457,7 @@ QPalette::ColorRole itemViewSelectionTextRole(const QStyleOptionViewItem& option
     const QStyle* style = option.widget ? option.widget->style() : QApplication::style();
     const auto* view    = qobject_cast<const QAbstractItemView*>(option.widget);
     const bool normalSelectionText
-        = style && styleUsesNormalItemViewSelectionText(style->name(), view && view->alternatingRowColors());
+        = style && styleUsesNormalItemViewSelectionText(styleName(style), view && view->alternatingRowColors());
 
     return normalSelectionText ? QPalette::Text : QPalette::HighlightedText;
 }
@@ -457,7 +466,7 @@ QStyleOptionViewItem itemViewPanelTextOption(const QStyleOptionViewItem& option)
 {
     QStyleOptionViewItem textOption{option};
     const QStyle* style = option.widget ? option.widget->style() : QApplication::style();
-    if(style && style->name().compare("windows11"_L1, Qt::CaseInsensitive) == 0) {
+    if(style && styleName(style).compare("windows11"_L1, Qt::CaseInsensitive) == 0) {
         // Windows 11 paints accent backgrounds in CE_ItemViewItem, but not in its panel primitives.
         // Keep selection and hover text on the normal palette for those panel backgrounds.
         const auto group = option.palette.currentColorGroup();
@@ -604,7 +613,7 @@ void refreshItemViewPalette(QAbstractItemView* view, const QPalette& palette)
 
     QPalette itemViewPalette{palette};
     if(const auto* style = view->style();
-       style && styleUsesNormalItemViewSelectionText(style->name(), view->alternatingRowColors())
+       style && styleUsesNormalItemViewSelectionText(styleName(style), view->alternatingRowColors())
        && !view->property("accent_item_selection").toBool()) {
         for(const auto group : {QPalette::Active, QPalette::Disabled, QPalette::Inactive}) {
             itemViewPalette.setBrush(group, QPalette::HighlightedText, itemViewPalette.brush(group, QPalette::Text));

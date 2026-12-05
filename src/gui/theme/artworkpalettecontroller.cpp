@@ -373,7 +373,7 @@ QPalette ArtworkPaletteController::palette(const QPalette& base) const
 {
     const auto* style = QApplication::style();
     if(m_mode == ArtworkColourMode::Off || !m_colours.accent.isValid() || !style
-       || !Gui::styleSupportsCustomPalette(style->name())) {
+       || !Gui::styleSupportsCustomPalette(Gui::styleName(style))) {
         return base;
     }
 

@@ -1329,7 +1329,7 @@ bool EditableLayout::loadLayout(const FyLayout& layout)
         const auto themeOptions     = layout.themeOptions();
         auto theme                  = p->m_settings->value<Settings::Gui::CustomTheme>().value<FyTheme>();
         if(themeOptions.testFlag(FyLayout::SaveColours)
-           && (!QApplication::style() || Gui::styleSupportsCustomPalette(QApplication::style()->name()))) {
+           && (!QApplication::style() || Gui::styleSupportsCustomPalette(Gui::styleName(QApplication::style())))) {
             theme.colours = importedTheme.colours;
         }
         if(themeOptions.testFlag(FyLayout::SaveFonts)) {
