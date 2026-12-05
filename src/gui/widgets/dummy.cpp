@@ -42,12 +42,8 @@ Dummy::Dummy(QString name, SettingsManager* settings, QWidget* parent)
     setObjectName(Dummy::name());
 
     auto* layout = new QHBoxLayout(this);
-    layout->setContentsMargins(0, 0, 0, 0);
-
-    QPalette palette = QWidget::palette();
-    palette.setColor(m_label->backgroundRole(), palette.base().color());
-
-    m_label->setPalette(palette);
+    layout->setContentsMargins({});
+    
     m_label->setAutoFillBackground(true);
     m_label->setWordWrap(true);
     m_label->setFrameShape(QFrame::StyledPanel);
