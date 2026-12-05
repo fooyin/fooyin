@@ -69,6 +69,8 @@ constexpr auto LibraryRestrictTypes              = "Library/RestrictTypes";
 constexpr auto LibraryExcludeTypes               = "Library/ExcludeTypes";
 constexpr auto ExternalRestrictTypes             = "Library/ExternalRestrictTypes";
 constexpr auto ExternalExcludeTypes              = "Library/ExternalExcludeTypes";
+constexpr auto LibraryScanReaders                = "Library/ScanReaders";
+constexpr auto LibraryScanPendingFiles           = "Library/ScanPendingFiles";
 constexpr auto FFmpegAllExtensions               = "Engine/FFmpegAllExtensions";
 constexpr auto FFmpegPriorityExtensions          = "Engine/FFmpegPriorityExtensions";
 constexpr auto ReaderProbeAllExtensions          = "Engine/ReaderProbeAllExtensions";
@@ -82,6 +84,11 @@ constexpr auto ExtraTagCompressionAlways        = "Library/ExtraTagCompressionAl
 constexpr auto ExtraTagCompressionNever         = "Library/ExtraTagCompressionNever";
 constexpr int DefaultExtraTagCompressionMinSize = 256;
 constexpr int DefaultExtraTagCompressionLevel   = 1;
+
+constexpr auto DefaultLibraryScanReaders      = 4;
+constexpr auto DefaultLibraryScanPendingFiles = 16;
+constexpr auto MaxLibraryScanReaders          = 64;
+constexpr auto MaxLibraryScanPendingFiles     = 4096;
 
 constexpr auto DefaultRemoteReadAheadKb   = 2048;
 constexpr auto DefaultRemotePrebufferMs   = 0;

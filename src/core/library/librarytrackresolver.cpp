@@ -122,15 +122,17 @@ void LibraryTrackResolver::setExclusions(LibraryExclusions exclusions)
     m_exclusions = std::move(exclusions);
 }
 
-TrackList LibraryTrackResolver::readTracks(const QString& filepath)
+TrackList LibraryTrackResolver::readTrackFile(AudioLoader* audioLoader,
+                                              const std::shared_ptr<TrackMetadataStore>& metadataStore,
+                                              const QString& filepath, std::stop_token token)
 {
-    if(m_audioLoader->isArchive(filepath)) {
-        return readArchiveTracks(filepath);
+    if(token.stop_requested()) {
+        return {};
     }
 
-    const Track track{filepath, m_metadataStore};
+    const Track track{filepath, metadataStore};
 
-    auto loadedReader = m_audioLoader->loadReaderForTrack(track);
+    auto loadedReader = audioLoader->loadReaderForTrack(track, token);
     if(!loadedReader.reader) {
         qCDebug(LIB_SCANNER) << "Unsupported file:" << filepath;
         return {};
@@ -141,11 +143,11 @@ TrackList LibraryTrackResolver::readTracks(const QString& filepath)
     const int subsongCount = std::max(loadedReader.reader->subsongCount(), 1);
 
     for(int subIndex{0}; subIndex < subsongCount; ++subIndex) {
-        if(!m_state->mayRun()) {
+        if(token.stop_requested()) {
             return tracks;
         }
 
-        Track subTrack{filepath, subIndex, m_metadataStore};
+        Track subTrack{filepath, subIndex, metadataStore};
 
         if(source.device) {
             subTrack.setFileSize(source.device->size());
@@ -163,6 +165,17 @@ TrackList LibraryTrackResolver::readTracks(const QString& filepath)
     }
 
     return tracks;
+}
+
+TrackList LibraryTrackResolver::readTracks(const QString& filepath)
+{
+    if(!m_state->mayRun()) {
+        return {};
+    }
+    if(m_audioLoader->isArchive(filepath)) {
+        return readArchiveTracks(filepath);
+    }
+    return readTrackFile(m_audioLoader, m_metadataStore, filepath, m_readCancellationToken);
 }
 
 Track LibraryTrackResolver::readUrlTrack(const Track& track)
@@ -625,6 +638,16 @@ void LibraryTrackResolver::readFile(const QString& file, const bool onlyModified
 
 void LibraryTrackResolver::readFile(const QFileInfo& info, const bool onlyModified)
 {
+    readFile(info, onlyModified, nullptr);
+}
+
+void LibraryTrackResolver::readFile(const QFileInfo& info, const TrackList& tracks)
+{
+    readFile(info, false, &tracks);
+}
+
+void LibraryTrackResolver::readFile(const QFileInfo& info, const bool onlyModified, const TrackList* loadedTracks)
+{
     const QString file = normalisePath(info.absoluteFilePath());
 
     if(!m_state->mayRun() || m_state->cueFilesScanned().contains(file)) {
@@ -658,7 +681,7 @@ void LibraryTrackResolver::readFile(const QFileInfo& info, const bool onlyModifi
             existingByPath.emplace(track.uniqueFilepath(), track);
         }
 
-        const TrackList tracks = readTracks(file);
+        const TrackList tracks = loadedTracks ? *loadedTracks : readTracks(file);
         if(tracks.empty()) {
             m_state->markTracksSeen(existingTracks);
             return;
@@ -744,7 +767,7 @@ void LibraryTrackResolver::readFile(const QFileInfo& info, const bool onlyModifi
         return;
     }
 
-    readNewTrack(file);
+    readNewTrack(file, loadedTracks);
 }
 
 TrackList LibraryTrackResolver::readArchiveTracks(const QString& filepath)
@@ -961,11 +984,11 @@ void LibraryTrackResolver::updateExistingTrack(Track& track, const QString& file
     m_state->markTrackSeen(track);
 }
 
-void LibraryTrackResolver::readNewTrack(const QString& file)
+void LibraryTrackResolver::readNewTrack(const QString& file, const TrackList* loadedTracks)
 {
     qCDebug(LIB_SCANNER) << "Indexing new file:" << file;
 
-    const TrackList tracks = readTracks(file);
+    const TrackList tracks = loadedTracks ? *loadedTracks : readTracks(file);
     if(tracks.empty()) {
         return;
     }

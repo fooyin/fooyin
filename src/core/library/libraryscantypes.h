@@ -23,6 +23,7 @@
 
 #include "libraryexclusions.h"
 
+#include <core/internalcoresettings.h>
 #include <core/library/libraryinfo.h>
 #include <core/track.h>
 
@@ -51,6 +52,8 @@ struct FYCORE_EXPORT LibraryScanConfig
     bool addFoldersIgnorePlaylists{false};
     bool overwriteRatingOnReload{false};
     bool overwritePlaycountOnReload{false};
+    int parallelReaders{Settings::Core::Internal::DefaultLibraryScanReaders};
+    int pendingFiles{Settings::Core::Internal::DefaultLibraryScanPendingFiles};
     std::stop_token readCancellationToken{};
     LibraryExclusions exclusions{};
 };

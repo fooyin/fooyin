@@ -64,6 +64,8 @@ public:
     void setReadCancellationToken(std::stop_token token);
     void setExclusions(LibraryExclusions exclusions);
 
+    static TrackList readTrackFile(AudioLoader* audioLoader, const std::shared_ptr<TrackMetadataStore>& metadataStore,
+                                   const QString& filepath, std::stop_token token);
     [[nodiscard]] TrackList readTracks(const QString& filepath);
     Track readUrlTrack(const Track& track);
     [[nodiscard]] TrackList readPlaylist(const QString& filepath);
@@ -82,8 +84,10 @@ public:
     void readCue(const QFileInfo& info, bool onlyModified);
     void readFile(const QString& file, bool onlyModified);
     void readFile(const QFileInfo& info, bool onlyModified);
+    void readFile(const QFileInfo& info, const TrackList& tracks);
 
 private:
+    void readFile(const QFileInfo& info, bool onlyModified, const TrackList* loadedTracks);
     [[nodiscard]] TrackList readArchiveTracks(const QString& filepath);
     [[nodiscard]] bool canReuseCueTracks(const TrackList& existingTracks, const TrackList& parsedTracks,
                                          uint64_t cueModified) const;
@@ -92,7 +96,7 @@ private:
     void setTrackProps(Track& track, const QString& file);
 
     void updateExistingTrack(Track& track, const QString& file);
-    void readNewTrack(const QString& file);
+    void readNewTrack(const QString& file, const TrackList* loadedTracks);
 
     LibraryInfo m_currentLibrary;
     PlaylistLoader* m_playlistLoader;
