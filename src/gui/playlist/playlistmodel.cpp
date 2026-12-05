@@ -3484,14 +3484,27 @@ void PlaylistModel::refreshScriptData(const ScriptChanges& changes)
         refreshTracks(rows, m_columns.empty() ? std::set<int>{} : columns);
     }
 
-    HeaderUpdateList headers;
-    for(const auto& [key, item] : m_nodes) {
-        if(item.type() != PlaylistItem::Header && item.type() != PlaylistItem::Subheader) {
-            continue;
+    // pick only group headers relevant for the changed tracks
+    std::set<PlaylistItem*> candidates;
+    const bool allTrackChanges = std::ranges::all_of(
+        changes, [](const ScriptChange& change) { return change.track.isValid() && change.track.id() >= 0; });
+    if(allTrackChanges) {
+        for(const auto& change : changes) {
+            candidates.merge(currentHeadersOfTrack(change.track.id()));
         }
+    }
+    else {
+        for(auto& [_, item] : m_nodes) {
+            if(item.type() == PlaylistItem::Header || item.type() == PlaylistItem::Subheader) {
+                candidates.insert(&item);
+            }
+        }
+    }
 
-        const auto& header     = std::get<PlaylistContainerItem>(item.data());
-        const auto scriptIndex = item.type() == PlaylistItem::Header ? 0 : header.scriptIndex() + 1;
+    HeaderUpdateList headers;
+    for(PlaylistItem* item : candidates) {
+        const auto& header     = std::get<PlaylistContainerItem>(item->data());
+        const auto scriptIndex = item->type() == PlaylistItem::Header ? 0 : header.scriptIndex() + 1;
         if(scriptIndex < 0 || std::cmp_greater_equal(scriptIndex, m_headerDependencies.size())) {
             continue;
         }
@@ -3502,14 +3515,14 @@ void PlaylistModel::refreshScriptData(const ScriptChanges& changes)
         };
 
         if(std::ranges::any_of(changes, matchesSource)) {
-            const auto tracks = collectHeaderTracks(&m_nodes.at(key));
+            const auto tracks = collectHeaderTracks(item);
             if(std::ranges::any_of(changes, [&tracks, &matchesSource](const ScriptChange& change) {
                    return matchesSource(change)
                        && (!change.track.isValid() || std::ranges::any_of(tracks, [&change](const Track& track) {
                               return track.sameIdentityAs(change.track);
                           }));
                })) {
-                headers.emplace_back(item, tracks);
+                headers.emplace_back(*item, tracks);
             }
         }
     }
