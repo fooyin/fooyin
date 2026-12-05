@@ -2398,7 +2398,7 @@ bool PlaylistModel::tryUpdateTrackGroupInPlace(const PendingData& data)
     for(PlaylistItem* header : headersToUpdate) {
         header->setState(PlaylistItem::State::Update);
     }
-    updateHeaders();
+    sendHeaderUpdates({headersToUpdate.cbegin(), headersToUpdate.cend()});
 
     return true;
 }
@@ -3252,9 +3252,14 @@ void PlaylistModel::updateHeaders()
         }
     }
 
+    sendHeaderUpdates({items.cbegin(), items.cend()});
+}
+
+void PlaylistModel::sendHeaderUpdates(const std::vector<PlaylistItem*>& headers)
+{
     HeaderUpdateList updatedHeaders;
 
-    for(PlaylistItem* header : items) {
+    for(PlaylistItem* header : headers) {
         updatedHeaders.emplace_back(*header, collectHeaderTracks(header));
     }
 

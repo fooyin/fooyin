@@ -270,6 +270,7 @@ private:
     [[nodiscard]] std::vector<PlaylistItem*> trackItemsForId(int trackId);
     [[nodiscard]] std::set<PlaylistItem*> currentHeadersOfTrack(int trackId);
     void updateHeaders();
+    void sendHeaderUpdates(const std::vector<PlaylistItem*>& headers);
     void updateTrackIndexes(bool updateItems = true);
     void deleteNodes(PlaylistItem* node);
 
