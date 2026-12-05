@@ -34,9 +34,12 @@
 #include <memory>
 #include <optional>
 #include <set>
+#include <vector>
 
 namespace Fooyin {
 class TrackMetadataStore;
+
+using TrackReplacements = std::vector<std::pair<Track, Track>>;
 
 class FYCORE_EXPORT TrackDatabase : public DbModule
 {
@@ -52,6 +55,10 @@ public:
     std::expected<void, QString> writeScanBatch(TrackList& tracksToStore, TrackList& tracksToUpdate,
                                                 bool overwritePlaycount,
                                                 std::set<std::pair<QString, QString>>& migratedGroups);
+    std::expected<void, QString> writeScanBatch(TrackList& tracksToStore, TrackList& tracksToUpdate,
+                                                bool overwritePlaycount,
+                                                std::set<std::pair<QString, QString>>& migratedGroups,
+                                                TrackReplacements& replacements);
 
     [[nodiscard]] bool reloadTrack(Track& track) const;
     [[nodiscard]] bool reloadTracks(TrackList& tracks) const;
@@ -89,6 +96,8 @@ public:
     static void insertViews(const QSqlDatabase& db);
 
 private:
+    bool replaceTracks(TrackReplacements& replacements, TrackList& updatedTracks,
+                       std::set<std::pair<QString, QString>>& migratedGroups);
     bool updateTracks(TrackList& tracks, bool overwritePlaycount,
                       std::set<std::pair<QString, QString>>& migratedGroups);
     [[nodiscard]] int trackCount() const;

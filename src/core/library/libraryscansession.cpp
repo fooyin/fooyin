@@ -590,7 +590,7 @@ bool LibraryScanSession::handleEnumeratedFile(const QFileInfo& info, const Enume
                                                        existingTracks.cend());
             }
             else if(type == EnumeratedFileType::Cue) {
-                const TrackList cueTracks = m_resolver->readPlaylistTracks(filepath);
+                const TrackList cueTracks = m_resolver->readPlaylist(filepath);
                 if(trackListUsesEmbeddedCue(cueTracks)
                    && (anyTrackWasExplicitlyDropped(cueTracks, m_externalExplicitPaths)
                        || anyTrackWasCoveredByDroppedDirectory(cueTracks, m_externalExplicitDirs))) {
@@ -598,13 +598,30 @@ bool LibraryScanSession::handleEnumeratedFile(const QFileInfo& info, const Enume
                 }
 
                 const auto coveredPaths = physicalPathsForTracks(cueTracks);
-                m_externalCueCoveredPaths.insert(coveredPaths.cbegin(), coveredPaths.cend());
+                for(const auto& path : coveredPaths) {
+                    if(!m_externalCueCoveredPaths.emplace(path).second) {
+                        continue;
+                    }
 
-                for(auto track : cueTracks) {
-                    readFileProperties(track);
-                    track.generateHash();
-                    track.setAddedTime(QDateTime::currentMSecsSinceEpoch());
-                    m_fileScanResult->tracksScanned.push_back(track);
+                    TrackList libraryTracks;
+                    if(const auto existing = m_state.trackPaths().find(path); existing != m_state.trackPaths().end()) {
+                        std::ranges::copy_if(existing->second, std::back_inserter(libraryTracks),
+                                             [](const Track& track) { return track.isInLibrary(); });
+                    }
+                    if(!libraryTracks.empty()) {
+                        m_fileScanResult->tracksScanned.insert(m_fileScanResult->tracksScanned.end(),
+                                                               libraryTracks.cbegin(), libraryTracks.cend());
+                        continue;
+                    }
+
+                    for(auto track : cueTracks) {
+                        if(normalisePath(track.filepath()) != path) {
+                            continue;
+                        }
+                        readFileProperties(track);
+                        track.generateHash();
+                        m_fileScanResult->tracksScanned.push_back(track);
+                    }
                 }
             }
             else {

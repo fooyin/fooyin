@@ -44,6 +44,7 @@ struct FYCORE_EXPORT ScanResult
 {
     TrackList addedTracks;
     TrackList updatedTracks;
+    TrackReplacements replacedTracks{};
 };
 
 class FYCORE_EXPORT LibraryScanner : public Worker,

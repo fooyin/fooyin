@@ -97,39 +97,6 @@ bool TrackDatabase::updateTracks(TrackList& tracks, bool overwritePlaycount)
     return updateTracks(tracks, overwritePlaycount, migratedGroups);
 }
 
-bool TrackDatabase::updateTracks(TrackList& tracks, bool overwritePlaycount,
-                                 std::set<std::pair<QString, QString>>& migratedGroups)
-{
-    if(tracks.empty()) {
-        return true;
-    }
-
-    DbTransaction transaction{db()};
-    if(!transaction) {
-        return false;
-    }
-
-    PlaybackStatisticsDatabase statistics{dbProvider()};
-
-    TrackList updated;
-    updated.reserve(tracks.size());
-
-    for(const auto& track : tracks) {
-        auto result = updateTrack(track, statistics, migratedGroups, true, overwritePlaycount);
-        if(!result) {
-            return false;
-        }
-        updated.push_back(std::move(*result));
-    }
-
-    if(!statistics.refreshStatistics(updated) || !transaction.commit()) {
-        return false;
-    }
-
-    tracks = std::move(updated);
-    return true;
-}
-
 std::expected<void, QString> TrackDatabase::writeScanBatch(TrackList& tracksToStore, TrackList& tracksToUpdate,
                                                            bool overwritePlaycount)
 {
@@ -141,7 +108,16 @@ std::expected<void, QString> TrackDatabase::writeScanBatch(TrackList& tracksToSt
                                                            bool overwritePlaycount,
                                                            std::set<std::pair<QString, QString>>& migratedGroups)
 {
-    if(tracksToStore.empty() && tracksToUpdate.empty()) {
+    TrackReplacements replacements;
+    return writeScanBatch(tracksToStore, tracksToUpdate, overwritePlaycount, migratedGroups, replacements);
+}
+
+std::expected<void, QString> TrackDatabase::writeScanBatch(TrackList& tracksToStore, TrackList& tracksToUpdate,
+                                                           bool overwritePlaycount,
+                                                           std::set<std::pair<QString, QString>>& migratedGroups,
+                                                           TrackReplacements& replacements)
+{
+    if(tracksToStore.empty() && tracksToUpdate.empty() && replacements.empty()) {
         return {};
     }
 
@@ -169,12 +145,16 @@ std::expected<void, QString> TrackDatabase::writeScanBatch(TrackList& tracksToSt
     auto storedTracks{tracksToStore};
     auto updatedTracks{tracksToUpdate};
     auto pendingMigrations{migratedGroups};
+    auto pendingReplacements{replacements};
 
     if(!storeTracks(storedTracks)) {
         return std::unexpected{tr("Could not store scanned tracks.")};
     }
     if(!updateTracks(updatedTracks, overwritePlaycount, pendingMigrations)) {
         return std::unexpected{tr("Could not update scanned tracks.")};
+    }
+    if(!replaceTracks(pendingReplacements, updatedTracks, pendingMigrations)) {
+        return std::unexpected{tr("Could not reconcile superseded tracks.")};
     }
     if(!transaction.commit()) {
         return std::unexpected{tr("Could not commit scanned tracks.")};
@@ -183,6 +163,7 @@ std::expected<void, QString> TrackDatabase::writeScanBatch(TrackList& tracksToSt
     tracksToStore  = std::move(storedTracks);
     tracksToUpdate = std::move(updatedTracks);
     migratedGroups = std::move(pendingMigrations);
+    replacements   = std::move(pendingReplacements);
     return {};
 }
 
@@ -635,6 +616,83 @@ void TrackDatabase::insertViews(const QSqlDatabase& db)
     DbQuery query{db, statement};
 
     query.exec();
+}
+
+bool TrackDatabase::replaceTracks(TrackReplacements& replacements, TrackList& updatedTracks,
+                                  std::set<std::pair<QString, QString>>& migratedGroups)
+{
+    if(replacements.empty()) {
+        return true;
+    }
+
+    const PlaybackStatisticsDatabase statistics{dbProvider()};
+    for(auto& [original, replacement] : replacements) {
+        const bool enabled = replacement.isEnabled();
+        if(original.id() < 0 || replacement.id() < 0 || original.id() == replacement.id() || !reloadTrack(original)
+           || !reloadTrack(replacement)) {
+            return false;
+        }
+
+        const auto migration = std::pair{original.statisticsKey(), replacement.statisticsKey()};
+        if(migration.first != migration.second && !migratedGroups.contains(migration)) {
+            const auto combined = PlaybackStatistics::combineStatistics({original, replacement}, statistics.config());
+            if(!statistics.replaceStats(replacement.statisticsKey(), combined)) {
+                return false;
+            }
+            migratedGroups.emplace(migration);
+        }
+
+        DbQuery remap{db(), u"UPDATE PlaylistTracks SET TrackID = :replacement WHERE TrackID = :original"_s};
+        remap.bindValue(u":replacement"_s, replacement.id());
+        remap.bindValue(u":original"_s, original.id());
+        if(!remap.exec() || !deleteTrack(original.id()) || !reloadTrack(replacement)) {
+            return false;
+        }
+        replacement.setIsEnabled(enabled);
+
+        if(const auto existing = std::ranges::find(updatedTracks, replacement.id(), &Track::id);
+           existing != updatedTracks.end()) {
+            *existing = replacement;
+        }
+        else {
+            updatedTracks.push_back(replacement);
+        }
+    }
+
+    return statistics.refreshStatistics(updatedTracks);
+}
+
+bool TrackDatabase::updateTracks(TrackList& tracks, bool overwritePlaycount,
+                                 std::set<std::pair<QString, QString>>& migratedGroups)
+{
+    if(tracks.empty()) {
+        return true;
+    }
+
+    DbTransaction transaction{db()};
+    if(!transaction) {
+        return false;
+    }
+
+    PlaybackStatisticsDatabase statistics{dbProvider()};
+
+    TrackList updated;
+    updated.reserve(tracks.size());
+
+    for(const auto& track : tracks) {
+        auto result = updateTrack(track, statistics, migratedGroups, true, overwritePlaycount);
+        if(!result) {
+            return false;
+        }
+        updated.push_back(std::move(*result));
+    }
+
+    if(!statistics.refreshStatistics(updated) || !transaction.commit()) {
+        return false;
+    }
+
+    tracks = std::move(updated);
+    return true;
 }
 
 int TrackDatabase::trackCount() const

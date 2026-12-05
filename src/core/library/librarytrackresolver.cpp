@@ -54,7 +54,6 @@ void applyExistingTrackIdentity(Track& track, const Track& existingTrack)
     track.setId(existingTrack.id());
     track.setLibraryId(existingTrack.libraryId());
     track.setAddedTime(existingTrack.addedTime());
-    track.setIsEnabled(existingTrack.isEnabled());
 }
 
 bool cueTracksUseEmbeddedCue(const TrackList& tracks)
@@ -527,16 +526,11 @@ void LibraryTrackResolver::readCue(const QFileInfo& info, const bool onlyModifie
         = lastModifiedTime.isValid() ? static_cast<uint64_t>(lastModifiedTime.toMSecsSinceEpoch()) : 0;
 
     TrackList cueTracks = readPlaylistTracks(cuePath);
-    std::erase_if(cueTracks, [this](const Track& track) { return m_exclusions.contains(physicalTrackPath(track)); });
+    std::erase_if(cueTracks, [this](const Track& track) {
+        return m_exclusions.contains(physicalTrackPath(track))
+            || m_state->cueFilesScanned().contains(normalisePath(track.filepath()));
+    });
     if(cueTracks.empty()) {
-        if(m_state->existingCueTracks().contains(cuePath)) {
-            const auto existingTracks = m_state->existingCueTracks().at(cuePath);
-            for(const auto& track : existingTracks) {
-                if(!m_exclusions.contains(physicalTrackPath(track))) {
-                    m_state->markTrackSeen(track);
-                }
-            }
-        }
         return;
     }
 
@@ -545,31 +539,43 @@ void LibraryTrackResolver::readCue(const QFileInfo& info, const bool onlyModifie
         return;
     }
 
-    if(m_state->existingCueTracks().contains(cuePath) && onlyModified
-       && m_state->existingCueTracks().at(cuePath).front().modifiedTime() >= lastModified
-       && std::ranges::all_of(m_state->existingCueTracks().at(cuePath), [this](const Track& track) {
-              return track.libraryId() == m_currentLibrary.id && track.isEnabled()
-                  && !m_exclusions.contains(physicalTrackPath(track));
-          })) {
-        m_state->markTracksSeen(m_state->existingCueTracks().at(cuePath));
-        for(const auto& track : m_state->existingCueTracks().at(cuePath)) {
+    const auto existingCue = m_state->existingCueTracks().find(cuePath);
+    if(onlyModified && existingCue != m_state->existingCueTracks().end()
+       && canReuseCueTracks(existingCue->second, cueTracks, lastModified)) {
+        m_state->markTracksSeen(existingCue->second);
+        for(const auto& track : existingCue->second) {
             m_state->cueFilesScanned().emplace(normalisePath(track.filepath()));
         }
         return;
     }
 
     std::unordered_map<QString, Track> existingCueTracksByPath;
-    if(m_state->existingCueTracks().contains(cuePath)) {
-        for(const auto& existingCueTrack : m_state->existingCueTracks().at(cuePath)) {
+    if(existingCue != m_state->existingCueTracks().end()) {
+        for(const auto& existingCueTrack : existingCue->second) {
             existingCueTracksByPath.emplace(existingCueTrack.uniqueFilepath(), existingCueTrack);
         }
     }
 
+    std::set<QString> resolvedPaths;
     for(Track track : cueTracks) {
         if(!m_state->mayRun()) {
             return;
         }
-        const QString filepath = normalisePath(track.filepath());
+
+        const QString filepath  = normalisePath(track.filepath());
+        const bool firstForFile = resolvedPaths.emplace(filepath).second;
+        std::optional<Track> standalone;
+        if(firstForFile) {
+            if(const auto existing = m_state->trackPaths().find(filepath); existing != m_state->trackPaths().end()) {
+                const auto match = std::ranges::find_if(existing->second, [&track, this](const Track& item) {
+                    return item.segmentType() == Track::SegmentType::None && item.subsong() == track.subsong()
+                        && !m_state->trackWasSeen(item);
+                });
+                if(match != existing->second.end()) {
+                    standalone = *match;
+                }
+            }
+        }
 
         if(existingCueTracksByPath.contains(track.uniqueFilepath())) {
             const auto& existingTrack = existingCueTracksByPath.at(track.uniqueFilepath());
@@ -580,6 +586,11 @@ void LibraryTrackResolver::readCue(const QFileInfo& info, const bool onlyModifie
         else if(const auto existingTrack = m_state->findExistingTrackByUniqueFilepath(track)) {
             applyExistingTrackIdentity(track, *existingTrack);
             mergeReloadedTrack(track, *existingTrack, m_reloadOptions);
+            updateExistingTrack(track, filepath);
+        }
+        else if(standalone) {
+            applyExistingTrackIdentity(track, *standalone);
+            mergeReloadedTrack(track, *standalone, m_reloadOptions);
             updateExistingTrack(track, filepath);
         }
         else if(const int existingTrackId = m_trackDatabase->idForTrack(track); existingTrackId >= 0) {
@@ -598,6 +609,10 @@ void LibraryTrackResolver::readCue(const QFileInfo& info, const bool onlyModifie
             m_writer->storeTrack(track);
         }
 
+        if(standalone && track.id() >= 0 && standalone->id() != track.id()) {
+            m_writer->replaceTrack(*standalone, track);
+            m_state->markTrackSeen(*standalone);
+        }
         m_state->cueFilesScanned().emplace(filepath);
         m_flushWrites();
     }
@@ -623,8 +638,11 @@ void LibraryTrackResolver::readFile(const QFileInfo& info, const bool onlyModifi
     if(m_state->trackPaths().contains(file)) {
         const auto& existingTracks = m_state->trackPaths().at(file);
         const Track& libraryTrack  = existingTracks.front();
-        const bool needsRefresh    = !libraryTrack.isEnabled() || libraryTrack.libraryId() != m_currentLibrary.id
-                                  || libraryTrack.modifiedTime() < lastModified || !onlyModified;
+        const bool needsRefresh
+            = !libraryTrack.isEnabled() || libraryTrack.libraryId() != m_currentLibrary.id
+           || libraryTrack.modifiedTime() < lastModified || !onlyModified
+           || std::ranges::any_of(
+               existingTracks, [this](const Track& track) { return track.hasCue() && !m_state->trackWasSeen(track); });
 
         if(!needsRefresh) {
             m_state->markTracksSeen(existingTracks);
@@ -650,6 +668,22 @@ void LibraryTrackResolver::readFile(const QFileInfo& info, const bool onlyModifi
                 const auto& existingTrack = existingByPath.at(track.uniqueFilepath());
                 applyExistingTrackIdentity(track, existingTrack);
                 mergeReloadedTrack(track, existingTrack, m_reloadOptions);
+            }
+            else {
+                const auto matches = [this, &track](const Track& existing) {
+                    return existing.hasCue() && existing.subsong() == track.subsong()
+                        && !m_state->trackWasSeen(existing);
+                };
+                auto cueTrack = std::ranges::find_if(existingTracks, [&track, &matches](const Track& existing) {
+                    return matches(existing) && existing.offset() == track.offset();
+                });
+                if(cueTrack == existingTracks.end()) {
+                    cueTrack = std::ranges::find_if(existingTracks, matches);
+                }
+                if(cueTrack != existingTracks.end()) {
+                    applyExistingTrackIdentity(track, *cueTrack);
+                    mergeReloadedTrack(track, *cueTrack, m_reloadOptions);
+                }
             }
 
             const QDateTime createdTime{info.birthTime()};
@@ -722,8 +756,8 @@ TrackList LibraryTrackResolver::readArchiveTracks(const QString& filepath)
     const QFileInfo archiveInfo{filepath};
     const QDateTime archiveMTime = archiveInfo.lastModified();
 
-    auto readEntry = [this, &tracks, archiveReader = archiveReader.get(), archiveMTime,
-                      archivePath](ArchiveEntryData&& entryData) {
+    const auto readEntry = [this, &tracks, archiveReader = archiveReader.get(), archiveMTime,
+                            archivePath](ArchiveEntryData&& entryData) {
         if(!m_state->mayRun()) {
             return;
         }
@@ -828,6 +862,39 @@ TrackList LibraryTrackResolver::readArchiveTracks(const QString& filepath)
     return {};
 }
 
+bool LibraryTrackResolver::canReuseCueTracks(const TrackList& existingTracks, const TrackList& parsedTracks,
+                                             uint64_t cueModified) const
+{
+    if(existingTracks.empty() || existingTracks.size() != parsedTracks.size()) {
+        return false;
+    }
+    if(existingTracks.front().modifiedTime() < cueModified) {
+        return false;
+    }
+
+    for(const auto& track : existingTracks) {
+        if(track.libraryId() != m_currentLibrary.id || m_exclusions.contains(physicalTrackPath(track))) {
+            return false;
+        }
+
+        const auto parsed = std::ranges::find(parsedTracks, track.uniqueFilepath(), &Track::uniqueFilepath);
+        if(parsed == parsedTracks.end()) {
+            return false;
+        }
+        if(track.modifiedTime() < parsed->modifiedTime() || track.isEnabled() != parsed->isEnabled()) {
+            return false;
+        }
+
+        const auto& sourceTracks = m_state->trackPaths().at(normalisePath(track.filepath()));
+        const bool hasStandaloneTrack
+            = std::ranges::any_of(sourceTracks, [](const Track& item) { return !item.hasCue(); });
+        if(hasStandaloneTrack) {
+            return false;
+        }
+    }
+    return true;
+}
+
 void LibraryTrackResolver::setTrackProps(Track& track)
 {
     setTrackProps(track, track.isInArchive() ? track.filepath() : normalisePath(track.filepath()));
@@ -846,7 +913,9 @@ void LibraryTrackResolver::setTrackProps(Track& track, const QString& file)
     }
 
     track.generateHash();
-    track.setIsEnabled(true);
+    if(track.metadataWasRead()) {
+        track.setIsEnabled(true);
+    }
 }
 
 void LibraryTrackResolver::updateExistingTrack(Track& track, const QString& file)

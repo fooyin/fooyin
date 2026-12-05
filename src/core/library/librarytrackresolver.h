@@ -85,6 +85,8 @@ public:
 
 private:
     [[nodiscard]] TrackList readArchiveTracks(const QString& filepath);
+    [[nodiscard]] bool canReuseCueTracks(const TrackList& existingTracks, const TrackList& parsedTracks,
+                                         uint64_t cueModified) const;
 
     void setTrackProps(Track& track);
     void setTrackProps(Track& track, const QString& file);

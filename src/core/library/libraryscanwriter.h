@@ -21,6 +21,7 @@
 
 #include "fycore_export.h"
 
+#include "core/database/trackdatabase.h"
 #include "libraryscantypes.h"
 
 #include <expected>
@@ -28,8 +29,6 @@
 #include <set>
 
 namespace Fooyin {
-class TrackDatabase;
-
 class FYCORE_EXPORT LibraryScanWriter
 {
 public:
@@ -40,6 +39,7 @@ public:
     void reset();
     void storeTrack(Track track);
     void updateTrack(Track track);
+    void replaceTrack(const Track& original, const Track& replacement);
 
     [[nodiscard]] bool empty() const;
     [[nodiscard]] bool shouldFlush() const;
@@ -51,6 +51,7 @@ private:
     bool m_overwritePlaycount;
     TrackList m_tracksToStore;
     TrackList m_tracksToUpdate;
+    TrackReplacements m_replacements;
     std::set<std::pair<QString, QString>> m_statisticsMigrations;
 };
 } // namespace Fooyin

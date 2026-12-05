@@ -907,6 +907,30 @@ QCoro::Task<> UnifiedMusicLibraryPrivate::commitApplyScanResult(int id, ScanResu
 {
     const QPointer lifetime{m_self};
 
+    if(!result.replacedTracks.empty()) {
+        std::set<int> replacedIds;
+        TrackList originals;
+        TrackList replacements;
+        for(const auto& [original, replacement] : result.replacedTracks) {
+            replacedIds.emplace(original.id());
+            originals.push_back(original);
+            replacements.push_back(replacement);
+        }
+
+        TrackList tracks{m_tracks};
+        std::erase_if(tracks, [&replacedIds](const Track& track) { return replacedIds.contains(track.id()); });
+        setTracks(std::move(tracks));
+
+        Q_EMIT m_self->tracksReplaced(originals, replacements);
+        if(!lifetime) {
+            co_return;
+        }
+        Q_EMIT m_self->tracksDeleted(originals);
+        if(!lifetime) {
+            co_return;
+        }
+    }
+
     if(!result.addedTracks.empty()) {
         co_await commitAddTracks(std::move(result.addedTracks));
         if(!lifetime) {
