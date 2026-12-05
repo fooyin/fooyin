@@ -43,6 +43,8 @@
 
 Q_LOGGING_CATEGORY(LIB_SCANNER, "fy.scanner")
 
+constexpr auto ProgressUpdateInterval = 100;
+
 namespace Fooyin {
 LibraryScanner::LibraryScanner(DbConnectionPoolPtr dbPool, std::shared_ptr<PlaylistLoader> playlistLoader,
                                std::shared_ptr<TrackMetadataStore> metadataStore,
@@ -56,6 +58,7 @@ LibraryScanner::LibraryScanner(DbConnectionPoolPtr dbPool, std::shared_ptr<Playl
     , m_remoteIo{std::move(remoteIo)}
     , m_requestId{-1}
     , m_progressOnlyModified{false}
+    , m_progressPhase{ScanProgress::Phase::Finished}
 { }
 
 LibraryScanner::~LibraryScanner() = default;
@@ -76,7 +79,15 @@ bool LibraryScanner::stopRequested() const
 void LibraryScanner::reportProgress(const int current, const QString& file, const int total, const int phase,
                                     const int discovered)
 {
-    Q_EMIT progressChanged(makeProgress(current, file, total, static_cast<ScanProgress::Phase>(phase), discovered));
+    const auto progressPhase = static_cast<ScanProgress::Phase>(phase);
+    if(m_progressTimer.isValid() && progressPhase == m_progressPhase && progressPhase != ScanProgress::Phase::Finished
+       && m_progressTimer.elapsed() < ProgressUpdateInterval) {
+        return;
+    }
+
+    m_progressTimer.start();
+    m_progressPhase = progressPhase;
+    Q_EMIT progressChanged(makeProgress(current, file, total, progressPhase, discovered));
 }
 
 void LibraryScanner::reportScanUpdate(const ScanResult& result)
@@ -430,6 +441,7 @@ void LibraryScanner::changeLibraryStatus(const LibraryInfo::Status status)
 
 void LibraryScanner::startSession(const LibraryScanConfig& config, const LibraryInfo& library)
 {
+    m_progressTimer.invalidate();
     m_currentLibrary = library;
     LibraryScanConfig scanConfig{config};
     scanConfig.readCancellationToken = stopToken();

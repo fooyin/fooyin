@@ -29,6 +29,8 @@
 #include <utils/database/dbconnectionpool.h>
 #include <utils/worker.h>
 
+#include <QElapsedTimer>
+
 #include <memory>
 #include <unordered_map>
 
@@ -105,6 +107,8 @@ private:
 
     int m_requestId;
     bool m_progressOnlyModified;
+    QElapsedTimer m_progressTimer;
+    ScanProgress::Phase m_progressPhase;
     LibraryInfo m_currentLibrary;
     TrackDatabase m_trackDatabase;
     std::unique_ptr<LibraryScanSession> m_session;
