@@ -33,8 +33,10 @@
 #include <spa/utils/result.h>
 
 #include <QDebug>
+#include <QScopeGuard>
 
 #include <algorithm>
+#include <cmath>
 #include <cstddef>
 #include <cstring>
 #include <ctime>
@@ -53,9 +55,10 @@
 
 using namespace Qt::StringLiterals;
 
-constexpr auto BufferLength          = 200; // ms
-constexpr auto MaxOutputDelaySeconds = 60.0L;
-constexpr auto NsecPerSecond         = 1'000'000'000.0L;
+constexpr auto BufferLength             = 200; // ms
+constexpr auto MaxOutputDelaySeconds    = 60.0L;
+constexpr auto NsecPerSecond            = 1'000'000'000.0L;
+constexpr int64_t InvalidTimingDeadline = -1;
 
 namespace Fooyin::Pipewire {
 namespace {
@@ -293,8 +296,7 @@ bool supportsPipewireLayout(const AudioFormat& format)
     return true;
 }
 
-std::optional<double> outputDelaySeconds(const PipewireStream::TimeInfo& time, int softwareQueuedFrames, int sampleRate,
-                                         int64_t currentTimeNsec)
+std::optional<double> backendDelaySeconds(const PipewireStream::TimeInfo& time, int sampleRate, int64_t currentTimeNsec)
 {
     if(sampleRate <= 0 || time.queued > static_cast<uint64_t>(std::numeric_limits<int64_t>::max())
        || time.buffered > static_cast<uint64_t>(std::numeric_limits<int64_t>::max())) {
@@ -315,8 +317,7 @@ std::optional<double> outputDelaySeconds(const PipewireStream::TimeInfo& time, i
 
     const long double streamDelay
         = (static_cast<long double>(time.queued) + static_cast<long double>(time.buffered)) / sampleRate;
-    const long double softwareDelay = static_cast<long double>(std::max(0, softwareQueuedFrames)) / sampleRate;
-    const long double totalDelay    = softwareDelay + streamDelay + graphDelay;
+    const long double totalDelay = streamDelay + graphDelay;
 
     if(!std::isfinite(totalDelay) || totalDelay < 0.0L || totalDelay > MaxOutputDelaySeconds) {
         return {};
@@ -329,14 +330,17 @@ std::optional<double> outputDelaySeconds(const PipewireStream::TimeInfo& time, i
 PipeWireOutput::PipeWireOutput()
     : m_volume{1.0}
     , m_targetBufferFrames{0}
+    , m_backendDeadlineNsec{0}
     , m_invalidTimingLogActive{false}
     , m_loopStarted{false}
 { }
 
 bool PipeWireOutput::init(const AudioFormat& format)
 {
-    m_format             = format;
-    m_targetBufferFrames = std::max(1, format.framesForDuration(BufferLength));
+    m_backendDeadlineNsec.store(0, std::memory_order_relaxed);
+    m_invalidTimingLogActive = false;
+    m_format                 = format;
+    m_targetBufferFrames     = std::max(1, format.framesForDuration(BufferLength));
 
     const int bytesPerFrame = format.bytesPerFrame();
     if(bytesPerFrame <= 0) {
@@ -369,6 +373,7 @@ void PipeWireOutput::reset()
         if(m_buffer) {
             m_buffer->requestReset();
         }
+        m_backendDeadlineNsec.store(0, std::memory_order_relaxed);
         return;
     }
 
@@ -377,6 +382,7 @@ void PipeWireOutput::reset()
     if(m_buffer) {
         m_buffer->requestReset();
     }
+    m_backendDeadlineNsec.store(0, std::memory_order_relaxed);
 }
 
 void PipeWireOutput::start()
@@ -387,6 +393,7 @@ void PipeWireOutput::start()
 
     const ThreadLoopGuard guard{m_loop.get()};
     m_stream->setActive(true);
+    m_backendDeadlineNsec.store(0, std::memory_order_relaxed);
     // Setting volume only works consistently when stream is active,
     // so do that here. Fixes issues with silent playback.
     setVolume(m_volume);
@@ -447,45 +454,29 @@ OutputState PipeWireOutput::currentState()
         return state;
     }
 
-    const auto softQueuedFrames = [this, bytesPerFrame]() {
-        const size_t queuedBytes = m_buffer ? m_buffer->readAvailable() : 0;
-        return clampToInt(queuedBytes / static_cast<size_t>(bytesPerFrame));
-    };
-
-    const bool hasStreamLoop = (m_stream && m_loop);
-    if(!hasStreamLoop) {
-        state.queuedFrames = softQueuedFrames();
-        state.freeFrames   = std::max(0, bufferSize() - state.queuedFrames);
-        state.delay        = static_cast<double>(state.queuedFrames) / static_cast<double>(sampleRate);
-        return state;
-    }
-
-    const int softwareQueuedFrames = softQueuedFrames();
+    const int softwareQueuedFrames = clampToInt(m_buffer->readAvailable() / static_cast<size_t>(bytesPerFrame));
     state.freeFrames               = std::max(0, bufferSize() - softwareQueuedFrames);
     state.queuedFrames             = softwareQueuedFrames;
+    state.delay                    = static_cast<double>(softwareQueuedFrames) / static_cast<double>(sampleRate);
 
-    if(const auto time = m_stream->time()) {
-        const auto delay = outputDelaySeconds(*time, softwareQueuedFrames, sampleRate, monotonicNsec());
-        if(!delay.has_value()) {
-            if(!m_invalidTimingLogActive) {
-                qCWarning(PIPEWIRE) << "Ignoring invalid stream timing:"
-                                    << "queued=" << time->queued << "buffered=" << time->buffered
-                                    << "delay=" << time->delay << "rate=" << time->rate.num << "/" << time->rate.denom;
-            }
-            m_invalidTimingLogActive = true;
-            state.delay              = static_cast<double>(state.queuedFrames) / static_cast<double>(sampleRate);
+    const int64_t backendDeadlineNsec = m_backendDeadlineNsec.load(std::memory_order_relaxed);
+    if(backendDeadlineNsec == InvalidTimingDeadline) {
+        if(!m_invalidTimingLogActive) {
+            qCWarning(PIPEWIRE) << "Ignoring invalid stream timing";
+        }
+        m_invalidTimingLogActive = true;
+    }
+    else if(backendDeadlineNsec > 0) {
+        const int64_t now = monotonicNsec();
+        if(now <= 0) {
             return state;
         }
 
-        m_invalidTimingLogActive       = false;
-        state.delay                    = *delay;
+        m_invalidTimingLogActive = false;
+        state.delay += static_cast<double>(std::max(int64_t{0}, backendDeadlineNsec - now) / NsecPerSecond);
         const double totalQueuedFrames = std::clamp(state.delay * static_cast<double>(sampleRate), 0.0,
                                                     static_cast<double>(std::numeric_limits<int>::max()));
         state.queuedFrames             = static_cast<int>(totalQueuedFrames);
-    }
-    else {
-        // Fallback when the stream timing API has no data yet
-        state.delay = static_cast<double>(state.queuedFrames) / static_cast<double>(sampleRate);
     }
 
     return state;
@@ -543,6 +534,7 @@ void PipeWireOutput::setPaused(bool pause)
 
     const ThreadLoopGuard guard{m_loop.get()};
     m_stream->setActive(!pause);
+    m_backendDeadlineNsec.store(0, std::memory_order_relaxed);
 }
 
 void PipeWireOutput::setVolume(double volume)
@@ -732,11 +724,32 @@ void PipeWireOutput::uninitCore()
 
     m_buffer.reset();
     m_targetBufferFrames = 0;
+    m_backendDeadlineNsec.store(0, std::memory_order_relaxed);
+}
+
+void PipeWireOutput::updateTiming()
+{
+    const auto time   = m_stream->time();
+    const int64_t now = monotonicNsec();
+    if(!time || now <= 0) {
+        m_backendDeadlineNsec.store(0, std::memory_order_relaxed);
+        return;
+    }
+
+    const auto delay = backendDelaySeconds(*time, m_format.sampleRate(), now);
+    if(!delay) {
+        m_backendDeadlineNsec.store(InvalidTimingDeadline, std::memory_order_relaxed);
+        return;
+    }
+
+    // Publish only backend timing; the engine thread reads the software queue directly
+    m_backendDeadlineNsec.store(now + std::llround(*delay * NsecPerSecond), std::memory_order_relaxed);
 }
 
 void PipeWireOutput::process(void* userData)
 {
-    auto* self = static_cast<PipeWireOutput*>(userData);
+    auto* self             = static_cast<PipeWireOutput*>(userData);
+    const auto timingGuard = qScopeGuard([self]() { self->updateTiming(); });
 
     if(!self->m_buffer) {
         self->m_loop->signal(false);
@@ -828,6 +841,10 @@ void PipeWireOutput::handleStateChanged(void* userdata, pw_stream_state old, pw_
 {
     auto* self = static_cast<PipeWireOutput*>(userdata);
 
+    if(state != PW_STREAM_STATE_STREAMING) {
+        self->m_backendDeadlineNsec.store(0, std::memory_order_relaxed);
+    }
+
     if(state == PW_STREAM_STATE_ERROR) {
         const QString message = error ? QString::fromUtf8(error) : u"Unknown PipeWire stream error"_s;
         qCWarning(PIPEWIRE) << "Stream entered error state:" << message;
@@ -847,6 +864,7 @@ void PipeWireOutput::handleStateChanged(void* userdata, pw_stream_state old, pw_
 void PipeWireOutput::drained(void* userdata)
 {
     auto* self = static_cast<PipeWireOutput*>(userdata);
+    self->m_backendDeadlineNsec.store(0, std::memory_order_relaxed);
     self->m_loop->signal(false);
 }
 } // namespace Fooyin::Pipewire

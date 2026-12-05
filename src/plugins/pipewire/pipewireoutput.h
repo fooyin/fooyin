@@ -29,7 +29,9 @@
 #include "pipewirestream.h"
 #include "pipewirethreadloop.h"
 
+#include <atomic>
 #include <cstddef>
+#include <cstdint>
 #include <memory>
 
 namespace Fooyin::Pipewire {
@@ -65,6 +67,7 @@ private:
     bool initCore();
     bool initStream();
     void uninitCore();
+    void updateTiming();
     static void process(void* userData);
     static void handleStateChanged(void* userdata, pw_stream_state old, pw_stream_state state, const char* error);
     static void drained(void* userdata);
@@ -76,6 +79,7 @@ private:
 
     std::unique_ptr<LockFreeRingBuffer<std::byte>> m_buffer;
     int m_targetBufferFrames;
+    std::atomic<int64_t> m_backendDeadlineNsec;
     bool m_invalidTimingLogActive;
 
     bool m_loopStarted;
