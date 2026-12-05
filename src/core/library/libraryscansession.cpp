@@ -687,14 +687,17 @@ void LibraryScanSession::finaliseUnseenTracks()
         // metadata cannot be refreshed. Anything left unseen after a scan is either
         // gone or no longer accepted by the exclusion filters.
 
-        qCDebug(LIB_SCANNER) << "Track no longer in scan scope:" << track.prettyFilepath();
-
         Track disabledTrack{track};
         disabledTrack.setLibraryId(-1);
         if(!m_config.exclusions.contains(physicalTrackPath(track))
            && !(track.hasCue() && m_config.exclusions.contains(track.cuePath()))) {
             disabledTrack.setIsEnabled(false);
         }
+        if(disabledTrack.libraryId() == track.libraryId() && disabledTrack.isEnabled() == track.isEnabled()) {
+            continue;
+        }
+
+        qCDebug(LIB_SCANNER) << "Track no longer in scan scope:" << track.prettyFilepath();
         m_writer.updateTrack(disabledTrack);
     }
 }

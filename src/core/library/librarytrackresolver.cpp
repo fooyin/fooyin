@@ -637,12 +637,16 @@ void LibraryTrackResolver::readFile(const QFileInfo& info, const bool onlyModifi
 
     if(m_state->trackPaths().contains(file)) {
         const auto& existingTracks = m_state->trackPaths().at(file);
-        const Track& libraryTrack  = existingTracks.front();
+        const auto currentTrack    = std::ranges::find(existingTracks, m_currentLibrary.id, &Track::libraryId);
+        const Track& libraryTrack  = currentTrack != existingTracks.end() ? *currentTrack : existingTracks.front();
         const bool needsRefresh
             = !libraryTrack.isEnabled() || libraryTrack.libraryId() != m_currentLibrary.id
            || libraryTrack.modifiedTime() < lastModified || !onlyModified
            || std::ranges::any_of(
-               existingTracks, [this](const Track& track) { return track.hasCue() && !m_state->trackWasSeen(track); });
+               existingTracks,
+               [this](const Track& track) {
+                   return track.libraryId() == m_currentLibrary.id && track.hasCue() && !m_state->trackWasSeen(track);
+               });
 
         if(!needsRefresh) {
             m_state->markTracksSeen(existingTracks);
