@@ -23,6 +23,7 @@
 #include "theme/menuappearance.h"
 
 #include <QComboBox>
+#include <QGraphicsDropShadowEffect>
 #include <QLinearGradient>
 #include <QMenu>
 #include <QPainter>
@@ -35,12 +36,27 @@
 #include <cmath>
 
 constexpr auto BackgroundAttributesProperty = "_fooyin_menu_background";
+constexpr auto ShadowEffectProperty         = "_fooyin_menu_shadow";
 
 namespace {
 bool canChangeTranslucency(const QWidget* widget)
 {
     const auto* window = widget->windowHandle();
     return !widget->backingStore() && (!window || !window->handle());
+}
+
+QRect menuPanelRect(const QRect& rect, const QWidget* widget)
+{
+#ifdef Q_OS_WIN
+    if(const auto* effect = widget ? widget->graphicsEffect() : nullptr;
+       effect && effect->property(ShadowEffectProperty).toBool()) {
+        // Match Qt's Windows 11 panel inset
+        return rect.adjusted(2, 2, -2, -2);
+    }
+#else
+    Q_UNUSED(widget)
+#endif
+    return rect;
 }
 
 bool hasCheck(const QStyleOptionMenuItem& option, const QWidget* widget)
@@ -136,7 +152,7 @@ QPainterPath surfacePath(const QRect& bounds, const Fooyin::MenuAppearance::Surf
 void clipMenuItems(QPainter& painter, const QWidget* widget, const Fooyin::MenuAppearance& appearance)
 {
     if(qobject_cast<const QMenu*>(widget)) {
-        painter.setClipPath(surfacePath(widget->rect(), appearance.panel), Qt::IntersectClip);
+        painter.setClipPath(surfacePath(menuPanelRect(widget->rect(), widget), appearance.panel), Qt::IntersectClip);
     }
 }
 
@@ -256,6 +272,7 @@ void drawPanel(const QStyleOption& option, QPainter& painter, const QWidget* wid
 
     painter.save();
     painter.setRenderHint(QPainter::Antialiasing);
+
     if(const auto* window = widget ? widget->windowHandle() : nullptr;
        window && window->handle() && !window->format().hasAlpha()) {
         // A popup created by the previous style can have an opaque native surface
@@ -263,7 +280,10 @@ void drawPanel(const QStyleOption& option, QPainter& painter, const QWidget* wid
         background.setAlpha(255);
         painter.fillRect(option.rect, background);
     }
-    drawSurface(option, painter, appearance.panel, group);
+
+    auto panel{option};
+    panel.rect = menuPanelRect(option.rect, widget);
+    drawSurface(panel, painter, appearance.panel, group);
     painter.restore();
 }
 
@@ -566,24 +586,48 @@ void polish(QWidget* widget)
         const int attributes = (widget->testAttribute(Qt::WA_NoSystemBackground) ? 1 : 0)
                              | (widget->testAttribute(Qt::WA_OpaquePaintEvent) ? 2 : 0)
                              | (widget->autoFillBackground() ? 4 : 0)
-                             | (widget->testAttribute(Qt::WA_TranslucentBackground) ? 8 : 0);
+                             | (widget->testAttribute(Qt::WA_TranslucentBackground) ? 8 : 0)
+                             | (widget->windowFlags().testFlag(Qt::FramelessWindowHint) ? 16 : 0)
+                             | (widget->windowFlags().testFlag(Qt::NoDropShadowWindowHint) ? 32 : 0);
         widget->setProperty(BackgroundAttributesProperty, attributes);
     }
     // Menubar popups can inherit an opaque fill. Clear it even if translucency was already enabled.
     widget->setAutoFillBackground(false);
     if(canChangeTranslucency(widget)) {
+#ifdef Q_OS_WIN
+        widget->setWindowFlags(widget->windowFlags() | Qt::FramelessWindowHint | Qt::NoDropShadowWindowHint);
+#endif
         widget->setAttribute(Qt::WA_TranslucentBackground);
     }
     widget->setAttribute(Qt::WA_NoSystemBackground, true);
     widget->setAttribute(Qt::WA_OpaquePaintEvent, false);
+#ifdef Q_OS_WIN
+    if(widget->windowFlags().testFlag(Qt::NoDropShadowWindowHint) && widget->testAttribute(Qt::WA_TranslucentBackground)
+       && !widget->graphicsProxyWidget() && !widget->graphicsEffect()) {
+        auto* shadow = new QGraphicsDropShadowEffect(widget);
+        shadow->setBlurRadius(3);
+        shadow->setOffset(3, 3);
+        shadow->setProperty(ShadowEffectProperty, true);
+        widget->setGraphicsEffect(shadow);
+    }
+#endif
 }
 
 void unpolish(QWidget* widget)
 {
+    if(auto* effect = widget->graphicsEffect(); effect && effect->property(ShadowEffectProperty).toBool()) {
+        widget->setGraphicsEffect(nullptr);
+    }
     if(const auto saved = widget->property(BackgroundAttributesProperty); saved.isValid()) {
         const int attributes = saved.toInt();
         if(canChangeTranslucency(widget)) {
             widget->setAttribute(Qt::WA_TranslucentBackground, attributes & 8);
+#ifdef Q_OS_WIN
+            auto flags = widget->windowFlags();
+            flags.setFlag(Qt::FramelessWindowHint, attributes & 16);
+            flags.setFlag(Qt::NoDropShadowWindowHint, attributes & 32);
+            widget->setWindowFlags(flags);
+#endif
         }
         widget->setAutoFillBackground(attributes & 4);
         widget->setAttribute(Qt::WA_NoSystemBackground, attributes & 1);
