@@ -33,7 +33,7 @@ namespace Fooyin {
  *
  * For ExpandedTreeView in tree mode, this proxy queries the native style with a
  * hidden QListView to obtain the same content geometry. Size hints reserve the
- * matching width for wrapping and column sizing while retaining the custom view's row height. 
+ * matching width for wrapping and column sizing while retaining the custom view's row height.
  * Row backgrounds and other view modes continue to use the original native style behaviour.
  *
  * Use Gui::styleName() to identify the wrapped style, since QProxyStyle doesn't

@@ -43,7 +43,7 @@ Dummy::Dummy(QString name, SettingsManager* settings, QWidget* parent)
 
     auto* layout = new QHBoxLayout(this);
     layout->setContentsMargins({});
-    
+
     m_label->setAutoFillBackground(true);
     m_label->setWordWrap(true);
     m_label->setFrameShape(QFrame::StyledPanel);

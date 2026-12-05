@@ -50,7 +50,8 @@ QuickSetupDialog::QuickSetupDialog(LayoutProvider* layoutProvider, ThemeRegistry
     , m_presetRegistry{presetRegistry}
     , m_editableLayout{editableLayout}
     , m_settings{settings}
-    , m_useNativeDarkMode{QApplication::style() && !Gui::styleSupportsCustomPalette(Gui::styleName(QApplication::style()))}
+    , m_useNativeDarkMode{QApplication::style()
+                          && !Gui::styleSupportsCustomPalette(Gui::styleName(QApplication::style()))}
     , m_layoutList{new QListWidget(this)}
     , m_themeList{new QListWidget(this)}
     , m_styleList{new QListWidget(this)}
