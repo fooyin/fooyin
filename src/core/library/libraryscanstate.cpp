@@ -176,37 +176,9 @@ void LibraryScanState::addRelocationCandidate(const Track& track)
     m_candidatesByHash[track.hash()].push_back(track);
 }
 
-void LibraryScanState::removeRelocationCandidate(const Track& track)
-{
-    auto eraseTrack = [&track](TrackList& tracks) {
-        std::erase_if(tracks, [&track](const Track& existingTrack) {
-            return trackIdentity(existingTrack) == trackIdentity(track);
-        });
-    };
-
-    if(m_candidatesByFilename.contains(track.filename())) {
-        auto& tracks = m_candidatesByFilename.at(track.filename());
-        eraseTrack(tracks);
-        if(tracks.empty()) {
-            m_candidatesByFilename.erase(track.filename());
-        }
-    }
-
-    if(m_candidatesByHash.contains(track.hash())) {
-        auto& tracks = m_candidatesByHash.at(track.hash());
-        eraseTrack(tracks);
-        if(tracks.empty()) {
-            m_candidatesByHash.erase(track.hash());
-        }
-    }
-}
-
 void LibraryScanState::markTrackSeen(const Track& track)
 {
-    const QString key = trackIdentity(track);
-    if(m_seenTracks.emplace(key).second) {
-        removeRelocationCandidate(track);
-    }
+    m_seenTracks.emplace(trackIdentity(track));
 }
 
 void LibraryScanState::markTracksSeen(const TrackList& tracks)
@@ -218,7 +190,7 @@ void LibraryScanState::markTracksSeen(const TrackList& tracks)
 
 Track LibraryScanState::matchRelocatedTrack(const Track& track)
 {
-    auto findCandidate = [this, &track](const TrackList& candidates) -> Track {
+    const auto findCandidate = [this, &track](const TrackList& candidates) -> Track {
         const QString newPath = physicalTrackPath(track);
 
         for(const auto& candidate : candidates) {
