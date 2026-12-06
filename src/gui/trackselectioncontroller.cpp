@@ -48,6 +48,7 @@
 #include <QCoreApplication>
 #include <QFileDialog>
 #include <QFileInfo>
+#include <QImageReader>
 #include <QMainWindow>
 #include <QMenuBar>
 #include <QPointer>
@@ -70,7 +71,7 @@ enum class MenuNodeType : uint8_t
     Root = 0,
     Action,
     Submenu,
-    Separator
+    Separator,
 };
 
 struct MenuNode
@@ -93,8 +94,13 @@ struct TopLevelRenderEntry
 
 QString promptForArtworkPath(QWidget* parent)
 {
-    static const QStringList imagePatterns = {u"*.png"_s, u"*.jpg"_s, u"*.jpeg"_s, u"*.webp"_s, u"*.bmp"_s, u"*.gif"_s};
-    const QString filter                   = QObject::tr("Images") + u" (%1)"_s.arg(imagePatterns.join(u' '));
+    QStringList imagePatterns;
+    const auto formats = QImageReader::supportedImageFormats();
+    for(const QByteArray& format : formats) {
+        imagePatterns.emplace_back(u"*.%1"_s.arg(QString::fromLatin1(format)));
+    }
+
+    const QString filter = QObject::tr("Images (%1)").arg(imagePatterns.join(u' '));
     return QFileDialog::getOpenFileName(parent, QObject::tr("Open Image"), QDir::homePath(), filter, nullptr,
                                         QFileDialog::DontResolveSymlinks);
 }
