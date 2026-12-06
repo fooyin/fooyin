@@ -1391,6 +1391,11 @@ PlayerController::PlayerController(SettingsManager* settings, PlaylistHandler* p
         }
         p->emitUpcomingTrackChangedIfNeeded();
     });
+    settings->subscribe<Settings::Core::ABRepeatEnabled>(this, [this](bool enabled) {
+        if(!enabled) {
+            clearABRepeat();
+        }
+    });
     settings->subscribe<Settings::Core::Shutdown>(this, [this]() { p->saveActiveTrack(); });
 
     if(!playlistHandler) {
@@ -1999,8 +2004,9 @@ Player::ABRepeatRange PlayerController::abRepeatRange() const
 
 void PlayerController::setABRepeatStart(uint64_t ms, bool seekToStart)
 {
-    if(!currentTrackSeekable() || playState() == Player::PlayState::Stopped
-       || p->m_progressTracker.totalDuration() < 100 || ms >= p->m_progressTracker.totalDuration()) {
+    if(!p->m_settings->value<Settings::Core::ABRepeatEnabled>() || !currentTrackSeekable()
+       || playState() == Player::PlayState::Stopped || p->m_progressTracker.totalDuration() < 100
+       || ms >= p->m_progressTracker.totalDuration()) {
         return;
     }
 
@@ -2022,7 +2028,8 @@ void PlayerController::setABRepeatEnd(uint64_t ms)
 {
     auto range{p->m_abRepeatRange};
 
-    if(!currentTrackSeekable() || playState() == Player::PlayState::Stopped || !range.start || ms <= *range.start
+    if(!p->m_settings->value<Settings::Core::ABRepeatEnabled>() || !currentTrackSeekable()
+       || playState() == Player::PlayState::Stopped || !range.start || ms <= *range.start
        || ms > p->m_progressTracker.totalDuration()) {
         return;
     }
@@ -2040,7 +2047,8 @@ void PlayerController::setABRepeatEnabled(bool enabled)
 {
     auto range{p->m_abRepeatRange};
     if(enabled
-       && (!range.start || !range.end || !currentTrackSeekable() || playState() == Player::PlayState::Stopped)) {
+       && (!p->m_settings->value<Settings::Core::ABRepeatEnabled>() || !range.start || !range.end
+           || !currentTrackSeekable() || playState() == Player::PlayState::Stopped)) {
         return;
     }
 

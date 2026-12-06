@@ -80,6 +80,7 @@ void registerControllerSettings(SettingsManager& settings)
 {
     settings.createSetting<Settings::Core::PlayMode>(0, QString::fromLatin1(Settings::Core::PlayModeKey));
     settings.createSetting<Settings::Core::StopAfterCurrent>(false, u"Playback/StopAfterCurrent"_s);
+    settings.createSetting<Settings::Core::ABRepeatEnabled>(true, u"Playback/ABRepeatEnabled"_s);
     settings.createSetting<Settings::Core::ResetStopAfterCurrent>(false, u"Playback/ResetStopAfterCurrent"_s);
     settings.createSetting<Settings::Core::PlayedThreshold>(0.5, u"Playback/PlayedThreshold"_s);
     settings.createSetting<Settings::Core::PlayedThresholdTime>(240000, u"Playback/PlayedThresholdTime"_s);

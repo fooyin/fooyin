@@ -19,6 +19,7 @@
 
 #include <gui/widgets/abrepeatcontrols.h>
 
+#include <core/coresettings.h>
 #include <core/player/playercontroller.h>
 #include <core/track.h>
 #include <gui/guiconstants.h>
@@ -67,6 +68,7 @@ public:
     QColor m_colourB;
     QColor m_fillColour;
     double m_markerWidth;
+    bool m_enabled;
     bool m_seekToStartOnChange;
     bool m_displayingCurrentTrack{false};
     bool m_seekable{false};
@@ -87,6 +89,7 @@ ABRepeatControlsPrivate::ABRepeatControlsPrivate(PlayerController* playerControl
     , m_customColourA{settings->value<Settings::Gui::ABRepeatMarkerColourA>().value<QColor>()}
     , m_customColourB{settings->value<Settings::Gui::ABRepeatMarkerColourB>().value<QColor>()}
     , m_markerWidth{std::clamp(settings->value<Settings::Gui::ABRepeatMarkerWidth>(), 0.5, 10.0)}
+    , m_enabled{settings->value<Settings::Core::ABRepeatEnabled>()}
     , m_seekToStartOnChange{settings->value<Settings::Gui::ABRepeatSeekOnAChange>()}
 {
     refreshPlaybackState();
@@ -123,7 +126,7 @@ void ABRepeatControlsPrivate::refreshColours()
 
 bool ABRepeatControlsPrivate::canEdit() const
 {
-    return m_displayingCurrentTrack && m_track.duration() >= 100 && m_widget->isEnabled() && m_seekable;
+    return m_enabled && m_displayingCurrentTrack && m_track.duration() >= 100 && m_widget->isEnabled() && m_seekable;
 }
 
 double ABRepeatControlsPrivate::coordinate(uint64_t position) const
@@ -226,6 +229,13 @@ ABRepeatControls::ABRepeatControls(PlayerController* playerController, SettingsM
     QObject::connect(playerController, &PlayerController::playStateChanged, this, refresh);
     QObject::connect(playerController, &PlayerController::currentTrackSeekableChanged, this, refresh);
 
+    settings->subscribe<Settings::Core::ABRepeatEnabled>(this, [this](bool enabled) {
+        p->m_enabled = enabled;
+        if(!enabled) {
+            p->m_middleClick = false;
+        }
+        p->refreshPlaybackState();
+    });
     settings->subscribe<Settings::Gui::ABRepeatMarkerWidth>(this, [this](double width) {
         p->m_markerWidth = std::clamp(width, 0.5, 10.0);
         p->m_widget->update();
@@ -270,7 +280,7 @@ void ABRepeatControls::paint(QPainter& painter, const QRectF& area, Qt::Orientat
     p->m_orientation = orientation;
     p->m_inverted    = inverted;
 
-    if(!p->m_displayingCurrentTrack || area.isEmpty()) {
+    if(!p->m_enabled || !p->m_displayingCurrentTrack || area.isEmpty()) {
         return;
     }
 
@@ -333,6 +343,10 @@ void ABRepeatControls::paint(QPainter& painter, const QRectF& area, Qt::Orientat
 
 void ABRepeatControls::populateMenu(QMenu* menu, ActionManager* actionManager, std::optional<QPoint> position)
 {
+    if(!p->m_enabled) {
+        return;
+    }
+
     auto* repeatMenu = menu->addMenu(tr("A–B repeat"));
 
     const auto addAction = [repeatMenu](QAction* registeredAction, const QString& text, const QString& mouseHint) {

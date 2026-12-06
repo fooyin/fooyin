@@ -197,20 +197,29 @@ PlaybackMenu::PlaybackMenu(ActionManager* actionManager, PlayerController* playe
     QObject::connect(repeatEnabled, &QAction::triggered, playerController, &PlayerController::setABRepeatEnabled);
     QObject::connect(repeatClear, &QAction::triggered, playerController, &PlayerController::clearABRepeat);
 
-    const auto updateRepeatActions = [this, repeatStart, repeatEnd, repeatEnabled, repeatClear]() {
+    const auto updateRepeatActions = [this, repeatMenu, repeatStart, repeatEnd, repeatEnabled, repeatClear]() {
+        const bool enabled      = m_settings->value<Settings::Core::ABRepeatEnabled>();
         const auto range        = m_playerController->abRepeatRange();
-        const bool canSet       = m_playerController->currentTrackSeekable()
+        const bool canSet       = enabled && m_playerController->currentTrackSeekable()
                                && m_playerController->playState() != Player::PlayState::Stopped
                                && m_playerController->currentTrack().duration() >= 100;
         const uint64_t position = m_playerController->currentPosition();
+
+        repeatMenu->setDisabledBehavior(enabled ? ActionContainer::Disable : ActionContainer::Hide);
+        repeatMenu->containerAction()->setVisible(enabled);
+        for(auto* action : {repeatStart, repeatEnd, repeatEnabled, repeatClear}) {
+            action->setVisible(enabled);
+        }
 
         repeatStart->setEnabled(canSet && position < m_playerController->currentTrack().duration());
         repeatEnd->setEnabled(canSet && range.start && position > *range.start
                               && position <= m_playerController->currentTrack().duration());
         repeatEnabled->setEnabled(canSet && range.start && range.end);
         repeatEnabled->setChecked(range.enabled);
-        repeatClear->setEnabled(range.start.has_value() || range.end.has_value());
+        repeatClear->setEnabled(enabled && (range.start.has_value() || range.end.has_value()));
     };
+
+    settings->subscribe<Settings::Core::ABRepeatEnabled>(this, updateRepeatActions);
 
     QObject::connect(playerController, &PlayerController::abRepeatRangeChanged, this, updateRepeatActions);
     QObject::connect(playerController, &PlayerController::playStateChanged, this, updateRepeatActions);

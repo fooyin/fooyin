@@ -144,11 +144,12 @@ CoreSettings::CoreSettings(SettingsManager* settingsManager, DbConnectionPoolPtr
     m_settings->createSetting<SavePlaycountToMetadata>(false, u"Library/SavePlaycountToFile"_s);
     m_settings->createSetting<PlayedThreshold>(0.5, u"Playback/PlayedThreshold"_s);
     m_settings->createSetting<PlayedThresholdTime>(240000, u"Playback/PlayedThresholdTime"_s);
-    m_settings->createSetting<Settings::Core::ListeningHistoryMode>(2, u"Playback/ListeningHistoryMode"_s);
+    m_settings->createSetting<ListeningHistoryMode>(2, u"Playback/ListeningHistoryMode"_s);
     m_settings->createSetting<ExternalSortScript>(u"%filepath%"_s, u"Library/ExternalSortScript"_s);
     m_settings->createSetting<LibraryViewPlaylistSortScript>(QString{}, u"Library/LibraryViewPlaylistSortScript"_s);
     m_settings->createTempSetting<Shutdown>(false);
     m_settings->createSetting<StopAfterCurrent>(false, u"Playback/StopAfterCurrent"_s);
+    m_settings->createSetting<ABRepeatEnabled>(true, u"Playback/ABRepeatEnabled"_s);
     m_settings->createSetting<RGMode>(0, u"Engine/ReplayGainMode"_s);
     m_settings->createSetting<RGType>(static_cast<int>(ReplayGainType::Track), u"Engine/ReplayGainType"_s);
     m_settings->createSetting<Internal::ReplayGainLastActiveMode>(static_cast<int>(Engine::ApplyGain),

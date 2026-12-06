@@ -79,6 +79,7 @@ private:
     QDoubleSpinBox* m_volumeControlStepSmall;
     QDoubleSpinBox* m_volumeControlStepLarge;
 
+    QGroupBox* m_abRepeatGroup;
     QCheckBox* m_abRepeatSeekToStartOnChange;
     QDoubleSpinBox* m_abRepeatMarkerWidth;
     ColourButton* m_abRepeatMarkerColourA;
@@ -107,6 +108,7 @@ PlaybackPageWidget::PlaybackPageWidget(SettingsManager* settings)
     , m_volumeStep{new QDoubleSpinBox(this)}
     , m_volumeControlStepSmall{new QDoubleSpinBox(this)}
     , m_volumeControlStepLarge{new QDoubleSpinBox(this)}
+    , m_abRepeatGroup{new QGroupBox(tr("A–B repeat"), this)}
     , m_abRepeatSeekToStartOnChange{new QCheckBox(tr("Seek to A after adjusting the A marker"), this)}
     , m_abRepeatMarkerWidth{new QDoubleSpinBox(this)}
     , m_abRepeatMarkerColourA{new ColourButton(tr("A colour") + u":"_s, true, this)}
@@ -208,10 +210,10 @@ PlaybackPageWidget::PlaybackPageWidget(SettingsManager* settings)
     m_abRepeatMarkerColourB->setToolTip(tr("Override the default colour for the B marker"));
     ColourButton::alignLabels({m_abRepeatMarkerColourA, m_abRepeatMarkerColourB});
 
-    auto* repeatGroup  = new QGroupBox(tr("A–B repeat"), this);
-    auto* repeatLayout = new QGridLayout(repeatGroup);
+    m_abRepeatGroup->setCheckable(true);
+    auto* repeatLayout = new QGridLayout(m_abRepeatGroup);
 
-    repeatGroup->setToolTip(tr("A–B repeat settings for all seekbars"));
+    m_abRepeatGroup->setToolTip(tr("Enable A–B repeat functionality for all seekbars, menus and shortcuts"));
     m_abRepeatSeekToStartOnChange->setToolTip(tr("Seek on release when dragging A while A–B repeat is enabled"));
 
     row = 0;
@@ -235,7 +237,7 @@ PlaybackPageWidget::PlaybackPageWidget(SettingsManager* settings)
     row = 0;
     layout->addWidget(generalGroup, row++, 0, 1, 2);
     layout->addWidget(controlsGroup, row, 0);
-    layout->addWidget(repeatGroup, row++, 1);
+    layout->addWidget(m_abRepeatGroup, row++, 1);
     layout->addWidget(shuffleGroup, row++, 0, 1, 2);
     layout->setColumnStretch(0, 1);
     layout->setColumnStretch(1, 1);
@@ -273,6 +275,7 @@ void PlaybackPageWidget::load()
     m_volumeControlStepSmall->setValue(m_settings->value<Settings::Gui::VolumeControlStepSmall>());
     m_volumeControlStepLarge->setValue(m_settings->value<Settings::Gui::VolumeControlStepLarge>());
 
+    m_abRepeatGroup->setChecked(m_settings->value<Settings::Core::ABRepeatEnabled>());
     m_abRepeatSeekToStartOnChange->setChecked(m_settings->value<Settings::Gui::ABRepeatSeekOnAChange>());
     m_abRepeatMarkerWidth->setValue(m_settings->value<Settings::Gui::ABRepeatMarkerWidth>());
     const QColor markerColourA = m_settings->value<Settings::Gui::ABRepeatMarkerColourA>().value<QColor>();
@@ -314,6 +317,7 @@ void PlaybackPageWidget::apply()
     m_settings->set<Settings::Gui::VolumeControlStepSmall>(m_volumeControlStepSmall->value());
     m_settings->set<Settings::Gui::VolumeControlStepLarge>(m_volumeControlStepLarge->value());
 
+    m_settings->set<Settings::Core::ABRepeatEnabled>(m_abRepeatGroup->isChecked());
     m_settings->set<Settings::Gui::ABRepeatSeekOnAChange>(m_abRepeatSeekToStartOnChange->isChecked());
     m_settings->set<Settings::Gui::ABRepeatMarkerWidth>(m_abRepeatMarkerWidth->value());
     if(m_abRepeatMarkerColourA->isChecked()) {
@@ -355,6 +359,7 @@ void PlaybackPageWidget::reset()
     m_settings->reset<Settings::Gui::VolumeStep>();
     m_settings->reset<Settings::Gui::VolumeControlStepSmall>();
     m_settings->reset<Settings::Gui::VolumeControlStepLarge>();
+    m_settings->reset<Settings::Core::ABRepeatEnabled>();
     m_settings->reset<Settings::Gui::ABRepeatSeekOnAChange>();
     m_settings->reset<Settings::Gui::ABRepeatMarkerWidth>();
     m_settings->reset<Settings::Gui::ABRepeatMarkerColourA>();
