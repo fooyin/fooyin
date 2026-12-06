@@ -189,6 +189,7 @@ Q_SIGNALS:
     void filesDropped(const QList<QUrl>& urls, int index);
     void tracksInserted(const Fooyin::TrackGroups& groups);
     void tracksMoved(const Fooyin::MoveOperation& operation);
+    void trackGroupAboutToBeReinserted();
     void trackGroupApplied();
 
 protected:
