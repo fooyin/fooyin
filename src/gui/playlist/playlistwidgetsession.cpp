@@ -555,14 +555,13 @@ PlaylistViewState PlaylistWidgetSession::playlistViewState(const PlaylistWidgetS
     PlaylistViewState state;
 
     if(playlist->trackCount() > 0) {
-        QModelIndex topTrackIndex = host.playlistView()->findIndexAt({0, 0}, true);
+        QModelIndex topTrackIndex = host.playlistView()->findIndexAt({0, 0}, true).siblingAtColumn(0);
+
+        while(topTrackIndex.isValid() && host.playlistModel()->hasChildren(topTrackIndex)) {
+            topTrackIndex = host.playlistView()->indexBelow(topTrackIndex);
+        }
 
         if(topTrackIndex.isValid()) {
-            topTrackIndex = topTrackIndex.siblingAtColumn(0);
-            while(host.playlistModel()->hasChildren(topTrackIndex)) {
-                topTrackIndex = host.playlistView()->indexBelow(topTrackIndex);
-            }
-
             state.topIndex  = topTrackIndex.data(PlaylistItem::Index).toInt();
             state.scrollPos = host.playlistView()->verticalScrollBar()->value();
         }
