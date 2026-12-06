@@ -710,9 +710,9 @@ void PlaylistHandlerPrivate::queuePlaylistSaves(const PlaylistList& playlists)
         }
         const auto info = playlistInfo(*playlist);
         snapshots.push_back({.info             = info,
-                             .tracks           = playlist->tracksModified() ? playlist->tracks() : TrackList{},
+                             .tracks           = playlist->entriesModified() ? playlist->tracks() : TrackList{},
                              .metadataModified = playlist->modified(),
-                             .tracksModified   = playlist->tracksModified()});
+                             .tracksModified   = playlist->entriesModified()});
         acknowledgements.push_back({.id               = playlist->id(),
                                     .info             = info,
                                     .revision         = playlist->contentRevision(),

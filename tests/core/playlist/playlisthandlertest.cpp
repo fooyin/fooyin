@@ -379,6 +379,43 @@ TEST(PlaylistHandlerTest, FailedSaveRollsBackMembershipAndKeepsEditsForRetry)
     EXPECT_FALSE(tracks.next());
 }
 
+TEST(PlaylistHandlerTest, ReplacingTrackWithSameEntryIdPersistsMembership)
+{
+    SettingsManager settings{QDir::tempPath() + u"/fooyin_playlist_replace_entry_track.ini"_s};
+    registerCoreSettings(settings);
+    PlaylistHandlerHarness harness{settings};
+    ASSERT_TRUE(harness.dbInitialised);
+    const auto original    = makeTrack(u"/tmp/original.flac"_s, 1);
+    const auto replacement = makeTrack(u"/tmp/replacement.flac"_s, 2);
+    auto* playlist         = harness.handler.createPlaylist(u"Replace entry track"_s, {original});
+    ASSERT_NE(playlist, nullptr);
+    harness.handler.savePlaylists();
+
+    auto entries = playlist->playlistTracks();
+    ASSERT_EQ(entries.size(), 1);
+    const UId entryId     = entries.front().entryId;
+    entries.front().track = replacement;
+    harness.handler.replacePlaylistTracks(playlist->id(), entries);
+
+    ASSERT_EQ(playlist->trackCount(), 1);
+    EXPECT_EQ(playlist->playlistTrack(0)->entryId, entryId);
+    EXPECT_EQ(playlist->tracks().front().id(), replacement.id());
+    EXPECT_TRUE(playlist->tracksModified());
+    EXPECT_TRUE(playlist->entriesModified());
+    harness.handler.savePlaylists();
+    EXPECT_FALSE(playlist->tracksModified());
+    EXPECT_FALSE(playlist->entriesModified());
+
+    StubMusicLibrary loadedLibrary;
+    loadedLibrary.setTracks({original, replacement});
+    const PlaylistHandler loaded{harness.dbPool, harness.audioLoader, &loadedLibrary, &settings};
+    auto* restored = loaded.playlistByName(playlist->name());
+    ASSERT_NE(restored, nullptr);
+    loadedLibrary.emitTracksLoaded();
+    ASSERT_EQ(restored->trackCount(), 1);
+    EXPECT_EQ(restored->tracks().front().id(), replacement.id());
+}
+
 TEST(PlaylistHandlerTest, ReloadRestoresMembershipAndExtraProperties)
 {
     SettingsManager settings{QDir::tempPath() + u"/fooyin_playlist_reload.ini"_s};
