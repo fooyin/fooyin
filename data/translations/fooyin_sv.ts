@@ -26850,8 +26850,8 @@ Detta stödjer inte fullständig skriptning.</translation>
         <location filename="../../src/gui/verification/verificationcontroller.cpp" line="388"/>
         <source>Problems found in %Ln item(s).</source>
         <translation>
-            <numerusform>Problem hittade i %1 föremål.</numerusform>
-            <numerusform>Problem hittade i %1 föremål.</numerusform>
+            <numerusform>Problem hittade i %Ln föremål.</numerusform>
+            <numerusform>Problem hittade i %Ln föremål.</numerusform>
         </translation>
     </message>
     <message>
