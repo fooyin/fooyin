@@ -1623,6 +1623,9 @@ void Playlist::applyTrackChanges(const PlaylistTrackList& tracks, const Playlist
     for(size_t i{0}; i < tracks.size(); ++i) {
         const auto& track = tracks.at(i);
         if(updatedEntries.contains(track.entryId) && !p->m_tracks.at(i).sameDataAs(track.track)) {
+            if(p->m_tracks.at(i).id() != track.track.id()) {
+                p->m_entriesModified = true;
+            }
             p->m_tracks[i]  = track.track;
             metadataChanged = true;
         }

@@ -133,7 +133,7 @@ public:
     [[nodiscard]] bool modified() const;
     /** Returns @c true if this playlist's tracks have been changed. */
     [[nodiscard]] bool tracksModified() const;
-    /** Returns @c true if tracks were added, removed, or reordered in this playlist since the last save. */
+    /** Returns @c true if tracks were added, removed, replaced, or reordered in this playlist since the last save. */
     [[nodiscard]] bool entriesModified() const;
     /** Returns @c true if this playlist does not persist (saved to db). */
     [[nodiscard]] bool isTemporary() const;
