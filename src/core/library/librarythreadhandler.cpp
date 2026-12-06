@@ -48,6 +48,10 @@
 #include <stop_token>
 #include <unordered_map>
 
+#ifdef __GLIBC__
+#include <malloc.h>
+#endif
+
 using namespace std::chrono_literals;
 using namespace Qt::StringLiterals;
 
@@ -271,6 +275,7 @@ public:
     uint64_t m_nextPendingCoverRevision{0};
 
     std::deque<LibraryScanRequest> m_scanRequests;
+    bool m_heapTrimPending{false};
     int m_nextWriteOperationId{0};
     std::unordered_map<int, WriteOperation> m_writeOperations;
     int m_currentRequestId{-1};
@@ -685,6 +690,22 @@ void LibraryThreadHandlerPrivate::completeScanRequest(const int id)
     if(m_currentRequestId < 0) {
         execNextRequest();
     }
+
+#ifdef __GLIBC__
+    m_heapTrimPending |= completedRequest.type == ScanRequest::Library && !completedRequest.onlyModified;
+    if(m_heapTrimPending && m_scanRequests.empty()) {
+        QMetaObject::invokeMethod(
+            m_self,
+            [this]() {
+                if(!m_heapTrimPending || !m_scanRequests.empty()) {
+                    return;
+                }
+                m_heapTrimPending = false;
+                QMetaObject::invokeMethod(&m_scanner, []() { malloc_trim(0); }, Qt::QueuedConnection);
+            },
+            Qt::QueuedConnection);
+    }
+#endif
 }
 
 void LibraryThreadHandlerPrivate::cancelScanRequest(int id)
