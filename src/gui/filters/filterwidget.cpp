@@ -1073,10 +1073,7 @@ void FilterWidget::applyConfig(const ConfigData& config)
     m_config = std::move(validated);
 
     m_view->setAutoFitArtwork(m_config.autoFitArtwork);
-
-    if(m_view->viewMode() != m_config.viewMode) {
-        updateViewMode(m_config.viewMode);
-    }
+    updateViewMode(m_config.viewMode);
 
     m_model->setShowDecoration(m_config.viewMode != ExpandedTreeView::ViewMode::Tree);
     updateCaptions(m_config.captionDisplay);
@@ -1674,14 +1671,10 @@ void FilterWidget::handleSelectionChanged(const QItemSelection& selected, const 
 void FilterWidget::updateViewMode(ExpandedTreeView::ViewMode mode)
 {
     m_view->setViewMode(mode);
-
-    if(mode == ExpandedTreeView::ViewMode::Tree) {
-        m_model->setColumnOrder({});
-    }
-    else {
-        m_model->setColumnOrder(Utils::logicalIndexOrder(m_header));
-    }
-
+    m_view->setVerticalScrollMode(mode == ExpandedTreeView::ViewMode::Tree ? QAbstractItemView::ScrollPerItem
+                                                                           : QAbstractItemView::ScrollPerPixel);
+    m_model->setColumnOrder(mode == ExpandedTreeView::ViewMode::Tree ? std::vector<int>{}
+                                                                     : Utils::logicalIndexOrder(m_header));
     scheduleVisibleCoverPinUpdate();
 }
 
