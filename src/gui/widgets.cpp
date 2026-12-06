@@ -867,6 +867,33 @@ void Widgets::registerAdvancedSettings()
              },
          .validate = {}});
     advancedSettingsRegistry->add(
+        Settings::Core::Internal::LibraryScanReaders, Settings::Core::Internal::DefaultLibraryScanReaders,
+        {.category    = {tr("Library"), tr("Scanning")},
+         .label       = tr("Parallel readers"),
+         .description = tr("Number of files read concurrently during initial scans and full rescans.\n"
+                           "Higher values may improve scan speed on fast storage."),
+         .editor      = AdvancedSettingSpinBox{.minimum          = 1,
+                                               .maximum          = Settings::Core::Internal::MaxLibraryScanReaders,
+                                               .singleStep       = 1,
+                                               .suffix           = {},
+                                               .specialValueText = {}},
+         .normalise   = {},
+         .validate    = {}});
+    advancedSettingsRegistry->add(
+        Settings::Core::Internal::LibraryScanPendingFiles, Settings::Core::Internal::DefaultLibraryScanPendingFiles,
+        {.category = {tr("Library"), tr("Scanning")},
+         .label    = tr("Pending files limit"),
+         .description
+         = tr("Maximum number of files being read or waiting to be processed during initial scans and full rescans.\n"
+              "The effective limit is at least the number of parallel readers."),
+         .editor    = AdvancedSettingSpinBox{.minimum          = 1,
+                                             .maximum          = Settings::Core::Internal::MaxLibraryScanPendingFiles,
+                                             .singleStep       = 1,
+                                             .suffix           = {},
+                                             .specialValueText = {}},
+         .normalise = {},
+         .validate  = {}});
+    advancedSettingsRegistry->add(
         Settings::Core::Internal::ExtraTagCompressionMinSize,
         Settings::Core::Internal::DefaultExtraTagCompressionMinSize,
         {.category    = {tr("Library"), tr("Metadata Compression")},

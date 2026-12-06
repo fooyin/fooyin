@@ -64,6 +64,7 @@ public:
     [[nodiscard]] QSize sizeHint() const override;
 
 Q_SIGNALS:
+    void applied();
     void resettingAll();
 
 private:

@@ -116,6 +116,8 @@ LibraryScanConfig currentScanConfig(SettingsManager* settings)
         .addFoldersIgnorePlaylists  = settings->value<Settings::Core::AddFoldersIgnorePlaylists>(),
         .overwriteRatingOnReload    = settings->value<Settings::Core::OverwriteRatingOnReload>(),
         .overwritePlaycountOnReload = settings->value<Settings::Core::OverwritePlaycountOnReload>(),
+        .parallelReaders            = settings->fileValue(LibraryScanReaders, DefaultLibraryScanReaders).toInt(),
+        .pendingFiles = settings->fileValue(LibraryScanPendingFiles, DefaultLibraryScanPendingFiles).toInt(),
     };
 }
 

@@ -165,6 +165,7 @@ void SettingsDialogController::openAtPage(const Id& page)
     });
     QObject::connect(settingsDialog, &SettingsDialog::resettingAll, this,
                      [this]() { p->settings->resetAllSettings(); });
+    QObject::connect(settingsDialog, &SettingsDialog::applied, p->settings, &SettingsManager::storeSettings);
 
     if(!p->geometry.isEmpty()) {
         settingsDialog->restoreGeometry(p->geometry);

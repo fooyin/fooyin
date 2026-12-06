@@ -71,6 +71,7 @@ public:
     [[nodiscard]] size_t discoveredFiles() const;
 
 private:
+    class ParallelFileReader;
     class PlaylistScanOperation;
 
     void reset(const LibraryInfo& library);
@@ -95,6 +96,7 @@ private:
     LibraryInfo m_currentLibrary;
     LibraryTrackResolver* m_resolver;
     LibraryScanFilesResult* m_fileScanResult;
+    std::unique_ptr<ParallelFileReader> m_parallelReader;
     std::unique_ptr<PlaylistScanOperation> m_playlistScan;
 
     std::set<QString> m_externalExplicitPaths;

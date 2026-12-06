@@ -135,6 +135,8 @@ public:
      * when no reader can be initialised.
      */
     [[nodiscard]] LoadedReader loadReaderForTrack(const Track& track) const;
+    //! As above, with cancellation configured before reader initialisation.
+    [[nodiscard]] LoadedReader loadReaderForTrack(const Track& track, std::stop_token token) const;
     /*!
      * Open and initialise the highest-priority usable decoder for an archive member.
      *

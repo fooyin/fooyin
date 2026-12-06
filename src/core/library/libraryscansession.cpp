@@ -37,7 +37,10 @@
 #include <QDateTime>
 #include <QLoggingCategory>
 #include <QPointer>
+#include <QThreadPool>
 
+#include <deque>
+#include <future>
 #include <iterator>
 #include <ranges>
 
@@ -82,6 +85,83 @@ std::set<QString> physicalPathsForTracks(const Fooyin::TrackList& tracks)
 } // namespace
 
 namespace Fooyin {
+class LibraryScanSession::ParallelFileReader
+{
+public:
+    ParallelFileReader(LibraryScanSession* session, int readers, int pendingLimit)
+        : m_session{session}
+        , m_pendingLimit{static_cast<size_t>(pendingLimit)}
+        , m_parentCancellation{session->m_config.readCancellationToken,
+                               [source = m_stopSource]() mutable { source.request_stop(); }}
+    {
+        m_pool.setMaxThreadCount(readers);
+    }
+
+    ~ParallelFileReader()
+    {
+        m_stopSource.request_stop();
+        m_pool.waitForDone();
+    }
+
+    bool enqueue(const QFileInfo& info)
+    {
+        auto task = std::make_shared<std::packaged_task<TrackList()>>(
+            [audioLoader = m_session->m_audioLoader, metadataStore = m_session->m_metadataStore,
+             file = normalisePath(info.absoluteFilePath()), token = m_stopSource.get_token()]() {
+                return LibraryTrackResolver::readTrackFile(audioLoader, metadataStore, file, token);
+            });
+        auto future = task->get_future();
+        m_pool.start([task = std::move(task)]() { (*task)(); });
+        m_pending.emplace_back(info, std::move(future));
+        return m_pending.size() < m_pendingLimit || consume();
+    }
+
+    bool drain()
+    {
+        while(!m_pending.empty()) {
+            if(!consume()) {
+                return false;
+            }
+        }
+        return m_session->m_state.mayRun();
+    }
+
+private:
+    bool consume()
+    {
+        if(!m_session->m_state.mayRun()) {
+            return false;
+        }
+
+        auto pending = std::move(m_pending.front());
+        m_pending.pop_front();
+        const auto tracks = pending.result.get();
+        if(!m_session->m_state.mayRun()) {
+            return false;
+        }
+
+        const QString filepath = normalisePath(pending.info.absoluteFilePath());
+        m_session->m_state.reportProgress(filepath);
+        m_session->m_resolver->readFile(pending.info, tracks);
+        m_session->m_state.fileScanned(filepath);
+        m_session->maybeFlushWriter();
+        return m_session->m_state.mayRun();
+    }
+
+    struct PendingFile
+    {
+        QFileInfo info;
+        std::future<TrackList> result;
+    };
+
+    LibraryScanSession* m_session;
+    const size_t m_pendingLimit;
+    QThreadPool m_pool;
+    std::stop_source m_stopSource{};
+    std::stop_callback<std::function<void()>> m_parentCancellation;
+    std::deque<PendingFile> m_pending;
+};
+
 class LibraryScanSession::PlaylistScanOperation
 {
 public:
@@ -250,14 +330,24 @@ bool LibraryScanSession::scanLibrary(const LibraryInfo& library, const TrackList
     auto resolver  = makeResolver();
     m_resolver     = &resolver;
     m_onlyModified = onlyModified;
+    if(!onlyModified) {
+        using namespace Settings::Core::Internal;
+        const int readers      = std::clamp(m_config.parallelReaders, 1, MaxLibraryScanReaders);
+        const int pendingLimit = std::max(readers, std::clamp(m_config.pendingFiles, 1, MaxLibraryScanPendingFiles));
+        m_parallelReader       = std::make_unique<ParallelFileReader>(this, readers, pendingLimit);
+    }
 
     LibraryFileEnumerator enumerator{&m_state, [this](const QFileInfo& info, const EnumeratedFileType type) {
                                          return handleEnumeratedFile(info, type);
                                      }};
     enumerator.setExclusions(m_config.exclusions);
 
-    const bool completed = enumerator.enumerateFiles({library.path}, restrictExtensions, {});
-    m_resolver           = nullptr;
+    bool completed = enumerator.enumerateFiles({library.path}, restrictExtensions, {});
+    if(completed && m_parallelReader) {
+        completed = m_parallelReader->drain();
+    }
+    m_parallelReader.reset();
+    m_resolver = nullptr;
 
     if(completed && m_state.mayRun()) {
         finaliseUnseenTracks();
@@ -476,6 +566,7 @@ size_t LibraryScanSession::discoveredFiles() const
 
 void LibraryScanSession::reset(const LibraryInfo& library)
 {
+    m_parallelReader.reset();
     m_playlistScan.reset();
 
     m_currentLibrary = library;
@@ -590,7 +681,7 @@ bool LibraryScanSession::handleEnumeratedFile(const QFileInfo& info, const Enume
                                                        existingTracks.cend());
             }
             else if(type == EnumeratedFileType::Cue) {
-                const TrackList cueTracks = m_resolver->readPlaylistTracks(filepath);
+                const TrackList cueTracks = m_resolver->readPlaylist(filepath);
                 if(trackListUsesEmbeddedCue(cueTracks)
                    && (anyTrackWasExplicitlyDropped(cueTracks, m_externalExplicitPaths)
                        || anyTrackWasCoveredByDroppedDirectory(cueTracks, m_externalExplicitDirs))) {
@@ -598,13 +689,30 @@ bool LibraryScanSession::handleEnumeratedFile(const QFileInfo& info, const Enume
                 }
 
                 const auto coveredPaths = physicalPathsForTracks(cueTracks);
-                m_externalCueCoveredPaths.insert(coveredPaths.cbegin(), coveredPaths.cend());
+                for(const auto& path : coveredPaths) {
+                    if(!m_externalCueCoveredPaths.emplace(path).second) {
+                        continue;
+                    }
 
-                for(auto track : cueTracks) {
-                    readFileProperties(track);
-                    track.generateHash();
-                    track.setAddedTime(QDateTime::currentMSecsSinceEpoch());
-                    m_fileScanResult->tracksScanned.push_back(track);
+                    TrackList libraryTracks;
+                    if(const auto existing = m_state.trackPaths().find(path); existing != m_state.trackPaths().end()) {
+                        std::ranges::copy_if(existing->second, std::back_inserter(libraryTracks),
+                                             [](const Track& track) { return track.isInLibrary(); });
+                    }
+                    if(!libraryTracks.empty()) {
+                        m_fileScanResult->tracksScanned.insert(m_fileScanResult->tracksScanned.end(),
+                                                               libraryTracks.cbegin(), libraryTracks.cend());
+                        continue;
+                    }
+
+                    for(auto track : cueTracks) {
+                        if(normalisePath(track.filepath()) != path) {
+                            continue;
+                        }
+                        readFileProperties(track);
+                        track.generateHash();
+                        m_fileScanResult->tracksScanned.push_back(track);
+                    }
                 }
             }
             else {
@@ -625,6 +733,18 @@ bool LibraryScanSession::handleEnumeratedFile(const QFileInfo& info, const Enume
         }
     }
     else {
+        if(m_parallelReader) {
+            if(type == EnumeratedFileType::Track && !m_audioLoader->isArchive(filepath)
+               && !m_state.cueFilesScanned().contains(filepath)) {
+                return m_parallelReader->enqueue(info);
+            }
+
+            // Apply preceding files before CUE or archive resolution can change track identities
+            if(!m_parallelReader->drain()) {
+                return false;
+            }
+        }
+
         switch(type) {
             case EnumeratedFileType::Cue:
                 m_resolver->readCue(info, m_onlyModified);
@@ -670,14 +790,17 @@ void LibraryScanSession::finaliseUnseenTracks()
         // metadata cannot be refreshed. Anything left unseen after a scan is either
         // gone or no longer accepted by the exclusion filters.
 
-        qCDebug(LIB_SCANNER) << "Track no longer in scan scope:" << track.prettyFilepath();
-
         Track disabledTrack{track};
         disabledTrack.setLibraryId(-1);
         if(!m_config.exclusions.contains(physicalTrackPath(track))
            && !(track.hasCue() && m_config.exclusions.contains(track.cuePath()))) {
             disabledTrack.setIsEnabled(false);
         }
+        if(disabledTrack.libraryId() == track.libraryId() && disabledTrack.isEnabled() == track.isEnabled()) {
+            continue;
+        }
+
+        qCDebug(LIB_SCANNER) << "Track no longer in scan scope:" << track.prettyFilepath();
         m_writer.updateTrack(disabledTrack);
     }
 }

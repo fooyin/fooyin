@@ -273,6 +273,12 @@ Q_SIGNALS:
     /** Emitted before scanFinished() when a scan fails; previously committed batches remain applied. */
     void scanFailed(int id, Fooyin::ScanRequest::Type type, const QString& error);
 
+    /**
+     * Emitted before tracksDeleted() when original tracks are replaced by other records.
+     * The lists have equal lengths, with each original matched to the replacement at the same index.
+     */
+    void tracksReplaced(const Fooyin::TrackList& originals, const Fooyin::TrackList& replacements);
+
 private:
     std::unique_ptr<MusicLibraryPrivate> p;
 };

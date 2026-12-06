@@ -51,44 +51,7 @@
 constexpr auto PageListPadding = 50;
 
 namespace Fooyin {
-class SettingsFilterModel : public QSortFilterProxyModel
-{
-public:
-    explicit SettingsFilterModel(QObject* parent)
-        : QSortFilterProxyModel{parent}
-    {
-        setRecursiveFilteringEnabled(true);
-    }
-
-    void setMatchingPages(std::set<Id> pages)
-    {
-#if QT_VERSION >= QT_VERSION_CHECK(6, 10, 0)
-        beginFilterChange();
-        m_matchingPages = std::move(pages);
-        endFilterChange(Direction::Rows);
-#else
-        m_matchingPages = std::move(pages);
-        invalidateRowsFilter();
-#endif
-    }
-
-    [[nodiscard]] bool matches(const SettingsPage* page) const
-    {
-        return m_matchingPages.contains(page->id());
-    }
-
-protected:
-    [[nodiscard]] bool filterAcceptsRow(int row, const QModelIndex& parent) const override
-    {
-        const auto index     = sourceModel()->index(row, 0, parent);
-        const auto* category = index.data(SettingsItem::Data).value<SettingsCategory*>();
-        return category && std::ranges::any_of(category->pages, [this](const auto* page) { return matches(page); });
-    }
-
-private:
-    std::set<Id> m_matchingPages;
-};
-
+namespace {
 class ScrollArea : public QScrollArea
 {
     Q_OBJECT
@@ -109,8 +72,8 @@ private:
 ScrollArea::ScrollArea(QWidget* parent)
     : QScrollArea{parent}
 {
-    setFrameShape(QFrame::NoFrame);
-    setFrameShadow(QFrame::Plain);
+    setFrameShape(NoFrame);
+    setFrameShadow(Plain);
     setWidgetResizable(true);
     setAutoFillBackground(true);
 }
@@ -174,6 +137,45 @@ int ScrollArea::scrollBarWidth() const
     }
     return list.first()->sizeHint().width();
 }
+} // namespace
+
+class SettingsFilterModel : public QSortFilterProxyModel
+{
+public:
+    explicit SettingsFilterModel(QObject* parent)
+        : QSortFilterProxyModel{parent}
+    {
+        setRecursiveFilteringEnabled(true);
+    }
+
+    void setMatchingPages(std::set<Id> pages)
+    {
+#if QT_VERSION >= QT_VERSION_CHECK(6, 10, 0)
+        beginFilterChange();
+        m_matchingPages = std::move(pages);
+        endFilterChange(Direction::Rows);
+#else
+        m_matchingPages = std::move(pages);
+        invalidateRowsFilter();
+#endif
+    }
+
+    [[nodiscard]] bool matches(const SettingsPage* page) const
+    {
+        return m_matchingPages.contains(page->id());
+    }
+
+protected:
+    [[nodiscard]] bool filterAcceptsRow(int row, const QModelIndex& parent) const override
+    {
+        const auto index     = sourceModel()->index(row, 0, parent);
+        const auto* category = index.data(SettingsItem::Data).value<SettingsCategory*>();
+        return category && std::ranges::any_of(category->pages, [this](const auto* page) { return matches(page); });
+    }
+
+private:
+    std::set<Id> m_matchingPages;
+};
 
 class SimpleTreeView : public QTreeView
 {
@@ -460,8 +462,7 @@ QSize SettingsDialog::sizeHint() const
 bool SettingsDialog::apply()
 {
     for(const auto& page : m_visitedPages) {
-        const QString error = page->validationError();
-        if(!error.isEmpty()) {
+        if(const QString error = page->validationError(); !error.isEmpty()) {
             openPage(page->id());
             QMessageBox::warning(this, tr("Settings"), error);
             return false;
@@ -472,6 +473,7 @@ bool SettingsDialog::apply()
         page->apply();
     }
 
+    Q_EMIT applied();
     return true;
 }
 
@@ -494,7 +496,6 @@ void SettingsDialog::resetAll()
     message.setDefaultButton(QMessageBox::No);
 
     const int buttonClicked = message.exec();
-
     if(buttonClicked == QMessageBox::Yes) {
         QMetaObject::invokeMethod(this, &SettingsDialog::resettingAll);
         for(auto* page : m_pages) {

@@ -125,7 +125,7 @@ PlaylistTrackList preservePlaylistEntries(const UId& playlistId, const PlaylistT
     return result;
 }
 
-PlaylistTrackList rebuildPlaylistTracks(Playlist* playlist, const TrackList& tracks,
+PlaylistTrackList rebuildPlaylistTracks(const Playlist* playlist, const TrackList& tracks,
                                         PreservationMode mode = PreservationMode::Ignore)
 {
     if(!playlist) {
@@ -200,6 +200,7 @@ public:
 
     void handleTracksChanged(const TrackList& tracks);
     void handleTracksDeleted(const TrackList& tracks);
+    void handleTracksReplaced(const TrackList& originals, const TrackList& replacements);
     void handleTracksUpdated(const TrackList& tracks);
 
     void prepareUpcomingTrack();
@@ -365,7 +366,7 @@ void PlaylistHandlerPrivate::regenerateAutoPlaylists(const TrackList& updatedTra
     const TrackList tracks            = m_library->libraryTracks();
     const TrackKeySet updatedTrackIds = playlistTrackKeySet(updatedTracks);
 
-    for(auto& playlist : m_playlists) {
+    for(const auto& playlist : m_playlists) {
         if(!playlist->isAutoPlaylist()) {
             continue;
         }
@@ -453,9 +454,12 @@ void PlaylistHandlerPrivate::startAutoPlaylistUpdates()
     std::vector<AutoPlaylistSnapshot> snapshots;
     for(const auto& playlist : m_playlists) {
         if(playlist->isAutoPlaylist()) {
-            AutoPlaylistSnapshot snapshot{playlist->id(),          playlist->contentRevision(),
-                                          playlist->query(),       playlist->sortQuery(),
-                                          playlist->forceSorted(), playlist->playlistTracks()};
+            AutoPlaylistSnapshot snapshot{.playlistId  = playlist->id(),
+                                          .revision    = playlist->contentRevision(),
+                                          .query       = playlist->query(),
+                                          .sortQuery   = playlist->sortQuery(),
+                                          .forceSorted = playlist->forceSorted(),
+                                          .tracks      = playlist->playlistTracks()};
             snapshots.push_back(std::move(snapshot));
         }
     }
@@ -551,7 +555,7 @@ bool PlaylistHandlerPrivate::noConcretePlaylists()
 
 void PlaylistHandlerPrivate::handleTracksChanged(const TrackList& tracks)
 {
-    for(auto& playlist : m_playlists) {
+    for(const auto& playlist : m_playlists) {
         if(playlist->isAutoPlaylist()) {
             continue;
         }
@@ -572,7 +576,7 @@ void PlaylistHandlerPrivate::handleTracksDeleted(const TrackList& tracks)
 
     const TrackKeySet deletedTrackKeys = playlistTrackKeySet(tracks);
 
-    for(auto& playlist : m_playlists) {
+    for(const auto& playlist : m_playlists) {
         if(playlist->isAutoPlaylist()) {
             continue;
         }
@@ -597,9 +601,31 @@ void PlaylistHandlerPrivate::handleTracksDeleted(const TrackList& tracks)
     }
 }
 
+void PlaylistHandlerPrivate::handleTracksReplaced(const TrackList& originals, const TrackList& replacements)
+{
+    for(const auto& playlist : m_playlists) {
+        if(playlist->isAutoPlaylist()) {
+            continue;
+        }
+
+        auto entries{playlist->playlistTracks()};
+        bool changed{false};
+        for(auto& entry : entries) {
+            if(const auto original = std::ranges::find(originals, entry.track.id(), &Track::id);
+               original != originals.end()) {
+                entry.track = replacements.at(std::distance(originals.begin(), original));
+                changed     = true;
+            }
+        }
+        if(changed) {
+            replacePlaylistTracks(playlist.get(), entries, PlaylistTrackChangeSource::External);
+        }
+    }
+}
+
 void PlaylistHandlerPrivate::handleTracksUpdated(const TrackList& tracks)
 {
-    for(auto& playlist : m_playlists) {
+    for(const auto& playlist : m_playlists) {
         if(playlist->isAutoPlaylist()) {
             continue;
         }
@@ -635,14 +661,14 @@ void PlaylistHandlerPrivate::prepareUpcomingTrack()
 
 void PlaylistHandlerPrivate::resetShuffleOrder()
 {
-    for(auto& playlist : m_playlists) {
+    for(const auto& playlist : m_playlists) {
         (*playlist).reset();
     }
 }
 
 void PlaylistHandlerPrivate::updateIndices()
 {
-    for(int index{0}; auto& playlist : m_playlists) {
+    for(int index{0}; const auto& playlist : m_playlists) {
         if(!playlist->isTemporary()) {
             playlist->setIndex(index++);
         }
@@ -674,18 +700,26 @@ void PlaylistHandlerPrivate::queuePlaylistSaves(const PlaylistList& playlists)
     if(!m_databaseReady) {
         return;
     }
+
     std::vector<PlaylistSave> snapshots;
     std::vector<PlaylistSaveAcknowledgement> acknowledgements;
+
     for(const auto* playlist : playlists) {
         if(playlist->isTemporary() || (!playlist->modified() && !playlist->tracksModified())) {
             continue;
         }
         const auto info = playlistInfo(*playlist);
-        snapshots.push_back({info, playlist->entriesModified() ? playlist->tracks() : TrackList{}, playlist->modified(),
-                             playlist->entriesModified()});
-        acknowledgements.push_back(
-            {playlist->id(), info, playlist->contentRevision(), playlist->modified(), playlist->tracksModified()});
+        snapshots.push_back({.info             = info,
+                             .tracks           = playlist->entriesModified() ? playlist->tracks() : TrackList{},
+                             .metadataModified = playlist->modified(),
+                             .tracksModified   = playlist->entriesModified()});
+        acknowledgements.push_back({.id               = playlist->id(),
+                                    .info             = info,
+                                    .revision         = playlist->contentRevision(),
+                                    .metadataModified = playlist->modified(),
+                                    .tracksModified   = playlist->tracksModified()});
     }
+
     if(snapshots.empty()) {
         return;
     }
@@ -693,7 +727,7 @@ void PlaylistHandlerPrivate::queuePlaylistSaves(const PlaylistList& playlists)
     auto work = databaseTask([snapshots = std::move(snapshots)](PlaylistDatabase& database) {
                     return database.savePlaylists(snapshots);
                 }).onFailed([] { return false; });
-    m_pendingSaves.push_back({std::move(acknowledgements), work});
+    m_pendingSaves.emplace_back(std::move(acknowledgements), work);
     work.then(QtFuture::Launch::Sync, [this](bool saved) {
         if(!saved) {
             qCWarning(PL_HANDLER) << "Failed to save modified playlists";
@@ -705,11 +739,12 @@ void PlaylistHandlerPrivate::queuePlaylistSaves(const PlaylistList& playlists)
 void PlaylistHandlerPrivate::applyFinishedSaves()
 {
     while(!m_pendingSaves.empty() && m_pendingSaves.front().work.isFinished()) {
-        auto pending = std::move(m_pendingSaves.front());
+        const auto pending = std::move(m_pendingSaves.front());
         m_pendingSaves.pop_front();
         if(!pending.work.result()) {
             continue;
         }
+
         for(const auto& saved : pending.acknowledgements) {
             auto* playlist = m_self->playlistById(saved.id);
             if(!playlist || playlist->dbId() != saved.info.dbId) {
@@ -866,7 +901,7 @@ int PlaylistHandlerPrivate::indexFromName(const PlaylistPtrList& list, const QSt
         return -1;
     }
 
-    auto it = std::ranges::find_if(
+    const auto it = std::ranges::find_if(
         list, [name](const auto& playlist) { return playlist->name().compare(name, Qt::CaseInsensitive) == 0; });
 
     if(it == list.cend()) {
@@ -882,8 +917,8 @@ int PlaylistHandlerPrivate::nextValidIndex() const
         return 0;
     }
 
-    auto indices  = m_playlists | std::ranges::views::transform([](const auto& playlist) { return playlist->index(); });
-    auto maxIndex = std::ranges::max_element(indices);
+    auto indices = m_playlists | std::ranges::views::transform([](const auto& playlist) { return playlist->index(); });
+    const auto maxIndex = std::ranges::max_element(indices);
 
     const int nextValidIndex = *maxIndex + 1;
 
@@ -892,15 +927,15 @@ int PlaylistHandlerPrivate::nextValidIndex() const
 
 bool PlaylistHandlerPrivate::validId(const UId& id) const
 {
-    auto it
+    const auto it
         = std::ranges::find_if(std::as_const(m_playlists), [id](const auto& playlist) { return playlist->id() == id; });
     return it != m_playlists.cend();
 }
 
 bool PlaylistHandlerPrivate::validName(const QString& name) const
 {
-    auto it = std::ranges::find_if(std::as_const(m_playlists),
-                                   [name](const auto& playlist) { return playlist->name() == name; });
+    const auto it = std::ranges::find_if(std::as_const(m_playlists),
+                                         [name](const auto& playlist) { return playlist->name() == name; });
     return it != m_playlists.cend();
 }
 
@@ -916,7 +951,7 @@ void PlaylistHandlerPrivate::restoreActivePlaylist()
         return;
     }
 
-    auto playlist
+    const auto playlist
         = std::ranges::find_if(std::as_const(m_playlists), [lastId](const auto& pl) { return pl->dbId() == *lastId; });
     if(playlist == m_playlists.cend()) {
         return;
@@ -928,7 +963,7 @@ void PlaylistHandlerPrivate::restoreActivePlaylist()
 
 Playlist* PlaylistHandlerPrivate::addNewPlaylist(const QString& name, bool isTemporary)
 {
-    auto existingIndex = indexFromName(m_playlists, name);
+    const auto existingIndex = indexFromName(m_playlists, name);
 
     if(existingIndex >= 0) {
         return m_playlists.at(existingIndex).get();
@@ -959,7 +994,7 @@ Playlist* PlaylistHandlerPrivate::addNewPlaylist(const QString& name, bool isTem
 Playlist* PlaylistHandlerPrivate::addNewAutoPlaylist(const QString& name, const QString& query,
                                                      const QString& sortQuery, bool forceSorted)
 {
-    auto existingIndex = indexFromName(m_playlists, name);
+    const auto existingIndex = indexFromName(m_playlists, name);
 
     if(existingIndex >= 0) {
         return m_playlists.at(existingIndex).get();
@@ -969,6 +1004,7 @@ Playlist* PlaylistHandlerPrivate::addNewAutoPlaylist(const QString& name, const 
     cancelPendingRemovedPlaylist(playlistName);
 
     const int index = nextValidIndex();
+
     PlaylistInfo info;
     info.name           = playlistName;
     info.index          = index;
@@ -976,8 +1012,8 @@ Playlist* PlaylistHandlerPrivate::addNewAutoPlaylist(const QString& name, const 
     info.query          = query;
     info.sortQuery      = sortQuery;
     info.forceSorted    = forceSorted;
-    const int dbId      = insertPlaylist(info);
-    if(dbId >= 0) {
+
+    if(const int dbId = insertPlaylist(info); dbId >= 0) {
         auto* playlist = m_playlists
                              .emplace_back(Playlist::createAuto(dbId, playlistName, index, query, sortQuery,
                                                                 forceSorted, m_settings))
@@ -1010,6 +1046,10 @@ PlaylistHandler::PlaylistHandler(DbConnectionPoolPtr dbPool, std::shared_ptr<Aud
         p->handleTracksUpdated(tracks);
         p->updateAutoPlaylists(tracks);
     });
+    QObject::connect(p->m_library, &MusicLibrary::tracksReplaced, this,
+                     [this](const TrackList& originals, const TrackList& replacements) {
+                         p->handleTracksReplaced(originals, replacements);
+                     });
 
     p->m_settings->subscribe<Settings::Core::ShuffleAlbumsGroupScript>(this, [this]() { p->resetShuffleOrder(); });
     p->m_settings->subscribe<Settings::Core::ShuffleAlbumsSortScript>(this, [this]() { p->resetShuffleOrder(); });
@@ -1030,7 +1070,7 @@ Playlist* PlaylistHandler::playlistById(const UId& id) const
         return nullptr;
     }
 
-    auto playlist = std::ranges::find_if(p->m_playlists, [id](const auto& pl) { return pl->id() == id; });
+    const auto playlist = std::ranges::find_if(p->m_playlists, [id](const auto& pl) { return pl->id() == id; });
     if(playlist != p->m_playlists.cend()) {
         return playlist->get();
     }
@@ -1044,7 +1084,7 @@ Playlist* PlaylistHandler::playlistByDbId(int id) const
         return nullptr;
     }
 
-    auto playlist = std::ranges::find_if(p->m_playlists, [id](const auto& pl) { return pl->dbId() == id; });
+    const auto playlist = std::ranges::find_if(p->m_playlists, [id](const auto& pl) { return pl->dbId() == id; });
     if(playlist != p->m_playlists.cend()) {
         return playlist->get();
     }
@@ -1058,7 +1098,8 @@ Playlist* PlaylistHandler::playlistByIndex(int index) const
         return nullptr;
     }
 
-    auto playlist = std::ranges::find_if(p->m_playlists, [index](const auto& pl) { return pl->index() == index; });
+    const auto playlist
+        = std::ranges::find_if(p->m_playlists, [index](const auto& pl) { return pl->index() == index; });
     if(playlist != p->m_playlists.cend()) {
         return playlist->get();
     }
@@ -1068,7 +1109,7 @@ Playlist* PlaylistHandler::playlistByIndex(int index) const
 
 Playlist* PlaylistHandler::playlistByName(const QString& name) const
 {
-    auto playlist = std::ranges::find_if(p->m_playlists, [name](const auto& pl) { return pl->name() == name; });
+    const auto playlist = std::ranges::find_if(p->m_playlists, [name](const auto& pl) { return pl->name() == name; });
     if(playlist != p->m_playlists.cend()) {
         return playlist->get();
     }
@@ -1296,7 +1337,7 @@ void PlaylistHandler::replacePlaylistTracks(const UId& id, const PlaylistTrackLi
 
 void PlaylistHandler::movePlaylistTracks(const UId& id, const UId& replaceId)
 {
-    if(auto* playlist = playlistById(id)) {
+    if(const auto* playlist = playlistById(id)) {
         if(auto* replacePlaylist = playlistById(replaceId)) {
             if(replacePlaylist->isLocked()) {
                 return;
@@ -1346,7 +1387,7 @@ std::vector<int> PlaylistHandler::duplicateTrackIndexes(const UId& id) const
                                    QString::number(track.subsong()), QString::number(track.duration()));
     };
 
-    if(auto* playlist = playlistById(id)) {
+    if(const auto* playlist = playlistById(id)) {
         const TrackList tracks = playlist->tracks();
         if(tracks.empty()) {
             return {};
@@ -1371,7 +1412,7 @@ std::vector<int> PlaylistHandler::duplicateTrackIndexes(const UId& id) const
 
 std::vector<int> PlaylistHandler::deadTrackIndexes(const UId& id) const
 {
-    if(auto* playlist = playlistById(id)) {
+    if(const auto* playlist = playlistById(id)) {
         const TrackList tracks = playlist->tracks();
         if(tracks.empty()) {
             return {};
@@ -1431,7 +1472,7 @@ void PlaylistHandler::changePlaylistIndex(const UId& id, int index)
 
 void PlaylistHandler::changeActivePlaylist(const UId& id)
 {
-    auto playlist
+    const auto playlist
         = std::ranges::find_if(std::as_const(p->m_playlists), [id](const auto& pl) { return pl->id() == id; });
     if(playlist != p->m_playlists.cend()) {
         p->m_activePlaylist = playlist->get();
@@ -1555,7 +1596,7 @@ void PlaylistHandler::removePlaylist(const UId& id)
         return;
     }
 
-    auto createDefaultIfEmpty = [this]() {
+    const auto createDefaultIfEmpty = [this]() {
         if(p->noConcretePlaylists()) {
             createPlaylist(u"Default"_s, {});
         }

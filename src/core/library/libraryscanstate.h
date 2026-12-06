@@ -54,7 +54,6 @@ public:
     [[nodiscard]] bool isScopedTrack(const Track& track) const;
 
     void addRelocationCandidate(const Track& track);
-    void removeRelocationCandidate(const Track& track);
     void markTrackSeen(const Track& track);
     void markTracksSeen(const TrackList& tracks);
 

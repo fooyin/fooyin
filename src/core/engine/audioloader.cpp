@@ -581,6 +581,15 @@ LoadedDecoder AudioLoader::loadDecoderForTrack(const Track& track, AudioDecoder:
 
 LoadedReader AudioLoader::loadReaderForTrack(const Track& track) const
 {
+    return loadReaderForTrack(track, {});
+}
+
+LoadedReader AudioLoader::loadReaderForTrack(const Track& track, std::stop_token token) const
+{
+    if(token.stop_requested()) {
+        return {};
+    }
+
     auto readers = readersForTrack(track);
     if(readers.empty()) {
         return {};
@@ -593,6 +602,10 @@ LoadedReader AudioLoader::loadReaderForTrack(const Track& track) const
     const bool isSchemeSource = !sourceScheme(track.filepath()).isEmpty();
 
     for(auto& reader : readers) {
+        if(token.stop_requested()) {
+            return {};
+        }
+
         LoadedReader ret;
         if(track.isRemote()) {
             std::shared_ptr<RemoteSourceProvider> remoteSourceProvider;
@@ -617,7 +630,21 @@ LoadedReader AudioLoader::loadReaderForTrack(const Track& track) const
             ret.input.rebind();
         }
 
-        if(reader->init(ret.input.source)) {
+        if(ret.input.source.remoteStreamDevice) {
+            ret.input.source.remoteStreamDevice->setReadCancellationToken(token);
+        }
+        if(auto* cancellable = dynamic_cast<CancellableReader*>(reader.get())) {
+            cancellable->setReadCancellationToken(token);
+        }
+        if(token.stop_requested()) {
+            return {};
+        }
+
+        const bool initialised = reader->init(ret.input.source);
+        if(token.stop_requested()) {
+            return {};
+        }
+        if(initialised) {
             ret.reader = std::move(reader);
             if(!probeAllReaders) {
                 return ret;

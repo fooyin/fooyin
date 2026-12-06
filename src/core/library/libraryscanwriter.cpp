@@ -35,6 +35,7 @@ void LibraryScanWriter::reset()
 {
     m_tracksToStore.clear();
     m_tracksToUpdate.clear();
+    m_replacements.clear();
     m_statisticsMigrations.clear();
 }
 
@@ -48,9 +49,14 @@ void LibraryScanWriter::updateTrack(Track track)
     m_tracksToUpdate.push_back(std::move(track));
 }
 
+void LibraryScanWriter::replaceTrack(const Track& original, const Track& replacement)
+{
+    m_replacements.emplace_back(original, replacement);
+}
+
 bool LibraryScanWriter::empty() const
 {
-    return m_tracksToStore.empty() && m_tracksToUpdate.empty();
+    return m_tracksToStore.empty() && m_tracksToUpdate.empty() && m_replacements.empty();
 }
 
 bool LibraryScanWriter::shouldFlush() const
@@ -65,7 +71,7 @@ std::expected<void, QString> LibraryScanWriter::flush()
     }
 
     if(auto result = m_trackDatabase->writeScanBatch(m_tracksToStore, m_tracksToUpdate, m_overwritePlaycount,
-                                                     m_statisticsMigrations);
+                                                     m_statisticsMigrations, m_replacements);
        !result) {
         return result;
     }
@@ -73,6 +79,7 @@ std::expected<void, QString> LibraryScanWriter::flush()
     ScanResult result;
     result.addedTracks.swap(m_tracksToStore);
     result.updatedTracks.swap(m_tracksToUpdate);
+    result.replacedTracks.swap(m_replacements);
     m_flushHandler(result);
     return {};
 }
