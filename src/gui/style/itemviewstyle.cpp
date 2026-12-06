@@ -274,8 +274,8 @@ void drawPanel(const QStyleOptionViewItem& option, QPainter& painter, const QWid
     const bool artworkGrid       = expanded && expanded->viewMode() == ExpandedTreeView::ViewMode::Icon
                                 && expanded->captionDisplay() != ExpandedTreeView::CaptionDisplay::Right;
     const double horizontalInset = artworkGrid ? 0.0 : appearance.horizontalInset;
-    rect.adjust(roundLeft ? horizontalInset : 0.0, appearance.verticalInset, roundRight ? -horizontalInset : 0.0,
-                -appearance.verticalInset);
+    const double verticalInset   = artworkGrid ? 0.0 : appearance.verticalInset;
+    rect.adjust(roundLeft ? horizontalInset : 0.0, verticalInset, roundRight ? -horizontalInset : 0.0, -verticalInset);
 
     if(!rect.isEmpty()) {
         const double inset = outlineInset(appearance);
@@ -284,11 +284,22 @@ void drawPanel(const QStyleOptionViewItem& option, QPainter& painter, const QWid
             painter.restore();
             return;
         }
-        const double extension = std::max(appearance.radius, inset + 1.0);
+        // The delegate controls artwork corners
+        const double radius    = artworkGrid ? 0.0 : appearance.radius;
+        const double extension = std::max(radius, inset + 1.0);
         shape.adjust(roundLeft ? 0.0 : -extension, 0.0, roundRight ? 0.0 : extension, 0.0);
 
         QPainterPath path;
-        path.addRoundedRect(shape, appearance.radius, appearance.radius);
+        path.addRoundedRect(shape, radius, radius);
+
+        QPainterPath backgroundPath;
+        if(artworkGrid) {
+            backgroundPath.addRect(rect);
+        }
+        else {
+            backgroundPath = path;
+        }
+
         painter.setClipRect(rect, Qt::IntersectClip);
         painter.setRenderHint(QPainter::Antialiasing);
 
@@ -308,9 +319,9 @@ void drawPanel(const QStyleOptionViewItem& option, QPainter& painter, const QWid
                     = option.features & QStyleOptionViewItem::Alternate ? appearance.alternate : appearance.normal;
                 const auto brush = option.palette.brush(group, QPalette::Base);
                 if(brush.style() == Qt::SolidPattern && brush.color().alpha() == 255) {
-                    painter.fillPath(path, brush);
+                    painter.fillPath(backgroundPath, brush);
                     if(base.backgroundOpacity > 0) {
-                        painter.fillPath(path, stateBrush(option, base, rowBounds));
+                        painter.fillPath(backgroundPath, stateBrush(option, base, rowBounds));
                     }
                 }
             }
@@ -322,7 +333,7 @@ void drawPanel(const QStyleOptionViewItem& option, QPainter& painter, const QWid
                                   state.backgroundLightness);
         }
 
-        painter.fillPath(path, background);
+        painter.fillPath(backgroundPath, background);
         if(borderWidth > 0 && outline.isValid() && outline.alpha() > 0) {
             painter.strokePath(path, QPen{outline, borderWidth});
         }
