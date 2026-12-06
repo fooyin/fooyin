@@ -157,10 +157,10 @@ WaveBarConfigDialog::WaveBarConfigDialog(WaveBarWidget* waveBar, QWidget* parent
 
     m_channelScale->setRange(0.0, 1.0);
     m_channelScale->setSingleStep(0.1);
-    m_channelScale->setPrefix(u"x"_s);
+    m_channelScale->setPrefix(u"×"_s);
     m_maxScale->setRange(0.0, 2.0);
     m_maxScale->setSingleStep(0.25);
-    m_maxScale->setPrefix(u"x"_s);
+    m_maxScale->setPrefix(u"×"_s);
     m_normaliseToPeak->setToolTip(tr("Scale the displayed waveform so the loudest peak reaches full height"));
     m_decibelScale->setToolTip(tr("Use a decibel scale to make quieter waveform details more visible"));
 
@@ -170,9 +170,9 @@ WaveBarConfigDialog::WaveBarConfigDialog(WaveBarWidget* waveBar, QWidget* parent
            "For best results at higher values, increase Number of samples as well.\n"
            "Supersampling is intended for 1 px bars with a 0 px gap; other bar sizes can produce artifacts.")};
     m_supersampleFactor->addItem(tr("Off"), 1);
-    m_supersampleFactor->addItem(tr("2x"), 2);
-    m_supersampleFactor->addItem(tr("4x"), 4);
-    m_supersampleFactor->addItem(tr("8x"), 8);
+    m_supersampleFactor->addItem(tr("2×"), 2);
+    m_supersampleFactor->addItem(tr("4×"), 4);
+    m_supersampleFactor->addItem(tr("8×"), 8);
     m_supersampleFactor->setToolTip(supersampleTip);
 
     m_peakDisplayMode->addItem(tr("Maximum"), static_cast<int>(PeakDisplayMode::Maximum));
