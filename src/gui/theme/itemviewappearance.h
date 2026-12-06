@@ -81,11 +81,11 @@ struct ItemViewAppearance
     State normal;
     State alternate{.backgroundColour = QPalette::AlternateBase, .backgroundOpacity = 100};
     State hovered{.backgroundColour    = QPalette::Highlight,
-                  .backgroundOpacity   = 30,
+                  .backgroundOpacity   = 20,
                   .backgroundLightness = 100,
                   .borderWidth         = 1.0,
                   .borderColour        = QPalette::Highlight,
-                  .borderOpacity       = 80};
+                  .borderOpacity       = 20};
     State selected{.backgroundColour    = QPalette::Highlight,
                    .backgroundOpacity   = 100,
                    .backgroundLightness = 100,

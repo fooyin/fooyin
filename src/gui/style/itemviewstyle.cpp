@@ -211,11 +211,11 @@ void drawPanel(const QStyleOptionViewItem& option, QPainter& painter, const QWid
         widget = option.widget;
     }
 
-    const auto* view    = qobject_cast<const QAbstractItemView*>(widget);
-    const auto* tree    = qobject_cast<const QTreeView*>(widget);
-    const auto* table   = qobject_cast<const QTableView*>(widget);
-    const auto* header  = tree ? tree->header() : table ? table->horizontalHeader() : nullptr;
-    const bool expanded = qobject_cast<const ExpandedTreeView*>(widget);
+    const auto* view     = qobject_cast<const QAbstractItemView*>(widget);
+    const auto* tree     = qobject_cast<const QTreeView*>(widget);
+    const auto* table    = qobject_cast<const QTableView*>(widget);
+    const auto* header   = tree ? tree->header() : table ? table->horizontalHeader() : nullptr;
+    const auto* expanded = qobject_cast<const ExpandedTreeView*>(widget);
 
     QRectF rowBounds{option.rect};
     if(header) {
@@ -271,8 +271,11 @@ void drawPanel(const QStyleOptionViewItem& option, QPainter& painter, const QWid
         roundRight = rect.right() >= left + header->length() - 1;
     }
 
-    rect.adjust(roundLeft ? appearance.horizontalInset : 0.0, appearance.verticalInset,
-                roundRight ? -appearance.horizontalInset : 0.0, -appearance.verticalInset);
+    const bool artworkGrid       = expanded && expanded->viewMode() == ExpandedTreeView::ViewMode::Icon
+                                && expanded->captionDisplay() != ExpandedTreeView::CaptionDisplay::Right;
+    const double horizontalInset = artworkGrid ? 0.0 : appearance.horizontalInset;
+    rect.adjust(roundLeft ? horizontalInset : 0.0, appearance.verticalInset, roundRight ? -horizontalInset : 0.0,
+                -appearance.verticalInset);
 
     if(!rect.isEmpty()) {
         const double inset = outlineInset(appearance);
