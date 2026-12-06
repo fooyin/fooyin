@@ -66,7 +66,7 @@ namespace Fooyin::Equaliser {
 namespace {
 constexpr std::array<const char*, 18> BandLabels = {
     "55",   "77",   "110",  "156",  "220", "311", "440", "622", "880",
-    "1.2K", "1.8k", "2.5k", "3.5k", "5k",  "7k",  "10k", "14k", "20k",
+    "1.2k", "1.8k", "2.5k", "3.5k", "5k",  "7k",  "10k", "14k", "20k",
 };
 
 void selectMatchingPreset(QComboBox* presetBox, const QByteArray& settings)
