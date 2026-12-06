@@ -59,7 +59,7 @@ public:
     [[nodiscard]] int itemPadding(int item) const;
     [[nodiscard]] int itemIdentation(int item) const;
 
-    void drawRow(QPainter* painter, const QStyleOptionViewItem& option, const QModelIndex& index) const;
+    void drawRow(QPainter* painter, const QStyleOptionViewItem& option, int item) const;
     void drawRowBackground(QPainter* painter, const QStyleOptionViewItem& option, const QModelIndex& index,
                            int y) const;
 

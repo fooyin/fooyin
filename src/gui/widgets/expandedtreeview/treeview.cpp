@@ -67,6 +67,8 @@ void TreeView::drawView(QPainter* painter, const QRegion& region) const
 
     const int count          = itemCount();
     const int viewportWidth  = viewport()->width();
+    const int rowWidth       = header()->length();
+    const QModelIndex hover  = m_p->m_hoverIndex;
     const bool multipleRects = (region.rectCount() > 1);
     std::set<int> drawn;
 
@@ -89,10 +91,11 @@ void TreeView::drawView(QPainter* painter, const QRegion& region) const
             const auto& item         = viewItem(i);
             const QModelIndex& index = item.index;
 
-            opt.rect = visualRect(index, RectRule::FullRow, false);
-            opt.rect.setY(y);
-            opt.rect.setHeight(indexRowSizeHint(index));
-            opt.state |= QStyle::State_Open | (item.hasMoreSiblings ? QStyle::State_Sibling : QStyle::State_None);
+            opt.rect = {0, y, rowWidth, itemHeight(i)};
+            opt.state.setFlag(QStyle::State_Selected, m_view->selectionModel()->isSelected(index));
+            opt.state.setFlag(QStyle::State_MouseOver, index.parent() == hover.parent() && index.row() == hover.row());
+            opt.state.setFlag(QStyle::State_Open, true);
+            opt.state.setFlag(QStyle::State_Sibling, item.hasMoreSiblings);
 
             if(item.hasChildren) {
                 opt.state |= QStyle::State_Children;
@@ -102,7 +105,7 @@ void TreeView::drawView(QPainter* painter, const QRegion& region) const
             }
 
             if(!multipleRects || !drawn.contains(i)) {
-                drawRow(painter, opt, item.index);
+                drawRow(painter, opt, i);
 
                 if(multipleRects) {
                     drawn.emplace(i);
@@ -120,7 +123,7 @@ QRect TreeView::visualRect(const QModelIndex& index, RectRule rule, bool include
         return {};
     }
 
-    if(m_view->isIndexHidden(index) && rule != RectRule::FullRow) {
+    if(rule != RectRule::FullRow && m_view->isIndexHidden(index)) {
         return {};
     }
 
@@ -140,7 +143,7 @@ QRect TreeView::visualRect(const QModelIndex& index, RectRule rule, bool include
     if(rule == RectRule::FullRow) {
         x      = 0;
         width  = header()->length();
-        height = indexRowSizeHint(index);
+        height = itemHeight(viewIndex);
     }
     else {
         x      = header()->sectionViewportPosition(column);
@@ -156,11 +159,8 @@ QRect TreeView::visualRect(const QModelIndex& index, RectRule rule, bool include
 
 ExpandedTreeViewItem TreeView::indexToViewItem(const QModelIndex& index) const
 {
-    if(index.isValid() && index.row() < itemCount()) {
-        return viewItem(index.row());
-    }
-
-    return {};
+    const int item = m_p->viewIndex(index);
+    return item >= 0 ? viewItem(item) : ExpandedTreeViewItem{};
 }
 
 QModelIndex TreeView::findIndexAt(const QPoint& point, bool includeSpans, bool includePadding) const
@@ -416,7 +416,11 @@ QPoint TreeView::coordinateForItem(int item) const
         return {0, m_uniformRowHeight * (item - topViewItemIndex)};
     }
 
-    return {0, itemOffset(item) - itemOffset(topViewItemIndex)};
+    int y{0};
+    for(int i = std::min(item, topViewItemIndex); i < std::max(item, topViewItemIndex); ++i) {
+        y += itemHeight(i) + itemPadding(i);
+    }
+    return {0, item < topViewItemIndex ? -y : y};
 }
 
 int TreeView::itemAtCoordinate(QPoint coordinate, bool includePadding) const
@@ -449,7 +453,35 @@ int TreeView::itemAtCoordinate(QPoint coordinate, bool includePadding) const
         return ((viewItemIndex >= itemCount() || viewItemIndex < 0) ? -1 : viewItemIndex);
     }
 
-    return itemAtOffset(itemOffset(topViewItemIndex) + coordinate.y(), includePadding);
+    int item{topViewItemIndex};
+    int y{0};
+    if(coordinate.y() < 0) {
+        while(item > 0 && y > coordinate.y()) {
+            --item;
+            y -= itemHeight(item) + itemPadding(item);
+        }
+        if(y > coordinate.y()) {
+            return -1;
+        }
+    }
+    else {
+        while(item < count) {
+            const int height = itemHeight(item) + itemPadding(item);
+            if(coordinate.y() < y + height) {
+                break;
+            }
+            y += height;
+            ++item;
+        }
+        if(item >= count) {
+            return -1;
+        }
+    }
+
+    if(includePadding && coordinate.y() >= y + itemHeight(item)) {
+        return -1;
+    }
+    return item;
 }
 
 int TreeView::itemAbove(int item) const
@@ -703,29 +735,32 @@ int TreeView::itemIdentation(int item) const
     return level * m_p->m_indent;
 }
 
-void TreeView::drawRow(QPainter* painter, const QStyleOptionViewItem& option, const QModelIndex& index) const
+void TreeView::drawRow(QPainter* painter, const QStyleOptionViewItem& option, int item) const
 {
+    const auto& row          = viewItem(item);
+    const QModelIndex& index = row.index;
     if(!index.isValid()) {
         return;
     }
 
     QStyleOptionViewItem opt{option};
 
-    const QModelIndex hover = m_p->m_hoverIndex;
-    const bool hoverRow     = index.parent() == hover.parent() && index.row() == hover.row();
-    const bool rowFocused   = m_view->hasFocus();
-    const bool isParent     = model()->hasChildren(index);
+    const bool rowFocused = m_view->hasFocus();
+    const bool isParent   = row.hasChildren;
 
-    opt.state.setFlag(QStyle::State_MouseOver, hoverRow);
+    if(m_view->alternatingRowColors()) {
+        // Group headers use the base colour; child rows restart alternation within each group
+        const bool alternate = !isParent && (index.parent().isValid() ? (index.row() % 2) == 0 : index.row() & 1);
+        opt.features.setFlag(QStyleOptionViewItem::Alternate, alternate);
+    }
 
     if(isParent) {
         // Span first column of parents
         opt.rect.setX(0);
         opt.rect.setWidth(header()->length());
 
-        const auto bg = WidgetBackground::itemBackground(index, opt);
         if(WidgetBackground::hasTransparentRows(m_view) && !opt.state.testFlag(QStyle::State_Selected)
-           && bg.style() == Qt::NoBrush) {
+           && WidgetBackground::itemBackground(index, opt).style() == Qt::NoBrush) {
             WidgetBackground::makeRowPaletteTransparent(opt.palette);
         }
 
@@ -735,28 +770,12 @@ void TreeView::drawRow(QPainter* painter, const QStyleOptionViewItem& option, co
         return;
     }
 
-    if(m_view->alternatingRowColors()) {
-        if(index.parent().isValid()) {
-            // For child rows, apply alternating colour starting from index 0
-            opt.features.setFlag(QStyleOptionViewItem::Alternate, (index.row() % 2) == 0);
-        }
-        else if(isParent) {
-            // Ensure parent rows always use the base colour (no alternate)
-            opt.features.setFlag(QStyleOptionViewItem::Alternate, false);
-        }
-        else {
-            opt.features.setFlag(QStyleOptionViewItem::Alternate, index.row() & 1);
-        }
-    }
-
     const QPoint offset       = m_p->m_scrollDelayOffset;
     const int y               = opt.rect.y() + offset.y();
     const int left            = m_leftAndRight.first;
     const int right           = m_leftAndRight.second;
     const QModelIndex parent  = index.parent();
     const QModelIndex current = m_view->currentIndex();
-
-    const auto& item = viewItem(m_p->viewIndex(index));
 
     QModelIndex modelIndex;
     std::vector<int> logicalIndices;
@@ -770,21 +789,21 @@ void TreeView::drawRow(QPainter* painter, const QStyleOptionViewItem& option, co
 
     for(int section{0}; section < count; ++section) {
         const int headerSection = logicalIndices.at(section);
-        const bool spanning     = m_view->isSpanning(headerSection);
-
-        if(spanning) {
+        if(m_view->isSpanning(headerSection)) {
             continue;
         }
 
-        modelIndex = model()->index(index.row(), headerSection, parent);
+        modelIndex = headerSection == 0 ? index : model()->index(index.row(), headerSection, parent);
         if(!modelIndex.isValid()) {
             continue;
         }
 
         opt.viewItemPosition = viewItemPosList.at(section);
 
-        if(m_view->selectionModel()->isSelected(modelIndex)) {
-            opt.state |= QStyle::State_Selected;
+        opt.state.setFlag(QStyle::State_Selected, headerSection == 0
+                                                      ? option.state.testFlag(QStyle::State_Selected)
+                                                      : m_view->selectionModel()->isSelected(modelIndex));
+        if(opt.state.testFlag(QStyle::State_Selected)) {
             opt.features.setFlag(QStyleOptionViewItem::Alternate, false);
         }
         if(rowFocused && (current == modelIndex)) {
@@ -809,12 +828,12 @@ void TreeView::drawRow(QPainter* painter, const QStyleOptionViewItem& option, co
         const int width    = header()->sectionSize(headerSection);
         const int position = header()->sectionViewportPosition(headerSection) + offset.x();
 
-        const int cellHeight = indexRowSizeHint(modelIndex);
+        const int cellHeight{option.rect.height()};
         if(cellHeight > 0) {
             opt.rect = {position, y, width, cellHeight};
 
             if(section == 0) {
-                const int indent = item.level * m_p->m_indent;
+                const int indent = itemIdentation(item);
                 opt.rect.adjust(indent, 0, 0, 0);
             }
 
@@ -1194,15 +1213,16 @@ void TreeView::drawAndClipSpans(QPainter* painter, const QStyleOptionViewItem& o
         y += itemHeight(i) + item.padding;
     }
 
-    painter->setClipRegion(region);
+    painter->setClipRegion(region, Qt::IntersectClip);
 }
 
 void TreeView::adjustViewOptionsForIndex(QStyleOptionViewItem* option, const QModelIndex& currentIndex) const
 {
-    const int row = m_p->viewIndex(currentIndex);
-    option->state = option->state | QStyle::State_Open
-                  | (viewItem(row).hasChildren ? QStyle::State_Children : QStyle::State_None)
-                  | (viewItem(row).hasMoreSiblings ? QStyle::State_Sibling : QStyle::State_None);
+    const int row    = m_p->viewIndex(currentIndex);
+    const auto& item = viewItem(row);
+    option->state.setFlag(QStyle::State_Open, true);
+    option->state.setFlag(QStyle::State_Children, item.hasChildren);
+    option->state.setFlag(QStyle::State_Sibling, item.hasMoreSiblings);
 
     std::vector<int> logicalIndexes;
     std::vector<QStyleOptionViewItem::ViewItemPosition> viewItemPosList;
