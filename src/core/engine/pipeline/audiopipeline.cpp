@@ -1987,12 +1987,17 @@ bool AudioPipeline::handleMixerUnderrun(const OutputState& state, int framesWrit
     auto outputStateWithWrites = stateWithWrites(state, framesWrittenThisCycle);
     updatePlaybackDelay(outputStateWithWrites, PositionBasis::DecodeHead);
 
+    // Refill scheduling depends on buffer occupancy rather than downstream latency
+    OutputState bufferState;
+    bufferState.freeFrames   = std::clamp(state.freeFrames - framesWrittenThisCycle, 0, m_outputUnit.bufferFrames());
+    bufferState.queuedFrames = m_outputUnit.bufferFrames() - bufferState.freeFrames;
+
     if(m_renderer.streamCount() > 0 && m_renderPhase == RenderPhase::Preroll) {
         m_timelineUnit.setBufferUnderrun(false);
         clearUnderrunWarningLatches();
         notifyDataDemand(true);
 
-        const auto waitDuration = m_outputUnit.writeBackoff(m_renderer.outputFormat(), outputStateWithWrites);
+        const auto waitDuration = m_outputUnit.writeBackoff(m_renderer.outputFormat(), bufferState);
         m_threadHost.waitFor(waitDuration);
         return true;
     }
@@ -2028,17 +2033,19 @@ bool AudioPipeline::handleMixerUnderrun(const OutputState& state, int framesWrit
             m_transitionUnderrunLogActive = false;
         }
 
-        const bool shouldConcealUnderrun
-            = (mixerReadStarved || masterChainStarved) && outputStateWithWrites.freeFrames > 0 && !hasPendingOutput();
+        const int concealFrameBudget
+            = std::max(1, static_cast<int>((static_cast<int64_t>(m_renderer.outputFormat().sampleRate())
+                                            * UnderrunConcealMaxMs.count())
+                                           / static_cast<int64_t>(Time::MsPerSecond)));
+        const bool shouldConcealUnderrun = (mixerReadStarved || masterChainStarved) && bufferState.freeFrames > 0
+                                        && bufferState.queuedFrames < concealFrameBudget && !hasPendingOutput();
         if(shouldConcealUnderrun) {
-            const int concealFrameBudget
-                = std::max(1, static_cast<int>((static_cast<int64_t>(m_renderer.outputFormat().sampleRate())
-                                                * UnderrunConcealMaxMs.count())
-                                               / static_cast<int64_t>(Time::MsPerSecond)));
-            const int concealFrames  = std::min(outputStateWithWrites.freeFrames, concealFrameBudget);
+            const int concealFrames  = std::min(bufferState.freeFrames, concealFrameBudget);
             const int writtenConceal = writeUnderrunConcealFrames(concealFrames);
 
             if(writtenConceal > 0) {
+                bufferState.freeFrames -= writtenConceal;
+                bufferState.queuedFrames += writtenConceal;
                 m_timelineUnit.setPositionIsMapped(false);
                 clearRenderedSegmentSnapshot();
                 outputStateWithWrites = stateWithWrites(state, framesWrittenThisCycle + writtenConceal);
@@ -2051,7 +2058,7 @@ bool AudioPipeline::handleMixerUnderrun(const OutputState& state, int framesWrit
         notifyDataDemand(false);
     }
 
-    const auto waitDuration = m_outputUnit.writeBackoff(m_renderer.outputFormat(), outputStateWithWrites);
+    const auto waitDuration = m_outputUnit.writeBackoff(m_renderer.outputFormat(), bufferState);
 
     m_threadHost.waitFor(waitDuration);
 
