@@ -21,12 +21,15 @@
 
 #include <core/library/librarystatistics.h>
 #include <core/player/playbackhistorydefs.h>
+#include <core/track.h>
 
 #include <QBasicTimer>
 #include <QDate>
 #include <QDialog>
+#include <QModelIndexList>
 
 #include <cstdint>
+#include <functional>
 #include <unordered_map>
 #include <vector>
 
@@ -43,6 +46,7 @@ class QModelIndex;
 
 namespace Fooyin {
 class MusicLibrary;
+class LibraryManager;
 class LibraryBreakdownModel;
 class ListeningHistoryModel;
 class PlaybackHistoryService;
@@ -58,9 +62,12 @@ class StatisticsDialog : public QDialog
     Q_OBJECT
 
 public:
-    explicit StatisticsDialog(PlaybackHistoryService* historyService, MusicLibrary* library, SettingsManager* settings,
-                              QWidget* parent = nullptr);
+    explicit StatisticsDialog(PlaybackHistoryService* historyService, MusicLibrary* library,
+                              LibraryManager* libraryManager, SettingsManager* settings, QWidget* parent = nullptr);
     ~StatisticsDialog() override;
+
+Q_SIGNALS:
+    void showLibraryTracks(const Fooyin::TrackList& tracks, const QString& title);
 
 protected:
     void timerEvent(QTimerEvent* event) override;
@@ -77,6 +84,8 @@ private:
     void storeSavedBreakdowns();
     void updateBreakdownActions();
     void displayLibraryBreakdown(const std::vector<LibraryGroupStatistics>& groups);
+    void showBreakdownTracks(const QModelIndexList& indexes);
+    void showTracks(const QString& title, const std::function<bool(const Track&)>& predicate = {});
     void updateListeningOverview(const PlaybackHistoryOverview& overview);
     void updateFooterStatus();
     void updateRankings(const std::vector<PlaybackSourceRanking>& rankings);
@@ -85,6 +94,9 @@ private:
     void loadMetadataSpans(const QModelIndex& eventIndex);
 
     PlaybackHistoryService* m_historyService;
+    MusicLibrary* m_library;
+    LibraryManager* m_libraryManager;
+
     QComboBox* m_scope;
     QLabel* m_trackCount;
     QLabel* m_totalDuration;
@@ -106,6 +118,7 @@ private:
     LibraryBreakdownModel* m_breakdownModel;
     QTableView* m_libraryBreakdown;
     LibraryStatistics m_libraryStatistics;
+    QString m_displayedBreakdownScript;
     QTableWidget* m_periods;
     QTableWidget* m_rankings;
     QComboBox* m_historyScope;

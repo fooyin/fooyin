@@ -45,12 +45,16 @@ public:
     enum class Target : uint8_t
     {
         Playlist,
-        Library
+        Library,
+        Tracks,
     };
 
     SearchDialog(ActionManager* actionManager, PlaylistInteractor* playlistInteractor, CoverProvider* coverProvider,
                  Application* core, GuiStyleProvider* styleProvider, TrackSelectionController* selectionController,
                  Target target, QWidget* parent = nullptr);
+    SearchDialog(ActionManager* actionManager, PlaylistInteractor* playlistInteractor, CoverProvider* coverProvider,
+                 Application* core, GuiStyleProvider* styleProvider, TrackSelectionController* selectionController,
+                 const TrackList& tracks, const QString& title, QWidget* parent = nullptr);
 
     void done(int value) override;
 
@@ -62,6 +66,10 @@ protected:
     bool eventFilter(QObject* watched, QEvent* event) override;
 
 private:
+    SearchDialog(ActionManager* actionManager, PlaylistInteractor* playlistInteractor, CoverProvider* coverProvider,
+                 Application* core, GuiStyleProvider* styleProvider, TrackSelectionController* selectionController,
+                 Target target, const TrackList& tracks, QWidget* parent);
+
     void navigateResults(int delta);
     void playCurrentResult();
 
@@ -74,6 +82,7 @@ private:
     void loadState();
 
     Target m_target;
+    QString m_title;
     PlaylistInteractor* m_playlistInteractor;
     SettingsManager* m_settings;
 

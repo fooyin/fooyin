@@ -893,6 +893,7 @@ void GuiApplication::setupConnections()
     QObject::connect(m_fileMenu, &FileMenu::requestSaveAllPlaylists, this, &GuiApplication::saveAllPlaylist);
     QObject::connect(m_editMenu, &EditMenu::requestSearch, this, &GuiApplication::showSearchPlaylistDialog);
     QObject::connect(m_libraryMenu, &LibraryMenu::requestSearch, this, &GuiApplication::showSearchLibraryDialog);
+    QObject::connect(m_libraryMenu, &LibraryMenu::showLibraryTracks, this, &GuiApplication::showLibraryTracks);
     QObject::connect(m_libraryMenu, &LibraryMenu::requestQuickSearch, this, &GuiApplication::showQuickSearch);
     QObject::connect(m_viewMenu, &ViewMenu::openQuickSetup, this, &GuiApplication::showQuickSetup);
     QObject::connect(m_viewMenu, &ViewMenu::openPlaybackQueue, this, &GuiApplication::showPlaybackQueue);
@@ -2251,6 +2252,17 @@ void GuiApplication::showSearchLibraryDialog(const QString& searchText)
     if(!searchText.isEmpty()) {
         search->setSearch(searchText);
     }
+
+    search->show();
+}
+
+void GuiApplication::showLibraryTracks(const TrackList& tracks, const QString& title)
+{
+    auto* coverProvider = new CoverProvider(m_coverRepository, this);
+    auto* search = new SearchDialog(m_actionManager, &m_playlistInteractor, coverProvider, m_core, m_styleProvider,
+                                    m_selectionController.get(), tracks, title, m_mainWindow.get());
+    search->setAttribute(Qt::WA_DeleteOnClose);
+    coverProvider->setParent(search);
 
     search->show();
 }

@@ -64,6 +64,10 @@ QVariant LibraryBreakdownModel::data(const QModelIndex& index, int role) const
 
     const auto& group = m_groups.at(index.row());
 
+    if(role == GroupNameRole) {
+        return group.name;
+    }
+
     if(role == Qt::ToolTipRole) {
         return index.column() == 0 ? QVariant{groupName(group)} : QVariant{};
     }

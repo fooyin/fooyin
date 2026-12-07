@@ -24,12 +24,14 @@
 #include "trackstatisticsdialog.h"
 
 #include <core/coresettings.h>
+#include <core/library/librarymanager.h>
 #include <core/library/musiclibrary.h>
 #include <core/player/playbackhistoryservice.h>
 #include <core/scripting/scriptparser.h>
 #include <gui/guiconstants.h>
 #include <gui/iconloader.h>
 #include <gui/widgets/scriptlineedit.h>
+#include <utils/async.h>
 #include <utils/settings/settingsmanager.h>
 #include <utils/stringcollator.h>
 #include <utils/stringutils.h>
@@ -44,6 +46,7 @@
 #include <QHBoxLayout>
 #include <QHeaderView>
 #include <QInputDialog>
+#include <QItemSelectionModel>
 #include <QLabel>
 #include <QLineEdit>
 #include <QLocale>
@@ -61,6 +64,8 @@
 #include <QVBoxLayout>
 
 #include <array>
+#include <cmath>
+#include <set>
 
 using namespace Qt::StringLiterals;
 
@@ -103,9 +108,11 @@ QString sourceName(const PlaybackSource& source)
 } // namespace
 
 StatisticsDialog::StatisticsDialog(PlaybackHistoryService* historyService, MusicLibrary* library,
-                                   SettingsManager* settings, QWidget* parent)
+                                   LibraryManager* libraryManager, SettingsManager* settings, QWidget* parent)
     : QDialog{parent}
     , m_historyService{historyService}
+    , m_library{library}
+    , m_libraryManager{libraryManager}
     , m_scope{new QComboBox(this)}
     , m_trackCount{new QLabel(u"—"_s, this)}
     , m_totalDuration{new QLabel(u"—"_s, this)}
@@ -152,7 +159,7 @@ StatisticsDialog::StatisticsDialog(PlaybackHistoryService* historyService, Music
     auto* libraryPage   = new QWidget(tabs);
     auto* libraryLayout = new QVBoxLayout(libraryPage);
 
-    auto* summaryGroup  = new QGroupBox(tr("Library Overview"), libraryPage);
+    auto* summaryGroup  = new QGroupBox(tr("Overview"), libraryPage);
     auto* summaryLayout = new QFormLayout(summaryGroup);
     summaryLayout->addRow(tr("Tracks") + u":"_s, m_trackCount);
     summaryLayout->addRow(tr("Duration") + u":"_s, m_totalDuration);
@@ -222,6 +229,23 @@ StatisticsDialog::StatisticsDialog(PlaybackHistoryService* historyService, Music
     m_libraryBreakdown->horizontalHeader()->setSortIndicator(1, Qt::DescendingOrder);
     m_libraryBreakdown->setSortingEnabled(true);
     m_libraryBreakdown->horizontalHeader()->setSectionResizeMode(0, QHeaderView::Stretch);
+
+    auto* showTracksAction = new QAction(tr("Show tracks"), m_libraryBreakdown);
+    showTracksAction->setShortcuts({QKeySequence{Qt::Key_Return}, QKeySequence{Qt::Key_Enter}});
+    showTracksAction->setShortcutContext(Qt::WidgetShortcut);
+    showTracksAction->setEnabled(false);
+
+    m_libraryBreakdown->addAction(showTracksAction);
+    m_libraryBreakdown->setContextMenuPolicy(Qt::ActionsContextMenu);
+    QObject::connect(m_libraryBreakdown->selectionModel(), &QItemSelectionModel::selectionChanged, this,
+                     [this, showTracksAction]() {
+                         showTracksAction->setEnabled(m_libraryBreakdown->selectionModel()->hasSelection());
+                     });
+    QObject::connect(showTracksAction, &QAction::triggered, this,
+                     [this]() { showBreakdownTracks(m_libraryBreakdown->selectionModel()->selectedRows()); });
+    QObject::connect(m_libraryBreakdown, &QTableView::doubleClicked, this,
+                     [this](const QModelIndex& index) { showBreakdownTracks({index}); });
+
     libraryLayout->addWidget(m_libraryBreakdown, 1);
     tabs->addTab(libraryPage, tr("Library"));
 
@@ -737,7 +761,66 @@ void StatisticsDialog::storeSavedBreakdowns()
 
 void StatisticsDialog::displayLibraryBreakdown(const std::vector<LibraryGroupStatistics>& groups)
 {
+    m_displayedBreakdownScript = m_breakdownScript->text();
     m_breakdownModel->setGroups(groups, static_cast<LibraryBreakdown>(m_breakdown->currentData().toInt()));
+}
+
+void StatisticsDialog::showBreakdownTracks(const QModelIndexList& indexes)
+{
+    if(indexes.empty()) {
+        return;
+    }
+
+    std::set<QString> names;
+    for(const auto& index : indexes) {
+        names.emplace(index.data(LibraryBreakdownModel::GroupNameRole).toString());
+    }
+
+    const QString title
+        = indexes.size() == 1 ? indexes.front().siblingAtColumn(0).data().toString() : tr("Selected library groups");
+    const auto breakdown = static_cast<LibraryBreakdown>(m_breakdown->currentData().toInt());
+
+    showTracks(title, [breakdown, names = std::move(names), script = m_displayedBreakdownScript,
+                       libraries = m_libraryManager->allLibraries()](const Track& track) {
+        switch(breakdown) {
+            case LibraryBreakdown::Codec:
+                return names.contains(track.codec());
+            case LibraryBreakdown::BitDepth:
+                return names.contains(QString::number(std::max(0, track.bitDepth())));
+            case LibraryBreakdown::SampleRate:
+                return names.contains(QString::number(std::max(0, track.sampleRate())));
+            case LibraryBreakdown::Folder: {
+                const auto library = libraries.find(track.libraryId());
+                return names.contains(library == libraries.end() ? QString{} : library->second.path);
+            }
+            case LibraryBreakdown::Rating: {
+                const QString rating
+                    = track.rating() > 0 && track.rating() <= 1
+                        ? QString::number(std::round(static_cast<double>(track.rating()) * 500.0) / 100.0)
+                        : QString{};
+                return names.contains(rating);
+            }
+            case LibraryBreakdown::Custom: {
+                thread_local ScriptParser parser;
+                return names.contains(parser.evaluate(script, track, ScriptContext{.libraries = &libraries}));
+            }
+        }
+        return false;
+    });
+}
+
+void StatisticsDialog::showTracks(const QString& title, const std::function<bool(const Track&)>& predicate)
+{
+    auto tracks = m_library->libraryTracks();
+    if(!predicate) {
+        Q_EMIT showLibraryTracks(tracks, title);
+        return;
+    }
+
+    Utils::asyncExec([tracks = std::move(tracks), predicate]() mutable {
+        std::erase_if(tracks, [&predicate](const Track& track) { return !predicate(track); });
+        return tracks;
+    }).then(this, [this, title](const TrackList& matchingTracks) { Q_EMIT showLibraryTracks(matchingTracks, title); });
 }
 
 void StatisticsDialog::timerEvent(QTimerEvent* event)

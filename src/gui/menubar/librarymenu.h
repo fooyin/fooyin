@@ -40,6 +40,7 @@ public:
 
 Q_SIGNALS:
     void requestSearch(const QString& search);
+    void showLibraryTracks(const Fooyin::TrackList& tracks, const QString& title);
     void requestQuickSearch();
 
 private:

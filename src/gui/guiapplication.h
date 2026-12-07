@@ -195,6 +195,7 @@ private:
     void showScriptEditor();
     void showSearchPlaylistDialog();
     void showSearchLibraryDialog(const QString& search = {});
+    void showLibraryTracks(const TrackList& tracks, const QString& title);
     void showPlaybackQueue();
     void showPlaylistManager();
     bool focusIntegratedPlaylistSearch() const;

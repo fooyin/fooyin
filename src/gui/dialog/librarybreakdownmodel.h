@@ -42,6 +42,7 @@ public:
     enum Role
     {
         SortRole = Qt::UserRole,
+        GroupNameRole,
     };
 
     explicit LibraryBreakdownModel(QObject* parent = nullptr);

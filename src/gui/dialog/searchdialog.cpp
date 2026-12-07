@@ -58,18 +58,42 @@ namespace Fooyin {
 SearchDialog::SearchDialog(ActionManager* actionManager, PlaylistInteractor* playlistInteractor,
                            CoverProvider* coverProvider, Application* core, GuiStyleProvider* styleProvider,
                            TrackSelectionController* selectionController, Target target, QWidget* parent)
+    : SearchDialog{actionManager, playlistInteractor,  coverProvider, core,
+                   styleProvider, selectionController, target,        {},
+                   parent}
+{ }
+
+SearchDialog::SearchDialog(ActionManager* actionManager, PlaylistInteractor* playlistInteractor,
+                           CoverProvider* coverProvider, Application* core, GuiStyleProvider* styleProvider,
+                           TrackSelectionController* selectionController, const TrackList& tracks, const QString& title,
+                           QWidget* parent)
+    : SearchDialog{actionManager,       playlistInteractor, coverProvider, core,  styleProvider,
+                   selectionController, Target::Tracks,     tracks,        parent}
+{
+    m_title = title;
+    updateTitle();
+}
+
+SearchDialog::SearchDialog(ActionManager* actionManager, PlaylistInteractor* playlistInteractor,
+                           CoverProvider* coverProvider, Application* core, GuiStyleProvider* styleProvider,
+                           TrackSelectionController* selectionController, Target target, const TrackList& tracks,
+                           QWidget* parent)
     : QDialog{parent}
     , m_target{target}
+    , m_title{m_target == Target::Playlist ? tr("Search Playlist") : tr("Search Library")}
     , m_playlistInteractor{playlistInteractor}
     , m_settings{core->settingsManager()}
     , m_searchBar{new QLineEdit(this)}
-    , m_view{m_target == Target::Library
+    , m_view{m_target == Target::Tracks
+                 ? PlaylistWidget::createDetachedTracks(actionManager, playlistInteractor, selectionController,
+                                                        coverProvider, core, styleProvider, tracks, this)
+             : m_target == Target::Library
                  ? PlaylistWidget::createDetachedLibrarySearch(actionManager, playlistInteractor, selectionController,
                                                                coverProvider, core, styleProvider, this)
                  : PlaylistWidget::createDetachedPlaylistSearch(actionManager, playlistInteractor, selectionController,
                                                                 coverProvider, core, styleProvider, this)}
     , m_autoSelect{m_settings->fileValue(AutoSelect, false).toBool()}
-    , m_showAll{m_settings->fileValue(ShowAll, false).toBool()}
+    , m_showAll{m_target == Target::Tracks || m_settings->fileValue(ShowAll, false).toBool()}
 {
     auto* layout = new QVBoxLayout(this);
     layout->setContentsMargins({});
@@ -206,7 +230,7 @@ void SearchDialog::search()
 
 void SearchDialog::updateTitle()
 {
-    QString title = (m_target == Target::Library) ? tr("Search Library") : tr("Search Playlist");
+    QString title{m_title};
 
     if(!m_showAll && m_searchBar->text().isEmpty()) {
         m_view->view()->setEmptyText(tr("Start typing to search"));
@@ -235,15 +259,17 @@ void SearchDialog::showOptionsMenu()
         menu->addAction(autoSelect);
     }
 
-    auto* showAll = new QAction(tr("Show all when search is empty"), menu);
-    QObject::connect(showAll, &QAction::triggered, this, [this](const bool checked) {
-        m_showAll = checked;
-        m_settings->fileSet(ShowAll, checked);
-        search();
-    });
-    showAll->setCheckable(true);
-    showAll->setChecked(m_showAll);
-    menu->addAction(showAll);
+    if(m_target != Target::Tracks) {
+        auto* showAll = new QAction(tr("Show all when search is empty"), menu);
+        QObject::connect(showAll, &QAction::triggered, this, [this](const bool checked) {
+            m_showAll = checked;
+            m_settings->fileSet(ShowAll, checked);
+            search();
+        });
+        showAll->setCheckable(true);
+        showAll->setChecked(m_showAll);
+        menu->addAction(showAll);
+    }
 
     auto* searching = new QAction(tr("Help"), menu);
     QObject::connect(searching, &QAction::triggered, this,
@@ -286,7 +312,7 @@ void SearchDialog::saveState()
     if(m_target == Target::Playlist) {
         m_settings->fileSet(PlaylistState, state);
     }
-    else if(m_target == Target::Library) {
+    else {
         m_settings->fileSet(LibraryState, state);
     }
 }
@@ -298,7 +324,7 @@ void SearchDialog::loadState()
     if(m_target == Target::Playlist) {
         state = m_settings->fileValue(PlaylistState).toByteArray();
     }
-    else if(m_target == Target::Library) {
+    else {
         state = m_settings->fileValue(LibraryState).toByteArray();
     }
 

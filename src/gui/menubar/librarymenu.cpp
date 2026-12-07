@@ -131,9 +131,10 @@ LibraryMenu::LibraryMenu(Application* core, ActionManager* actionManager, QObjec
     statistics->setStatusTip(tr("Show library statistics, listening statistics and playback history"));
     auto* statisticsCmd = actionManager->registerAction(statistics, Constants::Actions::Statistics);
     statisticsCmd->setCategories(libraryCategory);
-    QObject::connect(statistics, &QAction::triggered, this, [core]() {
-        auto* dialog = new StatisticsDialog(core->playbackHistoryService(), core->library(), core->settingsManager(),
-                                            Utils::getMainWindow());
+    QObject::connect(statistics, &QAction::triggered, this, [this, core]() {
+        auto* dialog = new StatisticsDialog(core->playbackHistoryService(), core->library(), core->libraryManager(),
+                                            core->settingsManager(), Utils::getMainWindow());
+        QObject::connect(dialog, &StatisticsDialog::showLibraryTracks, this, &LibraryMenu::showLibraryTracks);
         dialog->show();
         dialog->raise();
         dialog->activateWindow();
