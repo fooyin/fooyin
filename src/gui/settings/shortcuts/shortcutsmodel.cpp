@@ -606,13 +606,17 @@ QVariant ShortcutsModel::data(const QModelIndex& index, int role) const
             break;
         case Qt::ToolTipRole:
             if(item->command()) {
-                QString conflict = conflictDescription(item->command());
-                if(!conflict.isEmpty()) {
-                    return conflict;
+                QString tooltip = conflictDescription(item->command());
+                if(tooltip.isEmpty()) {
+                    if(const auto* action = item->command()->action()) {
+                        tooltip = action->statusTip();
+                    }
                 }
-                if(const auto* action = item->command()->action()) {
-                    return action->statusTip();
+                if(!tooltip.isEmpty()) {
+                    tooltip += u"\n"_s;
                 }
+                tooltip += tr("Command ID: %1").arg(item->command()->id().name());
+                return tooltip;
             }
             break;
         case ShortcutItem::IsCategory:

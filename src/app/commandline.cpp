@@ -32,7 +32,7 @@
 using namespace Qt::StringLiterals;
 
 constexpr quint32 CommandOptionsMagic     = 0x46594f50;
-constexpr quint8 CommandOptionsVersion    = 2;
+constexpr quint8 CommandOptionsVersion    = 3;
 constexpr qsizetype MaxCommandOptionsSize = 4UL * 1024 * 1024;
 
 namespace {
@@ -49,6 +49,7 @@ enum CommandOption : uint16_t // NOLINT
     RandomTrack,
     RandomAlbum,
     StopAfterCurrent,
+    ExecuteCommand,
 };
 
 #ifdef Q_OS_WIN
@@ -173,6 +174,7 @@ CommandLine::ParseResult CommandLine::parse()
 {
     m_files.clear();
     m_message.clear();
+    m_command.clear();
 
     m_seekTime             = 0;
     m_volume               = 0.0;
@@ -196,6 +198,7 @@ CommandLine::ParseResult CommandLine::parse()
         {.name = FY_NATIVE_CLI_TEXT("help"), .has_arg = no_argument, .flag = nullptr, .val = 'h'},
         {.name = FY_NATIVE_CLI_TEXT("version"), .has_arg = no_argument, .flag = nullptr, .val = 'v'},
         {.name = FY_NATIVE_CLI_TEXT("skip-single"), .has_arg = no_argument, .flag = nullptr, .val = 'x'},
+        {.name = FY_NATIVE_CLI_TEXT("command"), .has_arg = required_argument, .flag = nullptr, .val = ExecuteCommand},
         {.name = FY_NATIVE_CLI_TEXT("play-pause"), .has_arg = no_argument, .flag = nullptr, .val = 't'},
         {.name = FY_NATIVE_CLI_TEXT("play"), .has_arg = no_argument, .flag = nullptr, .val = 'p'},
         {.name = FY_NATIVE_CLI_TEXT("pause"), .has_arg = no_argument, .flag = nullptr, .val = 'u'},
@@ -227,6 +230,7 @@ CommandLine::ParseResult CommandLine::parse()
                              "%4:\n"
                              "  -h, --help                       %5\n"
                              "  -v, --version                    %6\n"
+                             "      --command <id>               %32\n"
                              "\n"
                              "%7:\n"
                              "  -t, --play-pause                 %8\n"
@@ -299,7 +303,8 @@ CommandLine::ParseResult CommandLine::parse()
                     QObject::tr("Playback mode options"), QObject::tr("Set repeat: off, playlist, album, or track"),
                     QObject::tr("Set shuffle: off, tracks, albums, or random"),
                     QObject::tr("Stop after current track: on, off, or toggle"), QObject::tr("Arguments"),
-                    QObject::tr("Files, directories, or HTTP(S) URLs to open"));
+                    QObject::tr("Files, directories, or HTTP(S) URLs to open"),
+                    QObject::tr("Execute a command alias or action ID in the active context"));
                 return ParseResult::ExitSuccess;
             }
             case 'v': {
@@ -308,6 +313,17 @@ CommandLine::ParseResult CommandLine::parse()
             }
             case 'x':
                 m_skipSingle = true;
+                break;
+            case ExecuteCommand:
+                if(!m_command.isEmpty()) {
+                    m_message = QObject::tr("The command option can only be specified once.");
+                    return ParseResult::ExitFailure;
+                }
+                m_command = decodeName(optarg).trimmed();
+                if(m_command.isEmpty()) {
+                    m_message = QObject::tr("Command must not be empty.");
+                    return ParseResult::ExitFailure;
+                }
                 break;
             case 't':
                 if(!setPlayerAction(PlayerAction::PlayPause)) {
@@ -492,6 +508,11 @@ QString CommandLine::message() const
     return m_message;
 }
 
+QString CommandLine::command() const
+{
+    return m_command;
+}
+
 std::optional<uint64_t> CommandLine::parseSeekTime(const QStringView value)
 {
     if(value.isEmpty() || value.trimmed() != value) {
@@ -542,7 +563,7 @@ std::optional<uint64_t> CommandLine::parseSeekTime(const QStringView value)
 
 bool CommandLine::empty() const
 {
-    return m_files.empty() && !m_skipSingle && m_playerAction == PlayerAction::None
+    return m_files.empty() && m_command.isEmpty() && !m_skipSingle && m_playerAction == PlayerAction::None
         && m_volumeAction == VolumeAction::None && m_repeatMode == RepeatMode::Unchanged
         && m_shuffleMode == ShuffleMode::Unchanged && m_stopAfterCurrentMode == StopAfterCurrentMode::Unchanged;
 }
@@ -613,6 +634,7 @@ QByteArray CommandLine::saveOptions() const
     stream << static_cast<quint8>(m_repeatMode);
     stream << static_cast<quint8>(m_shuffleMode);
     stream << static_cast<quint8>(m_stopAfterCurrentMode);
+    stream << m_command;
     stream << static_cast<quint32>(m_files.size());
 
     for(const QUrl& file : m_files) {
@@ -643,6 +665,7 @@ bool CommandLine::loadOptions(const QByteArray& options)
     quint8 repeatMode{0};
     quint8 shuffleMode{0};
     quint8 stopAfterCurrentMode{0};
+    QString command;
     quint32 fileCount{0};
 
     stream >> magic;
@@ -660,9 +683,14 @@ bool CommandLine::loadOptions(const QByteArray& options)
     stream >> repeatMode;
     stream >> shuffleMode;
     stream >> stopAfterCurrentMode;
+    stream >> command;
     stream >> fileCount;
 
     if(stream.status() != QDataStream::Ok) {
+        return false;
+    }
+
+    if(!command.isEmpty() && command.trimmed().isEmpty()) {
         return false;
     }
 
@@ -707,6 +735,7 @@ bool CommandLine::loadOptions(const QByteArray& options)
     }
 
     m_files                = std::move(files);
+    m_command              = command.trimmed();
     m_skipSingle           = skipSingle;
     m_playerAction         = static_cast<PlayerAction>(playerAction);
     m_seekTime             = static_cast<uint64_t>(seekTime);

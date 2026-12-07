@@ -99,6 +99,7 @@ public:
     ParseResult parse();
 
     [[nodiscard]] QString message() const;
+    [[nodiscard]] QString command() const;
     [[nodiscard]] static std::optional<uint64_t> parseSeekTime(QStringView value);
 
     [[nodiscard]] bool empty() const;
@@ -125,6 +126,7 @@ private:
 #endif
     QList<QUrl> m_files;
     QString m_message;
+    QString m_command;
     uint64_t m_seekTime;
     double m_volume;
     bool m_skipSingle;

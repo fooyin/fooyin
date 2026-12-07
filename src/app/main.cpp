@@ -207,9 +207,11 @@ void parseCmdOptions(Fooyin::Application& app, Fooyin::GuiApplication& guiApp, c
         app.playerController()->setPlayMode(playMode);
     }
 
-    const auto files = cmdLine.files();
-    if(!files.empty()) {
+    if(const auto files = cmdLine.files(); !files.empty()) {
         guiApp.openFiles(files);
+    }
+    if(const auto command = cmdLine.command(); !command.isEmpty()) {
+        guiApp.executeCommand(command);
     }
 }
 } // namespace

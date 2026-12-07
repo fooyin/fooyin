@@ -401,6 +401,19 @@ void GuiApplication::openFiles(const QList<QUrl>& files)
         [this, files]() { openFilesNow(files); }, Qt::SingleShotConnection);
 }
 
+void GuiApplication::executeCommand(const QString& commandId) const
+{
+    const auto resolved = ScriptCommandHandler::resolveCommand(commandId);
+    if(!resolved || (resolved->type == ScriptCommandAliasType::Action && !m_actionManager->command(Id{resolved->id}))) {
+        qCWarning(GUI_APP) << "Unknown command:" << commandId;
+        return;
+    }
+
+    if(!m_scriptCommandHandler->execute(commandId, ScriptCommandTarget::FollowActiveContext, m_mainWindow.get())) {
+        qCWarning(GUI_APP) << "Command is currently unavailable:" << commandId;
+    }
+}
+
 void GuiApplication::savePlaylist(const UId& playlistId) const
 {
     // Let QMenu finish activating the action before opening a native dialog (QTBUG-106718)

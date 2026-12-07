@@ -103,6 +103,7 @@ public:
 
     void raise();
     void openFiles(const QList<QUrl>& files);
+    void executeCommand(const QString& commandId) const;
     void savePlaylist(const UId& playlistId) const;
     void setVolume(double volume) const;
     void increaseVolume() const;
