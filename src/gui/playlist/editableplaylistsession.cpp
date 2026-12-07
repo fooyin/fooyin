@@ -270,6 +270,13 @@ void EditablePlaylistSession::setupConnections(PlaylistWidgetSessionHost& sessio
         [widget, this](const MoveOperation& operation) { tracksMoved(widgetSessionHost(widget), operation); });
     QObject::connect(widget->playlistModel(), &QAbstractItemModel::modelReset, widget,
                      [widget, this]() { resetTree(widgetSessionHost(widget)); });
+    QObject::connect(widget->playlistModel(), &PlaylistModel::trackGroupAboutToBeReinserted, widget,
+                     [widget, this]() { m_groupSelection = selectedPlaylistEntries(widgetSessionHost(widget)); });
+    QObject::connect(widget->playlistModel(), &PlaylistModel::trackGroupApplied, widget, [widget, this]() {
+        if(const auto selection = std::exchange(m_groupSelection, {})) {
+            restoreSelectedPlaylistEntries(widgetSessionHost(widget), *selection);
+        }
+    });
 
     QObject::connect(
         widget->playlistController()->playlistHandler(), &PlaylistHandler::activePlaylistChanged, widget, [widget]() {
@@ -776,57 +783,54 @@ void EditablePlaylistSession::handleTracksChanged(PlaylistWidgetSessionHost& ses
     clearSearch();
     Q_EMIT widget->changeSearch({});
 
-    auto restoreViewState
-        = [&host, currentPlaylist, viewState, allNew](int currentIndex, const std::vector<int>& selectedIndexes) {
-              if(host.playlistView()->hasActiveInlineEditor() || !currentPlaylist) {
-                  return;
-              }
+    auto restoreViewState = [&host, currentPlaylist, viewState, allNew](const EntrySelection& selection) {
+        if(host.playlistView()->hasActiveInlineEditor() || !currentPlaylist) {
+            return;
+        }
 
-              QModelIndex topIndex;
-              if(currentPlaylist->trackCount() > 0 && viewState.topIndex >= 0) {
-                  topIndex = host.playlistModel()->indexAtPlaylistIndex(viewState.topIndex, false);
-              }
+        QModelIndex topIndex;
+        if(currentPlaylist->trackCount() > 0 && viewState.topIndex >= 0) {
+            topIndex = host.playlistModel()->indexAtPlaylistIndex(viewState.topIndex, false);
+        }
 
-              if(allNew) {
-                  host.playlistView()->playlistReset();
-                  host.playlistView()->scrollToTop();
-                  return;
-              }
+        if(allNew) {
+            host.playlistView()->playlistReset();
+            host.playlistView()->scrollToTop();
+            return;
+        }
 
-              host.playlistView()->playlistReset();
+        host.playlistView()->playlistReset();
 
-              restoreSelectedPlaylistIndexes(host, selectedIndexes);
-              if(currentIndex >= 0) {
-                  const QModelIndex index = host.playlistModel()->indexAtPlaylistIndex(currentIndex, true);
-                  if(index.isValid()) {
-                      host.playlistView()->selectionModel()->setCurrentIndex(index, QItemSelectionModel::NoUpdate);
-                  }
-              }
+        // rows may have moved since, so we restore by entry
+        // skip if a selection already exists
+        if(!host.playlistView()->selectionModel()->hasSelection()) {
+            restoreSelectedPlaylistEntries(host, selection);
+        }
 
-              if(topIndex.isValid()) {
-                  host.playlistView()->scrollTo(topIndex, PlaylistView::PositionAtTop);
-                  host.playlistView()->verticalScrollBar()->setValue(viewState.scrollPos);
-              }
-          };
-
-    int currentIndex{-1};
-    if(host.playlistView()->currentIndex().isValid()) {
-        currentIndex = host.playlistView()->currentIndex().data(PlaylistItem::Index).toInt();
-    }
-    const std::vector<int> selectedIndexes = selectedPlaylistIndexes(host);
-
-    auto finishTrackChange
-        = [hostPtr = &host, this, currentPlaylist, currentIndex, selectedIndexes, restoreViewState]() {
-              if(hostPtr->playlistController()->currentPlaylist() != currentPlaylist) {
-                  return;
-              }
-
-              restoreViewState(currentIndex, selectedIndexes);
-              syncTrackChangeState(*hostPtr, hostPtr->playlistModel()->playingTrack().indexInPlaylist);
-          };
+        if(topIndex.isValid()) {
+            host.playlistView()->scrollTo(topIndex, PlaylistView::PositionAtTop);
+            host.playlistView()->verticalScrollBar()->setValue(viewState.scrollPos);
+        }
+    };
 
     const int changedTrackCount = static_cast<int>(indexes.size());
-    if(indexes.empty() || changedTrackCount > 500 || changedTrackCount > (currentPlaylist->trackCount() / 2)) {
+    const bool reload
+        = indexes.empty() || changedTrackCount > 500 || changedTrackCount > (currentPlaylist->trackCount() / 2);
+
+    // we only need to restore the selection after a full reload
+    // since setupConnections deals with it in the trackGroupApplied case
+    const EntrySelection selection = reload ? selectedPlaylistEntries(host) : EntrySelection{};
+
+    auto finishTrackChange = [hostPtr = &host, this, currentPlaylist, selection, restoreViewState]() {
+        if(hostPtr->playlistController()->currentPlaylist() != currentPlaylist) {
+            return;
+        }
+
+        restoreViewState(selection);
+        syncTrackChangeState(*hostPtr, hostPtr->playlistModel()->playingTrack().indexInPlaylist);
+    };
+
+    if(reload) {
         QObject::connect(host.playlistModel(), &PlaylistModel::playlistLoaded, widget, finishTrackChange,
                          Qt::SingleShotConnection);
         host.resetModelThrottled();

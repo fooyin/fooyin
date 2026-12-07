@@ -23,6 +23,8 @@
 
 #include <core/playlist/playlistchangeset.h>
 
+#include <optional>
+
 class QWidget;
 
 namespace Fooyin {
@@ -124,6 +126,7 @@ private:
     int m_dropIndex;
     int m_currentIndex;
     uint64_t m_sortRequestToken;
+    std::optional<EntrySelection> m_groupSelection;
 
     QAction* m_undoAction;
     QAction* m_redoAction;

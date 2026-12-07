@@ -2126,6 +2126,8 @@ void PlaylistModel::populateTrackGroup(PendingData data)
         return;
     }
 
+    Q_EMIT trackGroupAboutToBeReinserted();
+
     if(!m_indexesPendingRemoval.empty()) {
         const ParentChildRangesList indexGroups = determineRowGroups(m_indexesPendingRemoval);
 
