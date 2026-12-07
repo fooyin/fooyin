@@ -39,11 +39,10 @@ constexpr auto RightCaptionWidth     = 190;
 constexpr auto CaptionPadding        = 8;
 constexpr auto ColumnIconPadding     = 4;
 constexpr auto DefaultColumnIconSize = 36;
-constexpr auto SavedBadgeMinSize     = 7;
-constexpr auto SavedBadgeMaxSize     = 20;
-constexpr auto SavedBadgeCellSize    = 14;
-constexpr auto SavedBadgeMargin      = 3;
-constexpr auto SavedBadgeItemMargin  = 8;
+constexpr auto BadgeMinSize          = 14;
+constexpr auto BadgeMaxSize          = 20;
+constexpr auto BadgeCellSize         = 14;
+constexpr auto BadgeMargin           = 3;
 
 namespace Fooyin::RadioBrowser {
 namespace {
@@ -70,7 +69,7 @@ QRect columnIconRect(const QStyleOptionViewItem& option)
     const int iconSize = columnIconSize(option);
     QRect rect{option.rect.left() + ColumnIconPadding, option.rect.top() + ColumnIconPadding, iconSize, iconSize};
     rect.moveTop(option.rect.top() + std::max(0, (option.rect.height() - iconSize) / 2));
-    return rect;
+    return QStyle::visualRect(option.direction, option.rect, rect);
 }
 
 QRect iconRect(const QStyleOptionViewItem& option, ExpandedTreeView::CaptionDisplay captions, const QMargins& margins)
@@ -225,57 +224,38 @@ void drawIconInRect(QPainter* painter, const QStyleOptionViewItem& option, const
     Gui::drawRoundedPixmap(*painter, target, Qt::AlignCenter, pixmap, iconRadius);
 }
 
-QRect savedBadgeRect(const QRect& anchor)
+QRect columnBadgeRect(const QStyleOptionViewItem& option)
 {
-    if(anchor.isEmpty()) {
-        return {};
-    }
-
-    const int anchorSize = std::min(anchor.width(), anchor.height());
-    const int size       = std::min(
-        std::clamp(static_cast<int>(std::round(anchorSize * 0.5)), SavedBadgeMinSize, SavedBadgeMaxSize), anchorSize);
-    return {anchor.right() - size + 1 - SavedBadgeMargin, anchor.top() + SavedBadgeMargin, size, size};
+    const int size = std::min(BadgeCellSize, std::max(0, option.rect.height() - (2 * BadgeMargin)));
+    const QRect rect{option.rect.right() - size - BadgeMargin, option.rect.top() + ((option.rect.height() - size) / 2),
+                     size, size};
+    return QStyle::visualRect(option.direction, option.rect, rect);
 }
 
-int savedBadgeSizeForAnchor(const QRect& anchor)
+QRect iconBadgeRect(const QStyleOptionViewItem& option, ExpandedTreeView::CaptionDisplay captions, bool hasIcon,
+                    const QMargins& margins, bool playing)
 {
-    if(anchor.isEmpty()) {
-        return 0;
+    QRect anchor = hasIcon ? iconRect(option, captions, margins) : option.rect;
+    int size     = std::clamp(std::min(anchor.width(), anchor.height()) / 2, BadgeMinSize, BadgeMaxSize);
+    if(captions == ExpandedTreeView::CaptionDisplay::Right) {
+        anchor = option.rect;
+        size   = std::max(
+            0, std::min({size, anchor.width() - (2 * BadgeMargin), (anchor.height() - (3 * BadgeMargin)) / 2}));
+        const int y = playing ? anchor.bottom() - size + 1 - BadgeMargin : anchor.top() + BadgeMargin;
+        return QStyle::visualRect(option.direction, anchor, {anchor.right() - size + 1 - BadgeMargin, y, size, size});
     }
 
-    const int anchorSize = std::min(anchor.width(), anchor.height());
-    return std::min(std::clamp(static_cast<int>(std::round(anchorSize * 0.5)), SavedBadgeMinSize, SavedBadgeMaxSize),
-                    anchorSize);
+    if(anchor.width() < (2 * size) + (3 * BadgeMargin)) {
+        anchor = option.rect;
+    }
+
+    size = std::max(0, std::min({size, (anchor.width() - (3 * BadgeMargin)) / 2, anchor.height() - (2 * BadgeMargin)}));
+
+    const int x = playing ? anchor.left() + BadgeMargin : anchor.right() - size + 1 - BadgeMargin;
+    return QStyle::visualRect(option.direction, anchor, {x, anchor.top() + BadgeMargin, size, size});
 }
 
-QRect savedBadgeRectForColumn(const QStyleOptionViewItem& option, bool hasIcon)
-{
-    if(hasIcon) {
-        return savedBadgeRect(columnIconRect(option));
-    }
-
-    const int size = std::min(SavedBadgeCellSize, std::max(0, option.rect.height() - (2 * SavedBadgeMargin)));
-    return {option.rect.right() - size - SavedBadgeMargin, option.rect.top() + ((option.rect.height() - size) / 2),
-            size, size};
-}
-
-QRect savedBadgeRectForIconItem(const QStyleOptionViewItem& option, ExpandedTreeView::CaptionDisplay captions,
-                                bool hasIcon, const QMargins& margins)
-{
-    if(hasIcon && captions == ExpandedTreeView::CaptionDisplay::Bottom) {
-        return savedBadgeRect(iconRect(option, captions, margins));
-    }
-
-    const int size = savedBadgeSizeForAnchor(hasIcon ? iconRect(option, captions, margins) : option.rect);
-    if(size <= 0 || option.rect.isEmpty()) {
-        return {};
-    }
-
-    return {option.rect.right() - size - SavedBadgeItemMargin, option.rect.bottom() - size - SavedBadgeItemMargin, size,
-            size};
-}
-
-void drawSavedBadge(QPainter* painter, const QStyleOptionViewItem& option, const QRect& rect)
+void drawStationBadge(QPainter* painter, const QStyleOptionViewItem& option, const QRect& rect, const char* iconName)
 {
     if(rect.isEmpty()) {
         return;
@@ -295,12 +275,12 @@ void drawSavedBadge(QPainter* painter, const QStyleOptionViewItem& option, const
     painter->setBrush(background);
     painter->drawEllipse(rect);
 
-    const int iconInset   = std::max(2, rect.width() / 4);
+    const bool playing    = QLatin1StringView{iconName} == QLatin1StringView{Constants::Icons::Play};
+    const int iconInset   = std::max(2, rect.width() / (playing ? 8 : 4));
     const QRectF iconRect = QRectF{rect}.adjusted(iconInset, iconInset, -iconInset, -iconInset);
-
     if(iconRect.width() >= 6 && iconRect.height() >= 6) {
-        Gui::drawItemViewIcon(painter, option, Gui::iconFromTheme(Constants::Icons::Bookmarks),
-                              iconRect.toAlignedRect(), Qt::AlignCenter, QPalette::HighlightedText);
+        Gui::drawItemViewIcon(painter, option, Gui::iconFromTheme(iconName), iconRect.toAlignedRect(), Qt::AlignCenter,
+                              QPalette::HighlightedText);
     }
 
     painter->restore();
@@ -320,7 +300,8 @@ void drawElidedText(QPainter* painter, const QStyleOptionViewItem& option, const
 
     painter->setFont(font);
     painter->setPen(colour);
-    painter->drawText(rect, alignment | Qt::AlignVCenter | Qt::TextSingleLine, elided);
+    painter->drawText(
+        rect, QStyle::visualAlignment(option.direction, alignment) | Qt::AlignVCenter | Qt::TextSingleLine, elided);
 }
 
 void drawCaptionLines(QPainter* painter, const QStyleOptionViewItem& option, QRect rect,
@@ -382,17 +363,19 @@ QRect columnTextRect(const QStyleOptionViewItem& option, bool hasIcon, bool hasS
 {
     QRect rect{option.rect};
 
-    const QStyle* style  = option.widget ? option.widget->style() : QApplication::style();
-    const int margin     = style->pixelMetric(QStyle::PM_FocusFrameHMargin, &option, option.widget);
-    const auto rectRight = hasIcon ? columnIconRect(option).right() : option.rect.left();
+    const QStyle* style = option.widget ? option.widget->style() : QApplication::style();
+    const int margin    = style->pixelMetric(QStyle::PM_FocusFrameHMargin, &option, option.widget);
+    const auto rectRight
+        = hasIcon ? option.rect.left() + ColumnIconPadding + columnIconSize(option) - 1 : option.rect.left();
 
     rect.setLeft(rectRight + (2 * ColumnIconPadding));
     rect.adjust(margin, 0, -margin, 0);
-    if(hasSavedBadge && !hasIcon) {
-        rect.setRight(std::min(rect.right(), savedBadgeRectForColumn(option, hasIcon).left() - ColumnIconPadding));
+    if(hasSavedBadge) {
+        rect.setRight(std::min(rect.right(), option.rect.right() - columnBadgeRect(option).width() - BadgeMargin
+                                                 - ColumnIconPadding));
     }
 
-    return rect;
+    return QStyle::visualRect(option.direction, option.rect, rect);
 }
 
 void drawColumnItem(QPainter* painter, const QStyleOptionViewItem& option, const QModelIndex& index, const QIcon& icon,
@@ -416,11 +399,24 @@ void drawColumnItem(QPainter* painter, const QStyleOptionViewItem& option, const
         drawIconInRect(painter, opt, icon, columnIconRect(opt), iconRadius, true);
     }
 
+    QRect textRect = columnTextRect(opt, hasIcon, hasSavedBadge);
+    if(index.column() == Station && index.data(RadioBrowserModel::CurrentStationRole).toBool()) {
+        const int size = std::min(BadgeCellSize, textRect.height());
+        QRect playingRect{textRect.left(), textRect.top() + ((textRect.height() - size) / 2), size, size};
+        if(opt.direction == Qt::RightToLeft) {
+            playingRect.moveRight(textRect.right());
+            textRect.setRight(playingRect.left() - ColumnIconPadding);
+        }
+        else {
+            textRect.setLeft(playingRect.right() + ColumnIconPadding);
+        }
+        Gui::drawItemViewIcon(painter, opt, Gui::iconFromTheme(Constants::Icons::Play), playingRect);
+    }
+
     const QString text = index.data(Qt::DisplayRole).toString();
-    drawElidedText(painter, opt, columnTextRect(opt, hasIcon, hasSavedBadge), text, Qt::AlignLeft, QPalette::Text,
-                   opt.font);
+    drawElidedText(painter, opt, textRect, text, Qt::AlignLeading, QPalette::Text, opt.font);
     if(hasSavedBadge) {
-        drawSavedBadge(painter, opt, savedBadgeRectForColumn(opt, hasIcon));
+        drawStationBadge(painter, opt, columnBadgeRect(opt), Constants::Icons::Bookmarks);
     }
 
     painter->restore();
@@ -487,11 +483,31 @@ void RadioStationDelegate::paint(QPainter* painter, const QStyleOptionViewItem& 
         drawIconInRect(painter, opt, icon, iconRect(opt, captions, m_iconMargins), m_iconCornerRadius,
                        m_uniformStationIcons);
     }
+
+    const QRect playingRect = iconBadgeRect(opt, captions, hasIcon, m_iconMargins, true);
+    const QRect savedRect   = iconBadgeRect(opt, captions, hasIcon, m_iconMargins, false);
+    if(textRect.intersects(playingRect)) {
+        const bool trailing = captions == ExpandedTreeView::CaptionDisplay::Right;
+        if((opt.direction == Qt::RightToLeft) != trailing) {
+            textRect.setRight(playingRect.left() - BadgeMargin);
+        }
+        else {
+            textRect.setLeft(playingRect.right() + BadgeMargin);
+        }
+    }
+
+    if(index.data(RadioBrowserModel::CurrentStationRole).toBool()) {
+        drawStationBadge(painter, opt, playingRect, Constants::Icons::Play);
+    }
     if(hasSavedBadge) {
-        const QRect badgeRect = savedBadgeRectForIconItem(opt, captions, hasIcon, m_iconMargins);
-        drawSavedBadge(painter, opt, badgeRect);
-        if(textRect.intersects(badgeRect)) {
-            textRect.setRight(badgeRect.left() - SavedBadgeMargin);
+        drawStationBadge(painter, opt, savedRect, Constants::Icons::Bookmarks);
+        if(textRect.intersects(savedRect)) {
+            if(opt.direction == Qt::RightToLeft) {
+                textRect.setLeft(savedRect.right() + BadgeMargin);
+            }
+            else {
+                textRect.setRight(savedRect.left() - BadgeMargin);
+            }
         }
     }
 
@@ -524,6 +540,8 @@ QSize RadioStationDelegate::sizeHint(const QStyleOptionViewItem& option, const Q
     const int captionLines
         = std::max(static_cast<int>(index.data(RadioBrowserModel::IconCaptionLinesRole).toStringList().size()),
                    index.data(RadioBrowserModel::IconCaptionLineCountRole).toInt());
-    return applyHeightOverride(iconItemSize(option, iconView->captionDisplay(), captionLines, m_iconMargins));
+    QSize size = iconItemSize(option, iconView->captionDisplay(), captionLines, m_iconMargins);
+    size.setWidth(std::max(size.width(), (2 * BadgeMinSize) + (3 * BadgeMargin)));
+    return applyHeightOverride(size);
 }
 } // namespace Fooyin::RadioBrowser

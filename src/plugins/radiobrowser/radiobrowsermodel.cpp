@@ -203,6 +203,8 @@ QVariant RadioBrowserModel::data(const QModelIndex& index, const int role) const
         }
         case SavedStationRole:
             return m_showSavedIndicators && isSavedStation(station);
+        case CurrentStationRole:
+            return isCurrentStation(station);
         default:
             break;
     }
@@ -595,7 +597,7 @@ void RadioBrowserModel::setCurrentStation(const RadioStation& station)
         const RadioStation& rowStation = m_stations.at(row);
         if(isCurrentStation(rowStation) || previousStation.sameCurrentStationIdentity(rowStation)) {
             Q_EMIT dataChanged(index(row, 0), index(row, columnCount({}) - 1),
-                               {Qt::BackgroundRole, IconBackgroundRole});
+                               {Qt::BackgroundRole, IconBackgroundRole, CurrentStationRole});
         }
     }
 }

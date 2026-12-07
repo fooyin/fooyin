@@ -59,6 +59,7 @@ public:
         IconCaptionLineCountRole,
         IconBackgroundRole,
         SavedStationRole,
+        CurrentStationRole,
     };
 
     explicit RadioBrowserModel(QObject* parent = nullptr);
