@@ -210,7 +210,7 @@ enum GuiInternalSettings : uint32_t
     SystemPalette                            = 9 | Type::Variant,
     WindowTitleTrackScript                   = 10 | Type::String,
     TrackCoverPaths                          = 11 | Type::Variant,
-    PixmapCacheSize                          = 12 | Type::Int,
+    ArtworkCacheSize                         = 12 | Type::Int,
     EditableLayoutMargin                     = 13 | Type::Int,
     ShowTrayIcon                             = 14 | Type::Bool,
     TrayOnClose                              = 15 | Type::Bool,
@@ -259,6 +259,7 @@ enum GuiInternalSettings : uint32_t
     GlobalBackground                         = 58 | Type::Variant,
     CoverFlowCacheSize                       = 59 | Type::Int,
     ArtworkColours                           = 60 | Type::Int,
+    GlobalPixmapCacheSize                    = 61 | Type::Int,
 };
 Q_ENUM_NS(GuiInternalSettings)
 } // namespace Settings::Gui::Internal

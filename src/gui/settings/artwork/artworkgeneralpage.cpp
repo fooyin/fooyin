@@ -71,7 +71,7 @@ private:
     QLabel* m_artworkStyleHint;
 
     ScriptLineEdit* m_thumbnailGroupScript;
-    QSpinBox* m_pixmapCache;
+    QSpinBox* m_artworkCache;
     QSpinBox* m_coverFlowCache;
     QLabel* m_cacheSizeLabel;
 };
@@ -88,7 +88,7 @@ ArtworkPageWidget::ArtworkPageWidget(SettingsManager* settings, CoverRepository*
              "for more consistent results."),
           this)}
     , m_thumbnailGroupScript{new ScriptLineEdit(this)}
-    , m_pixmapCache{new QSpinBox(this)}
+    , m_artworkCache{new QSpinBox(this)}
     , m_coverFlowCache{new QSpinBox(this)}
     , m_cacheSizeLabel{new QLabel(this)}
 {
@@ -149,11 +149,14 @@ ArtworkPageWidget::ArtworkPageWidget(SettingsManager* settings, CoverRepository*
     auto* cacheGroupBox = new QGroupBox(tr("Cache"), this);
     auto* cacheLayout   = new QGridLayout(cacheGroupBox);
 
-    auto* pixmapCacheLabel = new QLabel(tr("Pixmap cache size") + u":"_s, this);
+    const auto artworkCacheTooltip
+        = tr("Memory limit for cached covers and artwork thumbnails shared across the application");
+    auto* artworkCacheLabel = new QLabel(tr("Artwork cache size") + u":"_s, this);
+    artworkCacheLabel->setToolTip(artworkCacheTooltip);
 
-    m_pixmapCache->setMinimum(10);
-    m_pixmapCache->setMaximum(1000);
-    m_pixmapCache->setSuffix(u" MB"_s);
+    m_artworkCache->setToolTip(artworkCacheTooltip);
+    m_artworkCache->setRange(10, 1000);
+    m_artworkCache->setSuffix(u" MiB"_s);
 
     const auto coverFlowCacheTooltip
         = tr("Maximum memory used for scaled artwork and reflections in each cover flow widget");
@@ -172,8 +175,8 @@ ArtworkPageWidget::ArtworkPageWidget(SettingsManager* settings, CoverRepository*
     });
 
     int row{0};
-    cacheLayout->addWidget(pixmapCacheLabel, row, 0);
-    cacheLayout->addWidget(m_pixmapCache, row++, 1);
+    cacheLayout->addWidget(artworkCacheLabel, row, 0);
+    cacheLayout->addWidget(m_artworkCache, row++, 1);
     cacheLayout->addWidget(coverFlowCacheLabel, row, 0);
     cacheLayout->addWidget(m_coverFlowCache, row++, 1);
     cacheLayout->addWidget(m_cacheSizeLabel, row, 0);
@@ -209,7 +212,7 @@ void ArtworkPageWidget::load()
         m_preferDirectory->setChecked(true);
     }
 
-    m_pixmapCache->setValue(m_settings->value<Settings::Gui::Internal::PixmapCacheSize>());
+    m_artworkCache->setValue(m_settings->value<Settings::Gui::Internal::ArtworkCacheSize>());
     m_coverFlowCache->setValue(m_settings->value<Settings::Gui::Internal::CoverFlowCacheSize>());
     m_thumbnailGroupScript->setScript(m_settings->value<Settings::Gui::Internal::TrackCoverThumbnailGroupScript>());
     updateCacheSize();
@@ -224,7 +227,7 @@ void ArtworkPageWidget::apply()
 
     m_settings->set<Settings::Gui::Internal::TrackCoverSourcePreference>(static_cast<int>(sourcePref));
     m_settings->set<Settings::Gui::Internal::TrackCoverThumbnailGroupScript>(m_thumbnailGroupScript->text());
-    m_settings->set<Settings::Gui::Internal::PixmapCacheSize>(m_pixmapCache->value());
+    m_settings->set<Settings::Gui::Internal::ArtworkCacheSize>(m_artworkCache->value());
     m_settings->set<Settings::Gui::Internal::CoverFlowCacheSize>(m_coverFlowCache->value());
 }
 
@@ -233,7 +236,7 @@ void ArtworkPageWidget::reset()
     m_settings->reset<Settings::Gui::Internal::ArtworkColours>();
     m_settings->reset<Settings::Gui::Internal::TrackCoverSourcePreference>();
     m_settings->reset<Settings::Gui::Internal::TrackCoverThumbnailGroupScript>();
-    m_settings->reset<Settings::Gui::Internal::PixmapCacheSize>();
+    m_settings->reset<Settings::Gui::Internal::ArtworkCacheSize>();
     m_settings->reset<Settings::Gui::Internal::CoverFlowCacheSize>();
 }
 

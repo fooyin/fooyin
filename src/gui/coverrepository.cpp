@@ -697,8 +697,8 @@ CoverRepositoryPrivate::CoverRepositoryPrivate(CoverRepository* self, std::share
         m_coverCache.setMaxCost(sizeMb * 1024LL * 1024LL);
     };
 
-    updateCache(m_settings->value<Settings::Gui::Internal::PixmapCacheSize>());
-    m_settings->subscribe<Settings::Gui::Internal::PixmapCacheSize>(m_self, updateCache);
+    updateCache(m_settings->value<Settings::Gui::Internal::ArtworkCacheSize>());
+    m_settings->subscribe<Settings::Gui::Internal::ArtworkCacheSize>(m_self, updateCache);
 
     m_settings->subscribe<Settings::Gui::Internal::TrackCoverPaths>(m_self, [this](const QVariant& var) {
         auto paths                    = var.value<CoverPaths>();

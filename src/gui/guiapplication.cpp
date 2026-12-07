@@ -968,6 +968,12 @@ void GuiApplication::setupConnections()
     });
 
     m_settings->subscribe<Settings::Gui::Internal::ImageAllocationLimit>(m_settings, &QImageReader::setAllocationLimit);
+
+    const auto updateGlobalPixmapCache = [](int sizeMiB) {
+        QPixmapCache::setCacheLimit(std::clamp(sizeMiB, 1, 1024) * 1024);
+    };
+    updateGlobalPixmapCache(m_settings->value<Settings::Gui::Internal::GlobalPixmapCacheSize>());
+    m_settings->subscribe<Settings::Gui::Internal::GlobalPixmapCacheSize>(this, updateGlobalPixmapCache);
 }
 
 void GuiApplication::initialisePlugins()

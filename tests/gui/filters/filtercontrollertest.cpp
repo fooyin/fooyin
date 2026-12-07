@@ -155,7 +155,7 @@ void registerMinimalGuiSettings(SettingsManager& settings)
     settings.createSetting<Settings::Gui::RatingEmptyStarSymbol>(defaultRatingEmptyStarSymbol(),
                                                                  u"Interface/RatingEmptyStarSymbol"_s);
     settings.createSetting<Settings::Gui::Internal::EditableLayoutMargin>(-1, u"Interface/EditableLayoutMargin"_s);
-    settings.createSetting<Settings::Gui::Internal::PixmapCacheSize>(64, u"Interface/PixmapCacheSize"_s);
+    settings.createSetting<Settings::Gui::Internal::ArtworkCacheSize>(64, u"Interface/ArtworkCacheSize"_s);
     settings.createSetting<Settings::Gui::Internal::CoverFlowCacheSize>(
         Settings::Gui::Internal::DefaultCoverFlowCacheSize, u"Interface/CoverFlowCacheSize"_s);
     settings.createSetting<Settings::Gui::Internal::TrackCoverPaths>(QVariant::fromValue(CoverPaths{}),

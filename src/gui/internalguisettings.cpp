@@ -43,7 +43,8 @@
 
 using namespace Qt::StringLiterals;
 
-constexpr int PixmapCacheSize = 128;
+constexpr int ArtworkCacheSize      = 128;
+constexpr int GlobalPixmapCacheSize = 32;
 
 namespace Fooyin {
 namespace {
@@ -210,9 +211,18 @@ GuiSettings::GuiSettings(SettingsManager* settingsManager)
         u"[%date%|][%albumartist%|][%artist%|]$if2(%album%,%path%)"_s, u"Artwork/ThumbnailGroupScript"_s);
     m_settings->createSetting<Internal::PlaylistPlayingRowColour>(QVariant{}, u"PlaylistWidget/PlayingRowColour"_s);
     m_settings->createSetting<Internal::PlaylistPlayingRowFont>(QVariant{}, u"PlaylistWidget/PlayingRowFont"_s);
-    m_settings->createSetting<Internal::PixmapCacheSize>(PixmapCacheSize, u"Interface/PixmapCacheSize"_s);
+
+    if(!m_settings->fileContains(u"Interface/ArtworkCacheSize"_s)
+       && m_settings->fileContains(u"Interface/PixmapCacheSize"_s)) {
+        m_settings->fileSet(u"Interface/ArtworkCacheSize"_s, m_settings->fileValue(u"Interface/PixmapCacheSize"_s));
+    }
+    m_settings->fileRemove(u"Interface/PixmapCacheSize"_s);
+    m_settings->createSetting<Internal::ArtworkCacheSize>(ArtworkCacheSize, u"Interface/ArtworkCacheSize"_s);
+    m_settings->createSetting<Internal::GlobalPixmapCacheSize>(GlobalPixmapCacheSize,
+                                                               u"Interface/GlobalPixmapCacheSize"_s);
     m_settings->createSetting<Internal::CoverFlowCacheSize>(Internal::DefaultCoverFlowCacheSize,
                                                             u"Interface/CoverFlowCacheSize"_s);
+
     m_settings->createSetting<Internal::EditableLayoutMargin>(-1, u"Interface/EditableLayoutMargin"_s);
     m_settings->createSetting<Internal::ShowTrayIcon>(false, u"Interface/ShowTrayIcon"_s);
     m_settings->createSetting<Internal::TrayOnClose>(false, u"Interface/TrayOnClose"_s);

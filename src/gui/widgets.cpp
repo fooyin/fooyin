@@ -709,6 +709,18 @@ void Widgets::registerAdvancedSettings()
                                                .specialValueText = {}},
          .normalise   = {},
          .validate    = {}});
+    advancedSettingsRegistry->add<Settings::Gui::Internal::GlobalPixmapCacheSize>(
+        {.category    = {tr("Interface"), GuiApplication::tr("Display")},
+         .label       = tr("Global pixmap cache size"),
+         .description = tr("Memory limit for cached icons, scaled artwork and other rendered images shared across the "
+                           "application"),
+         .editor      = AdvancedSettingSpinBox{.minimum          = 1,
+                                               .maximum          = 1024,
+                                               .singleStep       = 1,
+                                               .suffix           = u" MiB"_s,
+                                               .specialValueText = {}},
+         .normalise   = {},
+         .validate    = {}});
     advancedSettingsRegistry->add<Settings::Gui::Internal::EditingMenuLevels>(
         {.category    = {tr("Interface"), tr("Layout Editing")},
          .label       = tr("Menu levels"),
