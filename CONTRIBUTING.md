@@ -86,7 +86,7 @@ We rely on contributors to follow this policy in good faith. We may ask whether 
 
 - Use the issue templates and provide clear reproduction steps for bugs.
 - Include relevant logs, screenshots, and system details.
-- Prefer to submit translations through [Hosted Weblate](https://hosted.weblate.org/projects/fooyin/) rather than a pull request.
+- Prefer to submit translations through [Codeberg Translate](https://translate.codeberg.org/projects/fooyin/) rather than a pull request.
 
 ## Security
 
