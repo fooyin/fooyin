@@ -4,7 +4,6 @@
 
 ### New Features
 
-- **Audio Conversion:** Add optional external and embedded CUE sheets for joined output ([#1747](https://github.com/fooyin/fooyin/issues/1747), [#1812](https://github.com/fooyin/fooyin/issues/1812))
 - **Interface**
   - Add spinning CD and vinyl styles to the Cover widget and Cover Flow
   - Add dynamic colour modes derived from the playing track’s artwork
@@ -12,6 +11,7 @@
   - Add a HSV colour picker and colour and gradient editor ([#1499](https://github.com/fooyin/fooyin/issues/1499))
   - Add artwork copy and paste support
 - **Library & Metadata**
+  - Add optional external and embedded CUE sheets for joined conversion output ([#1747](https://github.com/fooyin/fooyin/issues/1747), [#1812](https://github.com/fooyin/fooyin/issues/1812))
   - Add library statistics and listening history with custom breakdowns and stream metadata ([#984](https://github.com/fooyin/fooyin/issues/984))
   - Add track statistics management ([#1909](https://github.com/fooyin/fooyin/pull/1909))
   - Add library file and folder exclusions ([#356](https://github.com/fooyin/fooyin/issues/356))
@@ -31,28 +31,35 @@
   - Add optional contextual overlays to no-label Filter artwork views
   - Add optional selection rubber bands
   - Add widget style selection to Quick Setup
-  - Prompt to configure the library in empty library viewers
   - Use multi-column selectors for long option lists
   - Show album cover backgrounds in Filter expansion preview
   - Preserve pixel scrolling in Filters
   - Restore modifier hints for expanded layout move targets
   - Add configurable double-click actions to playlist widgets
+  - Switch tabs when dragging over them
   - Preserve layout window sizes when constraints change ([#1927](https://github.com/fooyin/fooyin/issues/1927))
   - Make the Log window a dialog with a close button ([#1900](https://github.com/fooyin/fooyin/issues/1900))
   - Improve inline artwork expansion transitions
-  - Accept all image formats supported by Qt when adding artwork ([#1963](https://github.com/fooyin/fooyin/issues/1963))
   - Disable locked splitter handles ([#1955](https://github.com/fooyin/fooyin/issues/1955))
   - Save settings to disk when Apply is clicked
+  - Show a badge for the playing station in Radio Browser
+- **Library & Metadata**
+  - Prompt to configure the library in empty library viewers
+  - Support parent directories in filename tag fill patterns
+  - Accept all image formats supported by Qt when adding artwork ([#1963](https://github.com/fooyin/fooyin/issues/1963))
+  - Separate artwork cache settings and expose the global pixmap cache limit in Advanced settings
   - Remove the Last.fm artwork source
-- **Audio & Playback:** Add an option to disable A–B repeat
-- **Library & Metadata:** Support parent directories in filename tag fill patterns
+  - Redesign the lyrics editor with playback line highlighting, global offsets, adjustable timing steps, and timestamp precision
+- **Playback & Control**
+  - Add `--command` to execute command aliases and action IDs in the active context
+  - Add an option to disable A–B repeat
 - **Performance**
   - Move database queries off the main thread
   - Defer Spectrogram image rebuilds while hidden
   - Read files in parallel during full library scans, with configurable limits
   - Release unused memory after full library scans
   - Reduce playlist update and scripting overhead ([#1959](https://github.com/fooyin/fooyin/pull/1959))
-  - Optimise item view painting and scrolling
+  - Optimise playlist rendering, item view painting, and scrolling ([#1960](https://github.com/fooyin/fooyin/pull/1960))
 - **Scrobbling**
   - Improve account isolation, metadata handling, Last.fm responses, rate limits, and retry behaviour
   - Limit statistics and loved synchronisation options to supported services
@@ -65,6 +72,7 @@
 - **Audio & Playback**
   - Fix fades at end of file and while buffering
   - Fix stream retention after gapless and crossfade transitions ([#1950](https://github.com/fooyin/fooyin/issues/1950))
+  - Fix PipeWire playback stuttering and unnecessary audio gaps during underrun concealment ([#1958](https://github.com/fooyin/fooyin/pull/1958))
 - **Filters**
   - Preserve selected row backgrounds on hover
   - Fix icon selection when dragging from empty space
@@ -78,8 +86,9 @@
   - Fix a crash when right-clicking the menu bar during layout editing ([#1925](https://github.com/fooyin/fooyin/issues/1925))
   - Fix palette updates in placeholder widgets
   - Always paint unplayed WaveBar backgrounds ([#1949](https://github.com/fooyin/fooyin/issues/1949))
-- **Library & Metadata:** Fix CUE scan reconciliation and preserve track identities, playlists, and statistics during migrations ([#1915](https://github.com/fooyin/fooyin/issues/1915))
-- **Metadata:** Preserve MP4 metadata when updating tags ([#1904](https://github.com/fooyin/fooyin/issues/1904))
+- **Library & Metadata**
+  - Fix CUE scan reconciliation and preserve track identities, playlists, and statistics during migrations ([#1915](https://github.com/fooyin/fooyin/issues/1915))
+  - Preserve MP4 metadata when updating tags ([#1904](https://github.com/fooyin/fooyin/issues/1904))
 - **Playlists**
   - Prevent following the current track during inline editing
   - Avoid saving temporary playlists ([#1912](https://github.com/fooyin/fooyin/issues/1912))
@@ -87,16 +96,18 @@
   - Fix CUE imports failing on unreadable image files ([#1934](https://github.com/fooyin/fooyin/issues/1934))
   - Fix stale group artwork after header refreshes ([#1961](https://github.com/fooyin/fooyin/pull/1961))
   - Fix a shutdown hang with an empty track script
+  - Preserve selection and focus across playlist updates, bulk edits, and group header context menus ([#1898](https://github.com/fooyin/fooyin/issues/1898))
 - **Radio Browser**
   - Fix the duplicate count in import summaries ([#1939](https://github.com/fooyin/fooyin/issues/1939))
   - Ignore invalid category names containing URLs
 
 ### Dev/API
 
-- **Interface:** Add appearance component registration and multi-column combo box APIs
-- **Playback:** Add listening history, library statistics, and live listening tracker APIs
-- **Playlists:** Add autoplaylist editor requests to `PlaylistInteractor`
-- **Track Selection:** Add shared browsing action and results playlist APIs
+- **Plugin APIs**
+  - Add appearance component registration and multi-column combo box APIs
+  - Add listening history, library statistics, and live listening tracker APIs
+  - Add autoplaylist editor requests to `PlaylistInteractor`
+  - Add shared browsing action and results playlist APIs
 
 
 ## [0.15.1](https://github.com/fooyin/fooyin/releases/tag/v0.15.1) (2026-11-10)
