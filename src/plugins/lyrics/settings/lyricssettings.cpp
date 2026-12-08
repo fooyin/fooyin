@@ -23,6 +23,10 @@
 #include "lyricssaver.h"
 #include "lyricswidget.h"
 
+#include <utils/settings/settingsmanager.h>
+
+#include <QPalette>
+
 using namespace Qt::StringLiterals;
 
 namespace Fooyin::Lyrics::Defaults {
@@ -47,12 +51,30 @@ QMargins margins()
 {
     return {20, 20, 20, 20};
 }
+
+QColor editorEditingColour(const QPalette& palette)
+{
+    QColor colour = palette.color(QPalette::Highlight);
+    colour.setAlpha(60);
+    return colour;
+}
+
+QColor editorPlaybackColour(const QPalette& palette)
+{
+    QColor colour = palette.color(QPalette::LinkVisited);
+    colour.setAlpha(40);
+    return colour;
+}
 } // namespace Fooyin::Lyrics::Defaults
 
 namespace Fooyin::Lyrics {
-LyricsSettings::LyricsSettings()
+LyricsSettings::LyricsSettings(SettingsManager* settings)
 {
     qRegisterMetaType<QMargins>("QMargins");
-    qRegisterMetaType<Fooyin::Lyrics::Colours>("Fooyin::Lyrics::Colours");
+    qRegisterMetaType<Colours>("Fooyin::Lyrics::Colours");
+
+    settings->createSetting(QString::fromLatin1(Settings::EditorEditingColour), QColor{});
+    settings->createSetting(QString::fromLatin1(Settings::EditorPlaybackColour), QColor{});
+    settings->createSetting(QString::fromLatin1(Settings::EditorFollowPlayback), false);
 }
 } // namespace Fooyin::Lyrics

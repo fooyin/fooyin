@@ -269,13 +269,9 @@ void LyricsSavingPageWidget::apply()
     m_settings->fileSet(Settings::SaveDir, m_path->text());
     m_settings->fileSet(Settings::SaveFilename, m_filename->text());
 
-    LyricsSaver::SaveOptions opts;
-    if(m_collapse->isChecked()) {
-        opts |= LyricsSaver::Collapse;
-    }
-    if(m_metadata->isChecked()) {
-        opts |= LyricsSaver::Metadata;
-    }
+    auto opts = static_cast<LyricsSaver::SaveOptions>(m_settings->fileValue(Settings::SaveOptions, 0).toInt());
+    opts.setFlag(LyricsSaver::Collapse, m_collapse->isChecked());
+    opts.setFlag(LyricsSaver::Metadata, m_metadata->isChecked());
     m_settings->fileSet(Settings::SaveOptions, static_cast<int>(opts));
 
     const auto policy = m_conflictPolicy->currentData().toInt();

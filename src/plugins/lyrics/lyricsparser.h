@@ -28,5 +28,6 @@ Lyrics parse(const QString& text);
 Lyrics parse(const QByteArray& text);
 
 QString formatTimestamp(uint64_t timestampMs);
+QString formatTimestamp(uint64_t timestampMs, bool msPrecision);
 uint64_t timestampToMs(const QString& timestamp);
 } // namespace Fooyin::Lyrics

@@ -46,9 +46,8 @@ struct DuplicateLine
     std::vector<uint64_t> timestamps;
 };
 
-template <typename Device, typename Format>
-void toLrc(const Fooyin::Lyrics::Lyrics& lyrics, Device device, Format format,
-           const Fooyin::Lyrics::LyricsSaver::SaveOptions& options)
+template <typename Device>
+void toLrc(const Fooyin::Lyrics::Lyrics& lyrics, Device device, const Fooyin::Lyrics::LyricsSaver::SaveOptions& options)
 {
     if(!lyrics.isValid()) {
         return;
@@ -61,7 +60,7 @@ void toLrc(const Fooyin::Lyrics::Lyrics& lyrics, Device device, Format format,
 
     QTextStream stream{device};
 
-    if(options == LyricsSaver::None) {
+    if(!(options & (LyricsSaver::Collapse | LyricsSaver::Metadata))) {
         stream << lyrics.data;
         return;
     }
@@ -95,7 +94,13 @@ void toLrc(const Fooyin::Lyrics::Lyrics& lyrics, Device device, Format format,
         addTag("ve", lyrics.metadata.version);
     }
 
-    addTag("offset", lyrics.offset > 0 ? QString::number(lyrics.offset) : QString{});
+    addTag("offset", lyrics.offset != 0 ? QString::number(lyrics.offset) : QString{});
+
+    const auto lrcTimestamp = [&lyrics, &options](uint64_t timestamp) {
+        const auto rawTimestamp
+            = static_cast<uint64_t>(std::max<int64_t>(0, static_cast<int64_t>(timestamp) + lyrics.offset));
+        return formatTimestamp(rawTimestamp, options.testFlag(LyricsSaver::MillisecondPrecision));
+    };
 
     if(tagAdded) {
         stream << "\n";
@@ -114,22 +119,22 @@ void toLrc(const Fooyin::Lyrics::Lyrics& lyrics, Device device, Format format,
             std::ranges::copy(timestamps, std::back_inserter(duplicate.timestamps));
         }
 
-        for(const auto& [line, duplicate] : sortedLines) {
-            for(const auto timestamp : duplicate.timestamps) {
-                stream << u"[%1]"_s.arg(format(timestamp));
+        for(const auto& [line, timestamps] : sortedLines | std::views::values) {
+            for(const auto timestamp : timestamps) {
+                stream << u"[%1]"_s.arg(lrcTimestamp(timestamp));
             }
 
-            stream << duplicate.line;
+            stream << line;
             stream << "\n";
         }
         return;
     }
 
     for(const auto& line : lyrics.lines) {
-        stream << u"[%1]"_s.arg(format(line.timestamp));
+        stream << u"[%1]"_s.arg(lrcTimestamp(line.timestamp));
         if(syncedWords) {
             for(const auto& word : line.words) {
-                stream << " " << u"<%1>"_s.arg(format(word.timestamp)) << " " << word.word;
+                stream << " " << u"<%1>"_s.arg(lrcTimestamp(word.timestamp)) << " " << word.word;
             }
         }
         else {
@@ -337,13 +342,13 @@ Track LyricsSaver::restoreLyricsTags(const Track& originalTrack, const Track& tr
 QString LyricsSaver::lyricsToLrc(const Lyrics& lyrics, const SaveOptions& options)
 {
     QString lrc;
-    toLrc(lyrics, &lrc, formatTimestamp, options);
+    toLrc(lyrics, &lrc, options);
     return lrc;
 }
 
 void LyricsSaver::lyricsToLrc(const Lyrics& lyrics, QIODevice* device, const SaveOptions& options)
 {
-    toLrc(lyrics, device, formatTimestamp, options);
+    toLrc(lyrics, device, options);
 }
 
 void LyricsSaver::timerEvent(QTimerEvent* event)

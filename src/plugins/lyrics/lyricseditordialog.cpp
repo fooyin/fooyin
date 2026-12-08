@@ -25,16 +25,17 @@
 #include <utils/utils.h>
 
 #include <QDialogButtonBox>
+#include <QHBoxLayout>
 #include <QPushButton>
 #include <QVBoxLayout>
 
 namespace Fooyin::Lyrics {
 LyricsEditorDialog::LyricsEditorDialog(const Track& track, const Lyrics& lyrics, PlayerController* playerController,
-                                       LyricsSaver* lyricsSaver, QWidget* parent)
+                                       LyricsSaver* lyricsSaver, SettingsManager* settings, QWidget* parent)
     : QDialog{parent}
     , m_track{track}
     , m_lyricsSaver{lyricsSaver}
-    , m_editor{new LyricsEditor(playerController, this)}
+    , m_editor{new LyricsEditor(playerController, settings, LyricsEditor::LayoutMode::Standalone, this)}
 {
     setWindowTitle(tr("Lyrics Editor"));
 
@@ -44,12 +45,20 @@ LyricsEditorDialog::LyricsEditorDialog(const Track& track, const Lyrics& lyrics,
     auto* buttonBox
         = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Apply | QDialogButtonBox::Cancel, this);
 
+    auto* resetButton = new QPushButton(tr("Reset Changes"), this);
+    resetButton->setAutoDefault(false);
+    QObject::connect(resetButton, &QPushButton::clicked, m_editor, &LyricsEditor::reset);
+
     QObject::connect(buttonBox->button(QDialogButtonBox::Apply), &QAbstractButton::clicked, this,
                      &LyricsEditorDialog::apply);
     QObject::connect(buttonBox, &QDialogButtonBox::accepted, this, &QDialog::accept);
     QObject::connect(buttonBox, &QDialogButtonBox::rejected, this, &QDialog::reject);
 
-    layout->addWidget(buttonBox);
+    auto* footerLayout = new QHBoxLayout();
+    footerLayout->addWidget(resetButton);
+    footerLayout->addStretch();
+    footerLayout->addWidget(buttonBox);
+    layout->addLayout(footerLayout);
 
     if(m_lyricsSaver) {
         QObject::connect(m_lyricsSaver, &LyricsSaver::lyricsSaved, this, [this](const Track& updatedTrack) {
@@ -72,12 +81,14 @@ void LyricsEditorDialog::saveState()
 {
     FyStateSettings stateSettings;
     Utils::saveState(this, stateSettings);
+    m_editor->saveState(stateSettings);
 }
 
 void LyricsEditorDialog::restoreState()
 {
     const FyStateSettings stateSettings;
     Utils::restoreState(this, stateSettings);
+    m_editor->restoreState(stateSettings);
 }
 
 void LyricsEditorDialog::accept()
@@ -89,7 +100,7 @@ void LyricsEditorDialog::accept()
 
 QSize LyricsEditorDialog::sizeHint() const
 {
-    return m_editor->sizeHint();
+    return QDialog::sizeHint().expandedTo(m_editor->sizeHint());
 }
 
 bool LyricsEditorDialog::apply()

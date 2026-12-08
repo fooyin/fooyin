@@ -45,9 +45,10 @@ class LyricsSaver : public QObject
 public:
     enum SaveOption : uint8_t
     {
-        None     = 0,
-        Collapse = 1 << 0,
-        Metadata = 1 << 1,
+        None                 = 0,
+        Collapse             = 1 << 0,
+        Metadata             = 1 << 1,
+        MillisecondPrecision = 1 << 2,
     };
     Q_DECLARE_FLAGS(SaveOptions, SaveOption)
     Q_FLAG(SaveOptions)

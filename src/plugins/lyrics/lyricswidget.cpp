@@ -709,7 +709,7 @@ void LyricsWidget::contextMenuEvent(QContextMenuEvent* event)
     auto* lyricsSettings = new QAction(tr("Lyrics settings…"), menu);
     QObject::connect(lyricsSettings, &QAction::triggered, this, [this]() {
         if(m_settings && m_settings->settingsDialog()) {
-            m_settings->settingsDialog()->openAtPage(Constants::Page::LyricsSearching);
+            m_settings->settingsDialog()->openAtPage(Constants::Page::LyricsGeneral);
         }
     });
     menu->addAction(lyricsSettings);
@@ -765,8 +765,8 @@ void LyricsWidget::changeLyrics(const Lyrics& lyrics, const Track* sourceTrack)
 
 void LyricsWidget::openEditor(const Lyrics& lyrics)
 {
-    auto* dlg
-        = new LyricsEditorDialog(m_currentTrack, lyrics, m_playerController, m_lyricsSaver, Utils::getMainWindow());
+    auto* dlg = new LyricsEditorDialog(m_currentTrack, lyrics, m_playerController, m_lyricsSaver, m_settings,
+                                       Utils::getMainWindow());
     dlg->setAttribute(Qt::WA_DeleteOnClose);
 
     QObject::connect(dlg, &QDialog::finished, dlg, &LyricsEditorDialog::saveState);

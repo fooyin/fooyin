@@ -37,10 +37,10 @@ create_fooyin_plugin_internal(
         lyricsview.h
         lyricswidget.cpp
         lyricswidget.h
+        settings/lyricsgeneralpage.cpp
+        settings/lyricsgeneralpage.h
         settings/lyricssavingpage.cpp
         settings/lyricssavingpage.h
-        settings/lyricssearchingpage.cpp
-        settings/lyricssearchingpage.h
         settings/lyricssettings.cpp
         settings/lyricssettings.h
         settings/lyricssourcesmodel.cpp

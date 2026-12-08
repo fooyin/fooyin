@@ -27,6 +27,7 @@
 
 namespace Fooyin {
 class PlayerController;
+class SettingsManager;
 
 namespace Lyrics {
 class LyricsEditor;
@@ -38,7 +39,7 @@ class LyricsEditorDialog : public QDialog
 
 public:
     LyricsEditorDialog(const Track& track, const Lyrics& lyrics, PlayerController* playerController,
-                       LyricsSaver* lyricsSaver, QWidget* parent = nullptr);
+                       LyricsSaver* lyricsSaver, SettingsManager* settings, QWidget* parent = nullptr);
 
     [[nodiscard]] LyricsEditor* editor() const;
 

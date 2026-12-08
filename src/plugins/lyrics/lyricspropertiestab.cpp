@@ -55,7 +55,7 @@ LyricsPropertiesTab::LyricsPropertiesTab(const Track& track, std::shared_ptr<Net
     , m_settings{settings}
     , m_canEditTrack{std::move(canEditTrack)}
     , m_lyricsFinder{new LyricsFinder(m_networkAccess, m_settings, this)}
-    , m_editor{new LyricsEditor(playerController, this)}
+    , m_editor{new LyricsEditor(playerController, settings, this)}
     , m_hasPendingScopeChanges{false}
 {
     auto* layout = new QVBoxLayout(this);

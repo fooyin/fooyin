@@ -509,13 +509,18 @@ Lyrics parse(const QByteArray& text)
 
 QString formatTimestamp(uint64_t timestampMs)
 {
-    const uint64_t minutes    = timestampMs / 60000;
-    const uint64_t seconds    = (timestampMs % 60000) / 1000;
-    const uint64_t hundredths = (timestampMs % 1000) / 10;
+    return formatTimestamp(timestampMs, false);
+}
+
+QString formatTimestamp(uint64_t timestampMs, bool msPrecision)
+{
+    const uint64_t minutes  = timestampMs / 60000;
+    const uint64_t seconds  = (timestampMs % 60000) / 1000;
+    const uint64_t fraction = (timestampMs % 1000) / (msPrecision ? 1 : 10);
 
     return u"%1:%2.%3"_s.arg(minutes, 2, 10, QLatin1Char{'0'})
         .arg(seconds, 2, 10, QLatin1Char{'0'})
-        .arg(hundredths, 2, 10, QLatin1Char{'0'});
+        .arg(fraction, msPrecision ? 3 : 2, 10, QLatin1Char{'0'});
 }
 
 uint64_t timestampToMs(const QString& timestamp)

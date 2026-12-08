@@ -54,6 +54,7 @@ constexpr auto VolumeMute   = "audio-volume-muted";
 constexpr auto AudioFile    = "audio-file";
 constexpr auto Font         = "preferences-desktop-font";
 constexpr auto Add          = "list-add";
+constexpr auto Subtract     = "list-subtract";
 constexpr auto Remove       = "list-remove";
 constexpr auto Up           = "go-up";
 constexpr auto Down         = "go-down";

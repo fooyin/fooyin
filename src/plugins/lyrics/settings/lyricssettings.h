@@ -19,50 +19,60 @@
 
 #pragma once
 
+#include <QColor>
 #include <QLoggingCategory>
 #include <QMargins>
 #include <QStringList>
 
-namespace Fooyin::Lyrics {
+class QPalette;
+
+namespace Fooyin {
+class SettingsManager;
+
+namespace Lyrics {
 namespace Settings {
-constexpr auto Paths           = u"Lyrics/Paths";
-constexpr auto Background      = u"Lyrics/Background";
-constexpr auto Colours         = u"Lyrics/Colours";
-constexpr auto BaseFont        = u"Lyrics/BaseFont";
-constexpr auto LineFont        = u"Lyrics/CurrentLineFont";
-constexpr auto WordLineFont    = u"Lyrics/CurrentWordLineFont";
-constexpr auto WordFont        = u"Lyrics/CurrentWordFont";
-constexpr auto Alignment       = u"Lyrics/Alignment";
-constexpr auto ScrollDuration  = u"Lyrics/ScrollDuration";
-constexpr auto SearchTags      = u"Lyrics/SearchTags";
-constexpr auto LineSpacing     = u"Lyrics/LineSpacing";
-constexpr auto Margins         = u"Lyrics/Margins";
-constexpr auto NoLyricsScript  = u"Lyrics/NoLyricsScript";
-constexpr auto SeekOnClick     = u"Lyrics/SeekOnClick";
-constexpr auto ShowScrollbar   = u"Lyrics/ShowScrollbar";
-constexpr auto ScrollMode      = u"Lyrics/ScrollMode";
-constexpr auto CentreFirstLine = u"Lyrics/CentreFirstSyncedLine";
-constexpr auto CentreLastLine  = u"Lyrics/CentreLastSyncedLine";
-constexpr auto ProgressFill    = u"Lyrics/ProgressFill";
-constexpr auto EdgeFadeMode    = u"Lyrics/EdgeFadeMode";
-constexpr auto EdgeFadeSize    = u"Lyrics/EdgeFadeSize";
-constexpr auto TitleField      = u"Lyrics/TitleField";
-constexpr auto AlbumField      = u"Lyrics/AlbumField";
-constexpr auto ArtistField     = u"Lyrics/ArtistField";
-constexpr auto SaveScheme      = u"Lyrics/SaveScheme";
-constexpr auto SaveMethod      = u"Lyrics/SaveMethod";
-constexpr auto SavePrefer      = u"Lyrics/SavePrefer";
-constexpr auto SaveSyncedTag   = u"Lyrics/SaveSyncedTag";
-constexpr auto SaveUnsyncedTag = u"Lyrics/SaveUnsyncedTag";
-constexpr auto SaveDir         = u"Lyrics/SaveDir";
-constexpr auto SaveFilename    = u"Lyrics/SaveFilename";
-constexpr auto SaveConflict    = u"Lyrics/SaveConflicts";
-constexpr auto SkipRemaining   = u"Lyrics/SkipRemaining";
-constexpr auto SkipExternal    = u"Lyrics/SkipExternal";
-constexpr auto AutoSearch      = u"Lyrics/AutoSearch";
-constexpr auto AutoSearchSkip  = u"Lyrics/AutoSearchSkip";
-constexpr auto SaveOptions     = u"Lyrics/SaveOptions";
-constexpr auto MatchThreshold  = u"Lyrics/MatchThreshold";
+constexpr auto Paths           = "Lyrics/Paths";
+constexpr auto Background      = "Lyrics/Background";
+constexpr auto Colours         = "Lyrics/Colours";
+constexpr auto BaseFont        = "Lyrics/BaseFont";
+constexpr auto LineFont        = "Lyrics/CurrentLineFont";
+constexpr auto WordLineFont    = "Lyrics/CurrentWordLineFont";
+constexpr auto WordFont        = "Lyrics/CurrentWordFont";
+constexpr auto Alignment       = "Lyrics/Alignment";
+constexpr auto ScrollDuration  = "Lyrics/ScrollDuration";
+constexpr auto SearchTags      = "Lyrics/SearchTags";
+constexpr auto LineSpacing     = "Lyrics/LineSpacing";
+constexpr auto Margins         = "Lyrics/Margins";
+constexpr auto NoLyricsScript  = "Lyrics/NoLyricsScript";
+constexpr auto SeekOnClick     = "Lyrics/SeekOnClick";
+constexpr auto ShowScrollbar   = "Lyrics/ShowScrollbar";
+constexpr auto ScrollMode      = "Lyrics/ScrollMode";
+constexpr auto CentreFirstLine = "Lyrics/CentreFirstSyncedLine";
+constexpr auto CentreLastLine  = "Lyrics/CentreLastSyncedLine";
+constexpr auto ProgressFill    = "Lyrics/ProgressFill";
+constexpr auto EdgeFadeMode    = "Lyrics/EdgeFadeMode";
+constexpr auto EdgeFadeSize    = "Lyrics/EdgeFadeSize";
+constexpr auto TitleField      = "Lyrics/TitleField";
+constexpr auto AlbumField      = "Lyrics/AlbumField";
+constexpr auto ArtistField     = "Lyrics/ArtistField";
+constexpr auto SaveScheme      = "Lyrics/SaveScheme";
+constexpr auto SaveMethod      = "Lyrics/SaveMethod";
+constexpr auto SavePrefer      = "Lyrics/SavePrefer";
+constexpr auto SaveSyncedTag   = "Lyrics/SaveSyncedTag";
+constexpr auto SaveUnsyncedTag = "Lyrics/SaveUnsyncedTag";
+constexpr auto SaveDir         = "Lyrics/SaveDir";
+constexpr auto SaveFilename    = "Lyrics/SaveFilename";
+constexpr auto SaveConflict    = "Lyrics/SaveConflicts";
+constexpr auto SkipRemaining   = "Lyrics/SkipRemaining";
+constexpr auto SkipExternal    = "Lyrics/SkipExternal";
+constexpr auto AutoSearch      = "Lyrics/AutoSearch";
+constexpr auto AutoSearchSkip  = "Lyrics/AutoSearchSkip";
+constexpr auto SaveOptions     = "Lyrics/SaveOptions";
+constexpr auto MatchThreshold  = "Lyrics/MatchThreshold";
+
+constexpr auto EditorEditingColour  = "Lyrics/EditorEditingColour";
+constexpr auto EditorPlaybackColour = "Lyrics/EditorPlaybackColour";
+constexpr auto EditorFollowPlayback = "Lyrics/EditorFollowPlayback";
 } // namespace Settings
 
 enum class ScrollMode : uint8_t
@@ -119,11 +129,14 @@ QStringList paths();
 QStringList searchTags();
 QString autoSearchSkipScript();
 QMargins margins();
+QColor editorEditingColour(const QPalette& palette);
+QColor editorPlaybackColour(const QPalette& palette);
 } // namespace Defaults
 
 class LyricsSettings
 {
 public:
-    LyricsSettings();
+    explicit LyricsSettings(SettingsManager* settings);
 };
-} // namespace Fooyin::Lyrics
+} // namespace Lyrics
+} // namespace Fooyin

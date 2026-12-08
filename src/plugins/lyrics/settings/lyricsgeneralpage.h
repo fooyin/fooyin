@@ -25,12 +25,12 @@ namespace Fooyin {
 class SettingsManager;
 
 namespace Lyrics {
-class LyricsSearchingPage : public SettingsPage
+class LyricsGeneralPage : public SettingsPage
 {
     Q_OBJECT
 
 public:
-    explicit LyricsSearchingPage(SettingsManager* settings, QObject* parent = nullptr);
+    explicit LyricsGeneralPage(SettingsManager* settings, QObject* parent = nullptr);
 };
 } // namespace Lyrics
 } // namespace Fooyin

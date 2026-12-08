@@ -26,8 +26,8 @@
 #include "lyricssaver.h"
 #include "lyricssearchdialog.h"
 #include "lyricswidget.h"
+#include "settings/lyricsgeneralpage.h"
 #include "settings/lyricssavingpage.h"
-#include "settings/lyricssearchingpage.h"
 #include "settings/lyricssettings.h"
 #include "settings/lyricssourcespage.h"
 
@@ -59,7 +59,7 @@ void LyricsPlugin::initialise(const CorePluginContext& context)
     m_networkAccess    = context.networkAccess;
     m_settings         = context.settingsManager;
 
-    m_lyricsSettings = std::make_unique<LyricsSettings>();
+    m_lyricsSettings = std::make_unique<LyricsSettings>(m_settings);
     m_lyricsFinder   = new LyricsFinder(context.networkAccess, m_settings, this);
     m_lyricsSaver    = new LyricsSaver(context.library, m_settings, this);
 
@@ -97,7 +97,7 @@ void LyricsPlugin::initialise(const GuiPluginContext& context)
     m_widgetProvider->registerWidget(u"Lyrics"_s, createLyricsWidget, tr("Lyrics"));
     context.themeRegistry->registerFontEntry(tr("Lyrics"), u"Fooyin::Lyrics::LyricsArea"_s);
 
-    new LyricsSearchingPage(m_settings, this);
+    new LyricsGeneralPage(m_settings, this);
     new LyricsSourcesPage(m_lyricsFinder, m_settings, this);
     new LyricsSavingPage(m_settings, this);
 
@@ -217,7 +217,8 @@ void LyricsPlugin::quickSearchLyrics(const Track& track)
 
 void LyricsPlugin::openLyricsDialog(const Track& track, const Lyrics& lyrics)
 {
-    auto* dialog = new LyricsEditorDialog(track, lyrics, m_playerController, m_lyricsSaver, Utils::getMainWindow());
+    auto* dialog
+        = new LyricsEditorDialog(track, lyrics, m_playerController, m_lyricsSaver, m_settings, Utils::getMainWindow());
     dialog->setAttribute(Qt::WA_DeleteOnClose);
     QObject::connect(dialog, &QDialog::finished, dialog, &LyricsEditorDialog::saveState);
     dialog->restoreState();
