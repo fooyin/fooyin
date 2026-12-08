@@ -1001,7 +1001,6 @@ void FooyinStyle::polish(QWidget* widget)
     Style::ToolTip::polish(widget, m_appearance.toolTip);
     Style::Menu::polish(widget);
     Style::Tab::polish(widget);
-    m_scrollBarAnimation.polish(widget);
     m_stateAnimation.polish(widget);
 
     if((m_appearance.tab.design == TabAppearance::Design::Connected && qobject_cast<QTabBar*>(widget))
@@ -1027,6 +1026,8 @@ void FooyinStyle::polish(QWidget* widget)
         widget->setAttribute(Qt::WA_Hover, true);
         widget->setAttribute(Qt::WA_OpaquePaintEvent, false);
     }
+
+    m_scrollBarAnimation.polish(widget);
 }
 
 void FooyinStyle::unpolish(QWidget* widget)
