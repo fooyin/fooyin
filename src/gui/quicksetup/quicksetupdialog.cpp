@@ -160,10 +160,7 @@ void QuickSetupDialog::populateThemes() const
     for(const auto& theme : themes) {
         auto* item = new QListWidgetItem(theme.name, m_themeList);
         item->setData(Id, theme.id);
-        if(theme.id == current.id && theme.name == current.name) {
-            currentThemeItem = item;
-        }
-        else if(currentThemeItem == systemDefaults && current.isValid() && theme.name == current.name) {
+        if(currentThemeItem == systemDefaults && !current.colours.isEmpty() && theme.colours == current.colours) {
             currentThemeItem = item;
         }
     }
@@ -283,14 +280,18 @@ void QuickSetupDialog::changeTheme()
         return;
     }
 
+    auto theme = m_settings->value<Settings::Gui::CustomTheme>().value<FyTheme>();
     if(id < 0) {
-        m_settings->reset<Settings::Gui::CustomTheme>();
+        theme.colours.clear();
+    }
+    else if(const auto preset = m_themeRegistry->itemById(id)) {
+        theme.colours = preset->colours;
+    }
+    else {
         return;
     }
 
-    if(const auto theme = m_themeRegistry->itemById(id)) {
-        m_settings->set<Settings::Gui::CustomTheme>(QVariant::fromValue(theme.value()));
-    }
+    m_settings->set<Settings::Gui::CustomTheme>(QVariant::fromValue(theme));
 }
 
 void QuickSetupDialog::changePlaylistPreset()
