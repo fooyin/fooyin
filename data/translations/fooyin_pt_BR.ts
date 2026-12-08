@@ -21,7 +21,7 @@
     <message>
         <location filename="../../src/gui/contextmenuids.h" line="305"/>
         <source>Replace current playlist</source>
-        <translation>Substituir lista de reprodução atual</translation>
+        <translation type="unfinished">Substituir lista de reprodução atual</translation>
     </message>
     <message>
         <location filename="../../src/gui/contextmenuids.h" line="308"/>
@@ -327,32 +327,32 @@
     <message>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="420"/>
         <source>Track duration in seconds</source>
-        <translation type="unfinished"></translation>
+        <translation>Duração da faixa em segundos</translation>
     </message>
     <message>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="423"/>
         <source>Track duration in milliseconds</source>
-        <translation type="unfinished"></translation>
+        <translation>Duração da faixa em milissegundos</translation>
     </message>
     <message>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="425"/>
         <source>Comment tag</source>
-        <translation type="unfinished"></translation>
+        <translation>Etiqueta de comentário</translation>
     </message>
     <message>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="427"/>
         <source>Release date</source>
-        <translation type="unfinished"></translation>
+        <translation>Data de lançamento</translation>
     </message>
     <message>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="429"/>
         <source>Release year</source>
-        <translation type="unfinished"></translation>
+        <translation>Ano de lançamento</translation>
     </message>
     <message>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="431"/>
         <source>File size in bytes</source>
-        <translation type="unfinished"></translation>
+        <translation>Tamanho do arquivo em bytes</translation>
     </message>
     <message>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="433"/>
@@ -362,17 +362,17 @@
     <message>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="435"/>
         <source>Track bitrate</source>
-        <translation type="unfinished"></translation>
+        <translation>Bitrate da faixa</translation>
     </message>
     <message>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="437"/>
         <source>Sample rate</source>
-        <translation type="unfinished"></translation>
+        <translation>Taxa de amostragem</translation>
     </message>
     <message>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="439"/>
         <source>Bit depth</source>
-        <translation type="unfinished"></translation>
+        <translation>Profundidade de bit</translation>
     </message>
     <message>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="441"/>
@@ -408,7 +408,7 @@
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="461"/>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="464"/>
         <source>Playback Statistics</source>
-        <translation type="unfinished"></translation>
+        <translation>Estatísticas de Reprodução</translation>
     </message>
     <message>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="462"/>
@@ -423,17 +423,17 @@
     <message>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="467"/>
         <source>Codec name</source>
-        <translation type="unfinished"></translation>
+        <translation>Nome do codec</translation>
     </message>
     <message>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="469"/>
         <source>Codec profile</source>
-        <translation type="unfinished"></translation>
+        <translation>Perfil do codec</translation>
     </message>
     <message>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="471"/>
         <source>Encoding tool</source>
-        <translation type="unfinished"></translation>
+        <translation>Ferramenta de codificação</translation>
     </message>
     <message>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="473"/>
@@ -443,7 +443,7 @@
     <message>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="475"/>
         <source>Encoding description</source>
-        <translation type="unfinished"></translation>
+        <translation>Descrição de codificação</translation>
     </message>
     <message>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="477"/>
@@ -463,7 +463,7 @@
     <message>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="485"/>
         <source>Full file path</source>
-        <translation type="unfinished"></translation>
+        <translation>Local de arquivo por extenso</translation>
     </message>
     <message>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="487"/>
@@ -483,22 +483,22 @@
     <message>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="494"/>
         <source>Path relative to the library root</source>
-        <translation type="unfinished"></translation>
+        <translation>Caminho do arquivo relativo à raiz da biblioteca</translation>
     </message>
     <message>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="496"/>
         <source>Filename without extension</source>
-        <translation type="unfinished"></translation>
+        <translation>Nome do arquivo sem extensão</translation>
     </message>
     <message>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="498"/>
         <source>File extension</source>
-        <translation type="unfinished"></translation>
+        <translation>Extensão do arquivo</translation>
     </message>
     <message>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="500"/>
         <source>Filename including extension</source>
-        <translation type="unfinished"></translation>
+        <translation>Nome do arquivo incluindo extensão</translation>
     </message>
     <message>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="502"/>
@@ -513,7 +513,7 @@
     <message>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="506"/>
         <source>Subsong index</source>
-        <translation type="unfinished"></translation>
+        <translation>Índice submusical</translation>
     </message>
     <message>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="508"/>
@@ -562,12 +562,12 @@
     <message>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="520"/>
         <source>Number of tracks in the list</source>
-        <translation type="unfinished"></translation>
+        <translation>Número de faixas na lista</translation>
     </message>
     <message>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="522"/>
         <source>Combined duration of the track list</source>
-        <translation type="unfinished"></translation>
+        <translation>Duração total da lista de faixas</translation>
     </message>
     <message>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="524"/>
@@ -577,7 +577,7 @@
     <message>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="530"/>
         <source>Alias for total playlist duration</source>
-        <translation type="unfinished"></translation>
+        <translation>Apelido para o total da duração da playlist</translation>
     </message>
     <message>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="531"/>
@@ -610,7 +610,7 @@
     <message>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="532"/>
         <source>Elapsed time within the active playlist</source>
-        <translation type="unfinished"></translation>
+        <translation>Tempo decorrido dentro da playlist ativa</translation>
     </message>
     <message>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="534"/>
@@ -625,7 +625,7 @@
     <message>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="595"/>
         <source>fooyin version</source>
-        <translation type="unfinished"></translation>
+        <translation>Versão do Fooyin</translation>
     </message>
     <message>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="607"/>
@@ -672,7 +672,7 @@
     <message>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="684"/>
         <source>Returns true when x is greater than y</source>
-        <translation type="unfinished"></translation>
+        <translation>Retorna verdadeiro se x é maior que y</translation>
     </message>
     <message>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="725"/>

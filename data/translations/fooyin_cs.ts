@@ -468,17 +468,17 @@
     <message>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="487"/>
         <source>Returns 1 for an HTTP(S) source</source>
-        <translation type="unfinished"></translation>
+        <translation>Vrátí 1 pro HTTP(S) zdroj</translation>
     </message>
     <message>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="489"/>
         <source>Returns 1 for a source handled by a specialised URI backend</source>
-        <translation type="unfinished"></translation>
+        <translation>Vrátí 1 pro zdroj zpracovávaný specializovaným URI backendem</translation>
     </message>
     <message>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="491"/>
         <source>Returns 1 for a track inside an archive</source>
-        <translation type="unfinished"></translation>
+        <translation>Vrátí 1 pro skladbu v archivu</translation>
     </message>
     <message>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="494"/>
@@ -620,7 +620,7 @@
     <message>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="586"/>
         <source>Returns 1 for a suspected livestream</source>
-        <translation type="unfinished"></translation>
+        <translation>Vrátí 1 pro živý přenos</translation>
     </message>
     <message>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="595"/>
@@ -722,12 +722,12 @@
     <message>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="801"/>
         <source>Returns a parent directory name. Level defaults to 1; negative levels count from the root.</source>
-        <translation type="unfinished"></translation>
+        <translation>Vrátí název nadřazené složky. Výchozí hodnota pro úroveň je 1; záporné úrovně počítají od kořenové složky.</translation>
     </message>
     <message>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="806"/>
         <source>Returns an absolute parent directory path. Level defaults to 1; negative levels count from the root.</source>
-        <translation type="unfinished"></translation>
+        <translation>Vrátí absolutní cestu nadřazené složky. Výchozí hodnota pro úroveň je 1; záporné úrovně počítají od kořenové složky.</translation>
     </message>
     <message>
         <location filename="../../src/core/scripting/scriptregistry.cpp" line="835"/>
@@ -6050,12 +6050,12 @@ Volba „Automaticky“ použije počet vláken procesoru.</translation>
     <message>
         <location filename="../../src/gui/dirbrowser/dirbrowserconfigwidget.cpp" line="57"/>
         <source>Font</source>
-        <translation type="unfinished">Písmo</translation>
+        <translation>Písmo</translation>
     </message>
     <message>
         <location filename="../../src/gui/dirbrowser/dirbrowserconfigwidget.cpp" line="58"/>
         <source>Background colour</source>
-        <translation type="unfinished">Barva pozadí</translation>
+        <translation>Barva pozadí</translation>
     </message>
     <message>
         <location filename="../../src/gui/dirbrowser/dirbrowserconfigwidget.cpp" line="62"/>
@@ -6115,17 +6115,17 @@ Volba „Automaticky“ použije počet vláken procesoru.</translation>
     <message>
         <location filename="../../src/gui/dirbrowser/dirbrowserconfigwidget.cpp" line="108"/>
         <source>Use a custom background colour for the currently playing row; transparency is supported</source>
-        <translation type="unfinished">Použít vlastní barvu pozadí pro právě přehrávaný řádek; je podporována průhlednost</translation>
+        <translation>Použít vlastní barvu pozadí pro právě přehrávaný řádek; je podporována průhlednost</translation>
     </message>
     <message>
         <location filename="../../src/gui/dirbrowser/dirbrowserconfigwidget.cpp" line="109"/>
         <source>Use a custom font for the currently playing row</source>
-        <translation type="unfinished">Použít vlastní písmo pro právě přehrávaný řádek</translation>
+        <translation>Použít vlastní písmo pro právě přehrávaný řádek</translation>
     </message>
     <message>
         <location filename="../../src/gui/dirbrowser/dirbrowserconfigwidget.cpp" line="111"/>
         <source>Playing Row</source>
-        <translation type="unfinished"></translation>
+        <translation>Přehrávaný řádek</translation>
     </message>
     <message>
         <location filename="../../src/gui/dirbrowser/dirbrowserconfigwidget.cpp" line="129"/>
@@ -8678,7 +8678,7 @@ Higher values make side artwork fainter.</source>
     <message>
         <location filename="../../src/gui/filters/expansionconfigwidget.cpp" line="69"/>
         <source>Match grid margins</source>
-        <translation type="unfinished"></translation>
+        <translation>Zarovnat s okraji mřížky</translation>
     </message>
     <message>
         <location filename="../../src/gui/filters/expansionconfigwidget.cpp" line="70"/>
@@ -8795,7 +8795,7 @@ Higher values make side artwork fainter.</source>
     <message>
         <location filename="../../src/gui/filters/expansionconfigwidget.cpp" line="173"/>
         <source>Align the expanded panel’s left and right edges with the artwork grid.</source>
-        <translation type="unfinished"></translation>
+        <translation>Zarovnat levý a pravý okraj rozbaleného panelu s mřížkou přebalů alb.</translation>
     </message>
     <message>
         <location filename="../../src/gui/filters/expansionconfigwidget.cpp" line="182"/>
@@ -8820,7 +8820,7 @@ Higher values make side artwork fainter.</source>
     <message>
         <location filename="../../src/gui/filters/expansionconfigwidget.cpp" line="199"/>
         <source>Display</source>
-        <translation type="unfinished">Zobrazení</translation>
+        <translation>Zobrazení</translation>
     </message>
     <message>
         <location filename="../../src/gui/filters/expansionconfigwidget.cpp" line="212"/>
@@ -8835,12 +8835,12 @@ Higher values make side artwork fainter.</source>
     <message>
         <location filename="../../src/gui/filters/expansionconfigwidget.cpp" line="219"/>
         <source>Reflection</source>
-        <translation type="unfinished"></translation>
+        <translation>Zrcadlení</translation>
     </message>
     <message>
         <location filename="../../src/gui/filters/expansionconfigwidget.cpp" line="284"/>
         <source>Position</source>
-        <translation type="unfinished">Pozice</translation>
+        <translation>Pozice</translation>
     </message>
     <message>
         <location filename="../../src/gui/filters/expansionconfigwidget.cpp" line="193"/>
@@ -8850,12 +8850,12 @@ Higher values make side artwork fainter.</source>
     <message>
         <location filename="../../src/gui/filters/expansionconfigwidget.cpp" line="66"/>
         <source>Enable animations</source>
-        <translation type="unfinished"></translation>
+        <translation>Povolit animace</translation>
     </message>
     <message>
         <location filename="../../src/gui/filters/expansionconfigwidget.cpp" line="107"/>
         <source>General</source>
-        <translation type="unfinished">Obecné</translation>
+        <translation>Obecné</translation>
     </message>
     <message>
         <location filename="../../src/gui/filters/expansionconfigwidget.cpp" line="108"/>
@@ -8890,12 +8890,12 @@ Higher values make side artwork fainter.</source>
     <message>
         <location filename="../../src/gui/filters/expansionconfigwidget.cpp" line="234"/>
         <source>Animation</source>
-        <translation type="unfinished"></translation>
+        <translation>Animace</translation>
     </message>
     <message>
         <location filename="../../src/gui/filters/expansionconfigwidget.cpp" line="236"/>
         <source>Duration</source>
-        <translation type="unfinished">Délka</translation>
+        <translation>Délka</translation>
     </message>
     <message>
         <location filename="../../src/gui/filters/expansionconfigwidget.cpp" line="240"/>
@@ -8952,17 +8952,17 @@ Delší obsah může toto minimum překročit.</translation>
     <message>
         <location filename="../../src/gui/filters/expansionconfigwidget.cpp" line="271"/>
         <source>Automatic</source>
-        <translation type="unfinished"></translation>
+        <translation>Automaticky</translation>
     </message>
     <message>
         <location filename="../../src/gui/filters/expansionconfigwidget.cpp" line="272"/>
         <source>Above</source>
-        <translation type="unfinished"></translation>
+        <translation>Nad</translation>
     </message>
     <message>
         <location filename="../../src/gui/filters/expansionconfigwidget.cpp" line="273"/>
         <source>Below</source>
-        <translation type="unfinished"></translation>
+        <translation>Pod</translation>
     </message>
     <message>
         <location filename="../../src/gui/filters/expansionconfigwidget.cpp" line="282"/>
@@ -9140,7 +9140,7 @@ Delší obsah může toto minimum překročit.</translation>
     <message>
         <location filename="../../src/gui/filters/filterconfigwidget.cpp" line="86"/>
         <source>Custom grid margins</source>
-        <translation type="unfinished"></translation>
+        <translation>Vlastní okraje mřížky</translation>
     </message>
     <message>
         <location filename="../../src/gui/filters/filterconfigwidget.cpp" line="92"/>
@@ -9255,23 +9255,24 @@ Delší obsah může toto minimum překročit.</translation>
     <message>
         <location filename="../../src/gui/filters/filterconfigwidget.cpp" line="248"/>
         <source>Artwork margins</source>
-        <translation type="unfinished"></translation>
+        <translation>Okraje přebalu alba</translation>
     </message>
     <message>
         <location filename="../../src/gui/filters/filterconfigwidget.cpp" line="264"/>
         <source>Grid margins</source>
-        <translation type="unfinished"></translation>
+        <translation>Okraje mřížky</translation>
     </message>
     <message>
         <location filename="../../src/gui/filters/filterconfigwidget.cpp" line="280"/>
         <source>Use &lt;b&gt;Ctrl+Scroll&lt;/b&gt; in the widget to resize artwork. When fitting to the available width, it changes the number of columns.</source>
-        <translation type="unfinished"></translation>
+        <translation>Použij &lt;b&gt;Ctrl+Kolečko myši&lt;/b&gt; pro změnu velikosti přebalu alba. Pokud je použita volba přizpůsobení šířce, je měněn počet sloupců.</translation>
     </message>
     <message>
         <location filename="../../src/gui/filters/filterconfigwidget.cpp" line="285"/>
         <source>Resize artwork to fill the available width.
 Ctrl+Scroll changes the number of columns.</source>
-        <translation type="unfinished"></translation>
+        <translation>Změnit velikost přebalu alba pro vyplnění dostupné šířky.
+Ctrl+Kolečko myši mění počet sloupců.</translation>
     </message>
     <message>
         <location filename="../../src/gui/filters/filterconfigwidget.cpp" line="295"/>
@@ -9337,7 +9338,7 @@ Ctrl+Scroll changes the number of columns.</source>
     <message>
         <location filename="../../src/gui/filters/filterconfigwidget.cpp" line="224"/>
         <source>Set the space around the entire artwork grid.</source>
-        <translation type="unfinished"></translation>
+        <translation>Nastavení mezer kolem celé mřížky přebalů alb.</translation>
     </message>
     <message>
         <location filename="../../src/gui/filters/filterconfigwidget.cpp" line="226"/>
@@ -13045,12 +13046,12 @@ a naposledy přehráno použije nejnovější hodnotu.</translation>
     <message>
         <location filename="../../src/gui/settings/library/libraryratingspage.cpp" line="200"/>
         <source>Save ratings to ID3 POPM frames instead of the text rating tag when writing MP3 files. Other formats are unaffected.</source>
-        <translation type="unfinished"></translation>
+        <translation>U formátu MP3 zapisovat hodnocení do ID3 POPM rámců namísto tagu textového hodnocení. Nastavení nemá žádný vliv na ostatní formáty.</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/library/libraryratingspage.cpp" line="203"/>
         <source>Owner identifier for POPM frames. Leave empty to use the first POPM frame and preserve its owner. New frames use an empty owner.</source>
-        <translation type="unfinished"></translation>
+        <translation>Identifikátor vlastníka pro POPM rámec. Ponechte prázdné pro použití prvního rámce POPM a zachování jeho vlastníka. Nové rámce použijí prázdného vlastníka.</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/library/libraryratingspage.cpp" line="205"/>
@@ -13287,12 +13288,12 @@ To zajistí lepší kompatibilitu s jinými přehrávači, ale ukládá pouze ce
     <message>
         <location filename="../../src/gui/librarytree/librarytreeconfigwidget.cpp" line="74"/>
         <source>Font</source>
-        <translation type="unfinished">Písmo</translation>
+        <translation>Písmo</translation>
     </message>
     <message>
         <location filename="../../src/gui/librarytree/librarytreeconfigwidget.cpp" line="75"/>
         <source>Background colour</source>
-        <translation type="unfinished">Barva pozadí</translation>
+        <translation>Barva pozadí</translation>
     </message>
     <message>
         <location filename="../../src/gui/librarytree/librarytreeconfigwidget.cpp" line="87"/>
@@ -13439,17 +13440,17 @@ To zajistí lepší kompatibilitu s jinými přehrávači, ale ukládá pouze ce
     <message>
         <location filename="../../src/gui/librarytree/librarytreeconfigwidget.cpp" line="189"/>
         <source>Use a custom background colour for the currently playing row; transparency is supported</source>
-        <translation type="unfinished">Použít vlastní barvu pozadí pro právě přehrávaný řádek; je podporována průhlednost</translation>
+        <translation>Použít vlastní barvu pozadí pro právě přehrávaný řádek; je podporována průhlednost</translation>
     </message>
     <message>
         <location filename="../../src/gui/librarytree/librarytreeconfigwidget.cpp" line="190"/>
         <source>Use a custom font for the currently playing row</source>
-        <translation type="unfinished">Použít vlastní písmo pro právě přehrávaný řádek</translation>
+        <translation>Použít vlastní písmo pro právě přehrávaný řádek</translation>
     </message>
     <message>
         <location filename="../../src/gui/librarytree/librarytreeconfigwidget.cpp" line="192"/>
         <source>Playing Row</source>
-        <translation type="unfinished"></translation>
+        <translation>Přehrávaný řádek</translation>
     </message>
     <message>
         <location filename="../../src/gui/librarytree/librarytreeconfigwidget.cpp" line="242"/>
@@ -15256,17 +15257,17 @@ Lokální texty budou stále načítány.</translation>
     <message>
         <location filename="../../src/plugins/mpris/mprispage.cpp" line="121"/>
         <source>General</source>
-        <translation type="unfinished">Obecné</translation>
+        <translation>Obecné</translation>
     </message>
     <message>
         <location filename="../../src/plugins/mpris/mprispage.cpp" line="122"/>
         <source>Integrations</source>
-        <translation type="unfinished">Integrace</translation>
+        <translation>Integrace</translation>
     </message>
     <message>
         <location filename="../../src/plugins/mpris/mprispage.cpp" line="122"/>
         <source>MPRIS</source>
-        <translation type="unfinished"></translation>
+        <translation>MPRIS</translation>
     </message>
 </context>
 <context>
@@ -15274,47 +15275,47 @@ Lokální texty budou stále načítány.</translation>
     <message>
         <location filename="../../src/plugins/mpris/mprispage.cpp" line="57"/>
         <source>Enable MPRIS</source>
-        <translation type="unfinished"></translation>
+        <translation>Povolit MPRIS</translation>
     </message>
     <message>
         <location filename="../../src/plugins/mpris/mprispage.cpp" line="63"/>
         <source>Logarithmic dB</source>
-        <translation type="unfinished">Logaritmické dB</translation>
+        <translation>Logaritmické dB</translation>
     </message>
     <message>
         <location filename="../../src/plugins/mpris/mprispage.cpp" line="64"/>
         <source>Linear dB</source>
-        <translation type="unfinished">Lineární dB</translation>
+        <translation>Lineární dB</translation>
     </message>
     <message>
         <location filename="../../src/plugins/mpris/mprispage.cpp" line="65"/>
         <source>Linear amplitude</source>
-        <translation type="unfinished">Lineární amplituda</translation>
+        <translation>Lineární amplituda</translation>
     </message>
     <message>
         <location filename="../../src/plugins/mpris/mprispage.cpp" line="66"/>
         <source>Quadratic</source>
-        <translation type="unfinished">Kvadratická</translation>
+        <translation>Kvadratická</translation>
     </message>
     <message>
         <location filename="../../src/plugins/mpris/mprispage.cpp" line="67"/>
         <source>Cubic</source>
-        <translation type="unfinished">Kubická</translation>
+        <translation>Kubická</translation>
     </message>
     <message>
         <location filename="../../src/plugins/mpris/mprispage.cpp" line="69"/>
         <source>Controls how MPRIS volume values map to the audio level. This applies to all MPRIS clients and combines with any curve the client already uses.</source>
-        <translation type="unfinished"></translation>
+        <translation>Určuje jak jsou hodnoty MPRIS hlasitosti namapovány na úroveň zvuku. Platí pro všechny MPRIS klienty a je zkombinováno s klientem použitou křivkou.</translation>
     </message>
     <message>
         <location filename="../../src/plugins/mpris/mprispage.cpp" line="76"/>
         <source>Volume curve</source>
-        <translation type="unfinished"></translation>
+        <translation>Křivka hlasitosti</translation>
     </message>
     <message>
         <location filename="../../src/plugins/mpris/mprispage.cpp" line="81"/>
         <source>MPRIS</source>
-        <translation type="unfinished"></translation>
+        <translation>MPRIS</translation>
     </message>
 </context>
 <context>
@@ -16072,7 +16073,7 @@ Lokální texty budou stále načítány.</translation>
     <message>
         <location filename="../../src/gui/settings/playback/outputpage.cpp" line="85"/>
         <source>Enable volume control</source>
-        <translation type="unfinished"></translation>
+        <translation>Povolit ovládání hlasitosti</translation>
     </message>
     <message>
         <location filename="../../src/gui/settings/playback/outputpage.cpp" line="95"/>
@@ -20562,7 +20563,7 @@ Změny se projeví při příští inicializaci PipeWire výstupu.</translation>
     <message>
         <location filename="../../src/plugins/radiobrowser/radiobrowserconfigdialog.cpp" line="70"/>
         <source>Background colour</source>
-        <translation type="unfinished">Barva pozadí</translation>
+        <translation>Barva pozadí</translation>
     </message>
     <message>
         <location filename="../../src/plugins/radiobrowser/radiobrowserconfigdialog.cpp" line="73"/>
@@ -20633,12 +20634,12 @@ Okraje jsou stále použity.</translation>
     <message>
         <location filename="../../src/plugins/radiobrowser/radiobrowserconfigdialog.cpp" line="216"/>
         <source>Use a custom background colour for the currently playing row; transparency is supported</source>
-        <translation type="unfinished">Použít vlastní barvu pozadí pro právě přehrávaný řádek; je podporována průhlednost</translation>
+        <translation>Použít vlastní barvu pozadí pro právě přehrávaný řádek; je podporována průhlednost</translation>
     </message>
     <message>
         <location filename="../../src/plugins/radiobrowser/radiobrowserconfigdialog.cpp" line="218"/>
         <source>Playing Row</source>
-        <translation type="unfinished"></translation>
+        <translation>Přehrávaný řádek</translation>
     </message>
     <message>
         <location filename="../../src/plugins/radiobrowser/radiobrowserconfigdialog.cpp" line="241"/>
@@ -24437,12 +24438,12 @@ Okraje jsou stále použity.</translation>
     <message>
         <location filename="../../src/plugins/soundtouch/soundtouchsettingswidget.cpp" line="243"/>
         <source>Show slider</source>
-        <translation type="unfinished"></translation>
+        <translation>Zobrazit posuvník</translation>
     </message>
     <message>
         <location filename="../../src/plugins/soundtouch/soundtouchsettingswidget.cpp" line="250"/>
         <source>Show spinbox</source>
-        <translation type="unfinished"></translation>
+        <translation>Zobrazit číselník</translation>
     </message>
     <message>
         <location filename="../../src/plugins/soundtouch/soundtouchsettingswidget.cpp" line="257"/>
@@ -27172,7 +27173,7 @@ Plná podpora skriptování není k dispozici.</translation>
     <message>
         <location filename="../../src/gui/controls/volumecontrol.cpp" line="335"/>
         <source>Volume control disabled</source>
-        <translation type="unfinished"></translation>
+        <translation>Ovládání hlasitosti zakázáno</translation>
     </message>
     <message>
         <location filename="../../src/gui/controls/volumecontrol.cpp" line="440"/>
@@ -29488,7 +29489,7 @@ hodnocení je zaokrouhleno na jednu, dvě, tři, čtyři, nebo pět hvězd.</tra
     <message>
         <location filename="../../src/plugins/radiobrowser/radiostationm3u.cpp" line="160"/>
         <source>Unable to write file.</source>
-        <translation type="unfinished"></translation>
+        <translation>Nelze uložit soubor.</translation>
     </message>
     <message>
         <location filename="../../src/plugins/runservices/runservicespage.cpp" line="326"/>
