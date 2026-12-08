@@ -39,6 +39,12 @@ struct DetectEncodingOptions
     QByteArray preferredFallbackEncoding;
 };
 
+struct DecodedText
+{
+    QString text;
+    QByteArray encoding;
+};
+
 FYUTILS_EXPORT QString readMultiLineString(const QJsonValue& value);
 FYUTILS_EXPORT QString elideTextWithBreaks(const QString& text, const QFontMetrics& fontMetrics, int maxWidth,
                                            Qt::TextElideMode mode);
@@ -48,6 +54,8 @@ FYUTILS_EXPORT std::optional<QString> decodeText(const QByteArray& content, cons
 FYUTILS_EXPORT QString decodeTextWithDetection(const QByteArray& content, const DetectEncodingOptions& options = {});
 FYUTILS_EXPORT QString decodeTextWithDetection(const QByteArray& content, const DetectEncodingOptions& options,
                                                bool normaliseLineEndings);
+FYUTILS_EXPORT DecodedText decodeTextWithEncoding(const QByteArray& content, const DetectEncodingOptions& options = {},
+                                                  bool normaliseLineEndings = true);
 FYUTILS_EXPORT QString foldForSearch(QStringView text);
 FYUTILS_EXPORT bool containsWord(QStringView text, QStringView word);
 

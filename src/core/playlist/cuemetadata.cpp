@@ -35,6 +35,8 @@
 #include <QJsonObject>
 #include <QRegularExpression>
 #include <QSaveFile>
+#include <QStringDecoder>
+#include <QStringEncoder>
 
 #include <mutex>
 #include <ranges>
@@ -71,6 +73,28 @@ std::optional<size_t> findEntry(const CueDocument& document, const Track& track)
         }
     }
     return found;
+}
+
+QByteArray encodeCueText(const QString& text, const QByteArray& encoding, bool writeBom)
+{
+    auto flags = QStringConverter::Flags{QStringConverter::Flag::Stateless};
+    if(writeBom) {
+        flags |= QStringConverter::Flag::WriteBom;
+    }
+
+    if(!encoding.isEmpty()) {
+        QStringEncoder encoder{encoding.constData(), flags};
+        QStringDecoder decoder{encoding.constData(), QStringConverter::Flag::Stateless};
+        if(encoder.isValid() && decoder.isValid()) {
+            const QByteArray encoded = encoder(text);
+            if(!encoder.hasError() && QString{decoder(encoded)} == text && !decoder.hasError()) {
+                return encoded;
+            }
+        }
+    }
+
+    QStringEncoder utf8{QStringConverter::Utf8, flags};
+    return utf8(text);
 }
 } // namespace
 
@@ -295,7 +319,8 @@ bool write(const AudioLoader& loader, const Track& track, AudioReader::WriteOpti
     QFileDevice::Permissions permissions{};
     QDateTime modified;
 
-    QString text;
+    Utils::DecodedText decoded;
+    bool writeBom{false};
     if(track.hasEmbeddedCue()) {
         if(!loader.readTrackMetadata(parent)) {
             return false;
@@ -306,7 +331,7 @@ bool write(const AudioLoader& loader, const Track& track, AudioReader::WriteOpti
             return false;
         }
 
-        text = sheets.front();
+        decoded.text = sheets.front();
     }
     else {
         if(!file.open(QIODevice::ReadOnly)) {
@@ -316,22 +341,25 @@ bool write(const AudioLoader& loader, const Track& track, AudioReader::WriteOpti
         permissions = file.permissions();
         modified    = file.fileTime(QFileDevice::FileModificationTime);
 
+        const auto content = file.readAll();
+        writeBom           = QStringConverter::encodingForData(content).has_value();
+
         const FySettings settings;
-        text = Utils::decodeTextWithDetection(
-            file.readAll(),
+        decoded = Utils::decodeTextWithEncoding(
+            content,
             {.preferredFallbackEncoding
              = settings.value(QString::fromLatin1(Utils::PreferredFallbackEncodingSetting)).toString().toLatin1()},
             false);
         file.close();
     }
 
-    auto document    = CueDocument::parse(text);
+    auto document    = CueDocument::parse(decoded.text);
     const auto entry = findEntry(document, track);
     if(!entry) {
         return false;
     }
 
-    QByteArray data = text.toUtf8();
+    QByteArray data = decoded.text.toUtf8();
     QBuffer buffer{&data};
     if(!buffer.open(QIODevice::ReadOnly)) {
         return false;
@@ -363,8 +391,7 @@ bool write(const AudioLoader& loader, const Track& track, AudioReader::WriteOpti
     auto before           = fromTrack(*originalTrack);
     const auto properties = track.extraProperties();
     if(const auto* saved = properties.find(QString::fromLatin1(OriginalMetadataProperty))) {
-        const auto metadata = QJsonDocument::fromJson(saved->toUtf8());
-        if(metadata.isObject()) {
+        if(const auto metadata = QJsonDocument::fromJson(saved->toUtf8()); metadata.isObject()) {
             before.clear();
             const auto object = metadata.object();
             for(auto it = object.begin(); it != object.end(); ++it) {
@@ -422,7 +449,7 @@ bool write(const AudioLoader& loader, const Track& track, AudioReader::WriteOpti
         return false;
     }
 
-    const auto encoded = document.text().toUtf8();
+    const auto encoded = encodeCueText(document.text(), decoded.encoding, writeBom);
     if(output.write(encoded) != encoded.size() || !output.commit()) {
         return false;
     }

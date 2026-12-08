@@ -223,6 +223,12 @@ QString decodeTextWithDetection(const QByteArray& content, const DetectEncodingO
 QString decodeTextWithDetection(const QByteArray& content, const DetectEncodingOptions& options,
                                 bool normaliseLineEndings)
 {
+    return decodeTextWithEncoding(content, options, normaliseLineEndings).text;
+}
+
+DecodedText decodeTextWithEncoding(const QByteArray& content, const DetectEncodingOptions& options,
+                                   bool normaliseLineEndings)
+{
     if(content.isEmpty()) {
         return {};
     }
@@ -251,13 +257,16 @@ QString decodeTextWithDetection(const QByteArray& content, const DetectEncodingO
         toUtf16 = QStringDecoder{QStringConverter::Utf8};
     }
 
-    QString string = toUtf16(content);
+    DecodedText result{.text = toUtf16(content), .encoding = {}};
+    if(!toUtf16.hasError()) {
+        result.encoding = toUtf16.name();
+    }
     if(normaliseLineEndings) {
-        string.replace("\r\n"_L1, "\n"_L1);
-        string.replace('\r'_L1, '\n'_L1);
+        result.text.replace("\r\n"_L1, "\n"_L1);
+        result.text.replace('\r'_L1, '\n'_L1);
     }
 
-    return string;
+    return result;
 }
 
 QString foldForSearch(QStringView text)
