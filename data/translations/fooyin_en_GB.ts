@@ -23,7 +23,7 @@
 <context>
     <name>Fooyin::ArtworkRow</name>
     <message numerus="yes">
-        <location filename="../../src/gui/artwork/artworkrow.cpp" line="197"/>
+        <location filename="../../src/gui/artwork/artworkrow.cpp" line="230"/>
         <source>Artwork found in %Ln file(s)</source>
         <translation>
             <numerusform>Artwork found in %Ln file</numerusform>
@@ -31,7 +31,7 @@
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../../src/gui/artwork/artworkrow.cpp" line="198"/>
+        <location filename="../../src/gui/artwork/artworkrow.cpp" line="231"/>
         <source>%Ln file(s) selected</source>
         <translation>
             <numerusform>%Ln file selected</numerusform>
@@ -213,7 +213,7 @@
 <context>
     <name>Fooyin::Cdda::LibcdioDriveSession</name>
     <message numerus="yes">
-        <location filename="../../src/plugins/cdda/drive/libcdiodrivebackend.cpp" line="468"/>
+        <location filename="../../src/plugins/cdda/drive/libcdiodrivebackend.cpp" line="498"/>
         <source>CD extraction corrected %Ln read inconsistency event(s)</source>
         <translation>
             <numerusform>CD extraction corrected %Ln read inconsistency event</numerusform>
@@ -221,7 +221,7 @@
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../../src/plugins/cdda/drive/libcdiodrivebackend.cpp" line="471"/>
+        <location filename="../../src/plugins/cdda/drive/libcdiodrivebackend.cpp" line="501"/>
         <source>CD extraction encountered %Ln read error event(s)</source>
         <translation>
             <numerusform>CD extraction encountered %Ln read error event</numerusform>
@@ -229,7 +229,7 @@
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../../src/plugins/cdda/drive/libcdiodrivebackend.cpp" line="474"/>
+        <location filename="../../src/plugins/cdda/drive/libcdiodrivebackend.cpp" line="504"/>
         <source>CD extraction exhausted retries and concealed %Ln unreadable sector event(s)</source>
         <translation>
             <numerusform>CD extraction exhausted retries and concealed %Ln unreadable sector event</numerusform>
@@ -275,7 +275,7 @@
 <context>
     <name>Fooyin::ConverterSetupDialog</name>
     <message numerus="yes">
-        <location filename="../../src/gui/conversion/convertersetupdialog.cpp" line="1327"/>
+        <location filename="../../src/gui/conversion/convertersetupdialog.cpp" line="1365"/>
         <source>%Ln DSP(s)</source>
         <translation>
             <numerusform>%Ln DSP</numerusform>
@@ -438,7 +438,7 @@
 <context>
     <name>Fooyin::LibraryMenu</name>
     <message numerus="yes">
-        <location filename="../../src/gui/menubar/librarymenu.cpp" line="156"/>
+        <location filename="../../src/gui/menubar/librarymenu.cpp" line="184"/>
         <source>%Ln track(s) added</source>
         <translation>
             <numerusform>%Ln track added</numerusform>
@@ -446,7 +446,7 @@
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../../src/gui/menubar/librarymenu.cpp" line="157"/>
+        <location filename="../../src/gui/menubar/librarymenu.cpp" line="185"/>
         <source>%Ln track(s) updated</source>
         <translation>
             <numerusform>%Ln track updated</numerusform>
@@ -454,7 +454,7 @@
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../../src/gui/menubar/librarymenu.cpp" line="158"/>
+        <location filename="../../src/gui/menubar/librarymenu.cpp" line="186"/>
         <source>%Ln track(s) removed</source>
         <translation>
             <numerusform>%Ln track removed</numerusform>
@@ -586,7 +586,7 @@
 <context>
     <name>Fooyin::PlaylistModel</name>
     <message numerus="yes">
-        <location filename="../../src/gui/playlist/playlistmodel.cpp" line="1714"/>
+        <location filename="../../src/gui/playlist/playlistmodel.cpp" line="1713"/>
         <source>%Ln track(s)</source>
         <translation>
             <numerusform>%Ln track</numerusform>
@@ -608,7 +608,7 @@
 <context>
     <name>Fooyin::PlaylistWidget</name>
     <message numerus="yes">
-        <location filename="../../src/gui/playlist/playlistwidget.cpp" line="653"/>
+        <location filename="../../src/gui/playlist/playlistwidget.cpp" line="654"/>
         <source>%Ln track(s)</source>
         <translation>
             <numerusform>%Ln track</numerusform>
@@ -616,7 +616,7 @@
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../../src/gui/playlist/playlistwidget.cpp" line="1484"/>
+        <location filename="../../src/gui/playlist/playlistwidget.cpp" line="1489"/>
         <source>Update ‘%1’ (%Ln playlist(s))</source>
         <translation>
             <numerusform>Update ‘%1’ (%Ln playlist)</numerusform>
@@ -624,7 +624,7 @@
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../../src/gui/playlist/playlistwidget.cpp" line="2038"/>
+        <location filename="../../src/gui/playlist/playlistwidget.cpp" line="2043"/>
         <source>Writing metadata to %Ln track(s)…</source>
         <translation>
             <numerusform>Writing metadata to %Ln track…</numerusform>
@@ -657,7 +657,7 @@
 <context>
     <name>Fooyin::PropertiesDialogWidget</name>
     <message numerus="yes">
-        <location filename="../../src/gui/dialog/propertiesdialog.cpp" line="662"/>
+        <location filename="../../src/gui/dialog/propertiesdialog.cpp" line="709"/>
         <source>%Ln track(s)</source>
         <translation>
             <numerusform>%Ln track</numerusform>
@@ -691,7 +691,7 @@
 <context>
     <name>Fooyin::RadioBrowser::RadioSearch</name>
     <message numerus="yes">
-        <location filename="../../src/plugins/radiobrowser/radiosearch.cpp" line="861"/>
+        <location filename="../../src/plugins/radiobrowser/radiosearch.cpp" line="833"/>
         <source>%Ln active filter(s)</source>
         <translation>
             <numerusform>%Ln active filter</numerusform>
@@ -729,11 +729,30 @@
 <context>
     <name>Fooyin::SearchDialog</name>
     <message numerus="yes">
-        <location filename="../../src/gui/dialog/searchdialog.cpp" line="215"/>
+        <location filename="../../src/gui/dialog/searchdialog.cpp" line="239"/>
         <source>%Ln result(s)</source>
         <translation>
             <numerusform>%Ln result</numerusform>
             <numerusform>%Ln results</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
+    <name>Fooyin::TrackStatisticsDialog</name>
+    <message numerus="yes">
+        <location filename="../../src/gui/trackstatisticsdialog.cpp" line="437"/>
+        <source>Track statistics updated. Affected tracks: %Ln</source>
+        <translation type="unfinished">
+            <numerusform></numerusform>
+            <numerusform></numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../../src/gui/trackstatisticsdialog.cpp" line="442"/>
+        <source>Statistics were saved to the database. File tag updates failed: %Ln.</source>
+        <translation type="unfinished">
+            <numerusform></numerusform>
+            <numerusform></numerusform>
         </translation>
     </message>
 </context>
@@ -775,7 +794,7 @@
 <context>
     <name>QObject</name>
     <message numerus="yes">
-        <location filename="../../src/gui/artwork/artworkexporter.cpp" line="266"/>
+        <location filename="../../src/gui/artwork/artworkexporter.cpp" line="271"/>
         <source>Extracted artwork to %Ln file(s)</source>
         <translation>
             <numerusform>Extracted artwork to %Ln file</numerusform>
@@ -783,7 +802,7 @@
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../../src/gui/artwork/artworkexporter.cpp" line="271"/>
+        <location filename="../../src/gui/artwork/artworkexporter.cpp" line="276"/>
         <source>Extracted artwork to %Ln file(s); some extractions failed</source>
         <translation>
             <numerusform>Extracted artwork to %Ln file; some extractions failed</numerusform>
