@@ -52,6 +52,8 @@ TabStackWidget::TabStackWidget(WidgetProvider* widgetProvider, SettingsManager* 
     layout->addWidget(m_tabs);
 
     m_tabs->editableTabBar()->setEditTitle(tr("Playlist"));
+    m_tabs->tabBar()->setAcceptDrops(true);
+    m_tabs->tabBar()->setChangeCurrentOnDrag(true);
 
     QObject::connect(m_tabs, &EditableTabWidget::tabBarClicked, this, [this](int index) {
         if(index != m_tabs->editableTabBar()->currentIndex()) {
