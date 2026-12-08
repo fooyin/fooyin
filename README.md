@@ -83,14 +83,17 @@ It's built around extensibility and supports plugins for widgets, decoders, tag 
 
 - Advanced filtering and search on library and playlist data
 - Ratings, play counts, and loved status
+- Library statistics and listening history
 - Standard playlists plus autoplaylists
 - Playback queue
 - M3U/M3U8 import and export
 - Library tree and directory browser views
+- Library Filters with cover flow and inline track expansion
 
 ### Widgets, scripting, and customisation
 
 - Fully customisable interface from a blank canvas or preset layouts
+- Custom fooyin style and component theme editor with artwork-derived colours
 - Lyrics search, editing, syncing, and display
 - FooScript for advanced formatting, display logic, queries, and autoplaylists
 - Rich text and script formatting support across most widgets and views
@@ -132,7 +135,7 @@ Official macOS support is coming soon.
 
 Contributions through code, bug reports, documentation, testing, translation, or user support are welcome. Before contributing, please read [CONTRIBUTING.md](CONTRIBUTING.md) and the [Code of Conduct](CODE_OF_CONDUCT.md).
 
-Translations are managed on [Hosted Weblate](https://hosted.weblate.org/projects/fooyin/). To test a translation locally, follow the instructions in [issue #679](https://github.com/fooyin/fooyin/issues/679).
+Translations are managed on [Codeberg Translate](https://translate.codeberg.org/projects/fooyin/). To test a translation locally, follow the instructions in [issue #679](https://github.com/fooyin/fooyin/issues/679).
 
 ## Licence
 
