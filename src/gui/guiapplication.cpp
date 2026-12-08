@@ -1932,7 +1932,7 @@ void GuiApplication::setStyle()
     const auto currStyle = m_settings->value<Settings::Gui::Style>();
 
     QStyle* style{nullptr};
-    if(currStyle.compare("Fooyin"_L1, Qt::CaseInsensitive) == 0) {
+    if(currStyle.compare("fooyin"_L1, Qt::CaseInsensitive) == 0) {
         const auto theme      = m_settings->value<Settings::Gui::CustomTheme>().value<FyTheme>();
         const auto appearance = resolveThemeAppearance(theme.appearance);
         if(!appearance) {

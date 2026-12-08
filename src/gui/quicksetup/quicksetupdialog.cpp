@@ -177,7 +177,7 @@ void QuickSetupDialog::populateStyles() const
     systemDefault->setData(Id, QString{});
 
     auto styles = QStyleFactory::keys();
-    styles.prepend(u"Fooyin"_s);
+    styles.prepend(u"fooyin"_s);
 
     const auto current = m_settings->value<Settings::Gui::Style>();
     QListWidgetItem* currentStyleItem{systemDefault};

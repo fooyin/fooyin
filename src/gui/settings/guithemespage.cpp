@@ -513,20 +513,20 @@ GuiColoursPageWidget::GuiColoursPageWidget(ThemeRegistry* themeRegistry, Setting
                         new ThemePresetSelector(ThemePart::Fonts, themeRegistry, settings, this),
                         new ThemePresetSelector(ThemePart::Appearance, themeRegistry, settings, this)}
     , m_colourHint{new HintLabel(tr("Theme colours are disabled when using this style. "
-                                    "Select Fooyin or Fusion above to customise colours."),
+                                    "Select fooyin or Fusion above to customise colours."),
                                  this)}
-    , m_appearanceStyleHint{new HintLabel(tr("Appearance settings require the Fooyin style. "
-                                             "Select Fooyin above to apply all parts of a theme."),
+    , m_appearanceStyleHint{new HintLabel(tr("Appearance settings require the fooyin style. "
+                                             "Select fooyin above to apply all parts of a theme."),
                                           this)}
     , m_basicStyleHint{new HintLabel(
-          tr("Some styles may not fully support custom colours. Select Fooyin or Fusion above "
+          tr("Some styles may not fully support custom colours. Select fooyin or Fusion above "
              "for consistent colour support."),
           this)}
     , m_advancedStyleHint{new HintLabel(m_basicStyleHint->text(), this)}
     , m_defaultTheme{tr("System default")}
 {
     m_styles->addItem(tr("System default"));
-    m_styles->addItem(u"Fooyin"_s);
+    m_styles->addItem(u"fooyin"_s);
     m_styles->addItems(QStyleFactory::keys());
 
     m_appearanceStyleHint->setWordWrap(true);
@@ -667,7 +667,7 @@ GuiColoursPageWidget::GuiColoursPageWidget(ThemeRegistry* themeRegistry, Setting
     auto* appearanceLayout = new QVBoxLayout(appearance);
     appearanceLayout->addWidget(m_editAppearance, 0, Qt::AlignLeft);
     appearanceLayout->addWidget(
-        new HintLabel(tr("Appearance controls shapes, spacing, borders and animation when using the Fooyin style. "
+        new HintLabel(tr("Appearance controls shapes, spacing, borders and animation when using the fooyin style. "
                          "Palette roles follow the colour preset, and component typography inherits "
                          "the font preset unless explicitly overridden."),
                       appearance));
@@ -866,14 +866,14 @@ void GuiColoursPageWidget::updateColourOptionState() const
     m_themeDetails->setTabToolTip(0, tooltip);
     m_colourHint->setVisible(!enabled);
 
-    const bool supportsAppearance = styleName.compare("Fooyin"_L1, Qt::CaseInsensitive) == 0;
-    const auto appearanceTooltip = supportsAppearance ? QString{} : tr("Select Fooyin above to use appearance presets");
+    const bool supportsAppearance = styleName.compare("fooyin"_L1, Qt::CaseInsensitive) == 0;
+    const auto appearanceTooltip = supportsAppearance ? QString{} : tr("Select fooyin above to use appearance presets");
     m_themeDetails->setTabEnabled(2, supportsAppearance);
     m_themeDetails->setTabToolTip(2, appearanceTooltip);
     m_editAppearance->setEnabled(supportsAppearance);
     m_appearanceStyleHint->setVisible(!supportsAppearance);
 
-    const bool fullColourSupport = styleName.compare("Fooyin"_L1, Qt::CaseInsensitive) == 0
+    const bool fullColourSupport = styleName.compare("fooyin"_L1, Qt::CaseInsensitive) == 0
                                 || styleName.compare("Fusion"_L1, Qt::CaseInsensitive) == 0;
     const bool showStyleHint     = enabled && !fullColourSupport;
     m_basicStyleHint->setVisible(showStyleHint);
@@ -1185,7 +1185,7 @@ GuiThemesPage::GuiThemesPage(ThemeRegistry* colourRegistry, SettingsManager* set
     const auto updateAction = [this, editAppearance]() {
         const auto style    = m_settings->value<Settings::Gui::Style>();
         const auto resolved = style.isEmpty() ? m_settings->value<Settings::Gui::Internal::SystemStyle>() : style;
-        editAppearance->setEnabled(resolved.compare("Fooyin"_L1, Qt::CaseInsensitive) == 0);
+        editAppearance->setEnabled(resolved.compare("fooyin"_L1, Qt::CaseInsensitive) == 0);
     };
     m_settings->subscribe<Settings::Gui::Style>(this, updateAction);
     updateAction();
