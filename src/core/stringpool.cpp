@@ -133,7 +133,6 @@ StringPool::StringListRef StringPool::internList(Domain domain, const QStringLis
     }
 
     const auto offset = static_cast<uint32_t>(bucket.listEntries.size());
-    bucket.listEntries.reserve(bucket.listEntries.size() + internedIds.size());
     bucket.listEntries.insert(bucket.listEntries.end(), internedIds.cbegin(), internedIds.cend());
 
     const StringListRef ref{.offset = offset, .size = static_cast<uint32_t>(internedIds.size())};
