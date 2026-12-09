@@ -22,7 +22,10 @@
 #include <core/plugins/plugin.h>
 #include <utils/stringutils.h>
 
+#include <QLoggingCategory>
 #include <QPluginLoader>
+
+Q_LOGGING_CATEGORY(PLUGIN_INFO, "fy.plugininfo")
 
 using namespace Qt::StringLiterals;
 
@@ -50,6 +53,7 @@ PluginInfo::PluginInfo(QString filepath, const QJsonObject& allMetadata)
         m_error = u"Plugin (%1) uses incompatible plugin API '%2' (expected '%3')"_s.arg(
             m_name, iid.isEmpty() ? u"unknown"_s : iid, QLatin1StringView{FOOYIN_PLUGIN_IID});
         m_status = Status::Incompatible;
+        qCWarning(PLUGIN_INFO).noquote() << m_error;
     }
 }
 
@@ -62,6 +66,7 @@ void PluginInfo::load()
     if(!m_loader.load()) {
         m_error  = u"Plugin (%1) couldn't be loaded: %2"_s.arg(m_name, m_loader.errorString());
         m_status = Status::LoadFailed;
+        qCWarning(PLUGIN_INFO).noquote() << m_error;
         return;
     }
 
@@ -71,6 +76,7 @@ void PluginInfo::load()
     if(!m_plugin) {
         m_error  = u"Plugin (%1) does not subclass 'Fooyin::Plugin'"_s.arg(m_name);
         m_status = Status::LoadFailed;
+        qCWarning(PLUGIN_INFO).noquote() << m_error;
         m_loader.unload();
         m_root = nullptr;
         return;
