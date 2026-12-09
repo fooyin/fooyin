@@ -194,26 +194,30 @@ qint64 LibArchiveIODevice::readData(char* data, qint64 maxlen)
         return 0;
     }
 
-    auto* buffer           = bufferDevice();
-    const qint64 available = buffer->size() - buffer->pos();
+    auto* buffer     = bufferDevice();
+    qint64 available = buffer->size() - buffer->pos();
+    std::array<char, ArchiveReadChunkSize> tmpBuffer{};
 
-    if(maxlen > available) {
+    // Qt treats a short read as EOF, so fill the request using bounded archive reads
+    while(maxlen > available) {
         if(stopRequested()) {
             return -1;
         }
 
         const qint64 lenToRead = std::min(maxlen - available, ArchiveReadChunkSize);
-        std::array<char, ArchiveReadChunkSize> tmpBuffer{};
-
-        const auto read = archive_read_data(m_archive.get(), tmpBuffer.data(), lenToRead);
+        const auto read        = archive_read_data(m_archive.get(), tmpBuffer.data(), lenToRead);
         if(read > 0) {
             if(!appendToBuffer(tmpBuffer.data(), read)) {
                 return -1;
             }
+            available += read;
         }
         else if(read < 0) {
             setArchiveError("Reading");
             return -1;
+        }
+        else {
+            break;
         }
     }
 
