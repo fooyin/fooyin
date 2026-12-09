@@ -82,7 +82,7 @@ constexpr auto ExtraTagCompressionMinSize       = "Library/ExtraTagCompressionMi
 constexpr auto ExtraTagCompressionLevel         = "Library/ExtraTagCompressionLevel";
 constexpr auto ExtraTagCompressionAlways        = "Library/ExtraTagCompressionAlways";
 constexpr auto ExtraTagCompressionNever         = "Library/ExtraTagCompressionNever";
-constexpr int DefaultExtraTagCompressionMinSize = 256;
+constexpr int DefaultExtraTagCompressionMinSize = 4 * 1024;
 constexpr int DefaultExtraTagCompressionLevel   = 1;
 
 constexpr auto DefaultLibraryScanReaders      = 4;
