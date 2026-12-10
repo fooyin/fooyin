@@ -27,6 +27,7 @@
 #include <core/playlist/playlisthandler.h>
 #include <core/scripting/scripttypes.h>
 #include <gui/guiconstants.h>
+#include <gui/guisettings.h>
 #include <gui/iconloader.h>
 #include <gui/trackmimedata.h>
 #include <gui/trackselectioncontroller.h>
@@ -73,6 +74,39 @@ constexpr auto PlaylistTabsMiddleCloseKey = u"PlaylistTabs/CloseOnMiddleClick";
 constexpr auto PlaylistTabsDoubleClickKey = u"PlaylistTabs/DoubleClickAction";
 
 namespace Fooyin {
+namespace {
+class PlaylistTabButton : public ToolButton
+{
+public:
+    PlaylistTabButton(QTabBar* tabBar, SettingsManager* settings, QWidget* parent)
+        : ToolButton{parent}
+        , m_tabBar{tabBar}
+    {
+        setAutoRaise(true);
+
+        const auto updateStretch = [this](int value) {
+            const auto options = static_cast<Settings::Gui::ToolButtonOptions>(value);
+            setStretchEnabled(options & Settings::Gui::Stretch);
+        };
+        updateStretch(settings->value<Settings::Gui::ToolButtonStyle>());
+        settings->subscribe<Settings::Gui::ToolButtonStyle>(this, updateStretch);
+    }
+
+    [[nodiscard]] QSize sizeHint() const override
+    {
+        if(sizePolicy().verticalPolicy() == QSizePolicy::Fixed) {
+            return ToolButton::sizeHint();
+        }
+
+        const int height = m_tabBar->sizeHint().height();
+        return {height, height};
+    }
+
+private:
+    QTabBar* m_tabBar;
+};
+} // namespace
+
 PlaylistTabs::PlaylistTabs(ActionManager* actionManager, WidgetProvider* widgetProvider,
                            PlaylistController* playlistController, TrackSelectionController* selectionController,
                            SettingsManager* settings, QWidget* parent)
@@ -478,6 +512,11 @@ void PlaylistTabs::restoreEditingState(const QJsonObject& state)
 
 bool PlaylistTabs::eventFilter(QObject* watched, QEvent* event)
 {
+    if(watched == m_tabs->tabBar() && event->type() == QEvent::Resize && m_buttonsLayout) {
+        m_buttonsLayout->invalidate();
+        m_buttonsWidget->updateGeometry();
+    }
+
     if(watched == m_tabs->tabBar() && event->type() == QEvent::MouseButtonDblClick
        && m_config.doubleClickAction != PlaylistClickAction::Rename) {
         const auto* mouseEvent = static_cast<QMouseEvent*>(event);
@@ -860,24 +899,25 @@ void PlaylistTabs::setupButtons()
 
     m_buttonsWidget = new QWidget(this);
     m_buttonsLayout = new QHBoxLayout(m_buttonsWidget);
+    m_buttonsLayout->setContentsMargins({});
 
     if(m_config.showAddButton) {
-        auto* addButton = new ToolButton(this);
+        auto* addButton = new PlaylistTabButton(m_tabs->tabBar(), m_settings, this);
         addButton->setToolTip(tr("Add playlist"));
         addButton->setIcon(Gui::iconFromTheme(Constants::Icons::Add));
-        addButton->setAutoRaise(true);
         QObject::connect(addButton, &ToolButton::pressed, this, &PlaylistTabs::createEmptyPlaylist);
         m_buttonsLayout->addWidget(addButton);
     }
     if(m_config.showClearButton) {
-        auto* clearButton = new ToolButton(this);
+        auto* clearButton = new PlaylistTabButton(m_tabs->tabBar(), m_settings, this);
         clearButton->setToolTip(tr("Clear playlist"));
         clearButton->setIcon(Gui::iconFromTheme(Constants::Icons::Clear));
-        clearButton->setAutoRaise(true);
         QObject::connect(clearButton, &ToolButton::pressed, m_playlistController,
                          &PlaylistController::clearCurrentPlaylist);
         m_buttonsLayout->addWidget(clearButton);
     }
+
+    m_buttonsLayout->addSpacing(4);
 
     m_tabs->setCornerWidget(m_buttonsWidget, m_tabs->tabPosition() == SingleTabbedWidget::TabPosition::Top
                                                  ? Qt::TopLeftCorner
