@@ -51,6 +51,8 @@ protected:
     void paintEvent(QPaintEvent* event) override;
 
 private:
+    void applyButtonStyle(int value);
+
     int m_padding;
     int m_minimumSize;
     int m_maximumSize;

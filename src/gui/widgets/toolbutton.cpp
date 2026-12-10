@@ -33,15 +33,6 @@
 #include <QStylePainter>
 
 namespace Fooyin {
-namespace {
-void applyToolButtonStyle(ToolButton* button, int value)
-{
-    const auto options = static_cast<Settings::Gui::ToolButtonOptions>(value);
-    button->setStretchEnabled(options & Settings::Gui::Stretch);
-    button->setAutoRaise(!(options & Settings::Gui::Raise));
-}
-} // namespace
-
 ToolButton::ToolButton(QWidget* parent)
     : QToolButton{parent}
     , m_padding{20}
@@ -56,8 +47,8 @@ ToolButton::ToolButton(QWidget* parent)
 ToolButton::ToolButton(SettingsManager* settings, QWidget* parent)
     : ToolButton{parent}
 {
-    applyToolButtonStyle(this, settings->value<Settings::Gui::ToolButtonStyle>());
-    settings->subscribe<Settings::Gui::ToolButtonStyle>(this, [this](int value) { applyToolButtonStyle(this, value); });
+    applyButtonStyle(settings->value<Settings::Gui::ToolButtonStyle>());
+    settings->subscribe<Settings::Gui::ToolButtonStyle>(this, &ToolButton::applyButtonStyle);
 }
 
 void ToolButton::setStretchEnabled(bool enabled)
@@ -152,6 +143,23 @@ void ToolButton::paintEvent(QPaintEvent* /*event*/)
     }
 
     painter.drawComplexControl(QStyle::CC_ToolButton, opt);
+}
+
+void ToolButton::applyButtonStyle(int value)
+{
+    const auto options = static_cast<Settings::Gui::ToolButtonOptions>(value);
+    setStretchEnabled(options & Settings::Gui::Stretch);
+
+    const bool raise = options & Settings::Gui::Raise;
+    if(autoRaise() == !raise) {
+        return;
+    }
+
+    setAutoRaise(!raise);
+
+    QEvent styleChange{QEvent::StyleChange};
+    changeEvent(&styleChange);
+    updateGeometry();
 }
 } // namespace Fooyin
 

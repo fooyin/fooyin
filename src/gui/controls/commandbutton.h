@@ -82,7 +82,6 @@ protected:
 private:
     void rebindAction();
     void updateButton();
-    void updateButtonStyle() const;
     void showContextMenu(const QPoint& globalPos);
 
     [[nodiscard]] QIcon customIcon(const QString& iconPath) const;

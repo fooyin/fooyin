@@ -127,7 +127,7 @@ CommandButton::CommandButton(ActionManager* actionManager, PlayerController* pla
     , m_commandHandler{commandHandler}
     , m_settings{settings}
     , m_layout{new QHBoxLayout(this)}
-    , m_button{new ToolButton(this)}
+    , m_button{new ToolButton(settings, this)}
     , m_boundCommand{nullptr}
 {
     setObjectName(CommandButton::name());
@@ -163,7 +163,6 @@ CommandButton::CommandButton(ActionManager* actionManager, PlayerController* pla
 
     settings->subscribe<Settings::Gui::IconTheme>(this, &CommandButton::updateButton);
     settings->subscribe<Settings::Gui::ResolvedAppStyle>(this, &CommandButton::updateButton);
-    settings->subscribe<Settings::Gui::ToolButtonStyle>(this, &CommandButton::updateButtonStyle);
 
     applyConfig(defaultConfig());
 }
@@ -226,7 +225,7 @@ void CommandButton::applyConfig(const ConfigData& config)
     m_config.target          = commandTarget(static_cast<int>(config.target));
 
     rebindAction();
-    updateButtonStyle();
+    m_button->setToolButtonStyle(static_cast<Qt::ToolButtonStyle>(m_config.toolButtonStyle));
     updateButton();
 }
 
@@ -390,16 +389,6 @@ void CommandButton::updateButton()
     else {
         m_button->setCursor(Qt::ArrowCursor);
     }
-}
-
-void CommandButton::updateButtonStyle() const
-{
-    const auto options
-        = static_cast<Settings::Gui::ToolButtonOptions>(m_settings->value<Settings::Gui::ToolButtonStyle>());
-
-    m_button->setToolButtonStyle(static_cast<Qt::ToolButtonStyle>(m_config.toolButtonStyle));
-    m_button->setStretchEnabled(options & Settings::Gui::Stretch);
-    m_button->setAutoRaise(!(options & Settings::Gui::Raise));
 }
 
 void CommandButton::showContextMenu(const QPoint& globalPos)
