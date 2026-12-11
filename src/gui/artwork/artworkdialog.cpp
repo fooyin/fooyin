@@ -25,12 +25,14 @@
 #include "artworkmodel.h"
 #include "internalguisettings.h"
 
+#include <core/coresettings.h>
 #include <core/library/musiclibrary.h>
 #include <gui/coverrepository.h>
 #include <gui/guisettings.h>
 #include <gui/widgets/expandedtreeview.h>
 #include <utils/fileutils.h>
 #include <utils/settings/settingsmanager.h>
+#include <utils/utils.h>
 
 #include <QComboBox>
 #include <QDialogButtonBox>
@@ -157,6 +159,15 @@ ArtworkDialog::ArtworkDialog(std::shared_ptr<NetworkAccessManager> networkManage
                      [this]() { m_type = m_searchType->currentData().value<Track::Cover>(); });
 
     searchArtwork();
+    adjustSize();
+
+    const FyStateSettings stateSettings;
+    Utils::restoreState(this, stateSettings, u"ArtworkDialog"_s);
+
+    QObject::connect(this, &QDialog::finished, this, [this]() {
+        FyStateSettings savedSettings;
+        Utils::saveState(this, savedSettings, u"ArtworkDialog"_s);
+    });
 }
 
 void ArtworkDialog::accept()
