@@ -69,6 +69,9 @@
 
 using namespace Qt::StringLiterals;
 
+constexpr auto CustomThemeId        = -2;
+constexpr auto SystemDefaultThemeId = -1;
+
 namespace Fooyin {
 namespace {
 template <typename T>
@@ -130,6 +133,7 @@ class ThemePresetSelector : public QWidget
 public:
     ThemePresetSelector(ThemePart part, ThemeRegistry* themes, SettingsManager* settings, QWidget* parent);
 
+    void setCustomTheme(const FyTheme& theme);
     void setCurrentTheme(const FyTheme& theme, bool resetSelection = false);
 
 Q_SIGNALS:
@@ -162,6 +166,7 @@ private:
     QAction* m_delete;
     QAction* m_export;
     FyTheme m_current;
+    FyTheme m_custom;
 };
 
 ThemePresetSelector::ThemePresetSelector(ThemePart part, ThemeRegistry* themes, SettingsManager* settings,
@@ -210,23 +215,29 @@ ThemePresetSelector::ThemePresetSelector(ThemePart part, ThemeRegistry* themes, 
     setCurrentTheme({}, true);
 }
 
+void ThemePresetSelector::setCustomTheme(const FyTheme& theme)
+{
+    m_custom = extractThemePart(theme, m_part);
+}
+
 void ThemePresetSelector::setCurrentTheme(const FyTheme& theme, bool resetSelection)
 {
-    const int preferred = selectedId();
-    m_current           = extractThemePart(theme, m_part);
+    const int preferred   = selectedId();
+    const bool keepCustom = !resetSelection && preferred == CustomThemeId;
+    m_current             = extractThemePart(theme, m_part);
 
     const QSignalBlocker blocker{m_presets};
 
     m_presets->setRowCount(0);
 
-    addPreset(tr("Custom"), -2);
-    addPreset(tr("System default"), -1);
+    addPreset(tr("Custom"), CustomThemeId);
+    addPreset(tr("System default"), SystemDefaultThemeId);
 
-    int selected = themePartMatches(m_current, {}, m_part) ? 1 : 0;
+    int selected = !keepCustom && themePartMatches(m_current, {}, m_part) ? 1 : 0;
     for(const auto& preset : m_registry.items()) {
         addPreset(preset.name, preset.id);
         if((!resetSelection && preset.id == preferred)
-           || (selected == 0 && themePartMatches(m_current, preset, m_part))) {
+           || (!keepCustom && selected == 0 && themePartMatches(m_current, preset, m_part))) {
             selected = m_presets->rowCount() - 1;
         }
     }
@@ -234,7 +245,14 @@ void ThemePresetSelector::setCurrentTheme(const FyTheme& theme, bool resetSelect
     m_presets->setCurrentCell(selected, 0);
     m_presets->scrollToItem(m_presets->item(selected, 0));
 
-    if(const auto preset = selectedPreset(); preset && !themePartMatches(m_current, *preset, m_part)) {
+    const auto preset = selectedPreset();
+    const FyTheme defaultTheme;
+    const bool modified = !themePartMatches(m_current, preset ? *preset : defaultTheme, m_part);
+    if(!resetSelection && (selected == 0 || modified)) {
+        m_custom = m_current;
+    }
+
+    if(preset && modified) {
         m_presets->item(selected, 0)->setText(tr("%1 (modified)").arg(preset->name));
     }
 
@@ -244,7 +262,7 @@ void ThemePresetSelector::setCurrentTheme(const FyTheme& theme, bool resetSelect
 int ThemePresetSelector::selectedId() const
 {
     const auto* item = m_presets->currentItem();
-    return item ? item->data(Qt::UserRole).toInt() : -2;
+    return item ? item->data(Qt::UserRole).toInt() : CustomThemeId;
 }
 
 int ThemePresetSelector::presetRow(int id) const
@@ -287,12 +305,13 @@ void ThemePresetSelector::updateButtons()
 void ThemePresetSelector::loadPreset()
 {
     const int id = selectedId();
-    if(id == -2) {
-        updateButtons();
-        return;
+    if(id == CustomThemeId) {
+        m_current = m_custom;
+    }
+    else {
+        m_current = id < 0 ? FyTheme{} : selectedPreset().value_or(FyTheme{});
     }
 
-    m_current = id < 0 ? FyTheme{} : selectedPreset().value_or(FyTheme{});
     Q_EMIT presetSelected(m_current);
     updateButtons();
 }
@@ -387,7 +406,7 @@ void ThemePresetSelector::importPreset()
     }
 
     const auto preset = m_registry.addItem(part);
-    setCurrentTheme(preset);
+    setCurrentTheme(m_current);
 
     {
         const QSignalBlocker blocker{m_presets};
@@ -395,6 +414,7 @@ void ThemePresetSelector::importPreset()
         m_presets->scrollToItem(m_presets->currentItem());
     }
 
+    setCurrentTheme(preset);
     updateButtons();
     Q_EMIT presetSelected(preset);
 }
@@ -488,6 +508,7 @@ private:
     std::map<PaletteKey, ColourButton*> m_colourMapping;
     std::map<QString, FontButton*> m_fontMapping;
     std::optional<FyTheme> m_loadedTheme;
+    FyTheme m_customTheme;
     FyTheme m_themeBaseline;
     bool m_isLoaded{false};
     bool m_updatingSetting{false};
@@ -713,8 +734,8 @@ void GuiColoursPageWidget::load()
         const QSignalBlocker blocker{m_themes};
         m_themes->clear();
 
-        m_themes->addItem(tr("Custom"), -2);
-        m_themes->addItem(m_defaultTheme, -1);
+        m_themes->addItem(tr("Custom"), CustomThemeId);
+        m_themes->addItem(m_defaultTheme, SystemDefaultThemeId);
 
         const auto themes = m_themeRegistry->items();
         for(const auto& theme : themes) {
@@ -725,6 +746,10 @@ void GuiColoursPageWidget::load()
     }
 
     m_themeBaseline = m_settings->value<Settings::Gui::CustomTheme>().value<FyTheme>();
+    m_customTheme   = m_themeBaseline;
+    for(auto* selector : m_presetSelectors) {
+        selector->setCustomTheme(m_customTheme);
+    }
     displayTheme(m_themeBaseline, true);
     m_isLoaded = true;
     updateDraftState(true);
@@ -764,6 +789,10 @@ void GuiColoursPageWidget::reset()
     m_updatingSetting = false;
 
     m_themeBaseline = m_settings->value<Settings::Gui::CustomTheme>().value<FyTheme>();
+    m_customTheme   = m_themeBaseline;
+    for(auto* selector : m_presetSelectors) {
+        selector->setCustomTheme(m_customTheme);
+    }
     displayTheme(m_themeBaseline, true);
 }
 
@@ -824,11 +853,12 @@ void GuiColoursPageWidget::updateButtonState() const
     const bool valid    = validationError().isEmpty();
 
     const auto draft{currentTheme()};
-    const auto base = selected.value_or(FyTheme{});
+    const FyTheme defaultTheme;
+    const auto& base = selected ? *selected : defaultTheme;
     const bool modified
         = draft.colours != base.colours || draft.fonts != base.fonts || draft.appearance != base.appearance;
 
-    m_modifiedHint->setVisible(modified && m_themes->currentData().toInt() != -2);
+    m_modifiedHint->setVisible(modified && m_themes->currentData().toInt() != CustomThemeId);
     m_newButton->setEnabled(valid && draft.isValid());
     m_saveButton->setEnabled(editable && valid && modified);
     m_renameAction->setEnabled(editable);
@@ -843,6 +873,13 @@ void GuiColoursPageWidget::updateDraftState(bool resetPresetSelection)
     }
 
     const auto draft{currentTheme()};
+    const auto selected = selectedTheme();
+    const FyTheme defaultTheme;
+    const auto& base = selected ? *selected : defaultTheme;
+    if(m_themes->currentData().toInt() == CustomThemeId || draft.colours != base.colours || draft.fonts != base.fonts
+       || draft.appearance != base.appearance) {
+        m_customTheme = draft;
+    }
     for(auto* selector : m_presetSelectors) {
         selector->setCurrentTheme(draft, resetPresetSelection);
     }
@@ -1127,12 +1164,17 @@ void GuiColoursPageWidget::renameTheme()
 
 void GuiColoursPageWidget::loadTheme()
 {
-    if(m_themes->currentData().toInt() == -2) {
-        auto draft{currentTheme()};
+    if(m_themes->currentData().toInt() == CustomThemeId) {
+        auto draft{m_customTheme};
         draft.id = 0;
         draft.name.clear();
         draft.isDefault = false;
-        displayTheme(draft);
+        displayTheme(draft, true);
+        {
+            const QSignalBlocker blocker{m_themes};
+            m_themes->setCurrentIndex(0);
+        }
+        updateDraftState();
     }
     else {
         displayTheme(selectedTheme().value_or(FyTheme{}), true);
