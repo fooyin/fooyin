@@ -1,5 +1,27 @@
 # Changelog
 
+## Unreleased
+
+### Improvements
+
+- **Performance**
+  - Reduce string pool allocation overhead
+  - Avoid compressing small extra tags by default
+
+### Fixes
+
+- **Interface**
+  - Preserve appearance when changing palettes in Quick Setup
+  - Preserve custom theme values while browsing presets ([#1978](https://github.com/fooyin/fooyin/issues/1978))
+  - Fix Tool Button sizing after Raise changes
+  - Fix Playlist Tabs button sizing ([#1975](https://github.com/fooyin/fooyin/issues/1975))
+  - Fix timestamp insertion on untimed lyric lines ([#1977](https://github.com/fooyin/fooyin/issues/1977))
+  - Remember Artwork Finder window geometry ([#1976](https://github.com/fooyin/fooyin/issues/1976))
+- **Plugins & Input**
+  - Log plugin loading failures
+  - Fill requested archive reads before returning data ([#1971](https://github.com/fooyin/fooyin/issues/1971))
+
+
 ## [0.16.0](https://github.com/fooyin/fooyin/releases/tag/v0.16.0) (2026-12-08)
 
 ### New Features
