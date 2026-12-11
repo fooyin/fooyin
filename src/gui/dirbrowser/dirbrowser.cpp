@@ -275,7 +275,7 @@ DirBrowser::DirBrowser(const QStringList& supportedExtensions, ActionManager* ac
         }
     });
 
-    m_goForward->setStatusTip(tr("Undo a Go->Back action"));
+    m_goForward->setStatusTip(tr("Undo a Go → Back action"));
     auto* goForwardCmd
         = m_actionManager->registerAction(m_goForward, "Directory Browser.GoForward", m_context->context());
     goForwardCmd->setCategories(browserCategory);
