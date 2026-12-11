@@ -744,7 +744,7 @@ void LyricsEditor::insertOrUpdateTimestamp()
 {
     QTextCursor cursor = m_lyricsText->textCursor();
     cursor.movePosition(QTextCursor::StartOfBlock);
-    cursor.select(QTextCursor::BlockUnderCursor);
+    cursor.movePosition(QTextCursor::EndOfBlock, QTextCursor::KeepAnchor);
     QString currentLine = cursor.selectedText();
 
     const auto position        = static_cast<int64_t>(m_playerController->currentPosition()) + currentOffset();
