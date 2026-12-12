@@ -24,6 +24,7 @@
 
 #include <QLoggingCategory>
 #include <QMetaObject>
+#include <QPointer>
 #include <QString>
 
 Q_DECLARE_LOGGING_CATEGORY(ENGINE)
@@ -98,12 +99,14 @@ bool OutputController::initOutput(const AudioFormat& format, double volume)
     }
 
     if(m_outputStateHandler && m_signalTarget) {
-        QObject::connect(output.get(), &AudioOutput::stateChanged, m_signalTarget,
-                         [handler = m_outputStateHandler](AudioOutput::State state) {
-                             if(handler) {
-                                 handler(state);
-                             }
-                         });
+        QObject::connect(
+            output.get(), &AudioOutput::stateChanged, m_signalTarget,
+            [source = QPointer{output.get()}, handler = m_outputStateHandler](AudioOutput::State state) {
+                if(source) {
+                    handler(state);
+                }
+            },
+            Qt::QueuedConnection);
     }
 
     if(m_outputVolumeHandler && m_signalTarget) {

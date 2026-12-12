@@ -27,6 +27,7 @@
 #include <mmreg.h>
 
 #include <atomic>
+#include <chrono>
 #include <mutex>
 #include <optional>
 #include <span>
@@ -55,6 +56,7 @@ public:
     QString device() const override;
     [[nodiscard]] int bufferSize() const override;
     OutputState currentState() override;
+    bool waitForWritable(std::chrono::milliseconds timeout) override;
     OutputDevices getAllDevices(bool isCurrentOutput) override;
 
     int write(std::span<const std::byte> data, int frameCount) override;
@@ -75,6 +77,8 @@ private:
     void uninitialiseMmcss();
     bool initDevice();
     bool initAudioClient();
+    bool queryBufferEvent(DWORD timeout);
+    void checkPushProgress(UINT32 paddingFrames);
     bool findExclusiveFormat();
     void registerDeviceNotifications(bool followsDefaultDevice);
     void unregisterDeviceNotifications();
@@ -128,6 +132,15 @@ private:
     bool m_clockBaseValid;
     bool m_bufferEventAvailable;
     bool m_packetSubmitted;
+
+    struct PushProgress
+    {
+        UINT32 padding{0};
+        std::chrono::steady_clock::time_point lastProgress{};
+        bool stalled{false};
+    };
+    PushProgress m_pushProgress;
+
     std::atomic<bool> m_initialised;
 
     WAVEFORMATEXTENSIBLE m_waveFormat;

@@ -371,7 +371,20 @@ AudioEngine::AudioEngine(std::shared_ptr<AudioLoader> audioLoader, SettingsManag
     setupSettings();
 
     m_outputController.setOutputStateHandler([this](AudioOutput::State state) {
-        if(state != AudioOutput::State::Disconnected || m_engineTaskQueue.isShuttingDown()) {
+        if(m_engineTaskQueue.isShuttingDown()) {
+            return;
+        }
+
+        if(state == AudioOutput::State::FatalError) {
+            if(m_pipeline.hasOutput()) {
+                const auto error = m_pipeline.outputError();
+                stopImmediate();
+                Q_EMIT deviceError(error.isEmpty() ? tr("Audio output failed.") : error);
+            }
+            return;
+        }
+
+        if(state != AudioOutput::State::Disconnected) {
             return;
         }
 

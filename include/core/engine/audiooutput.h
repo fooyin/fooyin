@@ -25,6 +25,7 @@
 
 #include <QObject>
 
+#include <chrono>
 #include <cstddef>
 #include <span>
 
@@ -64,7 +65,8 @@ public:
     {
         None = 0,
         Error,
-        Disconnected
+        Disconnected,
+        FatalError,
     };
 
     //! Initialise backend resources for `format`.
@@ -167,6 +169,17 @@ public:
     {
         return {};
     };
+
+    /*!
+     * Wait up to `timeout` for writable frames when the output is full.
+     * Return true if the backend handled the wait, including a timeout.
+     * Preserve readiness for the next currentState() call.
+     * Return false to use the pipeline's normal backoff.
+     */
+    virtual bool waitForWritable(std::chrono::milliseconds /*timeout*/)
+    {
+        return false;
+    }
 
 Q_SIGNALS:
     //! Backend runtime state transition (`Error`, `Disconnected`, ...).

@@ -7,6 +7,7 @@ create_fooyin_plugin_internal(
     wasapi
     DEPENDS #
         Fooyin::Core
+        Fooyin::Gui
         ole32
         avrt
     SOURCES #
@@ -14,4 +15,6 @@ create_fooyin_plugin_internal(
         wasapioutput.h
         wasapiplugin.cpp
         wasapiplugin.h
+        wasapisettings.cpp
+        wasapisettings.h
 )

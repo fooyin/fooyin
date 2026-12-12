@@ -1441,6 +1441,14 @@ QString AudioPipeline::lastInitError() const
     return error ? *error : QString{};
 }
 
+QString AudioPipeline::outputError() const
+{
+    return onAudioThread([](const AudioPipeline& pipeline) {
+        const auto* output = pipeline.m_outputUnit.output();
+        return output ? output->error() : QString{};
+    });
+}
+
 size_t AudioPipeline::drainFadeEvents(FadeEvent* outEvents, size_t capacity)
 {
     if(!outEvents || capacity == 0) {
@@ -1954,11 +1962,19 @@ bool AudioPipeline::drainPendingOutput(const OutputState& state, int& freeFrames
 
     if(OutputPump::shouldWaitAfterDrain(freeFrames, pendingWritten)) {
         const auto outputStateWithWrites = stateWithWrites(state, framesWrittenThisCycle);
-        const auto waitDuration          = m_outputUnit.writeBackoff(m_renderer.outputFormat(), outputStateWithWrites);
-        m_threadHost.waitFor(waitDuration);
+        waitForOutput(outputStateWithWrites);
     }
 
     return true;
+}
+
+void AudioPipeline::waitForOutput(const OutputState& state)
+{
+    const auto duration = m_outputUnit.writeBackoff(m_renderer.outputFormat(), state);
+    const auto timeout  = std::min(duration, std::chrono::milliseconds{5});
+    if(!m_outputUnit.output()->waitForWritable(timeout)) {
+        m_threadHost.waitFor(duration);
+    }
 }
 
 bool AudioPipeline::handleNoFreeFrames(const OutputState& state, int freeFrames, int framesWrittenThisCycle)
@@ -1971,9 +1987,7 @@ bool AudioPipeline::handleNoFreeFrames(const OutputState& state, int freeFrames,
     const auto basis = m_timelineUnit.positionIsMapped() ? PositionBasis::RenderedSource : PositionBasis::DecodeHead;
     updatePlaybackDelay(outputStateWithWrites, basis);
 
-    const auto waitDuration = m_outputUnit.writeBackoff(m_renderer.outputFormat(), outputStateWithWrites);
-
-    m_threadHost.waitFor(waitDuration);
+    waitForOutput(outputStateWithWrites);
 
     notifyDataDemand(false);
     return true;

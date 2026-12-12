@@ -327,6 +327,7 @@ public:
     [[nodiscard]] RuntimeOutputInfo runtimeOutputInfo() const;
 
     [[nodiscard]] QString lastInitError() const;
+    [[nodiscard]] QString outputError() const;
 
     //! Drain up to @p capacity pending fade completion events.
     size_t drainFadeEvents(FadeEvent* outEvents, size_t capacity);
@@ -364,6 +365,7 @@ private:
                             int minBufferedFramesToDrain);
     //! Handle no-free-frames backoff path.
     bool handleNoFreeFrames(const OutputState& state, int freeFrames, int framesWrittenThisCycle);
+    void waitForOutput(const OutputState& state);
     //! Handle zero-render-output path (upstream starvation / DSP buffering).
     bool handleMixerUnderrun(const OutputState& state, int framesWrittenThisCycle, bool mixerReadStarved,
                              bool masterChainStarved);

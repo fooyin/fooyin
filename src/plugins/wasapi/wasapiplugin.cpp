@@ -20,10 +20,22 @@
 #include "wasapiplugin.h"
 
 #include "wasapioutput.h"
+#include "wasapisettings.h"
 
 using namespace Qt::StringLiterals;
 
 namespace Fooyin::Wasapi {
+namespace {
+class WasapiPluginSettingsProvider : public PluginSettingsProvider
+{
+private:
+    QDialog* createSettings(QWidget* parent) override
+    {
+        return new WasapiSettings(parent);
+    }
+};
+} // namespace
+
 QString WasapiPlugin::name() const
 {
     return u"WASAPI"_s;
@@ -34,6 +46,11 @@ OutputCreator WasapiPlugin::creator() const
     return []() {
         return std::make_unique<WasapiOutput>();
     };
+}
+
+std::unique_ptr<PluginSettingsProvider> WasapiPlugin::settingsProvider() const
+{
+    return std::make_unique<WasapiPluginSettingsProvider>();
 }
 } // namespace Fooyin::Wasapi
 

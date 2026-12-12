@@ -20,6 +20,8 @@
 #define NOMINMAX
 #include "wasapioutput.h"
 
+#include "wasapisettings.h"
+
 #include <QLoggingCategory>
 #include <QMetaObject>
 #include <QThread>
@@ -405,6 +407,8 @@ void WasapiOutput::uninit()
 
 void WasapiOutput::reset()
 {
+    m_pushProgress = {};
+
     if(!m_audioClient) {
         return;
     }
@@ -422,10 +426,10 @@ void WasapiOutput::reset()
     }
     else {
         resetClockTracking();
+        m_packetSubmitted = false;
         if(m_bufferEvent) {
             ResetEvent(m_bufferEvent);
             m_bufferEventAvailable = true;
-            m_packetSubmitted      = false;
         }
     }
 
@@ -438,7 +442,7 @@ void WasapiOutput::start()
         return;
     }
 
-    if(m_bufferEvent && !m_packetSubmitted) {
+    if(!m_packetSubmitted) {
         return;
     }
 
@@ -448,7 +452,8 @@ void WasapiOutput::start()
         return;
     }
 
-    m_started = true;
+    m_started      = true;
+    m_pushProgress = {};
 }
 
 void WasapiOutput::drain()
@@ -508,7 +513,8 @@ void WasapiOutput::drain()
             break;
         }
 
-        const UINT32 queuedFrames = clockQueuedFrames(paddingFrames).value_or(paddingFrames);
+        const UINT32 queuedFrames
+            = m_exclusiveMode ? paddingFrames : clockQueuedFrames(paddingFrames).value_or(paddingFrames);
         if(queuedFrames == 0) {
             break;
         }
@@ -563,27 +569,65 @@ int WasapiOutput::bufferSize() const
     return m_bufferFrames;
 }
 
+bool WasapiOutput::queryBufferEvent(DWORD timeout)
+{
+    if(!m_bufferEvent || m_bufferEventAvailable) {
+        return true;
+    }
+
+    const DWORD result = WaitForSingleObject(m_bufferEvent, timeout);
+    if(result == WAIT_FAILED) {
+        return handleError(HRESULT_FROM_WIN32(GetLastError()), u"Failed to query WASAPI buffer event"_s, true);
+    }
+    if(result == WAIT_OBJECT_0) {
+        m_bufferEventAvailable = true;
+        if(m_exclusiveMode) {
+            m_packetSubmitted = false;
+        }
+    }
+    return true;
+}
+
+bool WasapiOutput::waitForWritable(std::chrono::milliseconds timeout)
+{
+    if(!m_exclusiveMode || !m_bufferEvent || !m_started || m_bufferEventAvailable) {
+        return false;
+    }
+    return queryBufferEvent(static_cast<DWORD>(timeout.count()));
+}
+
+void WasapiOutput::checkPushProgress(UINT32 paddingFrames)
+{
+    if(!m_started || paddingFrames < static_cast<UINT32>(m_bufferFrames)) {
+        m_pushProgress = {};
+        return;
+    }
+
+    const auto now = std::chrono::steady_clock::now();
+    if(m_pushProgress.padding == 0 || paddingFrames < m_pushProgress.padding) {
+        m_pushProgress.lastProgress = now;
+    }
+    m_pushProgress.padding = paddingFrames;
+
+    if(now - m_pushProgress.lastProgress >= std::chrono::seconds{1}) {
+        m_pushProgress.stalled = true;
+        m_error                = tr("The WASAPI output device stopped responding in Push mode. "
+                                    "Try switching to Event mode in the WASAPI settings.");
+        qCWarning(WASAPI) << m_error << "padding=" << paddingFrames << "target=" << m_bufferFrames;
+        Q_EMIT stateChanged(State::FatalError);
+    }
+}
+
 OutputState WasapiOutput::currentState()
 {
+    if(!m_audioClient || !m_format.isValid() || m_pushProgress.stalled) {
+        return {};
+    }
+    if(!queryBufferEvent(0)) {
+        return {};
+    }
+
     OutputState state;
-
-    if(!m_audioClient || !m_format.isValid()) {
-        return state;
-    }
-
-    if(m_bufferEvent && !m_bufferEventAvailable) {
-        const DWORD waitResult = WaitForSingleObject(m_bufferEvent, 0);
-        if(waitResult == WAIT_OBJECT_0) {
-            m_bufferEventAvailable = true;
-            if(m_exclusiveMode) {
-                m_packetSubmitted = false;
-            }
-        }
-        else if(waitResult == WAIT_FAILED) {
-            handleError(HRESULT_FROM_WIN32(GetLastError()), u"Failed to query WASAPI buffer event"_s, true);
-            return state;
-        }
-    }
 
     if(m_exclusiveMode && m_bufferEvent) {
         state.freeFrames          = m_bufferEventAvailable ? m_bufferFrames : 0;
@@ -604,12 +648,23 @@ OutputState WasapiOutput::currentState()
 
     m_packetSubmitted = paddingFrames > 0;
 
+    if(m_exclusiveMode) {
+        // In Push mode padding is the number of frames still queued, even when the device
+        // allocates a much larger ring buffer than we requested
+        state.queuedFrames = static_cast<int>(std::min(paddingFrames, m_bufferFrameCount));
+        state.freeFrames   = std::max(0, m_bufferFrames - state.queuedFrames);
+        state.delay        = static_cast<double>(state.queuedFrames) / m_format.sampleRate();
+
+        checkPushProgress(paddingFrames);
+        return state;
+    }
+
     const UINT32 measuredQueuedFrames = clockQueuedFrames(paddingFrames).value_or(paddingFrames);
     const int queuedFrames            = static_cast<int>(std::min(measuredQueuedFrames, m_bufferFrameCount));
     state.queuedFrames                = std::max(0, queuedFrames);
     const int availableFrames
         = std::max(0, m_bufferFrames - static_cast<int>(std::min(paddingFrames, m_bufferFrameCount)));
-    state.freeFrames = !m_bufferEvent || m_bufferEventAvailable ? availableFrames : 0;
+    state.freeFrames = m_bufferEventAvailable ? availableFrames : 0;
 
     if(m_format.sampleRate() > 0) {
         const double queuedDelay = static_cast<double>(state.queuedFrames) / static_cast<double>(m_format.sampleRate());
@@ -686,7 +741,7 @@ OutputDevices WasapiOutput::getAllDevices(bool /*isCurrentOutput*/)
 
 int WasapiOutput::write(const std::span<const std::byte> data, int frameCount)
 {
-    if(!m_renderClient || !m_audioClient || frameCount <= 0) {
+    if(!m_renderClient || !m_audioClient || frameCount <= 0 || m_pushProgress.stalled) {
         return 0;
     }
 
@@ -733,6 +788,7 @@ int WasapiOutput::write(const std::span<const std::byte> data, int frameCount)
         if(initialPacket) {
             ResetEvent(m_bufferEvent);
         }
+
         m_bufferEventAvailable = false;
         m_packetSubmitted      = true;
         m_clockSubmittedFrames
@@ -752,7 +808,8 @@ int WasapiOutput::write(const std::span<const std::byte> data, int frameCount)
         return 0;
     }
 
-    const UINT32 freeFrames    = (paddingFrames >= m_bufferFrameCount) ? 0 : (m_bufferFrameCount - paddingFrames);
+    const auto targetFrames    = static_cast<UINT32>(m_bufferFrames);
+    const UINT32 freeFrames    = targetFrames - std::min(paddingFrames, targetFrames);
     const UINT32 framesToWrite = std::min(static_cast<UINT32>(requestedFrames), freeFrames);
     if(framesToWrite == 0) {
         return 0;
@@ -780,7 +837,11 @@ int WasapiOutput::write(const std::span<const std::byte> data, int frameCount)
             ResetEvent(m_bufferEvent);
         }
         m_bufferEventAvailable = false;
-        m_packetSubmitted      = true;
+    }
+
+    m_packetSubmitted = true;
+    if(!m_bufferEvent) {
+        return static_cast<int>(framesToWrite);
     }
 
     m_clockSubmittedFrames
@@ -791,6 +852,8 @@ int WasapiOutput::write(const std::span<const std::byte> data, int frameCount)
 
 void WasapiOutput::setPaused(bool pause)
 {
+    m_pushProgress = {};
+
     if(!m_audioClient) {
         return;
     }
@@ -803,11 +866,11 @@ void WasapiOutput::setPaused(bool pause)
         }
         m_started = false;
 
-        if(!m_exclusiveMode) {
+        if(!m_exclusiveMode || !m_bufferEvent) {
             UINT32 paddingFrames{0};
             const HRESULT paddingResult = m_audioClient->GetCurrentPadding(&paddingFrames);
             if(FAILED(paddingResult)) {
-                handleError(paddingResult, u"Failed to query shared padding while pausing"_s, true);
+                handleError(paddingResult, u"Failed to query padding while pausing"_s, true);
                 return;
             }
             m_packetSubmitted = paddingFrames > 0;
@@ -815,26 +878,15 @@ void WasapiOutput::setPaused(bool pause)
         return;
     }
 
-    if(m_bufferEvent && !m_bufferEventAvailable) {
-        const DWORD waitResult = WaitForSingleObject(m_bufferEvent, 0);
-        if(waitResult == WAIT_OBJECT_0) {
-            m_bufferEventAvailable = true;
-            if(m_exclusiveMode) {
-                m_packetSubmitted = false;
-            }
-        }
-        else if(waitResult == WAIT_FAILED) {
-            handleError(HRESULT_FROM_WIN32(GetLastError()), u"Failed to query WASAPI buffer event while resuming"_s,
-                        true);
-            return;
-        }
+    if(!queryBufferEvent(0)) {
+        return;
     }
 
-    if(!m_exclusiveMode) {
+    if(!m_exclusiveMode || !m_bufferEvent) {
         UINT32 paddingFrames{0};
         const HRESULT paddingResult = m_audioClient->GetCurrentPadding(&paddingFrames);
         if(FAILED(paddingResult)) {
-            handleError(paddingResult, u"Failed to query shared padding while resuming"_s, true);
+            handleError(paddingResult, u"Failed to query padding while resuming"_s, true);
             return;
         }
         m_packetSubmitted = paddingFrames > 0;
@@ -1015,83 +1067,87 @@ bool WasapiOutput::initAudioClient()
 
     m_waveFormat = createWaveFormat(m_format);
 
-    DWORD flags{AUDCLNT_STREAMFLAGS_EVENTCALLBACK};
-    if(!m_exclusiveMode) {
-        flags |= AUDCLNT_STREAMFLAGS_AUTOCONVERTPCM;
-        flags |= AUDCLNT_STREAMFLAGS_SRC_DEFAULT_QUALITY;
-    }
-
-    const auto shareMode = m_exclusiveMode ? AUDCLNT_SHAREMODE_EXCLUSIVE : AUDCLNT_SHAREMODE_SHARED;
-    static constexpr REFERENCE_TIME HundredNanosPerMillisecond = 10000;
-    static constexpr REFERENCE_TIME RequestedBufferDurationMs  = 250;
-    REFERENCE_TIME bufferDuration = m_exclusiveMode ? RequestedBufferDurationMs * HundredNanosPerMillisecond : 0;
-
-    HRESULT formatResult{S_OK};
-    WAVEFORMATEX* closestMatch{nullptr};
+    static constexpr REFERENCE_TIME UnitsPerMs = 10000;
+    REFERENCE_TIME defaultPeriod{0};
+    REFERENCE_TIME minPeriod{0};
+    int requestedMs{0};
+    bool push{false};
     if(m_exclusiveMode) {
         if(!findExclusiveFormat()) {
             return handleError(AUDCLNT_E_UNSUPPORTED_FORMAT,
                                u"Exclusive mode does not support the requested format or a compatible fallback"_s);
         }
-    }
-    else {
-        formatResult = m_audioClient->IsFormatSupported(shareMode, &m_waveFormat.Format, &closestMatch);
-        if(closestMatch) {
-            CoTaskMemFree(closestMatch);
+
+        const FySettings settings;
+        push                 = settings.value(PushSetting, false).toBool();
+        requestedMs          = std::clamp(settings.value(PeriodSetting, 0).toInt(), 0, MaximumPeriodMs);
+        const HRESULT result = m_audioClient->GetDevicePeriod(&defaultPeriod, &minPeriod);
+        if(FAILED(result)) {
+            qCWarning(WASAPI) << "Failed to query device periods:" << resultToError(result);
+            defaultPeriod = minPeriod = 0;
         }
     }
 
-    REFERENCE_TIME devicePeriod{0};
-    if(m_exclusiveMode) {
-        REFERENCE_TIME minimumPeriod{0};
-        if(SUCCEEDED(m_audioClient->GetDevicePeriod(&devicePeriod, &minimumPeriod))) {
-            if(devicePeriod <= 0) {
-                devicePeriod = minimumPeriod;
+    const auto shareMode = m_exclusiveMode ? AUDCLNT_SHAREMODE_EXCLUSIVE : AUDCLNT_SHAREMODE_SHARED;
+    DWORD flags          = push ? 0 : AUDCLNT_STREAMFLAGS_EVENTCALLBACK;
+    if(!m_exclusiveMode) {
+        flags |= AUDCLNT_STREAMFLAGS_AUTOCONVERTPCM | AUDCLNT_STREAMFLAGS_SRC_DEFAULT_QUALITY;
+    }
+
+    const REFERENCE_TIME automaticPeriod = defaultPeriod > 0 ? defaultPeriod
+                                         : minPeriod > 0     ? minPeriod
+                                                             : 20 * UnitsPerMs;
+    REFERENCE_TIME devicePeriod = requestedMs > 0 ? std::max(requestedMs * UnitsPerMs, minPeriod) : automaticPeriod;
+    if(!m_exclusiveMode) {
+        devicePeriod = 0;
+    }
+
+    const auto initialise = [&](REFERENCE_TIME duration, bool reactivate) -> HRESULT {
+        if(reactivate) {
+            m_audioClient.Reset();
+            const HRESULT result = m_audioDevice->Activate(__uuidof(IAudioClient), CLSCTX_ALL, nullptr, &m_audioClient);
+            if(FAILED(result)) {
+                return result;
             }
-            if(devicePeriod > 0) {
-                bufferDuration = devicePeriod;
+        }
+        return m_audioClient->Initialize(shareMode, flags, duration, push ? 0 : duration, &m_waveFormat.Format,
+                                         nullptr);
+    };
+
+    const auto initialiseAligned = [&](bool reactivate) {
+        HRESULT result = initialise(devicePeriod, reactivate);
+
+        static constexpr int MaxAlignmentAttempts = 4;
+        for(int attempt{1};
+            m_exclusiveMode && result == AUDCLNT_E_BUFFER_SIZE_NOT_ALIGNED && attempt <= MaxAlignmentAttempts;
+            ++attempt) {
+            UINT32 frames{0};
+            const HRESULT sizeResult = m_audioClient->GetBufferSize(&frames);
+            if(FAILED(sizeResult) || frames == 0) {
+                qCWarning(WASAPI) << "Failed to obtain aligned exclusive buffer size:" << resultToError(sizeResult)
+                                  << "frames=" << frames;
+                break;
             }
+
+            const REFERENCE_TIME duration = std::llround(10000000.0 * frames / m_format.sampleRate());
+            qCInfo(WASAPI) << "Retrying exclusive initialization with aligned buffer:"
+                           << "attempt=" << attempt << "frames=" << frames << "duration100ns=" << duration;
+            if(!push) {
+                devicePeriod = duration;
+            }
+            result = initialise(duration, true);
         }
-        if(devicePeriod <= 0) {
-            devicePeriod = bufferDuration;
-        }
-    }
+        return result;
+    };
 
-    HRESULT initResult
-        = m_audioClient->Initialize(shareMode, flags, bufferDuration, devicePeriod, &m_waveFormat.Format, nullptr);
-
-    static constexpr int MaxAlignmentAttempts = 4;
-    for(int attempt{1};
-        m_exclusiveMode && initResult == AUDCLNT_E_BUFFER_SIZE_NOT_ALIGNED && attempt <= MaxAlignmentAttempts;
-        ++attempt) {
-        UINT32 alignedFrameCount{0};
-        const HRESULT alignedSizeResult = m_audioClient->GetBufferSize(&alignedFrameCount);
-        if(FAILED(alignedSizeResult) || alignedFrameCount == 0 || m_format.sampleRate() <= 0) {
-            qCWarning(WASAPI) << "Failed to obtain aligned exclusive buffer size:" << resultToError(alignedSizeResult)
-                              << "frames=" << alignedFrameCount;
-            break;
-        }
-
-        const long double alignedDurationExact = (10000.0L * 1000.0L / static_cast<long double>(m_format.sampleRate()))
-                                               * static_cast<long double>(alignedFrameCount);
-        const auto alignedDuration             = static_cast<REFERENCE_TIME>(alignedDurationExact + 0.5L);
-
-        qCInfo(WASAPI) << "Retrying exclusive initialization with aligned buffer:"
-                       << "attempt=" << attempt << "frames=" << alignedFrameCount
-                       << "duration100ns=" << alignedDuration;
-
-        m_audioClient.Reset();
-        const HRESULT reactivateResult
-            = m_audioDevice->Activate(__uuidof(IAudioClient), CLSCTX_ALL, nullptr, &m_audioClient);
-        if(FAILED(reactivateResult)) {
-            initResult = reactivateResult;
-            break;
-        }
-
-        bufferDuration = alignedDuration;
-        devicePeriod   = alignedDuration;
-        initResult
-            = m_audioClient->Initialize(shareMode, flags, bufferDuration, devicePeriod, &m_waveFormat.Format, nullptr);
+    HRESULT initResult = initialiseAligned(false);
+    if(requestedMs > 0 && devicePeriod != automaticPeriod
+       && (initResult == AUDCLNT_E_INVALID_DEVICE_PERIOD || initResult == AUDCLNT_E_BUFFER_SIZE_ERROR
+           || initResult == AUDCLNT_E_BUFFER_SIZE_NOT_ALIGNED || initResult == E_INVALIDARG)) {
+        qCWarning(WASAPI) << "Exclusive period rejected, retrying Automatic:" << requestedMs << "ms"
+                          << resultToError(initResult);
+        devicePeriod = automaticPeriod;
+        initResult   = initialiseAligned(true);
     }
     if(FAILED(initResult)) {
         return handleError(initResult, u"Failed to initialise audio client"_s);
@@ -1101,19 +1157,34 @@ bool WasapiOutput::initAudioClient()
     if(FAILED(sizeResult)) {
         return handleError(sizeResult, u"Failed to query buffer size"_s);
     }
+
     m_bufferFrames = static_cast<int>(m_bufferFrameCount);
 
-    m_bufferEvent = CreateEventW(nullptr, FALSE, FALSE, nullptr);
-    if(!m_bufferEvent) {
-        return handleError(HRESULT_FROM_WIN32(GetLastError()), u"Failed to create WASAPI buffer event"_s);
+    if(push) {
+        // Some drivers allocate a large ring regardless of the requested buffer duration
+        const auto periodFrames = std::max(1LL, std::llround(devicePeriod * m_format.sampleRate() / 10000000.0));
+        m_bufferFrames          = static_cast<int>(std::min<long long>(m_bufferFrameCount, periodFrames));
     }
 
-    const HRESULT eventResult = m_audioClient->SetEventHandle(m_bufferEvent);
-    if(FAILED(eventResult)) {
-        return handleError(eventResult, u"Failed to configure WASAPI buffer event"_s);
+    const HRESULT renderResult = m_audioClient->GetService(__uuidof(IAudioRenderClient), &m_renderClient);
+    if(FAILED(renderResult)) {
+        return handleError(renderResult, u"Failed to acquire render client"_s);
     }
-    m_bufferEventAvailable = true;
-    m_packetSubmitted      = false;
+
+    if(!push) {
+        m_bufferEvent = CreateEventW(nullptr, FALSE, FALSE, nullptr);
+        if(!m_bufferEvent) {
+            return handleError(HRESULT_FROM_WIN32(GetLastError()), u"Failed to create WASAPI buffer event"_s);
+        }
+
+        const HRESULT eventResult = m_audioClient->SetEventHandle(m_bufferEvent);
+        if(FAILED(eventResult)) {
+            return handleError(eventResult, u"Failed to configure WASAPI buffer event"_s);
+        }
+        m_bufferEventAvailable = true;
+    }
+
+    m_packetSubmitted = false;
 
     REFERENCE_TIME streamLatency{0};
     if(SUCCEEDED(m_audioClient->GetStreamLatency(&streamLatency))) {
@@ -1126,14 +1197,16 @@ bool WasapiOutput::initAudioClient()
         m_latency = 0.0;
     }
 
-    qCInfo(WASAPI) << "WASAPI stream configured:"
-                   << (m_exclusiveMode ? "exclusive event-driven" : "shared event-driven")
-                   << "bufferFrames=" << m_bufferFrameCount << "bufferMs=" << (m_latency * 1000.0)
-                   << "devicePeriod100ns=" << devicePeriod;
-
-    const HRESULT renderResult = m_audioClient->GetService(__uuidof(IAudioRenderClient), &m_renderClient);
-    if(FAILED(renderResult)) {
-        return handleError(renderResult, u"Failed to acquire render client"_s);
+    qCInfo(WASAPI) << "WASAPI stream configured:" << (m_exclusiveMode ? "exclusive" : "shared")
+                   << (push ? "push" : "event-driven") << "sampleRate=" << m_format.sampleRate()
+                   << "bufferFrames=" << m_bufferFrameCount << "targetFrames=" << m_bufferFrames
+                   << "bufferMs=" << 1000.0 * m_bufferFrameCount / m_format.sampleRate()
+                   << "streamLatencyMs=" << streamLatency / 10000.0;
+    if(m_exclusiveMode) {
+        qCInfo(WASAPI) << "Exclusive buffer (ms): requested="
+                       << (requestedMs ? QString::number(requestedMs) : u"Automatic"_s)
+                       << "default=" << defaultPeriod / 10000.0 << "minimum=" << minPeriod / 10000.0
+                       << "configured=" << devicePeriod / 10000.0;
     }
 
     const HRESULT clockResult = m_audioClient->GetService(__uuidof(IAudioClock), &m_audioClock);
@@ -1147,10 +1220,9 @@ bool WasapiOutput::initAudioClient()
             m_audioClock.Reset();
             m_clockFrequency = 0;
         }
-        else {
-            resetClockTracking();
-        }
     }
+
+    resetClockTracking();
 
     if(!m_exclusiveMode) {
         const HRESULT volumeResult = m_audioClient->GetService(__uuidof(ISimpleAudioVolume), &m_audioVolume);
@@ -1408,6 +1480,7 @@ void WasapiOutput::uninitDevice()
     m_exclusiveMode        = false;
     m_bufferFrames         = 0;
     m_bufferFrameCount     = 0;
+    m_pushProgress         = {};
     m_latency              = 0.0;
     m_clockFrequency       = 0;
     m_clockBasePosition    = 0;
