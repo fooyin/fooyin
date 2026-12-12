@@ -348,7 +348,7 @@ void FilterDelegate::paint(QPainter* painter, const QStyleOptionViewItem& option
         drawArtwork();
 
         const QRect textRect = Gui::itemViewTextRect(opt);
-        drawTextBlocks(painter, opt, textRect, richText.blocks);
+        drawTextBlocks(painter, Gui::itemViewPanelTextOption(opt), textRect, richText.blocks);
 
         painter->restore();
         return;

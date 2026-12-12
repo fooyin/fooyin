@@ -243,6 +243,7 @@ RadioBrowserWidget::RadioBrowserWidget(RadioBrowserController* controller, Actio
     mainLayout->setContentsMargins({});
     mainLayout->setSpacing(6);
 
+    m_resultsView->setProperty("accent_item_selection", true);
     m_resultsView->setModel(m_model);
     m_resultsView->setItemDelegate(m_delegate);
     m_model->setIconProvider(m_controller->iconProvider());

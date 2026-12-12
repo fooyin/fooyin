@@ -45,6 +45,7 @@
 #include <QProxyStyle>
 #include <QSet>
 #include <QStyle>
+#include <QTableView>
 #include <QTreeView>
 #include <QUrl>
 
@@ -442,6 +443,10 @@ bool styleUsesNormalItemViewSelectionText(const QString& styleName, bool alterna
 
 bool itemViewUsesSelectionText(const QStyleOptionViewItem& option)
 {
+#if QT_VERSION >= QT_VERSION_CHECK(6, 12, 0)
+    // Windows 11 uses a subtle hover background even with alternating row colours
+    return option.state.testFlag(QStyle::State_Selected);
+#else
     if(option.state & QStyle::State_Selected) {
         return true;
     }
@@ -450,16 +455,25 @@ bool itemViewUsesSelectionText(const QStyleOptionViewItem& option)
     const QStyle* style = option.widget ? option.widget->style() : QApplication::style();
     return (option.state & QStyle::State_MouseOver) && view && view->alternatingRowColors() && style
         && styleName(style).compare("windows11"_L1, Qt::CaseInsensitive) == 0;
+#endif
 }
 
 QPalette::ColorRole itemViewSelectionTextRole(const QStyleOptionViewItem& option)
 {
     const QStyle* style = option.widget ? option.widget->style() : QApplication::style();
     const auto* view    = qobject_cast<const QAbstractItemView*>(option.widget);
-    const bool normalSelectionText
-        = style && styleUsesNormalItemViewSelectionText(styleName(style), view && view->alternatingRowColors());
 
-    return normalSelectionText ? QPalette::Text : QPalette::HighlightedText;
+    const auto name = styleName(style);
+    // Vista uses normal text in its selection, except in tables
+    if(name.compare("windowsvista"_L1, Qt::CaseInsensitive) == 0 && view && !qobject_cast<const QTableView*>(view)) {
+        return QPalette::Text;
+    }
+
+    if(styleUsesNormalItemViewSelectionText(name, view && view->alternatingRowColors())
+       && !(view && view->property("accent_item_selection").toBool())) {
+        return QPalette::Text;
+    }
+    return QPalette::HighlightedText;
 }
 
 QStyleOptionViewItem itemViewPanelTextOption(const QStyleOptionViewItem& option)
