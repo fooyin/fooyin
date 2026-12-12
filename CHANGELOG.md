@@ -4,19 +4,25 @@
 
 ### Improvements
 
+- **Audio**
+  - Add configurable WASAPI buffer length and Push mode ([#1970](https://github.com/fooyin/fooyin/issues/1970))
 - **Performance**
   - Reduce string pool allocation overhead
   - Avoid compressing small extra tags by default
+- **Interface** 
+  - Add a configurable Directory Browser startup directory ([#1933](https://github.com/fooyin/fooyin/issues/1933))
 
 ### Fixes
 
 - **Interface**
   - Preserve appearance when changing palettes in Quick Setup
   - Preserve custom theme values while browsing presets ([#1978](https://github.com/fooyin/fooyin/issues/1978))
+  - Fix selection and hover colours in light Windows styles
   - Fix Tool Button sizing after Raise changes
   - Fix Playlist Tabs button sizing ([#1975](https://github.com/fooyin/fooyin/issues/1975))
   - Fix timestamp insertion on untimed lyric lines ([#1977](https://github.com/fooyin/fooyin/issues/1977))
   - Remember Artwork Finder window geometry ([#1976](https://github.com/fooyin/fooyin/issues/1976))
+  - Fix listening history status count wording ([#1980](https://github.com/fooyin/fooyin/issues/1980))
 - **Plugins & Input**
   - Log plugin loading failures
   - Fill requested archive reads before returning data ([#1971](https://github.com/fooyin/fooyin/issues/1971))
