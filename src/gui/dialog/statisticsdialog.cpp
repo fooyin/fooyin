@@ -937,7 +937,7 @@ void StatisticsDialog::updateHistoryStatus()
     m_historyStatus->setText(
         m_historyTotal == 0
             ? tr("No listened tracks")
-            : tr("Showing %1 of %2 listens").arg(countText(m_historyModel->eventCount()), countText(m_historyTotal)));
+            : tr("Displayed listens: %1 / %2").arg(countText(m_historyModel->eventCount()), countText(m_historyTotal)));
 }
 
 void StatisticsDialog::updateHistoryEvent(qint64 eventId)
