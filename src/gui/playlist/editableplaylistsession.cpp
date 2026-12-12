@@ -98,6 +98,7 @@ EditablePlaylistSession::EditablePlaylistSession()
     , m_removeDeadTracksAction{nullptr}
     , m_addToQueueAction{nullptr}
     , m_queueNextAction{nullptr}
+    , m_sendToQueueAction{nullptr}
     , m_removeFromQueueAction{nullptr}
     , m_randomiseAction{nullptr}
     , m_reverseAction{nullptr}
@@ -242,6 +243,9 @@ void EditablePlaylistSession::ensureActions(QWidget* parent)
     if(!m_queueNextAction) {
         m_queueNextAction = new QAction(PlaylistWidget::tr("&Queue to play next"), parent);
         Gui::setThemeIcon(m_queueNextAction, Constants::Icons::Next);
+    }
+    if(!m_sendToQueueAction) {
+        m_sendToQueueAction = new QAction(PlaylistWidget::tr("Replace playback qu&eue"), parent);
     }
     if(!m_removeFromQueueAction) {
         m_removeFromQueueAction = new QAction(PlaylistWidget::tr("Remove from playback q&ueue"), parent);
@@ -431,13 +435,19 @@ void EditablePlaylistSession::setupActions(PlaylistWidgetSessionHost& sessionHos
     m_addToQueueAction->setEnabled(false);
     host.actionManager()->registerAction(m_addToQueueAction, Constants::Actions::AddToQueue, actionContext);
     QObject::connect(m_addToQueueAction, &QAction::triggered, widget,
-                     [widget, this]() { queueSelectedTracks(widgetSessionHost(widget), false, false); });
+                     [widget, this]() { queueSelectedTracks(widgetSessionHost(widget), TrackAction::AddToQueue); });
 
     m_queueNextAction->setStatusTip(PlaylistWidget::tr("Add the selected tracks to the front of the playback queue"));
     m_queueNextAction->setEnabled(false);
     host.actionManager()->registerAction(m_queueNextAction, Constants::Actions::QueueNext, actionContext);
     QObject::connect(m_queueNextAction, &QAction::triggered, widget,
-                     [widget, this]() { queueSelectedTracks(widgetSessionHost(widget), true, false); });
+                     [widget, this]() { queueSelectedTracks(widgetSessionHost(widget), TrackAction::QueueNext); });
+
+    m_sendToQueueAction->setStatusTip(PlaylistWidget::tr("Replace the playback queue with the selected tracks"));
+    m_sendToQueueAction->setEnabled(false);
+    host.actionManager()->registerAction(m_sendToQueueAction, Constants::Actions::SendToQueue, actionContext);
+    QObject::connect(m_sendToQueueAction, &QAction::triggered, widget,
+                     [widget, this]() { queueSelectedTracks(widgetSessionHost(widget), TrackAction::SendToQueue); });
 
     m_removeFromQueueAction->setStatusTip(PlaylistWidget::tr("Remove the selected tracks from the playback queue"));
     m_removeFromQueueAction->setVisible(false);
@@ -900,12 +910,13 @@ void EditablePlaylistSession::updateSelectionState(PlaylistWidgetSessionHost& se
     const bool hasSelection = !trackIndexes.empty();
     m_addToQueueAction->setEnabled(hasSelection);
     m_queueNextAction->setEnabled(hasSelection);
+    m_sendToQueueAction->setEnabled(hasSelection);
     refreshActionState(sessionHost.sessionWidget());
 }
 
-void EditablePlaylistSession::queueSelectedTracks(PlaylistWidgetSessionHost& sessionHost, bool next, bool send)
+void EditablePlaylistSession::queueSelectedTracks(PlaylistWidgetSessionHost& sessionHost, TrackAction action)
 {
-    auto& host          = editableHost(sessionHost.sessionWidget());
+    const auto& host    = editableHost(sessionHost.sessionWidget());
     const auto selected = filterSelectedIndexes(host.playlistView());
     if(selected.empty()) {
         return;
@@ -920,10 +931,14 @@ void EditablePlaylistSession::queueSelectedTracks(PlaylistWidgetSessionHost& ses
         }
     }
 
-    if(send) {
+    if(tracks.empty()) {
+        return;
+    }
+
+    if(action == TrackAction::SendToQueue) {
         host.playerController()->replaceTracks(tracks);
     }
-    else if(next) {
+    else if(action == TrackAction::QueueNext) {
         host.playerController()->queueTracksNext(tracks);
     }
     else {
@@ -1372,6 +1387,11 @@ QAction* EditablePlaylistSession::addToQueueAction() const
 QAction* EditablePlaylistSession::queueNextAction() const
 {
     return m_queueNextAction;
+}
+
+QAction* EditablePlaylistSession::sendToQueueAction() const
+{
+    return m_sendToQueueAction;
 }
 
 QAction* EditablePlaylistSession::removeFromQueueAction() const

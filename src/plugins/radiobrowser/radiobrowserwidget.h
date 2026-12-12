@@ -196,7 +196,7 @@ private:
     void updateSelectedTracks();
     void addSelectedStations(bool play);
     void queueSelectedStations();
-    void executeResolvedAction(Fooyin::TrackAction action);
+    void executeResolvedAction(Fooyin::TrackAction action, bool playbackOnSend);
     void handleResolvedTracks(int resolveId, QObject* context, const Fooyin::TrackList& tracks);
 
     void saveSelectedStation();

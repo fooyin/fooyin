@@ -177,6 +177,9 @@ void PlaylistWidgetSession::selectionChanged(PlaylistWidgetSessionHost& host)
         if(auto* action = queueNextAction()) {
             action->setEnabled(false);
         }
+        if(auto* action = sendToQueueAction()) {
+            action->setEnabled(false);
+        }
         if(auto* action = removeFromQueueAction()) {
             action->setVisible(false);
         }
@@ -289,7 +292,7 @@ void PlaylistWidgetSession::updateSelectionState(PlaylistWidgetSessionHost& host
     }
 }
 
-void PlaylistWidgetSession::queueSelectedTracks(PlaylistWidgetSessionHost& /*host*/, bool /*next*/, bool /*send*/) { }
+void PlaylistWidgetSession::queueSelectedTracks(PlaylistWidgetSessionHost& /*host*/, TrackAction /*action*/) { }
 
 void PlaylistWidgetSession::dequeueSelectedTracks(PlaylistWidgetSessionHost& /*host*/) { }
 
@@ -363,6 +366,11 @@ QAction* PlaylistWidgetSession::addToQueueAction() const
 }
 
 QAction* PlaylistWidgetSession::queueNextAction() const
+{
+    return nullptr;
+}
+
+QAction* PlaylistWidgetSession::sendToQueueAction() const
 {
     return nullptr;
 }

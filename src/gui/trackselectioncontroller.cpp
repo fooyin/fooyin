@@ -124,6 +124,7 @@ public:
         bool sendNew{false};
         bool addToQueue{false};
         bool queueNext{false};
+        bool sendToQueue{false};
         bool removeFromQueue{false};
         bool openFolder{false};
         bool copyLocation{false};
@@ -241,6 +242,7 @@ public:
     QAction* m_sendNew;
     QAction* m_addToQueue;
     QAction* m_queueNext;
+    QAction* m_sendToQueue;
     QAction* m_removeFromQueue;
     QAction* m_openFolder;
     QAction* m_copyLocation;
@@ -295,6 +297,7 @@ TrackSelectionControllerPrivate::TrackSelectionControllerPrivate(TrackSelectionC
     , m_sendNew{new QAction(tr("Create or replace named playlist"), self)}
     , m_addToQueue{new QAction(tr("Add to playback queue"), self)}
     , m_queueNext{new QAction(tr("Queue to play next"), self)}
+    , m_sendToQueue{new QAction(tr("Replace playback queue"), self)}
     , m_removeFromQueue{new QAction(tr("Remove from playback queue"), self)}
     , m_openFolder{new QAction(tr("Open containing folder"), self)}
     , m_copyLocation{new QAction(tr("Copy file path"), self)}
@@ -408,6 +411,17 @@ void TrackSelectionControllerPrivate::setupBuiltInMenus()
     });
     registerAction(m_self, TrackContextMenuArea::Queue, m_queueRoot.id, Constants::Actions::QueueNext,
                    m_queueNext->text(), [this](QMenu* menu, const TrackSelection&) { menu->addAction(m_queueNext); });
+
+    m_sendToQueue->setStatusTip(tr("Replace the playback queue with the selected tracks"));
+    auto* sendQueueCmd = m_actionManager->registerAction(m_sendToQueue, Constants::Actions::SendToQueue);
+    sendQueueCmd->setCategories(queueCategory);
+    QObject::connect(m_sendToQueue, &QAction::triggered, m_self, [this]() {
+        sendToQueue({});
+        updateActionState();
+    });
+    registerAction(m_self, TrackContextMenuArea::Queue, m_queueRoot.id, Constants::Actions::SendToQueue,
+                   m_sendToQueue->text(),
+                   [this](QMenu* menu, const TrackSelection&) { menu->addAction(m_sendToQueue); });
 
     m_removeFromQueue->setStatusTip(tr("Remove the selected tracks from the playback queue"));
     auto* removeQueueCmd = m_actionManager->registerAction(m_removeFromQueue, Constants::Actions::RemoveFromQueue);
@@ -1527,6 +1541,7 @@ TrackSelectionControllerPrivate::actionState(const TrackSelection* selection) co
         .sendNew           = haveTracks,
         .addToQueue        = haveTracks,
         .queueNext         = haveTracks,
+        .sendToQueue       = haveTracks,
         .removeFromQueue   = canRemoveFromQueue,
         .openFolder        = sameFolder,
         .copyLocation      = haveTracks,
@@ -1559,6 +1574,9 @@ std::optional<bool> TrackSelectionControllerPrivate::actionEnabled(const QAction
     }
     if(action == m_queueNext) {
         return state.queueNext;
+    }
+    if(action == m_sendToQueue) {
+        return state.sendToQueue;
     }
     if(action == m_removeFromQueue) {
         return state.removeFromQueue;
@@ -1603,6 +1621,7 @@ void TrackSelectionControllerPrivate::applyActionState(const SelectionActionStat
     m_sendNew->setEnabled(state.sendNew);
     m_addToQueue->setEnabled(state.addToQueue);
     m_queueNext->setEnabled(state.queueNext);
+    m_sendToQueue->setEnabled(state.sendToQueue);
     m_removeFromQueue->setEnabled(state.removeFromQueue);
     m_openFolder->setEnabled(state.openFolder);
     m_copyLocation->setEnabled(state.copyLocation);

@@ -167,7 +167,7 @@ private:
     void selectionChanged(const QItemSelection& selected, const QItemSelection& deselected) const;
     void applySelectedTracks(const TrackList& selectedTracks) const;
     void syncSelectionPlaylist(const TrackList& tracks) const;
-    void queueSelectedTracks(bool next) const;
+    void queueSelectedTracks(TrackAction action) const;
     void dequeueSelectedTracks() const;
 
     void searchChanged(const SearchRequest& request);
@@ -221,6 +221,7 @@ private:
 
     QAction* m_addToQueueAction;
     QAction* m_queueNextAction;
+    QAction* m_sendToQueueAction;
     QAction* m_removeFromQueueAction;
     QAction* m_playAction;
 

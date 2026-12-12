@@ -67,7 +67,7 @@ public:
                                 PlaylistWidget::ContextMenuState& state) override;
     void updateSelectionState(PlaylistWidgetSessionHost& host, const std::set<int>& trackIndexes,
                               const std::set<Track>& selectedTracks, const PlaylistTrack& firstTrack) override;
-    void queueSelectedTracks(PlaylistWidgetSessionHost& host, bool next, bool send) override;
+    void queueSelectedTracks(PlaylistWidgetSessionHost& host, TrackAction action) override;
     void dequeueSelectedTracks(PlaylistWidgetSessionHost& host) override;
     void removeDuplicates(PlaylistWidgetSessionHost& host) override;
     void removeDeadTracks(PlaylistWidgetSessionHost& host) override;
@@ -93,6 +93,7 @@ public:
     [[nodiscard]] QAction* removeTrackAction() const override;
     [[nodiscard]] QAction* addToQueueAction() const override;
     [[nodiscard]] QAction* queueNextAction() const override;
+    [[nodiscard]] QAction* sendToQueueAction() const override;
     [[nodiscard]] QAction* removeFromQueueAction() const override;
     [[nodiscard]] QAction* randomiseAction() const override;
     [[nodiscard]] QAction* reverseAction() const override;
@@ -141,6 +142,7 @@ private:
     QAction* m_removeDeadTracksAction;
     QAction* m_addToQueueAction;
     QAction* m_queueNextAction;
+    QAction* m_sendToQueueAction;
     QAction* m_removeFromQueueAction;
     QAction* m_randomiseAction;
     QAction* m_reverseAction;

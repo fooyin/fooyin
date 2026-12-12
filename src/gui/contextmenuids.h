@@ -142,6 +142,10 @@ constexpr auto DefaultItems = std::to_array<Item>({
     {.id    = Constants::Actions::QueueNext,
      .title = {.context = "PlaylistWidget", .sourceText = QT_TRANSLATE_NOOP("PlaylistWidget", "Queue to play next")},
      .isSeparator = false},
+    {.id = Constants::Actions::SendToQueue,
+     .title
+     = {.context = "PlaylistWidget", .sourceText = QT_TRANSLATE_NOOP("PlaylistWidget", "Replace playback queue")},
+     .isSeparator = false},
     {.id = Constants::Actions::RemoveFromQueue,
      .title
      = {.context = "PlaylistWidget", .sourceText = QT_TRANSLATE_NOOP("PlaylistWidget", "Remove from playback queue")},
@@ -256,6 +260,10 @@ constexpr auto DefaultItems = std::to_array<Item>({
     {.id = Constants::Actions::QueueNext,
      .title
      = {.context = "LibraryTreeWidget", .sourceText = QT_TRANSLATE_NOOP("LibraryTreeWidget", "Queue to play next")},
+     .isSeparator = false},
+    {.id = Constants::Actions::SendToQueue,
+     .title
+     = {.context = "LibraryTreeWidget", .sourceText = QT_TRANSLATE_NOOP("LibraryTreeWidget", "Replace playback queue")},
      .isSeparator = false},
     {.id          = Constants::Actions::RemoveFromQueue,
      .title       = {.context    = "LibraryTreeWidget",

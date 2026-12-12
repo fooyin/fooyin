@@ -46,15 +46,12 @@ constexpr auto Configure         = "Fooyin.Context.RadioBrowser.Configure";
 
 inline QStringList defaultDisabledSections()
 {
-    return {QString::fromLatin1(Constants::Actions::AddToCurrent),
-            QString::fromLatin1(Constants::Actions::AddToActive),
-            QString::fromLatin1(Constants::Actions::SendToCurrent),
-            QString::fromLatin1(Constants::Actions::SendToNew),
-            QString::fromLatin1(Constants::Actions::AddToPlaylist),
-            QString::fromLatin1(Constants::Actions::AddToQueue),
-            QString::fromLatin1(Constants::Actions::QueueNext),
-            QString::fromLatin1(Constants::Actions::RemoveFromQueue),
-            QString::fromLatin1(OpenRadioBrowser)};
+    return {
+        QString::fromLatin1(Constants::Actions::AddToCurrent),    QString::fromLatin1(Constants::Actions::AddToActive),
+        QString::fromLatin1(Constants::Actions::SendToCurrent),   QString::fromLatin1(Constants::Actions::SendToNew),
+        QString::fromLatin1(Constants::Actions::AddToPlaylist),   QString::fromLatin1(Constants::Actions::AddToQueue),
+        QString::fromLatin1(Constants::Actions::QueueNext),       QString::fromLatin1(Constants::Actions::SendToQueue),
+        QString::fromLatin1(Constants::Actions::RemoveFromQueue), QString::fromLatin1(OpenRadioBrowser)};
 }
 
 constexpr auto DefaultItems = std::to_array<StaticContextMenu::Item>({
@@ -90,6 +87,10 @@ constexpr auto DefaultItems = std::to_array<StaticContextMenu::Item>({
     {.id = Constants::Actions::QueueNext,
      .title
      = {.context = "RadioBrowserWidget", .sourceText = QT_TRANSLATE_NOOP("RadioBrowserWidget", "Queue to play next")},
+     .isSeparator = false},
+    {.id          = Constants::Actions::SendToQueue,
+     .title       = {.context    = "RadioBrowserWidget",
+                     .sourceText = QT_TRANSLATE_NOOP("RadioBrowserWidget", "Replace playback queue")},
      .isSeparator = false},
     {.id          = Constants::Actions::RemoveFromQueue,
      .title       = {.context    = "RadioBrowserWidget",

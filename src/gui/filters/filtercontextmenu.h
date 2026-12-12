@@ -40,7 +40,8 @@ constexpr auto TrackActions      = "Fooyin.Context.LibraryFilter.TrackActions";
 
 inline QStringList defaultDisabledSections()
 {
-    return {QString::fromLatin1(Constants::Actions::AddToPlaylist)};
+    return {QString::fromLatin1(Constants::Actions::AddToPlaylist),
+            QString::fromLatin1(Constants::Actions::SendToQueue)};
 }
 
 constexpr auto DefaultItems = std::to_array<StaticContextMenu::Item>({
@@ -68,6 +69,9 @@ constexpr auto DefaultItems = std::to_array<StaticContextMenu::Item>({
      .isSeparator = false},
     {.id          = Constants::Actions::QueueNext,
      .title       = {.context = "FilterWidget", .sourceText = QT_TRANSLATE_NOOP("FilterWidget", "Queue to play next")},
+     .isSeparator = false},
+    {.id    = Constants::Actions::SendToQueue,
+     .title = {.context = "FilterWidget", .sourceText = QT_TRANSLATE_NOOP("FilterWidget", "Replace playback queue")},
      .isSeparator = false},
     {.id = Constants::Actions::RemoveFromQueue,
      .title

@@ -498,6 +498,16 @@ void FilterControllerPrivate::filterContextMenu(FilterWidget* widget, const QPoi
                 }
                 return;
             }
+            if(id == QLatin1StringView{Constants::Actions::SendToQueue}) {
+                if(!hasSelection || !m_trackSelection || !sectionEnabled(Constants::Actions::SendToQueue)) {
+                    return;
+                }
+
+                if(auto* sendToQueueCmd = m_actionManager->command(Constants::Actions::SendToQueue)) {
+                    targetMenu->addAction(sendToQueueCmd->action());
+                }
+                return;
+            }
             if(id == QLatin1StringView{Constants::Actions::RemoveFromQueue}) {
                 if(!hasSelection || !m_trackSelection || !sectionEnabled(Constants::Actions::RemoveFromQueue)) {
                     return;

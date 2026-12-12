@@ -1193,7 +1193,7 @@ PlaylistWidget::PlaylistWidget(ActionManager* actionManager, PlaylistInteractor*
     QObject::connect(m_searchController, &PlaylistSearchController::playCurrentRequested, this,
                      &PlaylistWidget::startPlayback);
     QObject::connect(m_searchController, &PlaylistSearchController::queueCurrentRequested, this,
-                     [this]() { m_session->queueSelectedTracks(sessionHost(), false, false); });
+                     [this]() { m_session->queueSelectedTracks(sessionHost(), TrackAction::AddToQueue); });
 
     if(!modeCaps.preview) {
         QObject::connect(m_playlistController->playlistHandler(), &PlaylistHandler::playlistItemEnsureVisible, this,
@@ -1247,7 +1247,7 @@ void PlaylistWidget::populateTrackContextMenu(QMenu* menu, const ContextMenuRequ
             if(id == QLatin1StringView{ContextMenuIds::Playlist::Remove}) {
                 if(state.hasSelection && state.showEditablePlaylistActions
                    && sectionEnabled(ContextMenuIds::Playlist::Remove)) {
-                    if(auto* removeCmd = m_actionManager->command(Constants::Actions::Remove)) {
+                    if(const auto* removeCmd = m_actionManager->command(Constants::Actions::Remove)) {
                         targetMenu->addAction(removeCmd->action());
                     }
                 }
@@ -1307,7 +1307,7 @@ void PlaylistWidget::populateTrackContextMenu(QMenu* menu, const ContextMenuRequ
                 if(state.usePlaylistQueueCommands && m_session->addToQueueAction()) {
                     targetMenu->addAction(m_session->addToQueueAction());
                 }
-                else if(auto* addQueueCmd = m_actionManager->command(Constants::Actions::AddToQueue)) {
+                else if(const auto* addQueueCmd = m_actionManager->command(Constants::Actions::AddToQueue)) {
                     targetMenu->addAction(addQueueCmd->action());
                 }
                 return;
@@ -1320,8 +1320,21 @@ void PlaylistWidget::populateTrackContextMenu(QMenu* menu, const ContextMenuRequ
                 if(state.usePlaylistQueueCommands && m_session->queueNextAction()) {
                     targetMenu->addAction(m_session->queueNextAction());
                 }
-                else if(auto* queueNextCmd = m_actionManager->command(Constants::Actions::QueueNext)) {
+                else if(const auto* queueNextCmd = m_actionManager->command(Constants::Actions::QueueNext)) {
                     targetMenu->addAction(queueNextCmd->action());
+                }
+                return;
+            }
+            if(id == QLatin1StringView{Constants::Actions::SendToQueue}) {
+                if(!state.hasSelection || !sectionEnabled(Constants::Actions::SendToQueue)) {
+                    return;
+                }
+
+                if(state.usePlaylistQueueCommands && m_session->sendToQueueAction()) {
+                    targetMenu->addAction(m_session->sendToQueueAction());
+                }
+                else if(const auto* sendToQueueCmd = m_actionManager->command(Constants::Actions::SendToQueue)) {
+                    targetMenu->addAction(sendToQueueCmd->action());
                 }
                 return;
             }
@@ -1335,7 +1348,7 @@ void PlaylistWidget::populateTrackContextMenu(QMenu* menu, const ContextMenuRequ
                         targetMenu->addAction(action);
                     }
                 }
-                else if(auto* removeQueueCmd = m_actionManager->command(Constants::Actions::RemoveFromQueue)) {
+                else if(const auto* removeQueueCmd = m_actionManager->command(Constants::Actions::RemoveFromQueue)) {
                     targetMenu->addAction(removeQueueCmd->action());
                 }
                 return;

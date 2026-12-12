@@ -235,6 +235,7 @@ LibraryTreeWidget::LibraryTreeWidget(ActionManager* actionManager, PlaylistContr
           this)}
     , m_addToQueueAction{new QAction(tr("&Add to playback queue"), this)}
     , m_queueNextAction{new QAction(tr("&Queue to play next"), this)}
+    , m_sendToQueueAction{new QAction(tr("Replace playback qu&eue"), this)}
     , m_removeFromQueueAction{new QAction(tr("&Remove from playback queue"), this)}
     , m_playAction{new QAction(tr("&Play"), this)}
     , m_doubleClickAction{TrackAction::None}
@@ -277,11 +278,19 @@ LibraryTreeWidget::LibraryTreeWidget(ActionManager* actionManager, PlaylistContr
 
     m_addToQueueAction->setEnabled(false);
     m_actionManager->registerAction(m_addToQueueAction, Constants::Actions::AddToQueue, actionContext);
-    QObject::connect(m_addToQueueAction, &QAction::triggered, this, [this]() { queueSelectedTracks(false); });
+    QObject::connect(m_addToQueueAction, &QAction::triggered, this,
+                     [this]() { queueSelectedTracks(TrackAction::AddToQueue); });
 
     m_queueNextAction->setEnabled(false);
     m_actionManager->registerAction(m_queueNextAction, Constants::Actions::QueueNext, actionContext);
-    QObject::connect(m_queueNextAction, &QAction::triggered, this, [this]() { queueSelectedTracks(true); });
+    QObject::connect(m_queueNextAction, &QAction::triggered, this,
+                     [this]() { queueSelectedTracks(TrackAction::QueueNext); });
+
+    m_sendToQueueAction->setStatusTip(tr("Replace the playback queue with the selected tracks"));
+    m_sendToQueueAction->setEnabled(false);
+    m_actionManager->registerAction(m_sendToQueueAction, Constants::Actions::SendToQueue, actionContext);
+    QObject::connect(m_sendToQueueAction, &QAction::triggered, this,
+                     [this]() { queueSelectedTracks(TrackAction::SendToQueue); });
 
     m_removeFromQueueAction->setVisible(false);
     m_actionManager->registerAction(m_removeFromQueueAction, Constants::Actions::RemoveFromQueue, actionContext);
@@ -367,7 +376,7 @@ void LibraryTreeWidget::populateContextMenu(QMenu* menu)
                     return;
                 }
 
-                if(auto* addCurrentCmd = m_actionManager->command(Constants::Actions::AddToCurrent)) {
+                if(const auto* addCurrentCmd = m_actionManager->command(Constants::Actions::AddToCurrent)) {
                     targetMenu->addAction(addCurrentCmd->action());
                 }
                 return;
@@ -377,7 +386,7 @@ void LibraryTreeWidget::populateContextMenu(QMenu* menu)
                     return;
                 }
 
-                if(auto* addActiveCmd = m_actionManager->command(Constants::Actions::AddToActive)) {
+                if(const auto* addActiveCmd = m_actionManager->command(Constants::Actions::AddToActive)) {
                     targetMenu->addAction(addActiveCmd->action());
                 }
                 return;
@@ -387,7 +396,7 @@ void LibraryTreeWidget::populateContextMenu(QMenu* menu)
                     return;
                 }
 
-                if(auto* sendCurrentCmd = m_actionManager->command(Constants::Actions::SendToCurrent)) {
+                if(const auto* sendCurrentCmd = m_actionManager->command(Constants::Actions::SendToCurrent)) {
                     targetMenu->addAction(sendCurrentCmd->action());
                 }
                 return;
@@ -397,7 +406,7 @@ void LibraryTreeWidget::populateContextMenu(QMenu* menu)
                     return;
                 }
 
-                if(auto* sendNewCmd = m_actionManager->command(Constants::Actions::SendToNew)) {
+                if(const auto* sendNewCmd = m_actionManager->command(Constants::Actions::SendToNew)) {
                     targetMenu->addAction(sendNewCmd->action());
                 }
                 return;
@@ -420,7 +429,7 @@ void LibraryTreeWidget::populateContextMenu(QMenu* menu)
                     return;
                 }
 
-                if(auto* addQueueCmd = m_actionManager->command(Constants::Actions::AddToQueue)) {
+                if(const auto* addQueueCmd = m_actionManager->command(Constants::Actions::AddToQueue)) {
                     targetMenu->addAction(addQueueCmd->action());
                 }
                 return;
@@ -430,8 +439,18 @@ void LibraryTreeWidget::populateContextMenu(QMenu* menu)
                     return;
                 }
 
-                if(auto* queueNextCmd = m_actionManager->command(Constants::Actions::QueueNext)) {
+                if(const auto* queueNextCmd = m_actionManager->command(Constants::Actions::QueueNext)) {
                     targetMenu->addAction(queueNextCmd->action());
+                }
+                return;
+            }
+            if(id == QLatin1StringView{Constants::Actions::SendToQueue}) {
+                if(!hasSelection || !sectionEnabled(Constants::Actions::SendToQueue)) {
+                    return;
+                }
+
+                if(const auto* sendToQueueCmd = m_actionManager->command(Constants::Actions::SendToQueue)) {
+                    targetMenu->addAction(sendToQueueCmd->action());
                 }
                 return;
             }
@@ -440,7 +459,7 @@ void LibraryTreeWidget::populateContextMenu(QMenu* menu)
                     return;
                 }
 
-                if(auto* removeQueueCmd = m_actionManager->command(Constants::Actions::RemoveFromQueue)) {
+                if(const auto* removeQueueCmd = m_actionManager->command(Constants::Actions::RemoveFromQueue)) {
                     targetMenu->addAction(removeQueueCmd->action());
                 }
                 return;
@@ -1178,6 +1197,7 @@ void LibraryTreeWidget::applySelectedTracks(const TrackList& selectedTracks) con
 
     m_addToQueueAction->setEnabled(true);
     m_queueNextAction->setEnabled(true);
+    m_sendToQueueAction->setEnabled(true);
 
     const auto queuedTracks = m_playerController->playbackQueue().tracks();
 
@@ -1208,14 +1228,14 @@ void LibraryTreeWidget::syncSelectionPlaylist(const TrackList& tracks) const
                                                      .preservePlayback = m_config.preservePlaybackPlaylist});
 }
 
-void LibraryTreeWidget::queueSelectedTracks(bool next) const
+void LibraryTreeWidget::queueSelectedTracks(TrackAction action) const
 {
     const QModelIndexList selectedIndexes = m_libraryTree->selectionModel()->selectedIndexes();
     if(selectedIndexes.empty()) {
         return;
     }
 
-    m_trackSelection->executeAction(next ? TrackAction::QueueNext : TrackAction::AddToQueue);
+    m_trackSelection->executeAction(action);
     m_removeFromQueueAction->setVisible(true);
 }
 

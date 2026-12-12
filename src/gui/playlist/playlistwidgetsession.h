@@ -108,7 +108,7 @@ public:
                                         PlaylistWidget::ContextMenuState& state);
     virtual void updateSelectionState(PlaylistWidgetSessionHost& host, const std::set<int>& trackIndexes,
                                       const std::set<Track>& selectedTracks, const PlaylistTrack& firstTrack);
-    virtual void queueSelectedTracks(PlaylistWidgetSessionHost& host, bool next, bool send);
+    virtual void queueSelectedTracks(PlaylistWidgetSessionHost& host, TrackAction action);
     virtual void dequeueSelectedTracks(PlaylistWidgetSessionHost& host);
     virtual void removeDuplicates(PlaylistWidgetSessionHost& host);
     virtual void removeDeadTracks(PlaylistWidgetSessionHost& host);
@@ -133,6 +133,7 @@ public:
     [[nodiscard]] virtual QAction* removeTrackAction() const;
     [[nodiscard]] virtual QAction* addToQueueAction() const;
     [[nodiscard]] virtual QAction* queueNextAction() const;
+    [[nodiscard]] virtual QAction* sendToQueueAction() const;
     [[nodiscard]] virtual QAction* removeFromQueueAction() const;
     [[nodiscard]] virtual QAction* randomiseAction() const;
     [[nodiscard]] virtual QAction* reverseAction() const;
