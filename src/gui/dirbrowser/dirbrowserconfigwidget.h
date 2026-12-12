@@ -25,6 +25,7 @@
 
 class QCheckBox;
 class QComboBox;
+class QLineEdit;
 class QRadioButton;
 
 namespace Fooyin {
@@ -60,6 +61,7 @@ private:
     QCheckBox* m_showSymLinks;
     QCheckBox* m_showHidden;
 
+    QLineEdit* m_startupPath;
     QComboBox* m_doubleClick;
     QComboBox* m_middleClick;
     QCheckBox* m_playbackOnSend;

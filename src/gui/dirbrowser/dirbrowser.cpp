@@ -86,6 +86,7 @@ constexpr auto DirBrowserShowHiddenKey       = u"DirectoryBrowser/Hidden";
 constexpr auto DirBrowserSendPlaybackKey     = u"DirectoryBrowser/StartPlaybackOnSend";
 constexpr auto DirBrowserShowHeaderKey       = u"DirectoryBrowser/ShowHeader";
 constexpr auto DirBrowserRestoreSortKey      = u"DirectoryBrowser/RestoreSort";
+constexpr auto DirBrowserStartupPathKey      = u"DirectoryBrowser/StartupPath";
 constexpr auto DirBrowserPlayingRowFontKey   = u"DirectoryBrowser/PlayingRowFont";
 constexpr auto DirBrowserPlayingRowColourKey = u"DirectoryBrowser/PlayingRowColour";
 constexpr auto DirBrowserBackgroundKey       = u"DirectoryBrowser/Background";
@@ -385,8 +386,7 @@ DirBrowser::DirBrowser(const QStringList& supportedExtensions, ActionManager* ac
     QObject::connect(m_selection, &TrackSelectionController::actionDestinationsChanged, this, updateDestinations);
     updateDestinations();
 
-    m_config = defaultConfig();
-    applyConfig(m_config);
+    applyInitialConfig(defaultConfig());
 }
 
 DirBrowser::~DirBrowser() = default;
@@ -419,7 +419,7 @@ void DirBrowser::saveLayoutData(QJsonObject& layout)
 
 void DirBrowser::loadLayoutData(const QJsonObject& layout)
 {
-    applyConfig(configFromLayout(layout));
+    applyInitialConfig(configFromLayout(layout));
 
     if(layout.contains("HeaderState"_L1)) {
         m_dirTree->restoreHeaderState(QByteArray::fromBase64(layout.value("HeaderState"_L1).toString().toUtf8()));
@@ -480,6 +480,7 @@ DirBrowser::ConfigData DirBrowser::defaultConfig() const
     config.showLocation   = m_settings->fileValue(DirBrowserLocationKey, config.showLocation).toBool();
     config.showSymLinks   = m_settings->fileValue(DirBrowserShowSymLinksKey, config.showSymLinks).toBool();
     config.showHidden     = m_settings->fileValue(DirBrowserShowHiddenKey, config.showHidden).toBool();
+    config.startupPath    = m_settings->fileValue(DirBrowserStartupPathKey).toString();
     config.playingRowFont = m_settings->fileValue(DirBrowserPlayingRowFontKey, config.playingRowFont).toString();
     config.playingRowBrush
         = readOptionalBrushSource(QJsonValue::fromVariant(m_settings->fileValue(DirBrowserPlayingRowColourKey)));
@@ -508,6 +509,7 @@ void DirBrowser::saveDefaults(const ConfigData& config) const
     m_settings->fileSet(DirBrowserLocationKey, config.showLocation);
     m_settings->fileSet(DirBrowserShowSymLinksKey, config.showSymLinks);
     m_settings->fileSet(DirBrowserShowHiddenKey, config.showHidden);
+    m_settings->fileSet(DirBrowserStartupPathKey, config.startupPath);
     m_settings->fileSet(DirBrowserPlayingRowFontKey, config.playingRowFont);
     m_settings->fileSet(DirBrowserPlayingRowColourKey,
                         config.playingRowBrush ? QVariant{brushSourceToJson(*config.playingRowBrush).toVariantMap()}
@@ -533,6 +535,7 @@ void DirBrowser::clearSavedDefaults() const
     m_settings->fileRemove(DirBrowserLocationKey);
     m_settings->fileRemove(DirBrowserShowSymLinksKey);
     m_settings->fileRemove(DirBrowserShowHiddenKey);
+    m_settings->fileRemove(DirBrowserStartupPathKey);
     m_settings->fileRemove(DirBrowserPlayingRowFontKey);
     m_settings->fileRemove(DirBrowserPlayingRowColourKey);
     m_settings->fileRemove(DirBrowserBackgroundKey);
@@ -584,6 +587,7 @@ void DirBrowser::saveConfigToLayout(const ConfigData& config, QJsonObject& layou
     layout["ShowSymLinks"_L1]      = config.showSymLinks;
     layout["ShowHidden"_L1]        = config.showHidden;
     layout["RootPath"_L1]          = config.rootPath;
+    layout["StartupPath"_L1]       = config.startupPath;
     layout["PlayingRowFont"_L1]    = config.playingRowFont;
     layout["PlayingRowColour"_L1]
         = config.playingRowBrush ? QJsonValue{brushSourceToJson(*config.playingRowBrush)} : QJsonValue{};
@@ -622,6 +626,7 @@ DirBrowser::ConfigData DirBrowser::configFromLayout(const QJsonObject& layout) c
     config.showLocation    = layout.value("ShowLocation"_L1).toBool(config.showLocation);
     config.showSymLinks    = layout.value("ShowSymLinks"_L1).toBool(config.showSymLinks);
     config.showHidden      = layout.value("ShowHidden"_L1).toBool(config.showHidden);
+    config.startupPath     = layout.value("StartupPath"_L1).toString(config.startupPath);
     config.rootPath        = layout.value("RootPath"_L1).toString(config.rootPath);
     config.playingRowFont  = layout.value("PlayingRowFont"_L1).toString(config.playingRowFont);
     config.playingRowBrush = readOptionalBrushSource(layout.value("PlayingRowColour"_L1), config.playingRowBrush);
@@ -810,9 +815,17 @@ void DirBrowser::openConfigDialog()
     showConfigDialog(new DirBrowserConfigDialog(this, this), Qt::NonModal);
 }
 
+void DirBrowser::applyInitialConfig(ConfigData config)
+{
+    if(!config.startupPath.isEmpty()) {
+        config.rootPath = config.startupPath;
+    }
+    applyConfig(config);
+}
+
 void DirBrowser::checkIconProvider()
 {
-    auto* modelProvider = m_model->iconProvider();
+    const auto* modelProvider = m_model->iconProvider();
     if(!modelProvider || modelProvider->icon(QFileIconProvider::Folder).isNull()
        || modelProvider->icon(QFileIconProvider::File).isNull()) {
         m_iconProvider = std::make_unique<QFileIconProvider>();
@@ -822,7 +835,7 @@ void DirBrowser::checkIconProvider()
 
 void DirBrowser::handleModelUpdated() const
 {
-    if(m_mode == DirBrowser::Mode::List) {
+    if(m_mode == Mode::List) {
         const QModelIndex root = m_model->setRootPath(m_model->rootPath());
         m_dirTree->setRootIndex(m_proxyModel->mapFromSource(root));
         m_proxyModel->reset(root);
@@ -1003,9 +1016,9 @@ void DirBrowser::handlePlayAction(const QList<QUrl>& files, const QString& start
                 = std::ranges::find(loadedTracks, startingFile, [](const Track& track) { return track.filepath(); });
             const int selectedIndex
                 = selected == loadedTracks.end() ? 0 : static_cast<int>(std::distance(loadedTracks.begin(), selected));
-            const Track selectedTrack = loadedTracks.at(selectedIndex);
-            TrackList playTracks      = onlySelection ? loadedTracks : TrackList{selectedTrack};
-            int currentIndex          = onlySelection ? selectedIndex : 0;
+            const Track selectedTrack  = loadedTracks.at(selectedIndex);
+            const TrackList playTracks = onlySelection ? loadedTracks : TrackList{selectedTrack};
+            int currentIndex           = onlySelection ? selectedIndex : 0;
 
             if(playNowAction == PlayNowAction::QueueNext) {
                 m_playlistInteractor->playerController()->queueTracksNextAndPlay(loadQueueTracks(playTracks));
@@ -1041,7 +1054,7 @@ void DirBrowser::addPlaylistMenu(QMenu* menu) const
             continue;
         }
 
-        auto* action = playlistMenu->addAction(playlist->name());
+        const auto* action = playlistMenu->addAction(playlist->name());
         QObject::connect(action, &QAction::triggered, this, [this, playlistId = playlist->id(), selectedPaths]() {
             const QList<QUrl> files = filesFromPaths(selectedPaths);
             if(files.empty()) {
@@ -1063,14 +1076,14 @@ void DirBrowser::handleDoubleClick(const QModelIndex& index)
 
     const QString path = index.data(QFileSystemModel::FilePathRole).toString();
 
-    if(path.isEmpty() && m_mode == DirBrowser::Mode::List) {
+    if(path.isEmpty() && m_mode == Mode::List) {
         goUp();
         return;
     }
 
     const QFileInfo filePath{path};
     if(filePath.isDir()) {
-        if(m_mode == DirBrowser::Mode::List) {
+        if(m_mode == Mode::List) {
             changeRoot(filePath.absoluteFilePath());
         }
         return;
@@ -1119,7 +1132,7 @@ void DirBrowser::changeRoot(const QString& root)
 void DirBrowser::updateIndent(bool show)
 {
     m_listIndent = show;
-    if(show || m_mode == DirBrowser::Mode::Tree) {
+    if(show || m_mode == Mode::Tree) {
         m_dirTree->resetIndentation();
     }
     else {
@@ -1155,11 +1168,11 @@ void DirBrowser::setListIndentEnabled(const bool enabled)
 void DirBrowser::setRootPath(const QString& rootPath)
 {
     QString path = rootPath;
-    if(path.isEmpty() || !QFileInfo::exists(path)) {
+    if(path.isEmpty() || !QFileInfo{path}.isDir()) {
         path = QDir::homePath();
     }
 
-    m_rootPath = path;
+    m_rootPath = std::move(path);
 
     if(m_setup) {
         changeRoot(m_rootPath);
@@ -1246,7 +1259,7 @@ void DirBrowser::setShowHidden(bool enabled)
     updateFilters();
 }
 
-void DirBrowser::changeMode(DirBrowser::Mode newMode)
+void DirBrowser::changeMode(Mode newMode)
 {
     if(m_mode == newMode && m_setup) {
         return;
@@ -1256,7 +1269,7 @@ void DirBrowser::changeMode(DirBrowser::Mode newMode)
 
     const QString rootPath = m_model->rootPath();
 
-    m_proxyModel->setFlat(m_mode == DirBrowser::Mode::List);
+    m_proxyModel->setFlat(m_mode == Mode::List);
 
     const QModelIndex root = m_model->setRootPath(rootPath);
     m_dirTree->setRootIndex(m_proxyModel->mapFromSource(root));

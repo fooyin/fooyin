@@ -109,6 +109,7 @@ public:
         QString rootPath{
             QDir::homePath(),
         };
+        QString startupPath;
         QString playingRowFont;
         std::optional<BrushSource> playingRowBrush;
         BackgroundConfig background;
@@ -139,6 +140,7 @@ protected:
     void openConfigDialog() override;
 
 private:
+    void applyInitialConfig(ConfigData config);
     void checkIconProvider();
 
     void handleModelUpdated() const;
