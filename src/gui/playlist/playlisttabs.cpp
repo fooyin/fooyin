@@ -122,8 +122,6 @@ PlaylistTabs::PlaylistTabs(ActionManager* actionManager, WidgetProvider* widgetP
                                                         m_context->context())}
     , m_layout{new QVBoxLayout(this)}
     , m_tabs{new SingleTabbedWidget(this)}
-    , m_buttonsWidget{nullptr}
-    , m_buttonsLayout{nullptr}
     , m_currentHoverIndex{-1}
     , m_playIcon{Gui::iconFromTheme(Constants::Icons::Play)}
     , m_pauseIcon{Gui::iconFromTheme(Constants::Icons::Pause)}
@@ -512,7 +510,7 @@ void PlaylistTabs::restoreEditingState(const QJsonObject& state)
 
 bool PlaylistTabs::eventFilter(QObject* watched, QEvent* event)
 {
-    if(watched == m_tabs->tabBar() && event->type() == QEvent::Resize && m_buttonsLayout) {
+    if(watched == m_tabs->tabBar() && event->type() == QEvent::Resize && m_buttonsWidget && m_buttonsLayout) {
         m_buttonsLayout->invalidate();
         m_buttonsWidget->updateGeometry();
     }
@@ -890,8 +888,6 @@ void PlaylistTabs::setupButtons()
     m_tabs->setCornerWidget(nullptr, m_tabs->tabPosition() == SingleTabbedWidget::TabPosition::Top
                                          ? Qt::TopLeftCorner
                                          : Qt::BottomLeftCorner);
-    m_buttonsWidget = nullptr;
-    m_buttonsLayout = nullptr;
 
     if(!m_config.showAddButton && !m_config.showClearButton) {
         return;

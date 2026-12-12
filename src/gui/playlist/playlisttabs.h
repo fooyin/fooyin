@@ -173,8 +173,8 @@ private:
     QVBoxLayout* m_layout;
     SingleTabbedWidget* m_tabs;
     QPointer<FyWidget> m_tabsWidget;
-    QWidget* m_buttonsWidget;
-    QHBoxLayout* m_buttonsLayout;
+    QPointer<QWidget> m_buttonsWidget;
+    QPointer<QHBoxLayout> m_buttonsLayout;
 
     QBasicTimer m_hoverTimer;
     int m_currentHoverIndex;
