@@ -62,6 +62,16 @@
         </screenshot>
     </screenshots>
     <releases>
+        <release version="0.16.1" date="2026-12-12">
+            <url type="details">https://github.com/fooyin/fooyin/releases/tag/v0.16.1</url>
+            <description>
+                <p>Adds configurable WASAPI buffer length and Push mode, and a configurable Directory Browser
+                    startup directory.</p>
+                <p>Improves memory and tag storage overhead and plugin loading diagnostics.</p>
+                <p>Fixes Windows interface colours, theme and palette persistence, button sizing, lyrics timestamp
+                    insertion, archive reads, and Artwork Finder window geometry.</p>
+            </description>
+        </release>
         <release version="0.16.0" date="2026-12-08">
             <url type="details">https://github.com/fooyin/fooyin/releases/tag/v0.16.0</url>
             <description>
