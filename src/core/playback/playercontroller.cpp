@@ -2338,6 +2338,13 @@ std::optional<PlayerController::PlaylistResumePoint> PlayerController::playlistR
 void PlayerController::resumePlaylist(const UId& playlistId)
 {
     if(const auto point = playlistResumePoint(playlistId)) {
+        if(p->m_playState != Player::PlayState::Stopped && point->track.sameOccurrenceAs(p->m_session.currentTrack())) {
+            if(p->m_playState == Player::PlayState::Paused) {
+                play();
+            }
+            return;
+        }
+
         auto* playlist = p->m_playlistHandler->playlistById(playlistId);
         playlist->changeCurrentIndex(point->track.indexInPlaylist);
         const QScopedValueRollback target{p->m_resumeTarget, point};

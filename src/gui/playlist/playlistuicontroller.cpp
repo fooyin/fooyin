@@ -75,6 +75,8 @@ void PlaylistUiController::addPlaybackActions(QMenu* menu, const Playlist& playl
 
     if(const auto point = player->playlistResumePoint(id)) {
         auto* resume = menu->addAction(tr("Resume playback"), player, [player, id]() { player->resumePlaylist(id); });
+        resume->setEnabled(player->playState() != Player::PlayState::Playing
+                           || !point->track.sameOccurrenceAs(player->currentPlaylistTrack()));
         const auto title = point->track.track.effectiveTitle();
         const auto tip   = point->positionMs > 0
                              ? tr("Resume ‘%1’ at %2").arg(title, Utils::msToString(point->positionMs))
