@@ -208,7 +208,7 @@ void parseCmdOptions(Fooyin::Application& app, Fooyin::GuiApplication& guiApp, c
     }
 
     if(const auto files = cmdLine.files(); !files.empty()) {
-        guiApp.openFiles(files);
+        guiApp.openFiles(files, cmdLine.fileAction());
     }
     if(const auto command = cmdLine.command(); !command.isEmpty()) {
         guiApp.executeCommand(command);

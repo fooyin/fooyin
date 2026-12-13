@@ -137,6 +137,7 @@ CoreSettings::CoreSettings(SettingsManager* settingsManager, DbConnectionPoolPtr
     m_settings->createSetting<Language>(QString{}, u"Language"_s);
     m_settings->createSetting<BufferLength>(4000, u"Engine/BufferLength"_s);
     m_settings->createSetting<OpenFilesPlaylist>(u"Default"_s, u"Playlist/OpenFilesPlaylist"_s);
+    m_settings->createSetting<Internal::OpenFilesStartPlayback>(true, u"Playlist/OpenFilesStartPlayback"_s);
     m_settings->createSetting<OpenFilesSendTo>(true, u"Playlist/OpenFilesSendToPlaylist"_s);
     m_settings->createSetting(QString::fromLatin1(CueMetadataPriorityKey), 0);
     m_settings->createSetting(QString::fromLatin1(CueEditDestinationKey), 0);

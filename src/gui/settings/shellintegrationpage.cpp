@@ -35,6 +35,7 @@
 using namespace Qt::StringLiterals;
 
 namespace Fooyin {
+namespace {
 class ShellIntegrationPageWidget : public SettingsPageWidget
 {
     Q_OBJECT
@@ -53,9 +54,11 @@ private:
     QLineEdit* m_excludeTypes;
     ScriptLineEdit* m_externalSortScript;
     QCheckBox* m_alwaysSend;
+    QCheckBox* m_startPlayback;
     QCheckBox* m_openFileAddDirectory;
     QLineEdit* m_externalPlaylist;
 };
+} // namespace
 
 ShellIntegrationPageWidget::ShellIntegrationPageWidget(SettingsManager* settings)
     : m_settings{settings}
@@ -63,6 +66,7 @@ ShellIntegrationPageWidget::ShellIntegrationPageWidget(SettingsManager* settings
     , m_excludeTypes{new QLineEdit(this)}
     , m_externalSortScript{new ScriptLineEdit(this)}
     , m_alwaysSend{new QCheckBox(tr("Always replace playlist"), this)}
+    , m_startPlayback{new QCheckBox(tr("Start playback"), this)}
     , m_openFileAddDirectory{new QCheckBox(tr("Load files from the same folder when opening one file"), this)}
     , m_externalPlaylist{new QLineEdit(this)}
 {
@@ -81,14 +85,13 @@ ShellIntegrationPageWidget::ShellIntegrationPageWidget(SettingsManager* settings
     auto* playlistGroup       = new QGroupBox(tr("Playlist"), this);
     auto* playlistGroupLayout = new QGridLayout(playlistGroup);
 
-    m_externalPlaylist->setToolTip(
-        tr("When opening files, always replace the playlist contents with the incoming tracks"));
+    m_alwaysSend->setToolTip(tr("When opening files, always replace the playlist contents with the incoming tracks"));
     m_openFileAddDirectory->setToolTip(
-        tr("When opening one file from the file manager, add all supported files from the same folder and play the "
-           "opened file"));
+        tr("Add all supported files from the same folder. If playback is enabled, start with the opened file."));
 
     row = 0;
     playlistGroupLayout->addWidget(m_alwaysSend, row++, 0, 1, 2);
+    playlistGroupLayout->addWidget(m_startPlayback, row++, 0, 1, 2);
     playlistGroupLayout->addWidget(m_openFileAddDirectory, row++, 0, 1, 2);
     playlistGroupLayout->addWidget(new QLabel(tr("Playlist name") + ":"_L1, this), row, 0);
     playlistGroupLayout->addWidget(m_externalPlaylist, row++, 1);
@@ -115,6 +118,7 @@ void ShellIntegrationPageWidget::load()
     m_excludeTypes->setText(excludeExtensions.join(u';'));
 
     m_alwaysSend->setChecked(m_settings->value<Settings::Core::OpenFilesSendTo>());
+    m_startPlayback->setChecked(m_settings->value<Settings::Core::Internal::OpenFilesStartPlayback>());
     m_openFileAddDirectory->setChecked(m_settings->value<Settings::Core::OpenFileAddDirectory>());
     m_externalPlaylist->setText(m_settings->value<Settings::Core::OpenFilesPlaylist>());
     m_externalSortScript->setScript(m_settings->value<Settings::Core::ExternalSortScript>());
@@ -128,6 +132,7 @@ void ShellIntegrationPageWidget::apply()
                         m_excludeTypes->text().split(u';', Qt::SkipEmptyParts));
 
     m_settings->set<Settings::Core::OpenFilesSendTo>(m_alwaysSend->isChecked());
+    m_settings->set<Settings::Core::Internal::OpenFilesStartPlayback>(m_startPlayback->isChecked());
     m_settings->set<Settings::Core::OpenFileAddDirectory>(m_openFileAddDirectory->isChecked());
     m_settings->set<Settings::Core::OpenFilesPlaylist>(m_externalPlaylist->text());
     m_settings->set<Settings::Core::ExternalSortScript>(m_externalSortScript->text());
@@ -139,6 +144,7 @@ void ShellIntegrationPageWidget::reset()
     m_settings->fileRemove(Settings::Core::Internal::ExternalExcludeTypes);
 
     m_settings->reset<Settings::Core::OpenFilesSendTo>();
+    m_settings->reset<Settings::Core::Internal::OpenFilesStartPlayback>();
     m_settings->reset<Settings::Core::OpenFileAddDirectory>();
     m_settings->reset<Settings::Core::OpenFilesPlaylist>();
     m_settings->reset<Settings::Core::ExternalSortScript>();

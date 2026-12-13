@@ -389,16 +389,16 @@ void GuiApplication::raise()
     m_mainWindow->raiseWindow();
 }
 
-void GuiApplication::openFiles(const QList<QUrl>& files)
+void GuiApplication::openFiles(const QList<QUrl>& files, FileOpenAction action)
 {
     if(m_playlistController->playlistsHaveLoaded()) {
-        openFilesNow(files);
+        openFilesNow(files, action);
         return;
     }
 
     QObject::connect(
         m_playlistController.get(), &PlaylistController::playlistsLoaded, this,
-        [this, files]() { openFilesNow(files); }, Qt::SingleShotConnection);
+        [this, files, action]() { openFilesNow(files, action); }, Qt::SingleShotConnection);
 }
 
 void GuiApplication::executeCommand(const QString& commandId) const
@@ -2562,37 +2562,36 @@ void GuiApplication::addStreamUrl()
     m_playlistInteractor.filesToCurrentPlaylist({url});
 }
 
-void GuiApplication::openFilesNow(const QList<QUrl>& urls)
+void GuiApplication::openFilesNow(const QList<QUrl>& urls, FileOpenAction action)
 {
+    if(action == FileOpenAction::Enqueue) {
+        m_playlistInteractor.filesToTracks(
+            urls, [this](const TrackList& tracks) { m_playerController->queueTracks(tracks); });
+        return;
+    }
+
+    const bool useDefaults     = action == FileOpenAction::Default;
     const QString playlistName = m_settings->value<Settings::Core::OpenFilesPlaylist>();
-    const bool replacePlaylist = m_settings->value<Settings::Core::OpenFilesSendTo>();
+    const bool replacePlaylist = useDefaults && m_settings->value<Settings::Core::OpenFilesSendTo>();
+    const bool play            = useDefaults && m_settings->value<Settings::Core::Internal::OpenFilesStartPlayback>();
 
     QList files{urls};
     QUrl fileToPlay;
 
     if(m_settings->value<Settings::Core::OpenFileAddDirectory>() && urls.size() == 1) {
-        const QFileInfo fileInfo{urls.front().toLocalFile()};
-        if(fileInfo.isFile()) {
+        if(const QFileInfo fileInfo{urls.front().toLocalFile()}; fileInfo.isFile()) {
             QStringList extensions = Utils::extensionsToWildcards(m_core->audioLoader()->supportedFileExtensions());
             extensions.append(u"*.cue"_s);
 
-            auto dirFiles = Utils::File::getUrlsInDir(QDir{fileInfo.absolutePath()}, extensions);
-            if(!dirFiles.empty()) {
+            if(auto dirFiles = Utils::File::getUrlsInDir(QDir{fileInfo.absolutePath()}, extensions);
+               !dirFiles.empty()) {
                 files      = std::move(dirFiles);
                 fileToPlay = urls.front();
             }
         }
     }
 
-    if(!fileToPlay.isEmpty()) {
-        m_playlistInteractor.filesToNewPlaylist(playlistName, files, fileToPlay, replacePlaylist, true);
-    }
-    else if(replacePlaylist) {
-        m_playlistInteractor.filesToNewPlaylistReplace(playlistName, files, true);
-    }
-    else {
-        m_playlistInteractor.filesToNewPlaylist(playlistName, files, true);
-    }
+    m_playlistInteractor.filesToNewPlaylist(playlistName, files, fileToPlay, replacePlaylist, play);
 }
 
 void GuiApplication::loadPlaylist()

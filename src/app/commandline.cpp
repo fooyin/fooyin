@@ -32,7 +32,7 @@
 using namespace Qt::StringLiterals;
 
 constexpr quint32 CommandOptionsMagic     = 0x46594f50;
-constexpr quint8 CommandOptionsVersion    = 3;
+constexpr quint8 CommandOptionsVersion    = 4;
 constexpr qsizetype MaxCommandOptionsSize = 4UL * 1024 * 1024;
 
 namespace {
@@ -50,6 +50,8 @@ enum CommandOption : uint16_t // NOLINT
     RandomAlbum,
     StopAfterCurrent,
     ExecuteCommand,
+    Append,
+    Enqueue,
 };
 
 #ifdef Q_OS_WIN
@@ -157,6 +159,7 @@ CommandLine::CommandLine(int argc, char** argv)
     , m_seekTime{0}
     , m_volume{0.0}
     , m_skipSingle{false}
+    , m_fileAction{Fooyin::FileOpenAction::Default}
     , m_playerAction{PlayerAction::None}
     , m_volumeAction{VolumeAction::None}
     , m_repeatMode{RepeatMode::Unchanged}
@@ -179,6 +182,7 @@ CommandLine::ParseResult CommandLine::parse()
     m_seekTime             = 0;
     m_volume               = 0.0;
     m_skipSingle           = false;
+    m_fileAction           = Fooyin::FileOpenAction::Default;
     m_playerAction         = PlayerAction::None;
     m_volumeAction         = VolumeAction::None;
     m_repeatMode           = RepeatMode::Unchanged;
@@ -198,6 +202,8 @@ CommandLine::ParseResult CommandLine::parse()
         {.name = FY_NATIVE_CLI_TEXT("help"), .has_arg = no_argument, .flag = nullptr, .val = 'h'},
         {.name = FY_NATIVE_CLI_TEXT("version"), .has_arg = no_argument, .flag = nullptr, .val = 'v'},
         {.name = FY_NATIVE_CLI_TEXT("skip-single"), .has_arg = no_argument, .flag = nullptr, .val = 'x'},
+        {.name = FY_NATIVE_CLI_TEXT("append"), .has_arg = no_argument, .flag = nullptr, .val = Append},
+        {.name = FY_NATIVE_CLI_TEXT("enqueue"), .has_arg = no_argument, .flag = nullptr, .val = Enqueue},
         {.name = FY_NATIVE_CLI_TEXT("command"), .has_arg = required_argument, .flag = nullptr, .val = ExecuteCommand},
         {.name = FY_NATIVE_CLI_TEXT("play-pause"), .has_arg = no_argument, .flag = nullptr, .val = 't'},
         {.name = FY_NATIVE_CLI_TEXT("play"), .has_arg = no_argument, .flag = nullptr, .val = 'p'},
@@ -230,6 +236,8 @@ CommandLine::ParseResult CommandLine::parse()
                              "%4:\n"
                              "  -h, --help                       %5\n"
                              "  -v, --version                    %6\n"
+                             "      --append                     %33\n"
+                             "      --enqueue                    %34\n"
                              "      --command <id>               %32\n"
                              "\n"
                              "%7:\n"
@@ -304,7 +312,9 @@ CommandLine::ParseResult CommandLine::parse()
                     QObject::tr("Set shuffle: off, tracks, albums, or random"),
                     QObject::tr("Stop after current track: on, off, or toggle"), QObject::tr("Arguments"),
                     QObject::tr("Files, directories, or HTTP(S) URLs to open"),
-                    QObject::tr("Execute a command alias or action ID in the active context"));
+                    QObject::tr("Execute a command alias or action ID in the active context"),
+                    QObject::tr("Append files to the playlist without starting playback"),
+                    QObject::tr("Add files to the end of the playback queue without starting playback"));
                 return ParseResult::ExitSuccess;
             }
             case 'v': {
@@ -314,6 +324,16 @@ CommandLine::ParseResult CommandLine::parse()
             case 'x':
                 m_skipSingle = true;
                 break;
+            case Append:
+            case Enqueue: {
+                const auto action = c == Append ? Fooyin::FileOpenAction::Append : Fooyin::FileOpenAction::Enqueue;
+                if(m_fileAction != Fooyin::FileOpenAction::Default && m_fileAction != action) {
+                    m_message = QObject::tr("The --append and --enqueue options cannot be used together.");
+                    return ParseResult::ExitFailure;
+                }
+                m_fileAction = action;
+                break;
+            }
             case ExecuteCommand:
                 if(!m_command.isEmpty()) {
                     m_message = QObject::tr("The command option can only be specified once.");
@@ -573,6 +593,11 @@ QList<QUrl> CommandLine::files() const
     return m_files;
 }
 
+Fooyin::FileOpenAction CommandLine::fileAction() const
+{
+    return m_fileAction;
+}
+
 uint64_t CommandLine::seekTime() const
 {
     return m_seekTime;
@@ -627,6 +652,7 @@ QByteArray CommandLine::saveOptions() const
     stream << CommandOptionsMagic;
     stream << CommandOptionsVersion;
     stream << m_skipSingle;
+    stream << static_cast<quint8>(m_fileAction);
     stream << static_cast<quint8>(m_playerAction);
     stream << static_cast<quint64>(m_seekTime);
     stream << static_cast<quint8>(m_volumeAction);
@@ -658,6 +684,7 @@ bool CommandLine::loadOptions(const QByteArray& options)
     quint8 version{0};
     QList<QUrl> files;
     bool skipSingle{false};
+    quint8 fileAction{0};
     quint8 playerAction{0};
     quint64 seekTime{0};
     quint8 volumeAction{0};
@@ -676,6 +703,7 @@ bool CommandLine::loadOptions(const QByteArray& options)
     }
 
     stream >> skipSingle;
+    stream >> fileAction;
     stream >> playerAction;
     stream >> seekTime;
     stream >> volumeAction;
@@ -694,19 +722,19 @@ bool CommandLine::loadOptions(const QByteArray& options)
         return false;
     }
 
+    if(fileAction > static_cast<quint8>(Fooyin::FileOpenAction::Enqueue)) {
+        return false;
+    }
     if(playerAction > static_cast<quint8>(PlayerAction::RandomAlbum)) {
         return false;
     }
-
     if(volumeAction > static_cast<quint8>(VolumeAction::ToggleMute) || !std::isfinite(volume) || volume < 0.0
        || volume > 1.0) {
         return false;
     }
-
     if(repeatMode > static_cast<quint8>(RepeatMode::Track) || shuffleMode > static_cast<quint8>(ShuffleMode::Random)) {
         return false;
     }
-
     if(stopAfterCurrentMode > static_cast<quint8>(StopAfterCurrentMode::Toggle)) {
         return false;
     }
@@ -737,6 +765,7 @@ bool CommandLine::loadOptions(const QByteArray& options)
     m_files                = std::move(files);
     m_command              = command.trimmed();
     m_skipSingle           = skipSingle;
+    m_fileAction           = static_cast<Fooyin::FileOpenAction>(fileAction);
     m_playerAction         = static_cast<PlayerAction>(playerAction);
     m_seekTime             = static_cast<uint64_t>(seekTime);
     m_volumeAction         = static_cast<VolumeAction>(volumeAction);

@@ -19,6 +19,8 @@
 
 #pragma once
 
+#include <gui/fileopenaction.h>
+
 #include <QByteArray>
 #include <QList>
 #include <QString>
@@ -104,6 +106,7 @@ public:
 
     [[nodiscard]] bool empty() const;
     [[nodiscard]] QList<QUrl> files() const;
+    [[nodiscard]] Fooyin::FileOpenAction fileAction() const;
     [[nodiscard]] uint64_t seekTime() const;
     [[nodiscard]] uint64_t seekDelta() const;
     [[nodiscard]] bool skipSingleApp() const;
@@ -130,6 +133,7 @@ private:
     uint64_t m_seekTime;
     double m_volume;
     bool m_skipSingle;
+    Fooyin::FileOpenAction m_fileAction;
     PlayerAction m_playerAction;
     VolumeAction m_volumeAction;
     RepeatMode m_repeatMode;

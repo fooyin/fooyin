@@ -238,6 +238,7 @@ set(SOURCES
     dsp/resamplersettingswidget.h
     dsp/skipsilencesettingswidget.cpp
     dsp/skipsilencesettingswidget.h
+    fileopenaction.h
     filters/coverflowconfigwidget.cpp
     filters/coverflowconfigwidget.h
     filters/expansion/filterexpansionmodel.cpp

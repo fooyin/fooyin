@@ -338,7 +338,10 @@ void PlaylistInteractorPrivate::tracksToNewPlaylist(const QString& playlistName,
     if(auto* playlist = m_handler->playlistByName(playlistName)) {
         const int firstAddedIndex = playlist->trackCount();
         appendToPlaylist(playlist, tracks);
-        activatePlaylist(playlist, firstAddedIndex + indexToPlay, play);
+        if(play) {
+            playlist->changeCurrentIndex(firstAddedIndex + indexToPlay);
+        }
+        activatePlaylist(playlist, play);
         return;
     }
 
