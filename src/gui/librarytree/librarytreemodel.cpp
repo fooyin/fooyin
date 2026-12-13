@@ -471,7 +471,7 @@ void LibraryTreeModelPrivate::updatePlayingTitles()
         auto& playingItem = m_playingItems.insert_or_assign(key, item).first->second;
         playingItem.setRichTitle(trimRichText(formatter.evaluate(item.titleSource())));
 
-        if(!item.pending()) {
+        if(!m_resetting && !item.pending()) {
             const QModelIndex index = m_self->indexOfItem(&item);
             Q_EMIT m_self->dataChanged(index, index,
                                        {Qt::SizeHintRole, LibraryTreeItem::RichTitle, LibraryTreeItem::RightRichTitle});
@@ -802,7 +802,7 @@ void LibraryTreeModelPrivate::applyUpdatedItems(const ItemKeyMap& items)
         }
 
         node.setRichTitles(item.richTitle(), item.rightRichTitle());
-        if(!node.pending()) {
+        if(!m_resetting && !node.pending()) {
             changedIndexes.emplace_back(m_self->indexOfItem(&node));
         }
     }
@@ -901,8 +901,10 @@ void LibraryTreeModelPrivate::populateModel(PendingTreeData& data)
     queueRichTitleUpdate(std::move(itemsToUpdate));
     updateSummary();
 
-    const QModelIndex allIndex = m_self->indexOfItem(&m_summaryNode);
-    Q_EMIT m_self->dataChanged(allIndex, allIndex, {Qt::DisplayRole});
+    if(!m_resetting && m_showSummaryNode) {
+        const QModelIndex allIndex = m_self->indexOfItem(&m_summaryNode);
+        Q_EMIT m_self->dataChanged(allIndex, allIndex, {Qt::DisplayRole});
+    }
 }
 
 void LibraryTreeModelPrivate::beginReset()
@@ -966,8 +968,8 @@ LibraryTreeModel::LibraryTreeModel(LibraryManager* libraryManager, const std::sh
         if(p->m_trackParents.contains(track.id())) {
             const auto items = p->m_trackParents.at(track.id());
             for(const auto& itemHash : items) {
-                if(p->m_nodes.contains(itemHash)) {
-                    const QModelIndex index = indexOfItem(&p->m_nodes.at(itemHash));
+                if(const auto it = p->m_nodes.find(itemHash); it != p->m_nodes.end() && !it->second.pending()) {
+                    const QModelIndex index = indexOfItem(&it->second);
                     Q_EMIT dataChanged(index, index, {Qt::DecorationRole});
                 }
             }
