@@ -84,7 +84,7 @@ private:
 
     DspChainStore* m_chainStore;
     DspSettingsRegistry* m_registry;
-    std::unordered_map<QString, QPointer<DspSettingsDialog>> m_dialogs;
+    std::unordered_map<QString, QPointer<QWidget>> m_dialogs;
     bool m_settingEnabled;
 };
 } // namespace Fooyin

@@ -39,9 +39,9 @@ using namespace Qt::StringLiterals;
 
 namespace Fooyin {
 namespace {
-std::unordered_map<QString, QPointer<FyWidget>>& standaloneWindows()
+std::unordered_map<QString, QPointer<QWidget>>& standaloneWindows()
 {
-    static std::unordered_map<QString, QPointer<FyWidget>> windows;
+    static std::unordered_map<QString, QPointer<QWidget>> windows;
     return windows;
 }
 } // namespace
@@ -315,7 +315,7 @@ void FyWidget::showStandaloneWindow(const QString& title, const QString& stateKe
     }
 
     windows.insert_or_assign(stateKey, this);
-    QObject::connect(this, &QObject::destroyed, this, [stateKey, window = this]() {
+    QObject::connect(this, &QObject::destroyed, this, [stateKey](QObject* window) {
         auto& widgetWindows = standaloneWindows();
         if(const auto it = widgetWindows.find(stateKey);
            it != widgetWindows.end() && (!it->second || it->second.data() == window)) {

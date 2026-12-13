@@ -482,8 +482,8 @@ void DspSettingsController::showDialog(const QString& dspId, QWidget* parent)
     }
 
     m_dialogs.insert_or_assign(dspId, editor);
-    QObject::connect(editor, &QObject::destroyed, this, [this, dspId, editor]() {
-        if(const auto dialog = m_dialogs.find(dspId); dialog != m_dialogs.end() && dialog->second == editor) {
+    QObject::connect(editor, &QObject::destroyed, this, [this, dspId](QObject* window) {
+        if(const auto dialog = m_dialogs.find(dspId); dialog != m_dialogs.end() && dialog->second.data() == window) {
             m_dialogs.erase(dialog);
         }
     });
