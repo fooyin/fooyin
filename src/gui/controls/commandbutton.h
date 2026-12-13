@@ -23,6 +23,7 @@
 #include <gui/scripting/scriptcommandhandler.h>
 
 #include <QIcon>
+#include <QPointer>
 
 class QContextMenuEvent;
 class QHBoxLayout;
@@ -99,7 +100,7 @@ private:
     ConfigData m_config;
     QHBoxLayout* m_layout;
     ToolButton* m_button;
-    Command* m_boundCommand;
+    QPointer<Command> m_boundCommand;
     QMetaObject::Connection m_actionChangedConnection;
 };
 } // namespace Fooyin

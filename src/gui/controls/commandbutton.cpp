@@ -38,7 +38,6 @@
 #include <QHBoxLayout>
 #include <QJsonObject>
 #include <QMenu>
-#include <QPointer>
 
 using namespace Qt::StringLiterals;
 
@@ -128,7 +127,6 @@ CommandButton::CommandButton(ActionManager* actionManager, PlayerController* pla
     , m_settings{settings}
     , m_layout{new QHBoxLayout(this)}
     , m_button{new ToolButton(settings, this)}
-    , m_boundCommand{nullptr}
 {
     setObjectName(CommandButton::name());
 
