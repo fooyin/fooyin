@@ -2564,21 +2564,14 @@ void GuiApplication::addStreamUrl()
 
 void GuiApplication::openFilesNow(const QList<QUrl>& urls, FileOpenAction action)
 {
-    if(action == FileOpenAction::Enqueue) {
-        m_playlistInteractor.filesToTracks(
-            urls, [this](const TrackList& tracks) { m_playerController->queueTracks(tracks); });
-        return;
-    }
-
-    const bool useDefaults     = action == FileOpenAction::Default;
-    const QString playlistName = m_settings->value<Settings::Core::OpenFilesPlaylist>();
-    const bool replacePlaylist = useDefaults && m_settings->value<Settings::Core::OpenFilesSendTo>();
-    const bool play            = useDefaults && m_settings->value<Settings::Core::Internal::OpenFilesStartPlayback>();
-
+    const auto destination
+        = static_cast<FileOpenDestination>(m_settings->value<Settings::Gui::Internal::OpenFilesDestination>());
+    const bool useDefaults = action == FileOpenAction::Default;
     QList files{urls};
     QUrl fileToPlay;
 
-    if(m_settings->value<Settings::Core::OpenFileAddDirectory>() && urls.size() == 1) {
+    if(action != FileOpenAction::Enqueue && m_settings->value<Settings::Core::OpenFileAddDirectory>()
+       && urls.size() == 1) {
         if(const QFileInfo fileInfo{urls.front().toLocalFile()}; fileInfo.isFile()) {
             QStringList extensions = Utils::extensionsToWildcards(m_core->audioLoader()->supportedFileExtensions());
             extensions.append(u"*.cue"_s);
@@ -2591,6 +2584,30 @@ void GuiApplication::openFilesNow(const QList<QUrl>& urls, FileOpenAction action
         }
     }
 
+    if(action == FileOpenAction::Enqueue || (useDefaults && destination == FileOpenDestination::Queue)) {
+        const bool replace = useDefaults && m_settings->value<Settings::Gui::Internal::OpenFilesReplaceQueue>();
+        const bool play    = useDefaults && m_settings->value<Settings::Gui::Internal::OpenFilesPlayQueue>();
+        m_playlistInteractor.filesToQueue(files, fileToPlay, replace, play);
+        return;
+    }
+
+    QString playlistName = m_settings->value<Settings::Core::OpenFilesPlaylist>();
+    bool replacePlaylist = useDefaults && m_settings->value<Settings::Core::OpenFilesSendTo>();
+    if(destination == FileOpenDestination::Current || destination == FileOpenDestination::Active) {
+        const auto* playlist
+            = destination == FileOpenDestination::Active ? m_playlistHandler->activePlaylist() : nullptr;
+        if(!playlist) {
+            playlist = m_playlistController->currentPlaylist();
+        }
+        if(playlist && !playlist->isAutoPlaylist() && !playlist->isLocked()) {
+            playlistName = playlist->name();
+        }
+        else {
+            replacePlaylist = false;
+        }
+    }
+
+    const bool play = useDefaults && m_settings->value<Settings::Core::Internal::OpenFilesStartPlayback>();
     m_playlistInteractor.filesToNewPlaylist(playlistName, files, fileToPlay, replacePlaylist, play);
 }
 

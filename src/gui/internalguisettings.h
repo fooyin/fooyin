@@ -34,6 +34,14 @@ namespace Fooyin {
 class SettingsManager;
 struct TrackEditorAppearance;
 
+enum class FileOpenDestination : uint8_t
+{
+    Named = 0,
+    Current,
+    Active,
+    Queue,
+};
+
 enum class LayoutTransitionType : uint8_t
 {
     CrossFade = 0,
@@ -260,6 +268,9 @@ enum GuiInternalSettings : uint32_t
     CoverFlowCacheSize                       = 59 | Type::Int,
     ArtworkColours                           = 60 | Type::Int,
     GlobalPixmapCacheSize                    = 61 | Type::Int,
+    OpenFilesDestination                     = 62 | Type::Int,
+    OpenFilesReplaceQueue                    = 63 | Type::Bool,
+    OpenFilesPlayQueue                       = 64 | Type::Bool,
 };
 Q_ENUM_NS(GuiInternalSettings)
 } // namespace Settings::Gui::Internal

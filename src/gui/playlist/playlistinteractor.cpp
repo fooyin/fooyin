@@ -194,8 +194,8 @@ public:
     [[nodiscard]] TrackList filterDuplicateTracks(const Playlist* playlist, const TrackList& tracks) const;
     [[nodiscard]] Playlist* appendOrCreateNamedPlaylist(const QString& playlistName, const TrackList& tracks,
                                                         bool preventDuplicates = false) const;
-    void tracksToNewPlaylist(const QString& playlistName, const TrackList& tracks, int indexToPlay, bool replace,
-                             bool play = false);
+    void tracksToNewPlaylist(const UId& id, const QString& playlistName, const TrackList& tracks, int indexToPlay,
+                             bool replace, bool play = false);
 
     void scanTracks(const TrackList& tracks, std::function<void(const TrackList&)> func);
     void scanFiles(const QList<QUrl>& urls, std::function<void(const TrackList&)> func);
@@ -321,7 +321,7 @@ Playlist* PlaylistInteractorPrivate::appendOrCreateNamedPlaylist(const QString& 
     return m_handler->createPlaylist(playlistName, tracks);
 }
 
-void PlaylistInteractorPrivate::tracksToNewPlaylist(const QString& playlistName, const TrackList& tracks,
+void PlaylistInteractorPrivate::tracksToNewPlaylist(const UId& id, const QString& playlistName, const TrackList& tracks,
                                                     int indexToPlay, bool replace, bool play)
 {
     if(tracks.empty()) {
@@ -330,22 +330,31 @@ void PlaylistInteractorPrivate::tracksToNewPlaylist(const QString& playlistName,
 
     indexToPlay = std::max(indexToPlay, 0);
 
+    auto* playlist = m_handler->playlistById(id);
+    if(!playlist) {
+        playlist = m_handler->createPlaylist(playlistName);
+        replace  = false;
+    }
+    if(playlist && (playlist->isAutoPlaylist() || playlist->isLocked())) {
+        playlist = m_handler->createNewPlaylist(playlist->name());
+        replace  = false;
+    }
+    if(!playlist) {
+        return;
+    }
+
     if(replace) {
-        activatePlaylist(m_handler->createPlaylist(playlistName, tracks), indexToPlay, play);
+        m_handler->replacePlaylistTracks(id, tracks);
+        activatePlaylist(playlist, indexToPlay, play);
         return;
     }
 
-    if(auto* playlist = m_handler->playlistByName(playlistName)) {
-        const int firstAddedIndex = playlist->trackCount();
-        appendToPlaylist(playlist, tracks);
-        if(play) {
-            playlist->changeCurrentIndex(firstAddedIndex + indexToPlay);
-        }
-        activatePlaylist(playlist, play);
-        return;
+    const int firstAddedIndex = playlist->trackCount();
+    appendToPlaylist(playlist, tracks);
+    if(play || firstAddedIndex == 0) {
+        playlist->changeCurrentIndex(firstAddedIndex + indexToPlay);
     }
-
-    activatePlaylist(m_handler->createPlaylist(playlistName, tracks), indexToPlay, play);
+    activatePlaylist(playlist, play);
 }
 
 void PlaylistInteractorPrivate::scanTracks(const TrackList& tracks, std::function<void(const TrackList&)> func)
@@ -474,8 +483,10 @@ void PlaylistInteractor::filesToNewPlaylist(const QString& playlistName, const Q
         return;
     }
 
-    p->scanFiles(urls, [this, playlistName, fileToPlay, replace, play](const TrackList& scannedTracks) {
-        p->tracksToNewPlaylist(playlistName, scannedTracks, indexOfFile(scannedTracks, fileToPlay), replace, play);
+    const auto* playlist = p->m_handler->playlistByName(playlistName);
+    const UId id         = playlist ? playlist->id() : UId{};
+    p->scanFiles(urls, [this, id, playlistName, fileToPlay, replace, play](const TrackList& scannedTracks) {
+        p->tracksToNewPlaylist(id, playlistName, scannedTracks, indexOfFile(scannedTracks, fileToPlay), replace, play);
     });
 }
 
@@ -501,6 +512,37 @@ void PlaylistInteractor::filesToActivePlaylist(const QList<QUrl>& urls)
     }
 
     p->scanFiles(urls, [this](const TrackList& scannedTracks) { tracksToActivePlaylist(scannedTracks); });
+}
+
+void PlaylistInteractor::filesToQueue(const QList<QUrl>& urls, const QUrl& fileToPlay, bool replace, bool play)
+{
+    filesToTracks(urls, [this, fileToPlay, replace, play](const TrackList& tracks) {
+        if(tracks.empty()) {
+            return;
+        }
+
+        auto* player = playerController();
+        int firstIndex{0};
+        if(replace) {
+            player->replaceTracks(tracks);
+        }
+        else if(play) {
+            if(player->playbackQueueMode() == PlaybackQueueMode::QueueAsPlaybackSource) {
+                firstIndex = player->playbackQueue().currentIndex() + 1;
+            }
+            player->queueTracksNext(tracks);
+        }
+        else {
+            player->queueTracks(tracks);
+        }
+
+        if(play) {
+            const int index = firstIndex + std::max(0, indexOfFile(tracks, fileToPlay));
+            if(const auto* item = player->playbackQueue().item(index)) {
+                player->playQueueItem(item->id);
+            }
+        }
+    });
 }
 
 void PlaylistInteractor::loadPlaylist(const QList<QPair<QString, QUrl>>& playlistData, bool play)

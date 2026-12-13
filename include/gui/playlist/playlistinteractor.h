@@ -75,6 +75,7 @@ public:
                             bool play = false);
     void filesToNewPlaylistReplace(const QString& playlistName, const QList<QUrl>& urls, bool play = false);
     void filesToActivePlaylist(const QList<QUrl>& urls);
+    void filesToQueue(const QList<QUrl>& urls, const QUrl& fileToPlay, bool replace, bool play);
     void loadPlaylist(const QList<QPair<QString, QUrl>>& playlistData, bool play = false);
 
     void tracksToPlaylist(const TrackList& tracks, const UId& id);
