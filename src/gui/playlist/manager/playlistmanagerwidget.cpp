@@ -20,6 +20,7 @@
 #include "playlistmanagerwidget.h"
 
 #include "playlist/playlistcontroller.h"
+#include "playlist/playlistuicontroller.h"
 #include "playlist/presetregistry.h"
 #include "playlistmanagerdelegate.h"
 #include "playlistmanagermodel.h"
@@ -487,6 +488,7 @@ void PlaylistManagerWidget::showPlaylistContextMenu(const QPoint& pos)
             updateActionState();
         });
 
+        m_playlistController->uiController()->addPlaybackActions(menu, *playlist);
         menu->addAction(m_activateAction);
 
         if(playlist->isAutoPlaylist()) {

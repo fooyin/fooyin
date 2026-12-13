@@ -146,6 +146,7 @@ public:
     void requestBlockingDecoderAbort();
 
 public Q_SLOTS:
+    void resumeTrack(const Fooyin::Engine::PlaybackItem& item, uint64_t positionMs);
     void loadTrack(const Fooyin::Engine::PlaybackItem& item, bool manualChange = false);
     void setTrackEndAutoTransitionEnabled(bool enabled);
     void setUpcomingTrackCandidate(const Fooyin::Engine::PlaybackItem& item);

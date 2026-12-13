@@ -21,6 +21,10 @@
 
 #include "playlistcontroller.h"
 
+#include <core/player/playercontroller.h>
+#include <core/playlist/playlisthandler.h>
+#include <utils/stringutils.h>
+
 #include <QAction>
 #include <QMenu>
 
@@ -54,6 +58,32 @@ void PlaylistUiController::addPlaylistMenu(QMenu* menu) const
     }
 
     menu->addMenu(playlistMenu);
+}
+
+void PlaylistUiController::addPlaybackActions(QMenu* menu, const Playlist& playlist) const
+{
+    auto* player  = m_playlistController->playerController();
+    const auto id = playlist.id();
+    auto* play    = menu->addAction(tr("Play"), this, [this, player, id]() {
+        if(auto* target = m_playlistController->playlistHandler()->playlistById(id);
+           target && target->trackCount() > 0) {
+            target->changeCurrentIndex(0);
+            player->startPlayback(target);
+        }
+    });
+    play->setEnabled(playlist.trackCount() > 0);
+
+    if(const auto point = player->playlistResumePoint(id)) {
+        auto* resume = menu->addAction(tr("Resume playback"), player, [player, id]() { player->resumePlaylist(id); });
+        const auto title = point->track.track.effectiveTitle();
+        const auto tip   = point->positionMs > 0
+                             ? tr("Resume ‘%1’ at %2").arg(title, Utils::msToString(point->positionMs))
+                             : tr("Resume ‘%1’").arg(title);
+        resume->setStatusTip(tip);
+        menu->addAction(tr("Clear playback position"), player,
+                        [player, id]() { player->clearPlaylistResumePoint(id); });
+    }
+    menu->addSeparator();
 }
 
 void PlaylistUiController::showNowPlaying()

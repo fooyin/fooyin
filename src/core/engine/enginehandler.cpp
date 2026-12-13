@@ -379,6 +379,10 @@ void EngineHandler::handleTrackChangeRequest(const Player::TrackChangeRequest& r
     if(request.context.reason == Player::AdvanceReason::StartupRestore && m_pendingStartupRestore.has_value()) {
         dispatchCommand(&AudioEngine::queueInitialRestore, m_pendingStartupRestore->positionMs, track.id());
     }
+    if(const auto position = m_playerController->requestedStartPosition(request.itemId); position > 0) {
+        dispatchCommand(&AudioEngine::resumeTrack, makePlaybackItem(track, request.itemId), position);
+        return;
+    }
     dispatchCommand(&AudioEngine::loadTrack, makePlaybackItem(track, request.itemId), request.context.userInitiated);
 }
 
@@ -966,6 +970,11 @@ void EngineHandler::handlePositionSample(uint64_t positionMs, uint64_t trackGene
     }
 
     advancePositionContextWatermark(sampleContext);
+    // A resume seek can publish its position before the listening session has finished
+    if(m_pendingTrackChangeGeneration == trackGeneration && m_pendingTrackChange
+       && m_playerController->requestedStartPosition(m_pendingTrackChange->itemId) > 0) {
+        return;
+    }
     updatePosition(positionMs);
 }
 

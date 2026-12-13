@@ -48,8 +48,16 @@
 
 Q_LOGGING_CATEGORY(PLAYER_CONTROLLER, "fy.playercontroller")
 
+constexpr auto PlaylistProgressKey = "Playlist/ResumePoints";
+
 namespace Fooyin {
 namespace {
+struct ResumePoint
+{
+    UId entryId;
+    uint64_t positionMs{0};
+};
+
 struct MaterialisedPlaybackOrder
 {
     QueueTracks tracks;
@@ -240,6 +248,9 @@ public:
     [[nodiscard]] TransportAction selectPreviousAction();
     [[nodiscard]] TransportAction selectAdvanceAction(Player::AdvanceReason reason);
 
+    void rememberPlaylistTrack();
+    void savePlaylistProgress() const;
+    void restorePlaylistProgress();
     void saveActiveTrack() const;
     void restoreActiveTrack() const;
 
@@ -253,6 +264,12 @@ public:
 
     Player::ABRepeatRange m_abRepeatRange;
     bool m_repeatSeekPending{false};
+    std::unordered_map<UId, ResumePoint, UId::UIdHash> m_resumePoints;
+    bool m_progressLoaded{false};
+    std::optional<PlayerController::PlaylistResumePoint> m_resumeTarget;
+    uint64_t m_resumePosition{0};
+    uint64_t m_clearedItemId{0};
+    uint64_t m_resumeItemId{0};
     PlaybackSession m_session;
     PlaybackProgressTracker m_progressTracker;
     PlaybackListeningTracker m_listeningTracker;
@@ -562,6 +579,8 @@ void PlayerControllerPrivate::emitUpcomingTrackChangedIfNeeded()
 
 void PlayerControllerPrivate::requestTrackChange(const Player::TrackChangeRequest& request)
 {
+    // Loading the next track can publish a new position before its commit
+    rememberPlaylistTrack();
     m_self->clearABRepeat();
     const auto requestWithId
         = m_session.requestTrackChange(m_session.withPlaybackItemId(request, nextPlaybackItemId()));
@@ -569,6 +588,10 @@ void PlayerControllerPrivate::requestTrackChange(const Player::TrackChangeReques
         // The stopped track is only a resume target, so it shouldn't appear while another occurrence is loading
         m_session.resetCurrentTrackState();
     }
+    m_resumeItemId   = requestWithId.itemId;
+    m_resumePosition = m_resumeTarget && m_resumeTarget->track.sameOccurrenceAs(requestWithId.track)
+                         ? m_resumeTarget->positionMs
+                         : 0;
     Q_EMIT m_self->trackChangeRequested(requestWithId);
 }
 
@@ -600,6 +623,7 @@ void PlayerControllerPrivate::restartCurrentTrackProgressIfNeeded()
         return;
     }
 
+    m_clearedItemId = 0;
     m_progressTracker.restartTracking();
 }
 
@@ -637,6 +661,7 @@ void PlayerControllerPrivate::restoreRemoteCurrentTrackFromPlaylist()
 
 bool PlayerControllerPrivate::enterStoppedState(bool requestTransportStop)
 {
+    rememberPlaylistTrack();
     m_self->clearABRepeat();
     m_listeningTracker.finish();
     restoreRemoteCurrentTrackFromPlaylist();
@@ -1116,6 +1141,78 @@ bool PlayerControllerPrivate::stopAtBoundary(PlaybackCursor::BoundaryStop bounda
     return true;
 }
 
+void PlayerControllerPrivate::rememberPlaylistTrack()
+{
+    const auto& current = m_session.currentTrack();
+    if(m_playState == Player::PlayState::Stopped || m_clearedItemId == m_session.currentItemId() || !m_playlistHandler
+       || !current.isInPlaylist() || !m_settings->value<Settings::Core::Internal::RememberPlaylistTrack>()) {
+        return;
+    }
+
+    const auto* playlist = m_playlistHandler->playlistById(current.playlistId);
+    if(!playlist || playlist->isTemporary() || !current.hasEntryId()) {
+        return;
+    }
+
+    const auto position
+        = m_settings->value<Settings::Core::Internal::RememberPlaylistPosition>() && m_currentTrackSeekable
+            ? m_progressTracker.position()
+            : 0;
+    m_resumePoints[current.playlistId] = {.entryId = current.entryId, .positionMs = position};
+}
+
+void PlayerControllerPrivate::savePlaylistProgress() const
+{
+    if(!m_progressLoaded) {
+        return;
+    }
+
+    QVariantMap progress;
+    for(const auto& [id, point] : m_resumePoints) {
+        const auto* playlist = m_playlistHandler->playlistById(id);
+        if(!playlist || playlist->isTemporary()) {
+            continue;
+        }
+        if(const auto track = playlist->playlistTrack(point.entryId); track && track->track.id() >= 0) {
+            progress.insert(QString::number(playlist->dbId()), QVariantList{track->indexInPlaylist, track->track.id(),
+                                                                            QVariant::fromValue(point.positionMs)});
+        }
+    }
+
+    FyStateSettings state;
+    if(progress.isEmpty()) {
+        state.remove(PlaylistProgressKey);
+    }
+    else {
+        state.setValue(PlaylistProgressKey, progress);
+    }
+}
+
+void PlayerControllerPrivate::restorePlaylistProgress()
+{
+    if(std::exchange(m_progressLoaded, true) || !m_settings->value<Settings::Core::Internal::RememberPlaylistTrack>()) {
+        return;
+    }
+
+    const FyStateSettings state;
+    const auto progress  = state.value(PlaylistProgressKey).toMap();
+    const bool positions = m_settings->value<Settings::Core::Internal::RememberPlaylistPosition>();
+
+    for(auto it = progress.cbegin(); it != progress.cend(); ++it) {
+        const auto* playlist = m_playlistHandler->playlistByDbId(it.key().toInt());
+        const auto values    = it.value().toList();
+        if(!playlist || playlist->isTemporary() || values.size() != 3) {
+            continue;
+        }
+        // Entry IDs are session local, so validate the row before binding to its new ID
+        const auto track = playlist->playlistTrack(values.at(0).toInt());
+        if(track && track->track.id() == values.at(1).toInt()) {
+            m_resumePoints[playlist->id()]
+                = {.entryId = track->entryId, .positionMs = positions ? values.at(2).toULongLong() : 0};
+        }
+    }
+}
+
 void PlayerControllerPrivate::saveActiveTrack() const
 {
     if(!m_settings->fileValue(Settings::Core::Internal::SaveActivePlaylistState).toBool()) {
@@ -1396,7 +1493,23 @@ PlayerController::PlayerController(SettingsManager* settings, PlaylistHandler* p
             clearABRepeat();
         }
     });
-    settings->subscribe<Settings::Core::Shutdown>(this, [this]() { p->saveActiveTrack(); });
+    settings->subscribe<Settings::Core::Internal::RememberPlaylistTrack>(this, [this](bool enabled) {
+        if(!enabled) {
+            p->m_resumePoints.clear();
+        }
+    });
+    settings->subscribe<Settings::Core::Internal::RememberPlaylistPosition>(this, [this](bool enabled) {
+        if(!enabled) {
+            for(auto& point : p->m_resumePoints | std::views::values) {
+                point.positionMs = 0;
+            }
+        }
+    });
+    settings->subscribe<Settings::Core::Shutdown>(this, [this]() {
+        p->saveActiveTrack();
+        p->rememberPlaylistTrack();
+        p->savePlaylistProgress();
+    });
 
     if(!playlistHandler) {
         return;
@@ -1435,6 +1548,7 @@ PlayerController::PlayerController(SettingsManager* settings, PlaylistHandler* p
     QObject::connect(playlistHandler, &PlaylistHandler::tracksRemoved, this,
                      [this](Playlist* playlist) { p->syncPlaylistTrackState(playlist ? playlist->id() : UId{}); });
     QObject::connect(playlistHandler, &PlaylistHandler::playlistsPopulated, this, [this]() {
+        p->restorePlaylistProgress();
         if(!p->isQueueSourceMode() && !p->m_settings->value<Settings::Core::ClearPlaybackQueueOnStartup>()) {
             p->restoreActiveTrack();
         }
@@ -1655,7 +1769,12 @@ void PlayerController::advance(Player::AdvanceReason reason)
     p->m_session.pendingChangeContext() = {.reason = reason, .userInitiated = userInitiated};
 
     const PlayerControllerPrivate::TransportAction action = p->selectAdvanceAction(reason);
+    const auto playlistId                                 = p->m_session.currentTrack().playlistId;
     p->applyTransportAction(action);
+    if(reason == Player::AdvanceReason::NaturalEnd
+       && action.type == PlayerControllerPrivate::TransportAction::Type::StopAtBoundary) {
+        clearPlaylistResumePoint(playlistId);
+    }
 
     if(action.type == PlayerControllerPrivate::TransportAction::Type::Stop
        || action.type == PlayerControllerPrivate::TransportAction::Type::ResetAndStop
@@ -1813,6 +1932,11 @@ void PlayerController::commitCurrentTrack(const Player::TrackChangeRequest& requ
     p->m_progressTracker.onTrackCommitted(p->m_session.currentTrack().track.duration(),
                                           p->m_settings->value<Settings::Core::PlayedThreshold>(),
                                           p->m_settings->value<Settings::Core::PlayedThresholdTime>());
+    if(const auto position = requestedStartPosition(requestWithId.itemId); position > 0 && p->m_currentTrackSeekable) {
+        // The initial seek skips audio that shouldn't count towards listening time
+        p->m_progressTracker.markSeekPosition(position);
+    }
+    p->rememberPlaylistTrack();
     p->updateBitrate(0);
 
     if(result.isQueueTrack) {
@@ -2185,6 +2309,50 @@ void PlayerController::startPlayback(Playlist* playlist, const QueueTracks& trac
     play();
 }
 
+std::optional<PlayerController::PlaylistResumePoint> PlayerController::playlistResumePoint(const UId& playlistId) const
+{
+    const auto it = p->m_resumePoints.find(playlistId);
+    if(it == p->m_resumePoints.end()) {
+        return {};
+    }
+
+    const auto* playlist = p->m_playlistHandler->playlistById(playlistId);
+    if(!playlist) {
+        return {};
+    }
+
+    const auto track = playlist->playlistTrack(it->second.entryId);
+    if(!track) {
+        return {};
+    }
+
+    auto position = it->second.positionMs;
+    if(p->m_playState != Player::PlayState::Stopped && p->m_currentTrackSeekable
+       && track->sameOccurrenceAs(p->m_session.currentTrack())
+       && p->m_settings->value<Settings::Core::Internal::RememberPlaylistPosition>()) {
+        position = currentPosition();
+    }
+    return PlaylistResumePoint{.track = *track, .positionMs = position < track->track.duration() ? position : 0};
+}
+
+void PlayerController::resumePlaylist(const UId& playlistId)
+{
+    if(const auto point = playlistResumePoint(playlistId)) {
+        auto* playlist = p->m_playlistHandler->playlistById(playlistId);
+        playlist->changeCurrentIndex(point->track.indexInPlaylist);
+        const QScopedValueRollback target{p->m_resumeTarget, point};
+        startPlayback(playlist);
+    }
+}
+
+void PlayerController::clearPlaylistResumePoint(const UId& playlistId)
+{
+    if(p->m_session.currentTrack().playlistId == playlistId) {
+        p->m_clearedItemId = p->m_session.currentItemId();
+    }
+    p->m_resumePoints.erase(playlistId);
+}
+
 void PlayerController::restorePlaybackQueue(PlaybackQueueSnapshot snapshot)
 {
     const QueueTracks removed = p->m_queue.tracks();
@@ -2254,6 +2422,11 @@ bool PlayerController::playedThresholdReached() const
 uint64_t PlayerController::currentPlaybackItemId() const
 {
     return p->m_session.currentItemId();
+}
+
+uint64_t PlayerController::requestedStartPosition(uint64_t itemId) const
+{
+    return itemId == p->m_resumeItemId ? p->m_resumePosition : 0;
 }
 
 PlaybackListeningTracker* PlayerController::listeningTracker() const

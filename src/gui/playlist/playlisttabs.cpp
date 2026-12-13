@@ -21,6 +21,7 @@
 
 #include "playlistcontroller.h"
 #include "playlisttabsconfigdialog.h"
+#include "playlistuicontroller.h"
 #include "presetregistry.h"
 
 #include <core/player/playercontroller.h>
@@ -581,6 +582,8 @@ void PlaylistTabs::contextMenuEvent(QContextMenuEvent* event)
     });
 
     if(playlist) {
+        m_playlistController->uiController()->addPlaybackActions(menu, *playlist);
+
         if(playlist->isAutoPlaylist()) {
             auto* editAutoPlaylist = new QAction(tr("Edit autoplaylist"), menu);
             QObject::connect(editAutoPlaylist, &QAction::triggered, this,

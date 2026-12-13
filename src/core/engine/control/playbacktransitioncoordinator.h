@@ -100,7 +100,7 @@ public:
     void queueInitialSeek(uint64_t positionMs, int trackId, uint64_t requestId = 0);
     [[nodiscard]] bool hasPendingInitialSeekForTrack(int trackId) const;
     //! Consume the pending request, discarding it if the track does not match.
-    [[nodiscard]] std::optional<InitialSeekRequest> takePendingInitialSeekForTrack(int trackId);
+    std::optional<InitialSeekRequest> takePendingInitialSeekForTrack(int trackId);
 
 private:
     bool shouldSignalTrackEnding(const TrackEndingInput& input);

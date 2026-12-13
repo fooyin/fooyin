@@ -183,6 +183,8 @@ CoreSettings::CoreSettings(SettingsManager* settingsManager, DbConnectionPoolPtr
 
     m_settings->createSetting<Internal::MonitorLibraryDirectories>(false, u"Library/MonitorLibraries"_s);
     m_settings->createSetting<Internal::MonitorTrackFiles>(false, u"Library/MonitorTrackFiles"_s);
+    m_settings->createSetting<Internal::RememberPlaylistTrack>(false, u"Playlist/RememberTrack"_s);
+    m_settings->createSetting<Internal::RememberPlaylistPosition>(false, u"Playlist/RememberPosition"_s);
     m_settings->createSetting<Internal::PlaylistSkipUnavailable>(false, u"Playlist/SkipUnavailable"_s);
     m_settings->createTempSetting<Internal::MuteVolume>(m_settings->value<OutputVolume>());
     m_settings->createSetting<Internal::DisabledPlugins>(QStringList{}, u"Plugins/Disabled"_s);

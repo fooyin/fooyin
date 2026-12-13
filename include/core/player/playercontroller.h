@@ -62,6 +62,9 @@ public:
     [[nodiscard]] bool playedThresholdReached() const;
     /** Returns the id of the current distinct playback item, or zero if idle. */
     [[nodiscard]] uint64_t currentPlaybackItemId() const;
+    // TODO (1.0): Move the start position into Player::TrackChangeRequest and remove this accessor
+    /** Returns the requested start position in ms, or zero if no position was requested for this item. */
+    [[nodiscard]] uint64_t requestedStartPosition(uint64_t itemId) const;
     /** Returns the live listening tracker, regardless of history recording mode. */
     [[nodiscard]] PlaybackListeningTracker* listeningTracker() const;
     /** Returns the current bitrate. */
@@ -127,6 +130,16 @@ public:
     void startPlayback(const UId& playlistId);
     void startPlayback(Playlist* playlist);
     void startPlayback(Playlist* playlist, const QueueTracks& trackReferences);
+
+    struct PlaylistResumePoint
+    {
+        PlaylistTrack track;
+        uint64_t positionMs{0};
+    };
+
+    [[nodiscard]] std::optional<PlaylistResumePoint> playlistResumePoint(const UId& playlistId) const;
+    void resumePlaylist(const UId& playlistId);
+    void clearPlaylistResumePoint(const UId& playlistId);
 
     void restorePlaybackQueue(PlaybackQueueSnapshot snapshot);
     void restoreCurrentPosition(uint64_t ms);

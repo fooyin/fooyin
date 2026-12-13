@@ -37,6 +37,7 @@ public:
     explicit PlaylistUiController(PlaylistController* playlistController, QObject* parent = nullptr);
 
     void addPlaylistMenu(QMenu* menu) const;
+    void addPlaybackActions(QMenu* menu, const Playlist& playlist) const;
     void showNowPlaying();
     void selectTrackIds(const TrackIds& ids);
     void selectPlaylistTracks(const TrackList& tracks);

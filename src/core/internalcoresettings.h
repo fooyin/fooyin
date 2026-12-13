@@ -134,6 +134,8 @@ enum CoreInternalSettings : uint32_t
     ReplayGainLastActiveMode  = 28 | Type::Int,
     SkipSameAlbumCrossfade    = 29 | Type::Bool,
     AutoCrossfadeAlbumScript  = 30 | Type::String,
+    RememberPlaylistTrack     = 31 | Type::Bool,
+    RememberPlaylistPosition  = 32 | Type::Bool,
 };
 Q_ENUM_NS(CoreInternalSettings)
 } // namespace Settings::Core::Internal

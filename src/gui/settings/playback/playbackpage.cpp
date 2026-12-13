@@ -65,6 +65,8 @@ private:
     QCheckBox* m_cursorFollowsPlayback;
     QCheckBox* m_playbackFollowsCursor;
 
+    QCheckBox* m_rememberPlaylistTrack;
+    QCheckBox* m_rememberPlaylistPosition;
     QCheckBox* m_stopAfterCurrent;
     QCheckBox* m_resetStopAfterCurrent;
 
@@ -93,10 +95,12 @@ private:
 
 PlaybackPageWidget::PlaybackPageWidget(SettingsManager* settings)
     : m_settings{settings}
-    , m_restoreActivePlaylistState{new QCheckBox(tr("Save/restore active playlist state"), this)}
-    , m_restorePlaybackState{new QCheckBox(tr("Save/restore playback state"), this)}
+    , m_restoreActivePlaylistState{new QCheckBox(tr("Restore the last played track on startup"), this)}
+    , m_restorePlaybackState{new QCheckBox(tr("Restore playback position and state"), this)}
     , m_cursorFollowsPlayback{new QCheckBox(tr("Cursor follows playback"), this)}
     , m_playbackFollowsCursor{new QCheckBox(tr("Playback follows cursor"), this)}
+    , m_rememberPlaylistTrack{new QCheckBox(tr("Remember the last played track for each playlist"), this)}
+    , m_rememberPlaylistPosition{new QCheckBox(tr("Remember the position within the track"), this)}
     , m_stopAfterCurrent{new QCheckBox(tr("Stop playback after the current track"), this)}
     , m_resetStopAfterCurrent{new QCheckBox(tr("Reset the above after stopping"), this)}
     , m_rewindPrevious{new QCheckBox(tr("Rewind track on previous"), this)}
@@ -120,8 +124,11 @@ PlaybackPageWidget::PlaybackPageWidget(SettingsManager* settings)
 {
     auto* layout = new QGridLayout(this);
 
-    m_restoreActivePlaylistState->setToolTip(tr("Save active playlist state on exit and restore it on next startup"));
-    m_restorePlaybackState->setToolTip(tr("Save playback state on exit and restore it on next startup"));
+    m_restoreActivePlaylistState->setToolTip(tr("Remember which track was playing in the active playlist."));
+    m_restorePlaybackState->setToolTip(tr("If playback was in progress when fooyin was closed, it resumes "
+                                          "automatically at the saved position."));
+    m_rememberPlaylistPosition->setToolTip(
+        tr("If disabled, playback resumes from the beginning of the last played track."));
     m_rewindPrevious->setToolTip(tr(
         "If the current track has been playing for more than 5 s, restart it instead of moving to the previous track"));
     m_skipUnavailable->setToolTip(
@@ -132,7 +139,19 @@ PlaybackPageWidget::PlaybackPageWidget(SettingsManager* settings)
     m_listeningHistoryMode->addItem(tr("Full history"), static_cast<int>(ListeningHistoryMode::FullHistory));
 
     QObject::connect(m_restoreActivePlaylistState, &QCheckBox::toggled, this, &PlaybackPageWidget::updateWidgetState);
+    QObject::connect(m_rememberPlaylistTrack, &QCheckBox::toggled, this, &PlaybackPageWidget::updateWidgetState);
     QObject::connect(m_stopAfterCurrent, &QCheckBox::toggled, this, &PlaybackPageWidget::updateWidgetState);
+
+    auto* resumeGroup  = new QGroupBox(tr("Resuming playback"), this);
+    auto* resumeLayout = new QGridLayout(resumeGroup);
+
+    int row{0};
+    resumeLayout->addWidget(m_restoreActivePlaylistState, row, 0, 1, 2);
+    resumeLayout->addWidget(m_rememberPlaylistTrack, row++, 2, 1, 2);
+    resumeLayout->addWidget(m_restorePlaybackState, row, 1);
+    resumeLayout->addWidget(m_rememberPlaylistPosition, row++, 3);
+    resumeLayout->setColumnStretch(1, 1);
+    resumeLayout->setColumnStretch(3, 1);
 
     auto* generalGroup       = new QGroupBox(tr("General"), this);
     auto* generalGroupLayout = new QGridLayout(generalGroup);
@@ -152,16 +171,14 @@ PlaybackPageWidget::PlaybackPageWidget(SettingsManager* settings)
     generalGroupLayout->addItem(new QSpacerItem(10, 0, QSizePolicy::Fixed), 1, 0);
     generalGroupLayout->addItem(new QSpacerItem(10, 0, QSizePolicy::Fixed), 1, 3);
 
-    int row{0};
-    generalGroupLayout->addWidget(m_restoreActivePlaylistState, row, 0, 1, 3);
-    generalGroupLayout->addWidget(m_stopAfterCurrent, row++, 3, 1, 3);
-    generalGroupLayout->addWidget(m_restorePlaybackState, row, 1, 1, 2);
-    generalGroupLayout->addWidget(m_resetStopAfterCurrent, row++, 4, 1, 2);
+    row = 0;
     generalGroupLayout->addWidget(m_cursorFollowsPlayback, row, 0, 1, 3);
-    generalGroupLayout->addWidget(m_rewindPrevious, row++, 3, 1, 3);
+    generalGroupLayout->addWidget(m_stopAfterCurrent, row++, 3, 1, 3);
     generalGroupLayout->addWidget(m_playbackFollowsCursor, row, 0, 1, 3);
-    generalGroupLayout->addWidget(m_skipUnavailable, row++, 3, 1, 3);
-    generalGroupLayout->addWidget(m_stopIfActiveDeleted, row++, 0, 1, 6);
+    generalGroupLayout->addWidget(m_resetStopAfterCurrent, row++, 4, 1, 2);
+    generalGroupLayout->addWidget(m_stopIfActiveDeleted, row, 0, 1, 3);
+    generalGroupLayout->addWidget(m_rewindPrevious, row++, 3, 1, 3);
+    generalGroupLayout->addWidget(m_skipUnavailable, row++, 0, 1, 3);
     generalGroupLayout->addWidget(new QLabel(tr("Listening statistics") + u":"_s, this), row, 0, 1, 2);
     generalGroupLayout->addWidget(m_listeningHistoryMode, row++, 2, 1, 4, Qt::AlignLeft);
     generalGroupLayout->addWidget(m_playedSlider, row++, 0, 1, 6);
@@ -236,6 +253,7 @@ PlaybackPageWidget::PlaybackPageWidget(SettingsManager* settings)
 
     row = 0;
     layout->addWidget(generalGroup, row++, 0, 1, 2);
+    layout->addWidget(resumeGroup, row++, 0, 1, 2);
     layout->addWidget(controlsGroup, row, 0);
     layout->addWidget(m_abRepeatGroup, row++, 1);
     layout->addWidget(shuffleGroup, row++, 0, 1, 2);
@@ -250,6 +268,10 @@ PlaybackPageWidget::PlaybackPageWidget(SettingsManager* settings)
         updateWidgetState();
     });
     m_settings->subscribe<Settings::Core::ResetStopAfterCurrent>(m_resetStopAfterCurrent, &QCheckBox::setChecked);
+    m_settings->subscribe<Settings::Core::Internal::RememberPlaylistTrack>(m_rememberPlaylistTrack,
+                                                                           &QCheckBox::setChecked);
+    m_settings->subscribe<Settings::Core::Internal::RememberPlaylistPosition>(m_rememberPlaylistPosition,
+                                                                              &QCheckBox::setChecked);
     m_settings->subscribe<Settings::Core::Internal::PlaylistSkipUnavailable>(m_skipUnavailable, &QCheckBox::setChecked);
 }
 
@@ -264,6 +286,8 @@ void PlaybackPageWidget::load()
     m_stopAfterCurrent->setChecked(m_settings->value<Settings::Core::StopAfterCurrent>());
     m_resetStopAfterCurrent->setChecked(m_settings->value<Settings::Core::ResetStopAfterCurrent>());
     m_rewindPrevious->setChecked(m_settings->value<Settings::Core::RewindPreviousTrack>());
+    m_rememberPlaylistTrack->setChecked(m_settings->value<Settings::Core::Internal::RememberPlaylistTrack>());
+    m_rememberPlaylistPosition->setChecked(m_settings->value<Settings::Core::Internal::RememberPlaylistPosition>());
     m_skipUnavailable->setChecked(m_settings->value<Settings::Core::Internal::PlaylistSkipUnavailable>());
     m_stopIfActiveDeleted->setChecked(m_settings->value<Settings::Core::StopIfActivePlaylistDeleted>());
     m_listeningHistoryMode->setCurrentIndex(
@@ -307,6 +331,8 @@ void PlaybackPageWidget::apply()
     m_settings->set<Settings::Core::StopAfterCurrent>(m_stopAfterCurrent->isChecked());
     m_settings->set<Settings::Core::ResetStopAfterCurrent>(m_resetStopAfterCurrent->isChecked());
     m_settings->set<Settings::Core::RewindPreviousTrack>(m_rewindPrevious->isChecked());
+    m_settings->set<Settings::Core::Internal::RememberPlaylistTrack>(m_rememberPlaylistTrack->isChecked());
+    m_settings->set<Settings::Core::Internal::RememberPlaylistPosition>(m_rememberPlaylistPosition->isChecked());
     m_settings->set<Settings::Core::Internal::PlaylistSkipUnavailable>(m_skipUnavailable->isChecked());
     m_settings->set<Settings::Core::StopIfActivePlaylistDeleted>(m_stopIfActiveDeleted->isChecked());
     m_settings->set<Settings::Core::ListeningHistoryMode>(m_listeningHistoryMode->currentData().toInt());
@@ -351,6 +377,8 @@ void PlaybackPageWidget::reset()
     m_settings->reset<Settings::Core::StopAfterCurrent>();
     m_settings->reset<Settings::Core::ResetStopAfterCurrent>();
     m_settings->reset<Settings::Core::RewindPreviousTrack>();
+    m_settings->reset<Settings::Core::Internal::RememberPlaylistTrack>();
+    m_settings->reset<Settings::Core::Internal::RememberPlaylistPosition>();
     m_settings->reset<Settings::Core::Internal::PlaylistSkipUnavailable>();
     m_settings->reset<Settings::Core::StopIfActivePlaylistDeleted>();
     m_settings->reset<Settings::Core::ListeningHistoryMode>();
@@ -372,6 +400,7 @@ void PlaybackPageWidget::reset()
 
 void PlaybackPageWidget::updateWidgetState()
 {
+    m_rememberPlaylistPosition->setEnabled(m_rememberPlaylistTrack->isChecked());
     m_restorePlaybackState->setEnabled(m_restoreActivePlaylistState->isChecked());
     m_resetStopAfterCurrent->setEnabled(m_stopAfterCurrent->isChecked());
 }
