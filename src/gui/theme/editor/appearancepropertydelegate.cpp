@@ -28,6 +28,7 @@
 #include <gui/widgets/brushsourcebutton.h>
 
 #include <QAbstractItemView>
+#include <QApplication>
 #include <QCheckBox>
 #include <QComboBox>
 #include <QDoubleSpinBox>
@@ -41,10 +42,18 @@
 
 #include <memory>
 #include <optional>
-#include <utility>
+
+constexpr int InheritanceIconSize = 12;
+constexpr int InheritanceMargin   = 3;
+constexpr int InheritanceWidth    = InheritanceIconSize + (2 * InheritanceMargin);
 
 namespace Fooyin {
 namespace {
+bool isInherited(const QModelIndex& index)
+{
+    return index.column() == 1 && index.data(AppearancePropertyModel::InheritedRole).toBool();
+}
+
 class PropertyEditor : public QWidget
 {
     Q_OBJECT
@@ -281,13 +290,42 @@ void AppearancePropertyDelegate::updateEditorGeometry(QWidget* editor, const QSt
 
 QSize AppearancePropertyDelegate::sizeHint(const QStyleOptionViewItem& option, const QModelIndex& index) const
 {
-    return QStyledItemDelegate::sizeHint(option, index).expandedTo(QSize{0, option.fontMetrics.height() + 10});
+    auto size = QStyledItemDelegate::sizeHint(option, index);
+    if(isInherited(index)) {
+        size.rwidth() += InheritanceWidth;
+    }
+    return size.expandedTo(QSize{0, option.fontMetrics.height() + 10});
 }
 
 void AppearancePropertyDelegate::paint(QPainter* painter, const QStyleOptionViewItem& option,
                                        const QModelIndex& index) const
 {
-    QStyledItemDelegate::paint(painter, option, index);
+    QStyleOptionViewItem item{option};
+    initStyleOption(&item, index);
+
+    const auto* style = item.widget ? item.widget->style() : QApplication::style();
+
+    const bool inherited = isInherited(index);
+    if(inherited) {
+        const auto textRect = style->subElementRect(QStyle::SE_ItemViewItemText, &item, item.widget);
+        const int margin    = style->pixelMetric(QStyle::PM_FocusFrameHMargin, &item, item.widget) + 1;
+        item.text           = item.fontMetrics.elidedText(item.text, item.textElideMode,
+                                                          textRect.width() - (2 * margin) - InheritanceWidth);
+    }
+
+    style->drawControl(QStyle::CE_ItemViewItem, &item, painter, item.widget);
+
+    if(inherited) {
+        const auto rect = QStyle::alignedRect(item.direction, Qt::AlignRight | Qt::AlignVCenter,
+                                              QSize{InheritanceIconSize, InheritanceIconSize},
+                                              item.rect.adjusted(InheritanceMargin, 0, -InheritanceMargin, 0));
+        const auto role = item.state & QStyle::State_Selected ? QPalette::HighlightedText : QPalette::Text;
+        const auto icon = Gui::iconFromTheme(Constants::Icons::Inherited, item.palette);
+        painter->save();
+        painter->setOpacity(0.65);
+        Gui::drawItemViewIcon(painter, item, icon, rect, Qt::AlignCenter, role);
+        painter->restore();
+    }
 
     auto colour = option.palette.color(QPalette::Mid);
     colour.setAlphaF(colour.alphaF() * 0.2F);
@@ -361,55 +399,17 @@ void AppearancePropertyDelegate::initStyleOption(QStyleOptionViewItem* option, c
         return;
     }
 
-    const auto entry     = index.data(AppearancePropertyModel::PropertyRole).value<AppearanceProperty>();
-    const bool inherited = index.data(AppearancePropertyModel::InheritedRole).toBool();
-    const auto role      = option->state & QStyle::State_Selected ? QPalette::HighlightedText : QPalette::Text;
-    const double ratio   = option->widget ? option->widget->devicePixelRatioF() : 1.0;
-
-    QIcon inheritanceIcon;
-    if(inherited) {
-        QPixmap pixmap{QSize{12, 12} * ratio};
-        pixmap.setDevicePixelRatio(ratio);
-        pixmap.fill(Qt::transparent);
-
-        QPainter painter{&pixmap};
-        painter.setOpacity(0.65);
-
-        const auto icon = Gui::iconFromTheme(Constants::Icons::Inherited, option->palette);
-        Gui::drawItemViewIcon(&painter, *option, icon, QRect{0, 0, 12, 12}, Qt::AlignCenter, role);
-        painter.end();
-        inheritanceIcon = QIcon{pixmap};
-    }
-
+    const auto entry = index.data(AppearancePropertyModel::PropertyRole).value<AppearanceProperty>();
     if(entry.type == AppearanceProperty::Type::Colour || entry.type == AppearanceProperty::Type::Brush) {
-        const auto colour = readBrushSource(QJsonValue::fromVariant(index.data(Qt::EditRole)), {});
-        if(colour) {
-            const QSize size{inherited ? 32 : 16, 12};
-
-            QPixmap pixmap{size * ratio};
-            pixmap.setDevicePixelRatio(ratio);
-            pixmap.fill(Qt::transparent);
-
-            QPainter painter{&pixmap};
-            brushSourceIcon(*colour, index.data(AppearancePropertyModel::ColourPaletteRole).value<QPalette>(),
-                            entry.colourGroup, ratio)
-                .paint(&painter, QRect{0, 0, 16, 12});
-            if(inherited) {
-                inheritanceIcon.paint(&painter, QRect{20, 0, 12, 12});
-            }
-            option->icon               = QIcon{pixmap};
-            option->decorationSize     = size;
+        if(const auto colour = readBrushSource(QJsonValue::fromVariant(index.data(Qt::EditRole)), {})) {
+            const double ratio = option->widget ? option->widget->devicePixelRatioF() : 1.0;
+            option->icon
+                = brushSourceIcon(*colour, index.data(AppearancePropertyModel::ColourPaletteRole).value<QPalette>(),
+                                  entry.colourGroup, ratio);
+            option->decorationSize     = QSize{16, 12};
             option->decorationPosition = QStyleOptionViewItem::Left;
+            option->features |= QStyleOptionViewItem::HasDecoration;
         }
-    }
-    else if(inherited) {
-        option->icon               = std::move(inheritanceIcon);
-        option->decorationSize     = QSize{12, 12};
-        option->decorationPosition = QStyleOptionViewItem::Right;
-    }
-
-    if(!option->icon.isNull()) {
-        option->features |= QStyleOptionViewItem::HasDecoration;
     }
 }
 } // namespace Fooyin
