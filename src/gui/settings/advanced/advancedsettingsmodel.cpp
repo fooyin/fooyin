@@ -179,6 +179,11 @@ QVariant AdvancedSettingsModel::data(const QModelIndex& index, int role) const
                 return searchText(node->descriptor);
             }
             return node->label;
+        case ResetRole: {
+            const auto* setting = node->type == AdvancedItemType::RadioOption ? node->parent() : node;
+            return setting && setting->type == AdvancedItemType::Setting
+                && setting->value != normaliseValue(setting->descriptor, setting->descriptor.defaultValue);
+        }
         case Qt::CheckStateRole:
             if(isSetting && isEditor<AdvancedSettingCheckBox>(node->descriptor)) {
                 return node->value.toBool() ? Qt::Checked : Qt::Unchecked;
@@ -287,6 +292,24 @@ bool AdvancedSettingsModel::setData(const QModelIndex& index, const QVariant& va
 
     auto* node = itemForIndex(index);
 
+    if(role == ResetRole) {
+        if(node->type == AdvancedItemType::RadioOption) {
+            node = node->parent();
+        }
+        if(!node || node->type != AdvancedItemType::Setting) {
+            return false;
+        }
+
+        node->value = normaliseValue(node->descriptor, node->descriptor.defaultValue);
+
+        const auto settingIndex = indexOfItem(node);
+        Q_EMIT dataChanged(settingIndex, settingIndex);
+        if(node->childCount() > 0) {
+            Q_EMIT dataChanged(this->index(0, 0, settingIndex), this->index(node->childCount() - 1, 0, settingIndex));
+        }
+        return true;
+    }
+
     const bool isSetting = node->type == AdvancedItemType::Setting;
 
     if(role == Qt::EditRole && isSetting && isInlineTextEditor(node->descriptor)) {
@@ -296,13 +319,13 @@ bool AdvancedSettingsModel::setData(const QModelIndex& index, const QVariant& va
         else {
             node->value = normaliseValue(node->descriptor, value);
         }
-        Q_EMIT dataChanged(index, index, {Qt::DisplayRole, Qt::EditRole});
+        Q_EMIT dataChanged(index, index, {Qt::DisplayRole, Qt::EditRole, ResetRole});
         return true;
     }
 
     if(role == Qt::CheckStateRole && isSetting && isEditor<AdvancedSettingCheckBox>(node->descriptor)) {
         node->value = value.toInt() == Qt::Checked;
-        Q_EMIT dataChanged(index, index, {Qt::CheckStateRole});
+        Q_EMIT dataChanged(index, index, {Qt::CheckStateRole, ResetRole});
         return true;
     }
 
@@ -413,12 +436,13 @@ void AdvancedSettingsModel::emitRadioSiblingsChanged(const AdvancedNode* node)
         return;
     }
 
-    for(auto* child : node->parent()->children()) {
+    const auto children = node->parent()->children();
+    for(const auto* child : children) {
         const QModelIndex childIndex = indexOfItem(child);
-        Q_EMIT dataChanged(childIndex, childIndex, {Qt::CheckStateRole});
+        Q_EMIT dataChanged(childIndex, childIndex, {Qt::CheckStateRole, ResetRole});
     }
 
     const QModelIndex parentIndex = indexOfItem(node->parent());
-    Q_EMIT dataChanged(parentIndex, parentIndex, {Qt::DisplayRole});
+    Q_EMIT dataChanged(parentIndex, parentIndex, {Qt::DisplayRole, ResetRole});
 }
 } // namespace Fooyin

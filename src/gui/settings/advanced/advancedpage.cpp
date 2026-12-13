@@ -31,6 +31,8 @@
 #include <QHeaderView>
 #include <QIODevice>
 #include <QLineEdit>
+#include <QMenu>
+#include <QPersistentModelIndex>
 #include <QSortFilterProxyModel>
 #include <QTreeView>
 
@@ -91,12 +93,30 @@ AdvancedPageWidget::AdvancedPageWidget(AdvancedSettingsRegistry* registry)
     m_tree->setEditTriggers(QAbstractItemView::DoubleClicked | QAbstractItemView::EditKeyPressed
                             | QAbstractItemView::SelectedClicked);
     m_tree->setHeaderHidden(true);
+    m_tree->setContextMenuPolicy(Qt::CustomContextMenu);
 
     auto* layout = new QGridLayout(this);
     layout->addWidget(m_filter, 0, 0);
     layout->addWidget(m_tree, 1, 0);
 
     QObject::connect(m_filter, &QLineEdit::textChanged, this, &AdvancedPageWidget::applyFilter);
+    QObject::connect(m_tree, &QWidget::customContextMenuRequested, this, [this](const QPoint& pos) {
+        const QPersistentModelIndex index{m_tree->indexAt(pos)};
+        if(!index.isValid()
+           || index.data(AdvancedSettingsModel::ItemType).toInt() == static_cast<int>(AdvancedItemType::Category)) {
+            return;
+        }
+
+        m_tree->setCurrentIndex(index);
+
+        auto* menu = new QMenu(m_tree);
+        menu->setAttribute(Qt::WA_DeleteOnClose);
+        auto* reset = menu->addAction(tr("Reset to default"), m_proxyModel, [this, index]() {
+            m_proxyModel->setData(index, {}, AdvancedSettingsModel::ResetRole);
+        });
+        reset->setEnabled(index.data(AdvancedSettingsModel::ResetRole).toBool());
+        menu->popup(m_tree->viewport()->mapToGlobal(pos));
+    });
 }
 
 void AdvancedPageWidget::load()

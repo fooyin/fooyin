@@ -60,6 +60,7 @@ public:
         SpecialValueText,
         StableKey,
         SearchText,
+        ResetRole,
     };
 
     explicit AdvancedSettingsModel(AdvancedSettingsRegistry* registry, QObject* parent = nullptr);
