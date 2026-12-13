@@ -4,6 +4,10 @@
 
 ### Improvements
 
+- **Interface**
+  - Support palette roles and gradients in Lyrics, and inherit line colours and fonts unless explicitly overridden
+  - Make disc gloss intensity configurable and reset the disc’s rotation when spinning is disabled
+  - Align colour inheritance indicators in the Theme Editor
 - **Playback & Playlists**
   - Add options to remember playback progress for each playlist ([#1951](https://github.com/fooyin/fooyin/issues/1951))
   - Add configurable destinations and actions for opening files, including CLI enqueue ([#1932](https://github.com/fooyin/fooyin/issues/1932))
@@ -12,8 +16,10 @@
 
 ### Fixes
 
-- **Playlists**
+- **Interface**
   - Fix a crash when toggling Playlist Tabs corner buttons
+  - Fix a crash involving Command Button during shutdown
+  - Keep inline track expansion interactive in Library Filter during library scans
 
 
 ## [0.16.1](https://github.com/fooyin/fooyin/releases/tag/v0.16.1) (2026-12-12)
