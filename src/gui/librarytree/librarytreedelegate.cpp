@@ -131,7 +131,7 @@ void paintTextBlocks(QPainter* painter, const QStyleOptionViewItem& option, QRec
         const QFont font = resolvedRichTextFont(block.format, option.font);
         painter->setFont(font);
 
-        QColor colour = resolvedRichTextColour(block.format, defaultColour, linkColour);
+        QColor colour = resolvedRichTextColour(block.format, defaultColour, linkColour, option.palette);
         if(highlighted) {
             colour = selectedColour;
         }

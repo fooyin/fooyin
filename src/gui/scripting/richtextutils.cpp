@@ -20,6 +20,7 @@
 #include <gui/scripting/richtextutils.h>
 
 #include <QFontMetrics>
+#include <QPalette>
 
 using namespace Qt::StringLiterals;
 
@@ -49,7 +50,32 @@ RichTextMetrics measureRichTextLine(const RichText& richText, const QFont& baseF
     return metrics;
 }
 
-QString richTextSpansToHtml(const RichText& richText, const QColor& linkColour)
+QPalette::ColorRole paletteRole(RichColour::Type type)
+{
+    using enum RichColour::Type;
+    switch(type) {
+        case Foreground:
+            return QPalette::WindowText;
+        case Text:
+            return QPalette::Text;
+        case Placeholder:
+            return QPalette::PlaceholderText;
+        case Highlight:
+            return QPalette::Highlight;
+        case HighlightedText:
+            return QPalette::HighlightedText;
+        case Link:
+            return QPalette::Link;
+        case LinkVisited:
+            return QPalette::LinkVisited;
+        case Default:
+        case Explicit:
+            return QPalette::NoRole;
+    }
+    return QPalette::NoRole;
+}
+
+QString richTextSpansToHtml(const RichText& richText, const QColor& linkColour, const QPalette* palette)
 {
     QString html;
     html.reserve(richText.joinedText().size() * 2);
@@ -94,15 +120,18 @@ QString richTextSpansToHtml(const RichText& richText, const QColor& linkColour)
             styles.emplace_back(u"text-decoration:%1"_s.arg(decorations.join(u' ')));
         }
 
-        if(isLink && linkColour.isValid()) {
-            QColor colour{linkColour};
-            if(format.colour.alpha >= 0) {
-                colour.setAlpha(format.colour.alpha);
-            }
-            styles.emplace_back(u"color:%1"_s.arg(colour.name(QColor::HexArgb)));
+        QColor colour;
+        if(const auto role = paletteRole(format.colour.type); palette && role != QPalette::NoRole) {
+            colour = palette->color(role);
+        }
+        else if(isLink && linkColour.isValid()) {
+            colour = linkColour;
         }
         else if(format.colour.isExplicit()) {
-            QColor colour{format.colour.colour};
+            colour = format.colour.colour;
+        }
+
+        if(colour.isValid()) {
             if(format.colour.alpha >= 0) {
                 colour.setAlpha(format.colour.alpha);
             }
@@ -146,6 +175,17 @@ QColor resolvedRichTextColour(const RichFormatting& formatting, const QColor& ba
     return colour;
 }
 
+QColor resolvedRichTextColour(const RichFormatting& formatting, const QColor& baseColour, const QColor& linkColour,
+                              const QPalette& palette)
+{
+    const auto role = paletteRole(formatting.colour.type);
+    if(role != QPalette::NoRole) {
+        // A colour tag takes precedence over the implicit link colour
+        return resolvedRichTextColour(formatting, palette.color(role));
+    }
+    return resolvedRichTextColour(formatting, baseColour, linkColour);
+}
+
 QFont resolvedRichTextFont(const RichFormatting& formatting, const QFont& baseFont)
 {
     return formatting.font == QFont{} ? baseFont : formatting.font.resolve(baseFont);
@@ -158,12 +198,14 @@ TextBaselineMetrics textBaselineMetrics(const QFont& font)
     return metrics;
 }
 
-QString richTextToHtml(const RichText& richText, const QColor& linkColour, int defaultAlignment)
+namespace {
+QString richTextToHtmlImpl(const RichText& richText, const QColor& linkColour, int defaultAlignment,
+                           const QPalette* palette)
 {
     const bool hasAlignment = std::ranges::any_of(
         richText.blocks, [](const auto& block) { return block.format.alignment != RichAlignment::Default; });
     if(!hasAlignment) {
-        return richTextSpansToHtml(richText, linkColour);
+        return richTextSpansToHtml(richText, linkColour, palette);
     }
 
     const QString defaultAlign = (defaultAlignment & Qt::AlignRight) != 0   ? u"right"_s
@@ -172,11 +214,11 @@ QString richTextToHtml(const RichText& richText, const QColor& linkColour, int d
 
     QString html = u"<table width=\"100%\" border=\"0\" cellspacing=\"0\" cellpadding=\"0\">"_s;
 
-    const auto appendLine = [&html, &linkColour, &defaultAlign](const RichText& line) {
+    const auto appendLine = [&html, &linkColour, &defaultAlign, palette](const RichText& line) {
         const bool aligned = std::ranges::any_of(
             line.blocks, [](const auto& block) { return block.format.alignment != RichAlignment::Default; });
         if(!aligned) {
-            const QString text = line.empty() ? u"&nbsp;"_s : richTextSpansToHtml(line, linkColour);
+            const QString text = line.empty() ? u"&nbsp;"_s : richTextSpansToHtml(line, linkColour, palette);
             html += u"<tr><td colspan=\"2\" align=\"%1\">%2</td></tr>"_s.arg(defaultAlign, text);
             return;
         }
@@ -186,12 +228,13 @@ QString richTextToHtml(const RichText& richText, const QColor& linkColour, int d
         if(left.empty() || right.empty()) {
             const bool rightOnly = left.empty();
             html += u"<tr><td colspan=\"2\" align=\"%1\">%2</td></tr>"_s.arg(
-                rightOnly ? u"right"_s : u"left"_s, richTextSpansToHtml(rightOnly ? right : left, linkColour));
+                rightOnly ? u"right"_s : u"left"_s, richTextSpansToHtml(rightOnly ? right : left, linkColour, palette));
         }
         else {
-            html += u"<tr><td align=\"left\" valign=\"top\">%1</td>"
-                    "<td align=\"right\" valign=\"top\">%2</td></tr>"_s.arg(richTextSpansToHtml(left, linkColour),
-                                                                            richTextSpansToHtml(right, linkColour));
+            html
+                += u"<tr><td align=\"left\" valign=\"top\">%1</td>"
+                   "<td align=\"right\" valign=\"top\">%2</td></tr>"_s.arg(
+                       richTextSpansToHtml(left, linkColour, palette), richTextSpansToHtml(right, linkColour, palette));
         }
     };
 
@@ -219,6 +262,18 @@ QString richTextToHtml(const RichText& richText, const QColor& linkColour, int d
 
     html += u"</table>"_s;
     return html;
+}
+} // namespace
+
+QString richTextToHtml(const RichText& richText, const QColor& linkColour, int defaultAlignment)
+{
+    return richTextToHtmlImpl(richText, linkColour, defaultAlignment, nullptr);
+}
+
+QString richTextToHtml(const RichText& richText, const QColor& linkColour, int defaultAlignment,
+                       const QPalette& palette)
+{
+    return richTextToHtmlImpl(richText, linkColour, defaultAlignment, &palette);
 }
 
 bool richTextHasLineBreaks(const RichText& richText)

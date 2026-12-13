@@ -40,6 +40,14 @@ struct RichColour
     {
         Default = 0,
         Explicit,
+        // Palette roles
+        Foreground,
+        Text,
+        Placeholder,
+        Highlight,
+        HighlightedText,
+        Link,
+        LinkVisited,
     };
 
     Type type{Type::Default};

@@ -141,7 +141,7 @@ PreparedTextLine prepareTextBlocks(const QStyleOptionViewItem& option, int maxWi
         }
 
         const QFont font = resolvedRichTextFont(block.format, option.font);
-        QColor colour    = resolvedRichTextColour(block.format, defaultColour, linkColour);
+        QColor colour    = resolvedRichTextColour(block.format, defaultColour, linkColour, option.palette);
         if(highlighted) {
             colour = selectedColour;
         }

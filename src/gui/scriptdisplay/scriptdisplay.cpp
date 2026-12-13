@@ -34,7 +34,6 @@
 #include <gui/guiconstants.h>
 #include <gui/guisettings.h>
 #include <gui/guiutils.h>
-#include <gui/scripting/richtext.h>
 #include <gui/scripting/richtextutils.h>
 #include <gui/scripting/scriptformatter.h>
 #include <gui/trackselectioncontroller.h>
@@ -203,10 +202,6 @@ ScriptDisplay::ScriptDisplay(Application* core, TrackSelectionController* trackS
             const auto changes = tracker.update(var.value<ResolvedAppStyle>(), {u"Fooyin::ScriptDisplay"_s});
             if(changes.fonts) {
                 updateText();
-            }
-            else if(changes.palette) {
-                update();
-                m_text->viewport()->update();
             }
         });
 
@@ -399,6 +394,16 @@ QSize ScriptDisplay::minimumSizeHint() const
     return m_layout->minimumSize();
 }
 
+void ScriptDisplay::changeEvent(QEvent* event)
+{
+    FyWidget::changeEvent(event);
+
+    if(event->type() == QEvent::PaletteChange || event->type() == QEvent::EnabledChange
+       || event->type() == QEvent::ActivationChange) {
+        updateHtml(UpdateReason::Palette);
+    }
+}
+
 void ScriptDisplay::contextMenuEvent(QContextMenuEvent* event)
 {
     auto* menu = new QMenu(this);
@@ -509,8 +514,9 @@ void ScriptDisplay::applyAppearance()
 
 void ScriptDisplay::updateText()
 {
+    const Track track    = currentTrack();
     const auto* playlist = currentPlaylist();
-    m_scriptSubscription->setScope(currentTrack(), playlist ? playlist->id() : UId{});
+    m_scriptSubscription->setScope(track, playlist ? playlist->id() : UId{});
 
     ScriptFormatter formatter;
     formatter.setBaseFont(m_text->font());
@@ -518,19 +524,21 @@ void ScriptDisplay::updateText()
         formatter.setBaseColour(QColor{m_config.fgColour});
     }
 
-    const Track track      = currentTrack();
-    const bool resetScroll = track != m_lastTrack;
-    const QString text     = evaluateScript();
+    m_richText              = formatter.evaluate(evaluateScript());
+    const bool trackChanged = std::exchange(m_lastTrack, track) != track;
+    updateHtml(trackChanged ? UpdateReason::Track : UpdateReason::Content);
+}
 
+void ScriptDisplay::updateHtml(UpdateReason reason)
+{
     const QColor linkColour = m_config.linkColour.isEmpty() ? QColor{} : QColor{m_config.linkColour};
-    const QString body      = richTextToHtml(formatter.evaluate(text), linkColour, m_config.horizontalAlignment);
+    const QString body      = richTextToHtml(m_richText, linkColour, m_config.horizontalAlignment, palette());
     const QString html      = u"<html><body style=\"margin:0;text-align:%1;\">%2</body></html>"_s.arg(
         alignmentToCss(m_config.horizontalAlignment), body);
 
     if(html == m_lastHtml) {
-        if(resetScroll) {
+        if(reason == UpdateReason::Track) {
             m_text->verticalScrollBar()->setValue(0);
-            m_lastTrack = track;
         }
         return;
     }
@@ -539,13 +547,23 @@ void ScriptDisplay::updateText()
     const int previousValue = scrollBar->value();
     const int previousMax   = scrollBar->maximum();
 
+    const auto cursor  = m_text->textCursor();
+    const int anchor   = cursor.anchor();
+    const int position = cursor.position();
+
     const QSignalBlocker scrollBlocker{scrollBar};
     m_text->setUpdatesEnabled(false);
     m_text->setHtml(html);
-    m_lastHtml  = html;
-    m_lastTrack = track;
+    m_lastHtml = html;
 
-    if(resetScroll) {
+    if(reason == UpdateReason::Palette && anchor != position) {
+        auto selection = m_text->textCursor();
+        selection.setPosition(anchor);
+        selection.setPosition(position, QTextCursor::KeepAnchor);
+        m_text->setTextCursor(selection);
+    }
+
+    if(reason == UpdateReason::Track) {
         scrollBar->setValue(0);
     }
     else if(previousMax > 0) {

@@ -23,6 +23,7 @@
 #include <core/track.h>
 #include <gui/brushsource.h>
 #include <gui/fywidget.h>
+#include <gui/scripting/richtext.h>
 #include <gui/trackdisplay.h>
 #include <gui/widgets/backgroundconfig.h>
 
@@ -101,14 +102,23 @@ Q_SIGNALS:
     void configChanged();
 
 protected:
+    void changeEvent(QEvent* event) override;
     void contextMenuEvent(QContextMenuEvent* event) override;
     void openConfigDialog() override;
     void resizeEvent(QResizeEvent* event) override;
     void paintEvent(QPaintEvent* event) override;
 
 private:
+    enum class UpdateReason : uint8_t
+    {
+        Content = 0,
+        Track,
+        Palette,
+    };
+
     void applyAppearance();
     void updateText();
+    void updateHtml(UpdateReason reason);
     void updateActions() const;
     void updateViewportAlignment();
     [[nodiscard]] Track currentTrack() const;
@@ -136,6 +146,7 @@ private:
     QAction* m_copyAction;
     Command* m_copyCmd;
 
+    RichText m_richText;
     QString m_lastHtml;
     Track m_lastTrack;
     ConfigData m_config;

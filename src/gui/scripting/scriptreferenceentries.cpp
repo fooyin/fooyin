@@ -82,7 +82,7 @@ std::vector<ScriptReferenceEntry> scriptReferenceEntries(const ScriptRegistry& r
                         QT_TRANSLATE_NOOP("Fooyin", "Sets the text colour from red, green, blue, and alpha components"),
                         7),
         formattingEntry("color", "<color=red>", QT_TRANSLATE_NOOP("Fooyin", "Colour"),
-                        QT_TRANSLATE_NOOP("Fooyin", "Sets the text colour from a named colour or hex code"), 8),
+                        QT_TRANSLATE_NOOP("Fooyin", "Sets the text colour by name, hex code or palette role"), 8),
     };
 
     std::vector<ScriptReferenceEntry> entries;

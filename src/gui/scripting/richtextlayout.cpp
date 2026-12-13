@@ -86,7 +86,7 @@ void drawText(QPainter* painter, const QStyleOptionViewItem& option, const RichT
         painter->setFont(font);
         painter->setPen(highlighted ? option.palette.color(Gui::itemViewSelectionTextRole(option))
                                     : resolvedRichTextColour(block.format, option.palette.color(QPalette::Text),
-                                                             option.palette.color(QPalette::Link)));
+                                                             option.palette.color(QPalette::Link), option.palette));
         const QFontMetrics metrics{font};
         if(block.type == RichTextBlock::Type::PlayingIcon) {
             const int extent = metrics.height();
@@ -236,7 +236,7 @@ std::vector<InlineTrackEditorHit> drawRichTextLayout(QPainter* painter, const QS
         if(line.rule && painter) {
             QColor colour = option.palette.color(QPalette::Text);
             colour.setAlpha(40);
-            colour = resolvedRichTextColour(*line.rule, colour, option.palette.color(QPalette::Link));
+            colour = resolvedRichTextColour(*line.rule, colour, option.palette.color(QPalette::Link), option.palette);
             painter->setPen(QPen{colour, 1});
 
             const int start = rect.left() + leftWidth + (leftWidth > 0 ? TextGap / 2 : 0);

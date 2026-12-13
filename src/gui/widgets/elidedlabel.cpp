@@ -72,7 +72,7 @@ struct PreparedTextLine
 };
 
 PreparedTextLine prepareRichTextLine(const std::vector<RichTextBlock>& blocks, const QFont& baseFont,
-                                     const QColor& baseColour, const QColor& linkColour, Qt::TextElideMode elideMode,
+                                     const QColor& baseColour, const QPalette& palette, Qt::TextElideMode elideMode,
                                      int maxWidth)
 {
     PreparedTextLine line;
@@ -96,7 +96,7 @@ PreparedTextLine prepareRichTextLine(const std::vector<RichTextBlock>& blocks, c
         PreparedTextBlock prepared;
         prepared.text   = text;
         prepared.font   = font;
-        prepared.colour = resolvedRichTextColour(block.format, baseColour, linkColour);
+        prepared.colour = resolvedRichTextColour(block.format, baseColour, palette.color(QPalette::Link), palette);
         prepared.width  = fm.horizontalAdvance(text);
 
         line.totalWidth += prepared.width;
@@ -242,11 +242,10 @@ void ElidedLabel::paintEvent(QPaintEvent* event)
         return;
     }
 
-    const QPalette::ColorGroup group = isEnabled() ? QPalette::Normal : QPalette::Disabled;
-    const QColor baseColour          = palette().color(group, foregroundRole());
-    const QColor linkColour          = palette().color(group, QPalette::Link);
-    const RichText richText          = m_multilineEnabled ? m_richText : singleLineRichText(m_richText);
-    const auto logicalLines          = splitRichTextLines(richText);
+    const auto& textPalette = palette();
+    const QColor baseColour = textPalette.color(foregroundRole());
+    const RichText richText = m_multilineEnabled ? m_richText : singleLineRichText(m_richText);
+    const auto logicalLines = splitRichTextLines(richText);
     if(logicalLines.empty()) {
         return;
     }
@@ -256,7 +255,7 @@ void ElidedLabel::paintEvent(QPaintEvent* event)
 
     int totalHeight{0};
     for(const auto& logicalLine : logicalLines) {
-        auto line = prepareRichTextLine(logicalLine.blocks, font(), baseColour, linkColour, m_elideMode, rect.width());
+        auto line = prepareRichTextLine(logicalLine.blocks, font(), baseColour, textPalette, m_elideMode, rect.width());
         totalHeight += line.height;
         lines.push_back(std::move(line));
     }

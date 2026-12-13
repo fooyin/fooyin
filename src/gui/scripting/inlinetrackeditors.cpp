@@ -325,7 +325,7 @@ DrawTrackTextResult drawTrackTextBlocks(QPainter* painter, const QStyleOptionVie
                 continue;
             }
 
-            QColor blockColour = resolvedRichTextColour(block.format, defaultColour, linkColour);
+            QColor blockColour = resolvedRichTextColour(block.format, defaultColour, linkColour, option.palette);
             if(highlighted) {
                 blockColour = selectedColour;
             }

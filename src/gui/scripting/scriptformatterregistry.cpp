@@ -76,23 +76,6 @@ bool parseRgb(const QString& option, QColor* colour)
     return true;
 }
 
-bool parseColour(const QString& option, QColor* colour)
-{
-    if(option.isEmpty()) {
-        return false;
-    }
-
-    const QString trimmed{option.trimmed()};
-
-    const QColor namedOrHex = QColor::fromString(trimmed);
-    if(namedOrHex.isValid()) {
-        *colour = namedOrHex;
-        return true;
-    }
-
-    return parseRgb(trimmed, colour);
-}
-
 bool bold(RichFormatting& formatting, const QString& /*option*/)
 {
     formatting.font.setBold(true);
@@ -207,12 +190,29 @@ bool colourRgb(RichFormatting& formatting, const QString& option)
 
 bool colourGeneric(RichFormatting& formatting, const QString& option)
 {
-    QColor colour;
-    if(parseColour(option, &colour)) {
+    static constexpr std::array paletteRoles{
+        std::pair{"foreground"_L1, RichColour::Type::Foreground},
+        std::pair{"text"_L1, RichColour::Type::Text},
+        std::pair{"placeholder"_L1, RichColour::Type::Placeholder},
+        std::pair{"highlight"_L1, RichColour::Type::Highlight},
+        std::pair{"highlightedtext"_L1, RichColour::Type::HighlightedText},
+        std::pair{"link"_L1, RichColour::Type::Link},
+        std::pair{"linkvisited"_L1, RichColour::Type::LinkVisited},
+    };
+
+    const QString trimmed = option.trimmed();
+    QColor colour         = QColor::fromString(trimmed);
+    if(colour.isValid() || (trimmed.contains(u',') && parseRgb(trimmed, &colour))) {
         formatting.colour.setColour(colour);
         return true;
     }
 
+    for(const auto& [name, type] : paletteRoles) {
+        if(trimmed.compare(name, Qt::CaseInsensitive) == 0) {
+            formatting.colour = {.type = type, .colour = {}, .alpha = formatting.colour.alpha};
+            return true;
+        }
+    }
     return false;
 }
 
