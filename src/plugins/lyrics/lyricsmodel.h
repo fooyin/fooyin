@@ -23,8 +23,6 @@
 #include "lyricscolours.h"
 #include "settings/lyricssettings.h"
 
-#include <gui/scripting/richtext.h>
-
 #include <QAbstractListModel>
 #include <QMargins>
 
@@ -39,7 +37,7 @@ class LyricsModel : public QAbstractListModel
 public:
     enum Role
     {
-        RichTextRole = Qt::UserRole,
+        WordFormatsRole = Qt::UserRole,
         TimestampRole,
         DurationRole,
         WordsRole,
@@ -48,8 +46,15 @@ public:
         LineSpacingRole,
         CurrentTimeRole,
         LyricsTypeRole,
-        ProgressColourRole,
-        ProgressBaseColourRole
+        LineColourRole,
+        ProgressColourRole
+    };
+
+    struct WordFormat
+    {
+        int length{0};
+        QFont font;
+        bool highlighted{false};
     };
 
     explicit LyricsModel(GuiStyleProvider* styleProvider, QObject* parent = nullptr);
@@ -63,6 +68,7 @@ public:
     void setAlignment(Qt::Alignment alignment);
     void setLineSpacing(int spacing);
     void setColours(const Colours& colours);
+    [[nodiscard]] const Colours& colours() const;
     [[nodiscard]] const BrushSource& backgroundBrush() const;
     void setFonts(const QString& baseFont, const QString& lineFont, const QString& wordLineFont,
                   const QString& wordFont);
@@ -81,7 +87,7 @@ private:
     void updateCurrentLine();
 
     [[nodiscard]] bool isLineHighlighted(const ParsedLine& line) const;
-    [[nodiscard]] RichText textForLine(const ParsedLine& line) const;
+    [[nodiscard]] std::vector<WordFormat> formatsForLine(const ParsedLine& line) const;
     [[nodiscard]] std::vector<ParsedWord>::const_iterator wordForTimestamp(const ParsedLine& line,
                                                                            uint64_t timestamp) const;
     [[nodiscard]] bool shouldFillLineProgress() const;
@@ -99,8 +105,6 @@ private:
     int m_currentLine;
     int m_currentLineEnd;
     int m_currentWord;
-
-    std::vector<RichText> m_text;
 
     Colours m_colours;
     GuiStyleProvider* m_styleProvider;

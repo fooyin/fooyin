@@ -22,9 +22,6 @@
 #include "lyrics.h"
 #include "lyricsmodel.h"
 
-#include <gui/scripting/richtext.h>
-#include <gui/scripting/richtextutils.h>
-
 #include <QGlyphRun>
 #include <QPainter>
 #include <QPainterPath>
@@ -50,12 +47,10 @@ qreal progressForTime(uint64_t currentTime, uint64_t startTime, uint64_t duratio
     return static_cast<qreal>(currentTime - startTime) / static_cast<qreal>(duration);
 }
 
-void calculateLayout(const QModelIndex& index, const QFont& baseFont, const QColor& baseColour,
-                     LyricsDelegate::CachedLayout& layout)
+void calculateLayout(const QModelIndex& index, const QFont& baseFont, LyricsDelegate::CachedLayout& layout)
 {
-    const auto richText = index.data(LyricsModel::RichTextRole).value<RichText>();
     // Keep word ranges for seeking, but shape and reorder the complete line together
-    layout.textLayout = std::make_unique<QTextLayout>(richText.joinedText(), baseFont);
+    layout.textLayout = std::make_unique<QTextLayout>(index.data(Qt::DisplayRole).toString(), baseFont);
     layout.textLayout->setCacheEnabled(true);
 
     QTextOption textOption;
@@ -65,13 +60,22 @@ void calculateLayout(const QModelIndex& index, const QFont& baseFont, const QCol
     layout.textLayout->setTextOption(textOption);
 
     QList<QTextLayout::FormatRange> formats;
-    for(int position{0}; const auto& block : richText.blocks) {
-        const auto length = static_cast<int>(block.text.size());
+    const auto words = index.data(LyricsModel::WordFormatsRole).value<std::vector<LyricsModel::WordFormat>>();
+    for(int position{0}; const auto& word : words) {
+        const int length{word.length};
         layout.words.emplace_back(position, length);
+        if(word.highlighted) {
+            auto& highlights = layout.highlights;
+            if(!highlights.empty() && highlights.back().start + highlights.back().length == position) {
+                highlights.back().length += length;
+            }
+            else {
+                highlights.emplace_back(position, length);
+            }
+        }
 
         QTextCharFormat format;
-        format.setFont(resolvedRichTextFont(block.format, baseFont));
-        format.setForeground(resolvedRichTextColour(block.format, baseColour));
+        format.setFont(word.font.resolve(baseFont));
         if(!formats.empty() && formats.back().format == format) {
             formats.back().length += length;
         }
@@ -96,6 +100,7 @@ void calculateLayout(const QModelIndex& index, const QFont& baseFont, const QCol
         }
         line.setLineWidth(layout.width);
         line.setPosition({0.0, height});
+        layout.bounds |= line.naturalTextRect();
         height += line.height();
     }
     layout.textLayout->endLayout();
@@ -153,11 +158,11 @@ void calculateProgressRects(const LyricsDelegate::CachedLayout& layout)
     }
 }
 
-void drawProgressOverlay(QPainter* painter, const QPointF& origin, const LyricsDelegate::CachedLayout& layout,
+void drawProgressOverlay(QPainter* painter, const LyricsDelegate::CachedLayout& layout,
                          const LyricsDelegate::TextRange& range, int wordIndex, qreal progress,
-                         const QColor& progressColour)
+                         const QBrush& progressBrush)
 {
-    if(progress <= 0.0 || !progressColour.isValid()) {
+    if(progress <= 0.0 || progressBrush.style() == Qt::NoBrush) {
         return;
     }
 
@@ -191,15 +196,15 @@ void drawProgressOverlay(QPainter* painter, const QPointF& origin, const LyricsD
         else {
             rect.setWidth(fillWidth);
         }
-        clip.addRect(rect.translated(origin));
+        clip.addRect(rect);
         remainingWidth -= fillWidth;
     }
 
     QTextCharFormat format;
-    format.setForeground(progressColour);
+    format.setForeground(progressBrush);
     painter->save();
     painter->setClipPath(clip, Qt::IntersectClip);
-    layout.textLayout->draw(painter, origin, {{.start = range.start, .length = range.length, .format = format}});
+    layout.textLayout->draw(painter, {}, {{.start = range.start, .length = range.length, .format = format}});
     painter->restore();
 }
 } // namespace
@@ -210,7 +215,7 @@ void LyricsDelegate::clearLayoutCache()
 }
 
 const LyricsDelegate::CachedLayout& LyricsDelegate::layoutForIndex(const QModelIndex& index, int width,
-                                                                   const QFont& font, const QColor& baseColour) const
+                                                                   const QFont& font) const
 {
     width = std::max(width, 1);
     ++m_layoutCacheUseCounter;
@@ -221,7 +226,7 @@ const LyricsDelegate::CachedLayout& LyricsDelegate::layoutForIndex(const QModelI
 
     const int row     = index.row();
     const auto cached = std::ranges::find_if(m_layoutCache, [&](const auto& layout) {
-        return layout.row == row && layout.width == width && layout.font == font && layout.baseColour == baseColour;
+        return layout.row == row && layout.width == width && layout.font == font;
     });
     if(cached != m_layoutCache.end()) {
         cached->lastUsed = m_layoutCacheUseCounter;
@@ -235,14 +240,13 @@ const LyricsDelegate::CachedLayout& LyricsDelegate::layoutForIndex(const QModelI
         }
     }
 
-    auto& layout      = m_layoutCache.emplace_back();
-    layout.row        = row;
-    layout.font       = font;
-    layout.baseColour = baseColour;
-    layout.width      = width;
-    layout.lastUsed   = m_layoutCacheUseCounter;
+    auto& layout    = m_layoutCache.emplace_back();
+    layout.row      = row;
+    layout.font     = font;
+    layout.width    = width;
+    layout.lastUsed = m_layoutCacheUseCounter;
 
-    calculateLayout(index, font, baseColour, layout);
+    calculateLayout(index, font, layout);
     return layout;
 }
 
@@ -254,55 +258,60 @@ void LyricsDelegate::paint(QPainter* painter, const QStyleOptionViewItem& option
 
     const auto margins      = index.data(LyricsModel::MarginsRole).value<QMargins>();
     const QRect contentRect = option.rect.adjusted(margins.left(), 0, -margins.right(), 0);
-    const auto& layout = layoutForIndex(index, contentRect.width(), option.font, option.palette.color(QPalette::Text));
+    const auto& layout      = layoutForIndex(index, contentRect.width(), option.font);
     if(layout.textLayout->lineCount() == 0) {
         return;
     }
 
+    const auto* model = qobject_cast<const LyricsModel*>(index.model());
+    if(!model) {
+        return;
+    }
+
+    const auto brushFor = [&](Colours::Type type) {
+        const auto& palette = option.palette;
+        return resolveBrush(model->colours().brush(type, palette), palette, palette.currentColorGroup(), layout.bounds);
+    };
+
+    QBrush progressBrush;
     qreal progress{0.0};
-    QColor progressColour;
-    QColor progressBaseColour;
     int progressWord{-1};
     TextRange progressRange{.start = 0, .length = static_cast<int>(layout.textLayout->text().size())};
 
-    const auto lyricsType = static_cast<Lyrics::Type>(index.data(LyricsModel::LyricsTypeRole).toInt());
-    if(lyricsType == Lyrics::Type::Synced || lyricsType == Lyrics::Type::SyncedWords) {
-        const auto timestamp   = index.data(LyricsModel::TimestampRole).value<uint64_t>();
-        const auto duration    = index.data(LyricsModel::DurationRole).value<uint64_t>();
+    if(const auto colour = index.data(LyricsModel::ProgressColourRole); colour.isValid()) {
+        progressBrush          = brushFor(colour.value<Colours::Type>());
         const auto currentTime = index.data(LyricsModel::CurrentTimeRole).value<uint64_t>();
-
-        if(currentTime >= timestamp && currentTime < timestamp + duration) {
-            if(lyricsType == Lyrics::Type::Synced) {
-                progress           = progressForTime(currentTime, timestamp, duration);
-                progressColour     = index.data(LyricsModel::ProgressColourRole).value<QColor>();
-                progressBaseColour = index.data(LyricsModel::ProgressBaseColourRole).value<QColor>();
-            }
-            else {
-                const auto words = index.data(LyricsModel::WordsRole).value<std::vector<ParsedWord>>();
-                const auto word  = std::ranges::find_if(
-                    words, [currentTime](const ParsedWord& parsedWord) { return parsedWord.isCurrent(currentTime); });
-                if(word != words.cend()) {
-                    progressWord       = static_cast<int>(std::distance(words.cbegin(), word));
-                    progressRange      = layout.words.at(progressWord);
-                    progress           = progressForTime(currentTime, word->timestamp, word->duration);
-                    progressColour     = index.data(LyricsModel::ProgressColourRole).value<QColor>();
-                    progressBaseColour = index.data(LyricsModel::ProgressBaseColourRole).value<QColor>();
-                }
+        const auto lyricsType  = static_cast<Lyrics::Type>(index.data(LyricsModel::LyricsTypeRole).toInt());
+        if(lyricsType == Lyrics::Type::Synced) {
+            const auto timestamp = index.data(LyricsModel::TimestampRole).value<uint64_t>();
+            const auto duration  = index.data(LyricsModel::DurationRole).value<uint64_t>();
+            progress             = progressForTime(currentTime, timestamp, duration);
+        }
+        else {
+            const auto words = index.data(LyricsModel::WordsRole).value<std::vector<ParsedWord>>();
+            const auto word  = std::ranges::find_if(
+                words, [currentTime](const ParsedWord& parsedWord) { return parsedWord.isCurrent(currentTime); });
+            if(word != words.cend()) {
+                progressWord  = static_cast<int>(std::distance(words.cbegin(), word));
+                progressRange = layout.words.at(progressWord);
+                progress      = progressForTime(currentTime, word->timestamp, word->duration);
             }
         }
     }
 
-    QList<QTextLayout::FormatRange> selections;
-    if(progressBaseColour.isValid()) {
-        QTextCharFormat format;
-        format.setForeground(progressBaseColour);
-        selections.emplace_back(progressRange.start, progressRange.length, format);
-    }
-
     painter->save();
-    const QPointF origin = contentRect.topLeft();
-    layout.textLayout->draw(painter, origin, selections);
-    drawProgressOverlay(painter, origin, layout, progressRange, progressWord, progress, progressColour);
+    painter->translate(contentRect.topLeft());
+    painter->setPen(QPen{brushFor(index.data(LyricsModel::LineColourRole).value<Colours::Type>()), 0});
+    QList<QTextLayout::FormatRange> selections;
+    if(!layout.highlights.empty()) {
+        QTextCharFormat format;
+        format.setForeground(brushFor(Colours::Type::WordSynced));
+        for(const auto& range : layout.highlights) {
+            selections.emplace_back(range.start, range.length, format);
+        }
+    }
+    layout.textLayout->draw(painter, {}, selections);
+    drawProgressOverlay(painter, layout, progressRange, progressWord, progress, progressBrush);
     painter->restore();
 }
 
@@ -312,8 +321,6 @@ QSize LyricsDelegate::sizeHint(const QStyleOptionViewItem& option, const QModelI
         const QSize paddingSize = index.data(Qt::SizeHintRole).toSize();
         return {option.rect.width(), paddingSize.height()};
     }
-
-    const auto richText = index.data(LyricsModel::RichTextRole).value<RichText>();
 
     int viewWidth = option.rect.width();
     if(viewWidth <= 0) {
@@ -330,14 +337,14 @@ QSize LyricsDelegate::sizeHint(const QStyleOptionViewItem& option, const QModelI
 
     const int availableWidth = viewWidth - margins.left() - margins.right();
 
-    if(richText.empty()) {
+    const auto& layout = layoutForIndex(index, availableWidth, option.font);
+    if(layout.words.empty()) {
         // Empty line
         const QFontMetrics fm{option.font};
         return {viewWidth, fm.height() + lineSpacing};
     }
 
-    int totalHeight
-        = layoutForIndex(index, availableWidth, option.font, option.palette.color(QPalette::Text)).totalHeight;
+    int totalHeight = layout.totalHeight;
 
     // Ensure minimum height
     if(totalHeight <= 0) {
@@ -362,7 +369,7 @@ int LyricsDelegate::wordIndexAt(const QModelIndex& index, const QPoint& pos, con
 
     const QRect contentRect = opt.rect.adjusted(margins.left(), 0, -margins.right(), 0);
 
-    const auto& layout     = layoutForIndex(index, contentRect.width(), opt.font, opt.palette.color(QPalette::Text));
+    const auto& layout     = layoutForIndex(index, contentRect.width(), opt.font);
     const QPointF localPos = pos - contentRect.topLeft();
     for(int lineIndex{0}; lineIndex < layout.textLayout->lineCount(); ++lineIndex) {
         const auto line = layout.textLayout->lineAt(lineIndex);

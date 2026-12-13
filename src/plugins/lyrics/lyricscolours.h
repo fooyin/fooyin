@@ -27,13 +27,14 @@
 #include <QMetaType>
 #include <QPalette>
 
+#include <map>
 #include <optional>
 
 namespace Fooyin::Lyrics {
 struct Colours
 {
     static constexpr qint32 Magic   = 0x4C595243;
-    static constexpr qint32 Version = 1;
+    static constexpr qint32 Version = 2;
 
     enum class Type : uint8_t
     {
@@ -45,7 +46,7 @@ struct Colours
         LineUnsynced
     };
 
-    QMap<Type, QColor> lyricsColours;
+    std::map<Type, BrushSource> lyricsColours;
     std::optional<BrushSource> background;
 
     [[nodiscard]] const BrushSource& backgroundBrush() const
@@ -77,14 +78,13 @@ struct Colours
         }
     }
 
-    [[nodiscard]] QColor colour(Type type, const QPalette& palette = QApplication::palette()) const
+    [[nodiscard]] BrushSource brush(Type type, const QPalette& palette) const
     {
-        const QColor override = lyricsColours.value(type);
-        if(override.isValid()) {
-            return override;
+        if(type == Type::WordLineSynced && !hasOverride(type) && hasOverride(Type::LineSynced)) {
+            return lyricsColours.at(Type::LineSynced);
         }
-
-        return defaultColour(type, palette);
+        const auto it = lyricsColours.find(type);
+        return it != lyricsColours.end() ? it->second : BrushSource{defaultColour(type, palette)};
     }
 
     [[nodiscard]] bool hasOverride(Type type) const
@@ -94,24 +94,19 @@ struct Colours
 
     [[nodiscard]] bool isEmpty() const
     {
-        return lyricsColours.isEmpty() && !background;
-    }
-
-    void setColour(Type type, const QColor& colour)
-    {
-        if(colour.isValid()) {
-            lyricsColours[type] = colour;
-        }
-        else {
-            lyricsColours.remove(type);
-        }
+        return lyricsColours.empty() && !background;
     }
 
     bool operator==(const Colours& other) const = default;
 
     friend QDataStream& operator<<(QDataStream& stream, const Colours& colours)
     {
-        stream << Magic << Version << colours.lyricsColours;
+        QMap<Type, QJsonObject> brushes;
+        for(const auto& [type, brush] : colours.lyricsColours) {
+            brushes.insert(type, brushSourceToJson(brush));
+        }
+
+        stream << Magic << Version << brushes;
         stream << (colours.background ? brushSourceToJson(*colours.background) : QJsonObject{});
         return stream;
     }
@@ -126,13 +121,35 @@ struct Colours
         if(magic == Magic) {
             qint32 version{0};
             stream >> version;
-            if(version != Version) {
+
+            if(version == 1) {
+                QMap<Type, QColor> savedColours;
+                stream >> savedColours;
+                for(auto [type, colour] : savedColours.asKeyValueRange()) {
+                    if(colour.isValid()) {
+                        colours.lyricsColours.emplace(type, colour);
+                    }
+                }
+            }
+            else if(version == Version) {
+                QMap<Type, QJsonObject> brushes;
+                stream >> brushes;
+                for(auto [type, value] : brushes.asKeyValueRange()) {
+                    if(const auto brush = readBrushSource(value, QString{})) {
+                        colours.lyricsColours.emplace(type, *brush);
+                    }
+                    else {
+                        stream.setStatus(QDataStream::ReadCorruptData);
+                    }
+                }
+            }
+            else {
                 stream.abortTransaction();
                 return stream;
             }
 
             QJsonObject background;
-            stream >> colours.lyricsColours >> background;
+            stream >> background;
             if(!background.isEmpty()) {
                 if(const auto brush = readBrushSource(background, QString{})) {
                     colours.background = *brush;
@@ -155,8 +172,8 @@ struct Colours
                         colours.background = it.value();
                     }
                 }
-                else {
-                    colours.setColour(static_cast<Type>(it.key()), it.value());
+                else if(it.value().isValid()) {
+                    colours.lyricsColours.emplace(static_cast<Type>(it.key()), it.value());
                 }
             }
         }

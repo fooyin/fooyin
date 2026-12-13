@@ -24,7 +24,6 @@
 #include <gui/guiutils.h>
 #include <gui/widgets/backgroundconfigwidget.h>
 #include <gui/widgets/brushsourcebutton.h>
-#include <gui/widgets/colourbutton.h>
 #include <gui/widgets/fontbutton.h>
 #include <gui/widgets/hintlabel.h>
 #include <gui/widgets/scriptlineedit.h>
@@ -36,6 +35,7 @@
 #include <QGroupBox>
 #include <QLabel>
 #include <QRadioButton>
+#include <QSignalBlocker>
 #include <QSpinBox>
 #include <QTabWidget>
 #include <QVBoxLayout>
@@ -68,12 +68,12 @@ LyricsConfigDialog::LyricsConfigDialog(LyricsWidget* lyricsWidget, GuiStyleProvi
     , m_bottomMargin{new QSpinBox(this)}
     , m_coloursGroup{new QGroupBox(tr("Colours"), this)}
     , m_bgColourBtn{new BrushSourceButton(tr("Background colour") + u":"_s, true, this, true)}
-    , m_lineColourBtn{new ColourButton(tr("Line colour") + ":"_L1, true, this)}
-    , m_unplayedColourBtn{new ColourButton(tr("Unplayed line colour") + ":"_L1, true, this)}
-    , m_playedColourBtn{new ColourButton(tr("Played line colour") + ":"_L1, true, this)}
-    , m_syncedLineColourBtn{new ColourButton(tr("Current line colour") + ":"_L1, true, this)}
-    , m_wordLineColourBtn{new ColourButton(tr("Current line colour") + ":"_L1, true, this)}
-    , m_wordColourBtn{new ColourButton(tr("Current word colour") + ":"_L1, true, this)}
+    , m_lineColourBtn{new BrushSourceButton(tr("Line colour") + u":"_s, true, this, true)}
+    , m_unplayedColourBtn{new BrushSourceButton(tr("Unplayed line colour") + u":"_s, true, this, true)}
+    , m_playedColourBtn{new BrushSourceButton(tr("Played line colour") + u":"_s, true, this, true)}
+    , m_syncedLineColourBtn{new BrushSourceButton(tr("Current line colour") + u":"_s, true, this, true)}
+    , m_wordLineColourBtn{new BrushSourceButton(tr("Current line colour") + u":"_s, true, this, true)}
+    , m_wordColourBtn{new BrushSourceButton(tr("Current word colour") + u":"_s, true, this, true)}
     , m_baseFontBtn{new FontButton(tr("Line font") + u":"_s, true, this)}
     , m_lineFontBtn{new FontButton(tr("Current line font") + u":"_s, true, this)}
     , m_wordLineFontBtn{new FontButton(tr("Current line font") + u":"_s, true, this)}
@@ -227,12 +227,14 @@ LyricsConfigDialog::LyricsConfigDialog(LyricsWidget* lyricsWidget, GuiStyleProvi
 
     auto* coloursLayout = new QGridLayout(m_coloursGroup);
 
-    const int colourLabelWidth
-        = ColourButton::alignLabels({m_lineColourBtn, m_unplayedColourBtn, m_playedColourBtn, m_syncedLineColourBtn,
-                                     m_wordLineColourBtn, m_wordColourBtn},
-                                    m_bgColourBtn->labelWidthHint());
-    m_bgColourBtn->setLabelWidth(colourLabelWidth);
-    m_bgColourBtn->setSwatchOnly(true);
+    const auto buttons = {m_bgColourBtn,         m_lineColourBtn,     m_unplayedColourBtn, m_playedColourBtn,
+                          m_syncedLineColourBtn, m_wordLineColourBtn, m_wordColourBtn};
+    const int labelWidth
+        = (*std::ranges::max_element(buttons, {}, &BrushSourceButton::labelWidthHint))->labelWidthHint();
+    for(auto* button : buttons) {
+        button->setLabelWidth(labelWidth);
+        button->setSwatchOnly(true);
+    }
 
     row = 0;
     coloursLayout->addWidget(Gui::createSectionHeader(tr("General"), stylePage), row++, 0, 1, 2);
@@ -271,6 +273,19 @@ LyricsConfigDialog::LyricsConfigDialog(LyricsWidget* lyricsWidget, GuiStyleProvi
 
     QObject::connect(lyricsWidget, &LyricsWidget::configChanged, this, &LyricsConfigDialog::syncCurrentConfig);
 
+    for(const auto* button : {m_baseFontBtn, m_lineFontBtn, m_wordLineFontBtn, m_wordFontBtn}) {
+        QObject::connect(button, &FontButton::fontUpdated, this, &LyricsConfigDialog::updateInheritedFonts);
+        QObject::connect(button, &FontButton::toggled, this, &LyricsConfigDialog::updateInheritedFonts);
+    }
+    QObject::connect(m_syncedLineColourBtn, &BrushSourceButton::valueChanged, this,
+                     &LyricsConfigDialog::updateInheritedColour);
+    QObject::connect(m_syncedLineColourBtn, &BrushSourceButton::editingFinished, this,
+                     &LyricsConfigDialog::updateInheritedColour);
+    QObject::connect(m_syncedLineColourBtn, &BrushSourceButton::toggled, this,
+                     &LyricsConfigDialog::updateInheritedColour);
+    QObject::connect(m_wordLineColourBtn, &BrushSourceButton::toggled, this,
+                     &LyricsConfigDialog::updateInheritedColour);
+
     loadCurrentConfig();
 }
 
@@ -300,9 +315,9 @@ LyricsWidget::ConfigData LyricsConfigDialog::config() const
 
     Colours colours;
 
-    const auto applyColour = [&colours](ColourButton* button, Colours::Type type) {
+    const auto applyColour = [&colours](const BrushSourceButton* button, Colours::Type type) {
         if(button->isChecked()) {
-            colours.setColour(type, button->colour());
+            colours.lyricsColours.emplace(type, button->value());
         }
     };
 
@@ -366,9 +381,11 @@ void LyricsConfigDialog::setConfig(const LyricsWidget::ConfigData& config)
                                      ? config.colours.value<Colours>()
                                      : Colours{};
 
-    const auto loadColour = [this, &currentColours](ColourButton* button, Colours::Type type) {
+    const auto loadColour = [this, &currentColours](BrushSourceButton* button, Colours::Type type) {
+        const QSignalBlocker blocker{button};
         button->setChecked(currentColours.hasOverride(type));
-        button->setColour(currentColours.colour(type, palette()));
+        const auto palette = widget()->palette();
+        button->setValue(currentColours.brush(type, palette), palette, palette.currentColorGroup());
     };
 
     m_bgColourBtn->setChecked(currentColours.background.has_value());
@@ -381,20 +398,21 @@ void LyricsConfigDialog::setConfig(const LyricsWidget::ConfigData& config)
     loadColour(m_wordLineColourBtn, Colours::Type::WordLineSynced);
     loadColour(m_wordColourBtn, Colours::Type::WordSynced);
 
-    const auto loadFont = [](FontButton* button, const QString& fontStr, const QFont& fallback) {
-        QFont font{fallback};
-        bool custom = false;
-        if(!fontStr.isEmpty() && font.fromString(fontStr)) {
-            custom = true;
-        }
+    const auto loadFont = [](FontButton* button, const QString& fontStr) {
+        const QSignalBlocker blocker{button};
+        QFont font;
+        const bool custom = !fontStr.isEmpty() && font.fromString(fontStr);
         button->setChecked(custom);
-        button->setButtonFont(font);
+        if(custom) {
+            button->setButtonFont(font);
+        }
     };
 
-    loadFont(m_baseFontBtn, config.baseFont, Lyrics::defaultFont(*m_styleProvider));
-    loadFont(m_lineFontBtn, config.lineFont, Lyrics::defaultLineFont(*m_styleProvider));
-    loadFont(m_wordLineFontBtn, config.wordLineFont, Lyrics::defaultWordLineFont(*m_styleProvider));
-    loadFont(m_wordFontBtn, config.wordFont, Lyrics::defaultWordFont(*m_styleProvider));
+    loadFont(m_baseFontBtn, config.baseFont);
+    loadFont(m_lineFontBtn, config.lineFont);
+    loadFont(m_wordLineFontBtn, config.wordLineFont);
+    loadFont(m_wordFontBtn, config.wordFont);
+    updateInheritedFonts();
 }
 
 void LyricsConfigDialog::mergeExternalConfig(const LyricsWidget::ConfigData& previous,
@@ -410,6 +428,33 @@ void LyricsConfigDialog::mergeExternalConfig(const LyricsWidget::ConfigData& pre
                         &LyricsWidget::ConfigData::colours, &LyricsWidget::ConfigData::baseFont,
                         &LyricsWidget::ConfigData::lineFont, &LyricsWidget::ConfigData::wordLineFont,
                         &LyricsWidget::ConfigData::wordFont, &LyricsWidget::ConfigData::background);
+}
+
+void LyricsConfigDialog::updateInheritedFonts()
+{
+    QFont font = Lyrics::defaultFont(*m_styleProvider);
+    for(auto* button : {m_baseFontBtn, m_lineFontBtn, m_wordLineFontBtn, m_wordFontBtn}) {
+        if(button->isChecked()) {
+            font = button->buttonFont();
+        }
+        else {
+            const QSignalBlocker blocker{button};
+            button->setButtonFont(font);
+        }
+    }
+}
+
+void LyricsConfigDialog::updateInheritedColour()
+{
+    if(m_wordLineColourBtn->isChecked()) {
+        return;
+    }
+
+    const auto palette      = widget()->palette();
+    const BrushSource brush = m_syncedLineColourBtn->isChecked()
+                                ? m_syncedLineColourBtn->value()
+                                : BrushSource{Colours::defaultColour(Colours::Type::WordLineSynced, palette)};
+    m_wordLineColourBtn->setValue(brush, palette, palette.currentColorGroup());
 }
 
 ScrollMode LyricsConfigDialog::scrollMode() const

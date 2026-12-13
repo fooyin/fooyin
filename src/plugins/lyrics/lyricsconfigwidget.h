@@ -31,7 +31,6 @@ class QSpinBox;
 class QTabWidget;
 
 namespace Fooyin {
-class ColourButton;
 class BrushSourceButton;
 class BackgroundConfigWidget;
 class FontButton;
@@ -53,6 +52,8 @@ protected:
                              const LyricsWidget::ConfigData& current) override;
 
 private:
+    void updateInheritedFonts();
+    void updateInheritedColour();
     [[nodiscard]] ScrollMode scrollMode() const;
     void setScrollMode(ScrollMode mode);
 
@@ -84,12 +85,12 @@ private:
 
     QGroupBox* m_coloursGroup;
     BrushSourceButton* m_bgColourBtn;
-    ColourButton* m_lineColourBtn;
-    ColourButton* m_unplayedColourBtn;
-    ColourButton* m_playedColourBtn;
-    ColourButton* m_syncedLineColourBtn;
-    ColourButton* m_wordLineColourBtn;
-    ColourButton* m_wordColourBtn;
+    BrushSourceButton* m_lineColourBtn;
+    BrushSourceButton* m_unplayedColourBtn;
+    BrushSourceButton* m_playedColourBtn;
+    BrushSourceButton* m_syncedLineColourBtn;
+    BrushSourceButton* m_wordLineColourBtn;
+    BrushSourceButton* m_wordColourBtn;
 
     FontButton* m_baseFontBtn;
     FontButton* m_lineFontBtn;

@@ -63,7 +63,8 @@ public:
     {
         int row{-1};
         QFont font;
-        QColor baseColour;
+        QRectF bounds;
+        std::vector<TextRange> highlights;
         int width{0};
         std::unique_ptr<QTextLayout> textLayout;
         std::vector<TextRange> words;
@@ -73,8 +74,7 @@ public:
     };
 
 private:
-    [[nodiscard]] const CachedLayout& layoutForIndex(const QModelIndex& index, int width, const QFont& font,
-                                                     const QColor& baseColour) const;
+    [[nodiscard]] const CachedLayout& layoutForIndex(const QModelIndex& index, int width, const QFont& font) const;
 
     mutable std::vector<CachedLayout> m_layoutCache;
     mutable uint64_t m_layoutCacheUseCounter{0};

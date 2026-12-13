@@ -40,14 +40,11 @@ LyricsModel::LyricsModel(GuiStyleProvider* styleProvider, QObject* parent)
     , m_currentWord{-1}
     , m_styleProvider{styleProvider}
     , m_baseFont{Lyrics::defaultFont(*m_styleProvider)}
-    , m_lineFont{Lyrics::defaultLineFont(*m_styleProvider)}
-    , m_wordLineFont{Lyrics::defaultWordLineFont(*m_styleProvider)}
-    , m_wordFont{Lyrics::defaultWordFont(*m_styleProvider)}
+    , m_lineFont{m_baseFont}
+    , m_wordLineFont{m_lineFont}
+    , m_wordFont{m_wordLineFont}
     , m_progressMode{ProgressMode::Off}
-{
-    setColours(Colours{});
-    setFonts({}, {}, {}, {});
-}
+{ }
 
 void LyricsModel::setLyrics(const Lyrics& lyrics)
 {
@@ -59,12 +56,6 @@ void LyricsModel::setLyrics(const Lyrics& lyrics)
     m_currentWord            = -1;
     m_currentTime            = 0;
     m_lastProgressUpdateTime = 0;
-
-    m_text.clear();
-
-    for(const auto& line : m_lyrics.lines) {
-        m_text.push_back(textForLine(line));
-    }
 
     endResetModel();
 }
@@ -92,12 +83,10 @@ void LyricsModel::setTrackDuration(uint64_t duration)
                 lastWord.duration = duration - lastWord.timestamp;
             }
         }
-
-        m_text[static_cast<size_t>(std::distance(m_lyrics.lines.begin(), line))] = textForLine(*line);
     }
 
     Q_EMIT dataChanged(index(firstIndex + 1, 0), index(static_cast<int>(m_lyrics.lines.size()), 0),
-                       {RichTextRole, DurationRole, WordsRole, CurrentTimeRole});
+                       {WordFormatsRole, LineColourRole, DurationRole, WordsRole, CurrentTimeRole});
 }
 
 Lyrics LyricsModel::lyrics() const
@@ -151,15 +140,15 @@ void LyricsModel::setColours(const Colours& colours)
 {
     m_colours = colours;
 
-    m_text.clear();
-    for(const auto& line : m_lyrics.lines) {
-        m_text.push_back(textForLine(line));
-    }
-
     if(!m_lyrics.lines.empty()) {
         Q_EMIT dataChanged(index(1, 0), index(static_cast<int>(m_lyrics.lines.size()), 0),
-                           {RichTextRole, ProgressColourRole, ProgressBaseColourRole});
+                           {LineColourRole, ProgressColourRole});
     }
+}
+
+const Colours& LyricsModel::colours() const
+{
+    return m_colours;
 }
 
 const BrushSource& LyricsModel::backgroundBrush() const
@@ -180,15 +169,15 @@ void LyricsModel::setFonts(const QString& baseFont, const QString& lineFont, con
     }
 
     if(lineFont.isEmpty() || !m_lineFont.fromString(lineFont)) {
-        m_lineFont = Lyrics::defaultLineFont(*m_styleProvider);
+        m_lineFont = m_baseFont;
     }
 
     if(wordLineFont.isEmpty() || !m_wordLineFont.fromString(wordLineFont)) {
-        m_wordLineFont = Lyrics::defaultWordLineFont(*m_styleProvider);
+        m_wordLineFont = m_lineFont;
     }
 
     if(wordFont.isEmpty() || !m_wordFont.fromString(wordFont)) {
-        m_wordFont = Lyrics::defaultWordFont(*m_styleProvider);
+        m_wordFont = m_wordLineFont;
     }
 
     if(previousBaseFont == m_baseFont && previousLineFont == m_lineFont && previousWordLineFont == m_wordLineFont
@@ -197,12 +186,6 @@ void LyricsModel::setFonts(const QString& baseFont, const QString& lineFont, con
     }
 
     beginResetModel();
-
-    m_text.clear();
-    for(const auto& line : m_lyrics.lines) {
-        m_text.push_back(textForLine(line));
-    }
-
     endResetModel();
 }
 
@@ -213,12 +196,8 @@ void LyricsModel::setProgressMode(ProgressMode mode)
     }
 
     if(m_currentLine >= 0) {
-        for(int lineIndex{m_currentLine}; lineIndex <= m_currentLineEnd; ++lineIndex) {
-            m_text[lineIndex] = textForLine(m_lyrics.lines.at(lineIndex));
-        }
-
         Q_EMIT dataChanged(index(m_currentLine + 1, 0), index(m_currentLineEnd + 1, 0),
-                           {RichTextRole, CurrentTimeRole, ProgressColourRole, ProgressBaseColourRole});
+                           {WordFormatsRole, CurrentTimeRole, LineColourRole, ProgressColourRole});
     }
 }
 
@@ -321,8 +300,8 @@ QVariant LyricsModel::data(const QModelIndex& index, int role) const
             return Lyrics::defaultFont(*m_styleProvider);
         case Qt::TextAlignmentRole:
             return QVariant::fromValue(m_alignment);
-        case RichTextRole:
-            return QVariant::fromValue(m_text.at(lineIndex));
+        case WordFormatsRole:
+            return QVariant::fromValue(formatsForLine(line));
         case TimestampRole:
             return QVariant::fromValue(line.timestamp);
         case DurationRole:
@@ -337,22 +316,27 @@ QVariant LyricsModel::data(const QModelIndex& index, int role) const
             return QVariant::fromValue(m_currentTime);
         case LyricsTypeRole:
             return QVariant::fromValue(static_cast<int>(m_lyrics.type));
+        case LineColourRole:
+            if(m_lyrics.type == Lyrics::Type::Unsynced) {
+                return QVariant::fromValue(Colours::Type::LineUnsynced);
+            }
+            if(isLineHighlighted(line)) {
+                if(m_lyrics.type == Lyrics::Type::SyncedWords) {
+                    return QVariant::fromValue(Colours::Type::WordLineSynced);
+                }
+                if(!shouldFillLineProgress() || !line.duration) {
+                    return QVariant::fromValue(Colours::Type::LineSynced);
+                }
+                return QVariant::fromValue(Colours::Type::LineUnplayed);
+            }
+            return QVariant::fromValue(line.timestamp < m_currentTime ? Colours::Type::LinePlayed
+                                                                      : Colours::Type::LineUnplayed);
         case ProgressColourRole:
-            if(!shouldFillProgress()) {
+            if(!shouldFillProgress() || !isLineHighlighted(line)) {
                 return {};
             }
-            if(m_lyrics.type == Lyrics::Type::SyncedWords) {
-                return m_colours.colour(Colours::Type::WordSynced);
-            }
-            return m_colours.colour(Colours::Type::LineSynced);
-        case ProgressBaseColourRole:
-            if(!shouldFillProgress()) {
-                return {};
-            }
-            if(m_lyrics.type == Lyrics::Type::SyncedWords) {
-                return m_colours.colour(Colours::Type::WordLineSynced);
-            }
-            return m_colours.colour(Colours::Type::LineUnplayed);
+            return QVariant::fromValue(m_lyrics.type == Lyrics::Type::SyncedWords ? Colours::Type::WordSynced
+                                                                                  : Colours::Type::LineSynced);
         default:
             return {};
     }
@@ -404,11 +388,8 @@ void LyricsModel::updateCurrentLine()
         }
 
         if(changedStart >= 0 && std::cmp_less(changedEnd, m_lyrics.lines.size())) {
-            for(int lineIndex{changedStart}; lineIndex <= changedEnd; ++lineIndex) {
-                m_text[lineIndex] = textForLine(m_lyrics.lines.at(lineIndex));
-            }
-
-            Q_EMIT dataChanged(index(changedStart + 1, 0), index(changedEnd + 1, 0), {RichTextRole});
+            Q_EMIT dataChanged(index(changedStart + 1, 0), index(changedEnd + 1, 0),
+                               {WordFormatsRole, LineColourRole, ProgressColourRole});
         }
     }
 }
@@ -419,62 +400,26 @@ bool LyricsModel::isLineHighlighted(const ParsedLine& line) const
         && line.timestamp == m_lyrics.lines.at(m_currentLine).timestamp;
 }
 
-RichText LyricsModel::textForLine(const ParsedLine& line) const
+std::vector<LyricsModel::WordFormat> LyricsModel::formatsForLine(const ParsedLine& line) const
 {
     const bool highlightLine = isLineHighlighted(line);
-    const bool linePlayed    = !highlightLine && line.timestamp < m_currentTime;
+    const bool wordSynced    = highlightLine && m_lyrics.type == Lyrics::Type::SyncedWords;
+    const bool fillWords     = shouldFillWordProgress();
 
-    RichText formattedText;
-
-    for(const auto& parsedWord : line.words) {
-        const bool highlightWord
-            = highlightLine && m_lyrics.type == Lyrics::Type::SyncedWords && parsedWord.isCurrent(m_currentTime);
-        const bool playedWordInHighlightedLine
-            = shouldFillWordProgress() && highlightLine && m_lyrics.type == Lyrics::Type::SyncedWords
-           && parsedWord.timestamp < m_currentTime && !parsedWord.isCurrent(m_currentTime);
-
-        RichFormatting format;
-
-        format.font = m_baseFont;
-        format.colour.setColour(m_colours.colour(linePlayed ? Colours::Type::LinePlayed : Colours::Type::LineUnplayed));
-
-        switch(m_lyrics.type) {
-            case Lyrics::Type::Synced: {
-                if(highlightLine) {
-                    format.font = m_lineFont;
-                    format.colour.setColour(m_colours.colour(Colours::Type::LineSynced));
-                }
-                break;
-            }
-            case Lyrics::Type::SyncedWords: {
-                if(playedWordInHighlightedLine) {
-                    format.font = m_wordLineFont;
-                    format.colour.setColour(m_colours.colour(Colours::Type::WordSynced));
-                }
-                else if(highlightWord) {
-                    format.font = m_wordFont;
-                    format.colour.setColour(m_colours.colour(Colours::Type::WordSynced));
-                }
-                else if(highlightLine) {
-                    format.font = m_wordLineFont;
-                    format.colour.setColour(m_colours.colour(Colours::Type::WordLineSynced));
-                }
-                break;
-            }
-            case Lyrics::Type::Unsynced:
-                format.colour.setColour(m_colours.colour(Colours::Type::LineUnsynced));
-                break;
-            case Lyrics::Type::Unknown:
-                break;
+    std::vector<WordFormat> formats;
+    formats.reserve(line.words.size());
+    for(const auto& word : line.words) {
+        WordFormat format{.length = static_cast<int>(word.word.size()),
+                          .font   = highlightLine ? m_lineFont : m_baseFont};
+        if(wordSynced) {
+            const bool current = word.isCurrent(m_currentTime);
+            format.font        = current ? m_wordFont : m_wordLineFont;
+            format.highlighted = fillWords ? !current && word.timestamp < m_currentTime : current;
         }
-
-        RichTextBlock block;
-        block.text   = parsedWord.word;
-        block.format = format;
-        formattedText.blocks.push_back(block);
+        formats.push_back(format);
     }
 
-    return formattedText;
+    return formats;
 }
 
 bool LyricsModel::shouldFillLineProgress() const

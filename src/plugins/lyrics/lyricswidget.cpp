@@ -44,7 +44,6 @@
 #include <gui/guiutils.h>
 #include <gui/scripting/scriptformatter.h>
 #include <gui/widgets/backgroundimagesource.h>
-#include <gui/widgets/colourbutton.h>
 #include <gui/widgets/scriptlineedit.h>
 #include <utils/settings/settingsdialogcontroller.h>
 #include <utils/settings/settingsmanager.h>
@@ -504,28 +503,13 @@ LyricsWidget::ConfigData LyricsWidget::configFromLayout(const QJsonObject& layou
         if(layout.value("UseCustomColours"_L1).toBool()) {
             Colours colours;
 
-            auto setColour = [&layout, &colours](const QString& key, Colours::Type type) {
-                if(!layout.contains(key)) {
-                    return;
-                }
-
-                const QColor colour{layout.value(key).toString()};
-                if(colour.isValid()) {
-                    colours.setColour(type, colour);
+            const auto setColour = [&layout, &colours](const QString& key, Colours::Type type) {
+                if(const auto brush = readOptionalBrushSource(layout.value(key))) {
+                    colours.lyricsColours.emplace(type, *brush);
                 }
             };
 
-            const auto background = layout.value("BackgroundColour"_L1);
-            if(background.isString()) {
-                if(const QColor colour{background.toString()}; colour.isValid()) {
-                    colours.background = colour;
-                }
-            }
-            else if(background.isObject()) {
-                if(const auto brush = readBrushSource(background, QString{})) {
-                    colours.background = *brush;
-                }
-            }
+            colours.background = readOptionalBrushSource(layout.value("BackgroundColour"_L1));
             setColour(u"UnsyncedLineColour"_s, Colours::Type::LineUnsynced);
             setColour(u"UnplayedLineColour"_s, Colours::Type::LineUnplayed);
             setColour(u"PlayedLineColour"_s, Colours::Type::LinePlayed);
@@ -574,7 +558,7 @@ void LyricsWidget::saveConfigToLayout(const ConfigData& config, QJsonObject& lay
 
     const auto saveColour = [&layout](const Colours& colours, const QString& key, Colours::Type type) {
         if(colours.hasOverride(type)) {
-            layout[key] = colours.lyricsColours.value(type).name(QColor::HexArgb);
+            layout[key] = brushSourceToJson(colours.lyricsColours.at(type));
         }
         else {
             layout.remove(key);
@@ -845,7 +829,11 @@ RichText LyricsWidget::noLyricsDisplayText(const Track& track)
     formatter.setBaseFont(baseFont);
 
     const Colours colours = m_config.colours.isValid() ? m_config.colours.value<Colours>() : Colours{};
-    formatter.setBaseColour(colours.colour(Colours::Type::LineUnsynced, m_lyricsView->palette()));
+    const auto palette    = m_lyricsView->palette();
+    const auto brush
+        = resolveBrush(colours.brush(Colours::Type::LineUnsynced, palette), palette, palette.currentColorGroup(), {});
+    // Script formatting accepts a single base colour
+    formatter.setBaseColour(brush.gradient() ? brush.gradient()->stops().front().second : brush.color());
 
     return formatter.evaluate(displayText);
 }
