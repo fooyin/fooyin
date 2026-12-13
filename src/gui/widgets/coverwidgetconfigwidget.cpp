@@ -41,6 +41,7 @@ CoverWidgetConfigDialog::CoverWidgetConfigDialog(CoverWidget* coverWidget, QWidg
     , m_trackPreference{new QComboBox(this)}
     , m_style{new QComboBox(this)}
     , m_artworkScaling{new QComboBox(this)}
+    , m_glossIntensity{new SliderEditor(this)}
     , m_spinDisc{new QCheckBox(tr("Spin disc"), this)}
     , m_spinSpeed{new SliderEditor(this)}
     , m_spinRampDuration{new DoubleSliderEditor(this)}
@@ -100,6 +101,9 @@ CoverWidgetConfigDialog::CoverWidgetConfigDialog(CoverWidget* coverWidget, QWidg
     m_style->addItem(tr("Disc"), static_cast<int>(CoverStyle::Disc));
     m_style->addItem(tr("Vinyl"), static_cast<int>(CoverStyle::Vinyl));
 
+    m_glossIntensity->setRange(0, 100);
+    m_glossIntensity->setSuffix(u" %"_s);
+
     m_spinDisc->setToolTip(tr("Rotate the disc while its track is playing"));
 
     m_spinSpeed->setRange(0, CoverWidget::MaxSpinSpeedRpm);
@@ -119,25 +123,36 @@ CoverWidgetConfigDialog::CoverWidgetConfigDialog(CoverWidget* coverWidget, QWidg
     displayLayout->addLayout(alignmentLayout, row++, 1);
     displayLayout->addWidget(new QLabel(tr("Preferred track") + u":"_s, displayGroup), row, 0);
     displayLayout->addWidget(m_trackPreference, row++, 1);
-    auto* artworkScalingLabel = new QLabel(tr("Artwork scaling") + u":"_s, displayGroup);
-    displayLayout->addWidget(artworkScalingLabel, row, 0);
-    displayLayout->addWidget(m_artworkScaling, row++, 1);
-    displayLayout->addWidget(new QLabel(tr("Style") + u":"_s, displayGroup), row, 0);
-    displayLayout->addWidget(m_style, row++, 1);
-    displayLayout->addWidget(m_spinDisc, row++, 1);
-    auto* spinSpeedLabel = new QLabel(tr("Spin speed") + u":"_s, displayGroup);
-    displayLayout->addWidget(spinSpeedLabel, row, 0);
-    displayLayout->addWidget(m_spinSpeed, row++, 1);
-    auto* spinRampLabel = new QLabel(tr("Ramp time") + u":"_s, displayGroup);
-    displayLayout->addWidget(spinRampLabel, row, 0);
-    displayLayout->addWidget(m_spinRampDuration, row++, 1);
     displayLayout->setColumnStretch(1, 1);
 
-    const auto updateStyleControls = [this, artworkScalingLabel, spinSpeedLabel, spinRampLabel]() {
+    auto* styleGroup  = new QGroupBox(tr("Style"), this);
+    auto* styleLayout = new QGridLayout(styleGroup);
+
+    row = 0;
+    styleLayout->addWidget(new QLabel(tr("Mode") + u":"_s, styleGroup), row, 0);
+    styleLayout->addWidget(m_style, row++, 1);
+    auto* artworkScalingLabel = new QLabel(tr("Artwork scaling") + u":"_s, styleGroup);
+    styleLayout->addWidget(artworkScalingLabel, row, 0);
+    styleLayout->addWidget(m_artworkScaling, row++, 1);
+    auto* glossLabel = new QLabel(tr("Gloss intensity") + u":"_s, styleGroup);
+    styleLayout->addWidget(glossLabel, row, 0);
+    styleLayout->addWidget(m_glossIntensity, row++, 1);
+    styleLayout->addWidget(m_spinDisc, row++, 1);
+    auto* spinSpeedLabel = new QLabel(tr("Spin speed") + u":"_s, styleGroup);
+    styleLayout->addWidget(spinSpeedLabel, row, 0);
+    styleLayout->addWidget(m_spinSpeed, row++, 1);
+    auto* spinRampLabel = new QLabel(tr("Ramp time") + u":"_s, styleGroup);
+    styleLayout->addWidget(spinRampLabel, row, 0);
+    styleLayout->addWidget(m_spinRampDuration, row++, 1);
+    styleLayout->setColumnStretch(1, 1);
+
+    const auto updateStyleControls = [this, artworkScalingLabel, glossLabel, spinSpeedLabel, spinRampLabel]() {
         const bool disc     = m_style->currentData().toInt() != static_cast<int>(CoverStyle::Cover);
         const bool spinning = disc && m_spinDisc->isChecked();
         m_artworkScaling->setEnabled(!disc);
         artworkScalingLabel->setEnabled(!disc);
+        glossLabel->setEnabled(disc);
+        m_glossIntensity->setEnabled(disc);
         m_spinDisc->setEnabled(disc);
         m_spinSpeed->setEnabled(spinning);
         spinSpeedLabel->setEnabled(spinning);
@@ -185,6 +200,7 @@ CoverWidgetConfigDialog::CoverWidgetConfigDialog(CoverWidget* coverWidget, QWidg
 
     row = 0;
     layout->addWidget(displayGroup, row++, 0);
+    layout->addWidget(styleGroup, row++, 0);
     layout->addWidget(fadeGroup, row++, 0);
     layout->addWidget(clickBehaviour, row++, 0);
     layout->setRowStretch(row, 1);
@@ -206,6 +222,7 @@ void CoverWidgetConfigDialog::setConfig(const CoverWidget::ConfigData& config)
 
     m_artworkScaling->setCurrentIndex(m_artworkScaling->findData(static_cast<int>(config.artworkScaling)));
     m_style->setCurrentIndex(m_style->findData(static_cast<int>(config.style)));
+    m_glossIntensity->setValue(config.glossIntensity);
     m_spinDisc->setChecked(config.spinDisc);
     m_spinSpeed->setValue(config.spinSpeedRpm);
     m_spinRampDuration->setValue(config.spinRampDurationMs / 1000.0);
@@ -223,6 +240,7 @@ CoverWidget::ConfigData CoverWidgetConfigDialog::config() const
         .coverAlignment     = static_cast<Qt::Alignment>(m_alignmentGroup->checkedId()),
         .artworkScaling     = artworkScalingFromInt(m_artworkScaling->currentData().toInt()),
         .style              = static_cast<CoverStyle>(m_style->currentData().toInt()),
+        .glossIntensity     = m_glossIntensity->value(),
         .spinDisc           = m_spinDisc->isChecked(),
         .spinSpeedRpm       = m_spinSpeed->value(),
         .spinRampDurationMs = static_cast<int>(std::llround(m_spinRampDuration->value() * 1000.0)),
@@ -239,10 +257,10 @@ void CoverWidgetConfigDialog::mergeExternalConfig(const CoverWidget::ConfigData&
 {
     mergeExternalFields(previous, current, &CoverWidget::ConfigData::coverType,
                         &CoverWidget::ConfigData::coverAlignment, &CoverWidget::ConfigData::artworkScaling,
-                        &CoverWidget::ConfigData::style, &CoverWidget::ConfigData::spinDisc,
-                        &CoverWidget::ConfigData::spinSpeedRpm, &CoverWidget::ConfigData::spinRampDurationMs,
-                        &CoverWidget::ConfigData::trackPreference, &CoverWidget::ConfigData::fadeCoverChanges,
-                        &CoverWidget::ConfigData::fadeDurationMs, &CoverWidget::ConfigData::doubleClickAction,
-                        &CoverWidget::ConfigData::middleClickAction);
+                        &CoverWidget::ConfigData::style, &CoverWidget::ConfigData::glossIntensity,
+                        &CoverWidget::ConfigData::spinDisc, &CoverWidget::ConfigData::spinSpeedRpm,
+                        &CoverWidget::ConfigData::spinRampDurationMs, &CoverWidget::ConfigData::trackPreference,
+                        &CoverWidget::ConfigData::fadeCoverChanges, &CoverWidget::ConfigData::fadeDurationMs,
+                        &CoverWidget::ConfigData::doubleClickAction, &CoverWidget::ConfigData::middleClickAction);
 }
 } // namespace Fooyin

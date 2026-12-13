@@ -29,7 +29,7 @@
 
 namespace Fooyin::Gui {
 namespace {
-void paintCD(QPainter& painter, const QPixmap& artwork, const QRectF& outer)
+void paintCD(QPainter& painter, const QPixmap& artwork, const QRectF& outer, qreal glossOpacity)
 {
     const QPointF centre  = outer.center();
     const qreal radius    = outer.width() / 2.0;
@@ -46,7 +46,10 @@ void paintCD(QPainter& painter, const QPixmap& artwork, const QRectF& outer)
     sheen.setColorAt(0.74, QColor{230, 130, 255, 45});
     sheen.setColorAt(0.9, QColor{255, 225, 245, 65});
     sheen.setColorAt(1.0, QColor{255, 110, 90, 35});
+
+    painter.setOpacity(glossOpacity);
     painter.fillRect(artwork.rect(), sheen);
+    painter.setOpacity(1.0);
 
     QRadialGradient rim{centre, radius};
     rim.setColorAt(0.0, Qt::transparent);
@@ -70,7 +73,7 @@ void paintCD(QPainter& painter, const QPixmap& artwork, const QRectF& outer)
     painter.drawEllipse(centre, hubRadius, hubRadius);
 }
 
-void paintVinyl(QPainter& painter, const QPixmap& artwork, const QRectF& outer)
+void paintVinyl(QPainter& painter, const QPixmap& artwork, const QRectF& outer, qreal glossOpacity)
 {
     const QPointF centre    = outer.center();
     const qreal radius      = outer.width() / 2.0;
@@ -106,9 +109,12 @@ void paintVinyl(QPainter& painter, const QPixmap& artwork, const QRectF& outer)
     sheen.setColorAt(0.68, QColor{255, 255, 255, 20});
     sheen.setColorAt(0.74, QColor{255, 255, 255, 5});
     sheen.setColorAt(1.0, Qt::transparent);
+
     painter.setPen(Qt::NoPen);
     painter.setBrush(sheen);
+    painter.setOpacity(glossOpacity);
     painter.drawEllipse(outer);
+    painter.setOpacity(1.0);
 
     painter.setBrush(Qt::NoBrush);
     painter.setPen(QPen{QColor{255, 255, 255, 18}, 0.8});
@@ -140,7 +146,7 @@ QPainterPath discArtworkPath(const QRectF& rect, CoverStyle style)
 }
 
 QPixmap renderDiscArtwork(const QPixmap& cover, const QSize& size, qreal dpr, CoverStyle style,
-                          const QColor& fallbackColour)
+                          const QColor& fallbackColour, int glossIntensity)
 {
     const int diameter = std::min(size.width(), size.height());
     if(diameter <= 2) {
@@ -168,10 +174,10 @@ QPixmap renderDiscArtwork(const QPixmap& cover, const QSize& size, qreal dpr, Co
     QPainter painter{&disc};
     painter.setRenderHint(QPainter::Antialiasing);
     if(style == CoverStyle::Vinyl) {
-        paintVinyl(painter, artwork, outer);
+        paintVinyl(painter, artwork, outer, glossIntensity / 100.0);
     }
     else {
-        paintCD(painter, artwork, outer);
+        paintCD(painter, artwork, outer, glossIntensity / 100.0);
     }
 
     QPixmap mask{disc.size()};

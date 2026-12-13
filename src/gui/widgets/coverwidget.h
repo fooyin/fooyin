@@ -63,6 +63,7 @@ public:
         Qt::Alignment coverAlignment{Qt::AlignCenter};
         ArtworkScaling artworkScaling{ArtworkScaling::Fit};
         CoverStyle style{CoverStyle::Cover};
+        int glossIntensity{100};
         bool spinDisc{true};
         int spinSpeedRpm{6};
         int spinRampDurationMs{1000};

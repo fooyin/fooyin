@@ -27,5 +27,5 @@
 namespace Fooyin::Gui {
 QPainterPath discArtworkPath(const QRectF& rect, CoverStyle style);
 QPixmap renderDiscArtwork(const QPixmap& cover, const QSize& size, qreal dpr, CoverStyle style,
-                          const QColor& fallbackColour);
+                          const QColor& fallbackColour, int glossIntensity = 100);
 } // namespace Fooyin::Gui

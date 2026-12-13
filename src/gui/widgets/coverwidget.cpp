@@ -70,6 +70,7 @@ constexpr auto CoverWidgetCoverAlignmentKey   = u"ArtworkPanel/CoverAlignment";
 constexpr auto CoverWidgetKeepAspectRatioKey  = u"ArtworkPanel/KeepAspectRatio";
 constexpr auto CoverWidgetArtworkScalingKey   = u"ArtworkPanel/ArtworkScaling";
 constexpr auto CoverWidgetStyleKey            = u"ArtworkPanel/Style";
+constexpr auto CoverWidgetGlossIntensityKey   = u"ArtworkPanel/GlossIntensity";
 constexpr auto CoverWidgetSpinDiscKey         = u"ArtworkPanel/SpinDisc";
 constexpr auto CoverWidgetSpinSpeedKey        = u"ArtworkPanel/SpinSpeedRpm";
 constexpr auto CoverWidgetSpinRampDurationKey = u"ArtworkPanel/SpinRampDurationMs";
@@ -187,7 +188,9 @@ CoverWidget::ConfigData CoverWidget::defaultConfig() const
     }
 
     config.fadeCoverChanges = m_settings->fileValue(CoverWidgetFadeEnabledKey, config.fadeCoverChanges).toBool();
-    config.spinDisc         = m_settings->fileValue(CoverWidgetSpinDiscKey, config.spinDisc).toBool();
+    config.glossIntensity
+        = std::clamp(m_settings->fileValue(CoverWidgetGlossIntensityKey, config.glossIntensity).toInt(), 0, 100);
+    config.spinDisc = m_settings->fileValue(CoverWidgetSpinDiscKey, config.spinDisc).toBool();
     config.spinSpeedRpm
         = std::clamp(m_settings->fileValue(CoverWidgetSpinSpeedKey, config.spinSpeedRpm).toInt(), 0, MaxSpinSpeedRpm);
     config.spinRampDurationMs
@@ -216,6 +219,8 @@ void CoverWidget::applyConfig(const ConfigData& config)
     const bool scalingChanged         = m_artworkScaling != artworkScaling;
     const auto style                  = coverStyleFromInt(static_cast<int>(config.style));
     const bool styleChanged           = m_config.style != style;
+    const int glossIntensity          = std::clamp(config.glossIntensity, 0, 100);
+    const bool glossChanged           = m_config.glossIntensity != glossIntensity;
     const bool alignmentChanged       = m_coverAlignment != config.coverAlignment;
     const bool fadeEnabledChanged     = m_fadeCoverChanges != config.fadeCoverChanges;
     const bool trackPreferenceChanged = m_config.trackPreference != config.trackPreference;
@@ -237,6 +242,7 @@ void CoverWidget::applyConfig(const ConfigData& config)
         .coverAlignment     = config.coverAlignment,
         .artworkScaling     = artworkScaling,
         .style              = style,
+        .glossIntensity     = glossIntensity,
         .spinDisc           = config.spinDisc,
         .spinSpeedRpm       = spinSpeedRpm,
         .spinRampDurationMs = spinRampDurationMs,
@@ -274,7 +280,8 @@ void CoverWidget::applyConfig(const ConfigData& config)
         reloadCover();
     }
 
-    if(styleChanged || scalingChanged || (alignmentChanged && m_artworkScaling == ArtworkScaling::Fill)) {
+    if(styleChanged || glossChanged || scalingChanged
+       || (alignmentChanged && m_artworkScaling == ArtworkScaling::Fill)) {
         rescaleCover();
         return;
     }
@@ -290,6 +297,7 @@ void CoverWidget::saveDefaults(const ConfigData& config) const
     m_settings->fileSet(CoverWidgetCoverAlignmentKey, static_cast<int>(config.coverAlignment));
     m_settings->fileSet(CoverWidgetArtworkScalingKey, static_cast<int>(config.artworkScaling));
     m_settings->fileSet(CoverWidgetStyleKey, static_cast<int>(config.style));
+    m_settings->fileSet(CoverWidgetGlossIntensityKey, std::clamp(config.glossIntensity, 0, 100));
     m_settings->fileSet(CoverWidgetSpinDiscKey, config.spinDisc);
     m_settings->fileSet(CoverWidgetSpinSpeedKey, std::clamp(config.spinSpeedRpm, 0, MaxSpinSpeedRpm));
     m_settings->fileSet(CoverWidgetSpinRampDurationKey,
@@ -312,6 +320,7 @@ void CoverWidget::clearSavedDefaults() const
     m_settings->fileRemove(CoverWidgetKeepAspectRatioKey);
     m_settings->fileRemove(CoverWidgetArtworkScalingKey);
     m_settings->fileRemove(CoverWidgetStyleKey);
+    m_settings->fileRemove(CoverWidgetGlossIntensityKey);
     m_settings->fileRemove(CoverWidgetSpinDiscKey);
     m_settings->fileRemove(CoverWidgetSpinSpeedKey);
     m_settings->fileRemove(CoverWidgetSpinRampDurationKey);
@@ -349,6 +358,7 @@ CoverWidget::ConfigData CoverWidget::configFromLayout(const QJsonObject& layout)
     }
 
     config.fadeCoverChanges = layout.value("FadeCoverChanges"_L1).toBool(config.fadeCoverChanges);
+    config.glossIntensity   = std::clamp(layout.value("GlossIntensity"_L1).toInt(config.glossIntensity), 0, 100);
     config.spinDisc         = layout.value("SpinDisc"_L1).toBool(config.spinDisc);
     config.spinSpeedRpm = std::clamp(layout.value("SpinSpeedRpm"_L1).toInt(config.spinSpeedRpm), 0, MaxSpinSpeedRpm);
     config.spinRampDurationMs
@@ -371,6 +381,7 @@ void CoverWidget::saveConfigToLayout(const ConfigData& config, QJsonObject& layo
     layout["CoverAlignment"_L1]     = static_cast<int>(config.coverAlignment);
     layout["ArtworkScaling"_L1]     = static_cast<int>(config.artworkScaling);
     layout["Style"_L1]              = static_cast<int>(config.style);
+    layout["GlossIntensity"_L1]     = std::clamp(config.glossIntensity, 0, 100);
     layout["SpinDisc"_L1]           = config.spinDisc;
     layout["SpinSpeedRpm"_L1]       = std::clamp(config.spinSpeedRpm, 0, MaxSpinSpeedRpm);
     layout["SpinRampDurationMs"_L1] = std::clamp(config.spinRampDurationMs, 0, MaxSpinRampDurationMs);
@@ -749,8 +760,10 @@ QPixmap CoverWidget::effectiveCover(const QPixmap& cover) const
 QPixmap CoverWidget::scaledCover(const QPixmap& cover) const
 {
     if(m_config.style != CoverStyle::Cover) {
-        return Gui::renderDiscArtwork(effectiveCover(cover), contentsRect().size(), devicePixelRatioF(), m_config.style,
-                                      palette().color(QPalette::Mid));
+        const auto artwork       = effectiveCover(cover);
+        const int glossIntensity = artwork.cacheKey() == m_noCover.cacheKey() ? 100 : m_config.glossIntensity;
+        return Gui::renderDiscArtwork(artwork, contentsRect().size(), devicePixelRatioF(), m_config.style,
+                                      palette().color(QPalette::Mid), glossIntensity);
     }
 
     return Gui::scaleArtworkPixmap(effectiveCover(cover), contentsRect().size(), devicePixelRatioF(), m_artworkScaling,
@@ -784,11 +797,12 @@ qreal CoverWidget::discSpeedRpm() const
 
 void CoverWidget::updateDiscRotation()
 {
-    const bool canRotate = m_config.style != CoverStyle::Cover && m_config.spinDisc && m_track.isValid()
-                        && sameDisplayTrack(m_track, m_playerController->currentTrack());
+    const bool spinEnabled = m_config.spinDisc && m_config.spinSpeedRpm > 0;
+    const bool canRotate   = m_config.style != CoverStyle::Cover && spinEnabled && m_track.isValid()
+                          && sameDisplayTrack(m_track, m_playerController->currentTrack());
     if(!canRotate) {
-        if(m_rotationTimer.isActive()) {
-            m_discAngle = discAngle();
+        if(m_rotationTimer.isActive() || (!spinEnabled && m_discAngle != 0.0)) {
+            m_discAngle = spinEnabled ? discAngle() : 0.0;
             m_rotationTimer.stop();
             update();
         }

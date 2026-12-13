@@ -49,6 +49,7 @@ private:
     QComboBox* m_trackPreference;
     QComboBox* m_style;
     QComboBox* m_artworkScaling;
+    SliderEditor* m_glossIntensity;
     QCheckBox* m_spinDisc;
     SliderEditor* m_spinSpeed;
     DoubleSliderEditor* m_spinRampDuration;
