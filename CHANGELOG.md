@@ -1,5 +1,21 @@
 # Changelog
 
+## Unreleased
+
+### Improvements
+
+- **Playback & Playlists**
+  - Add options to remember playback progress for each playlist ([#1951](https://github.com/fooyin/fooyin/issues/1951))
+  - Add configurable destinations and actions for opening files, including CLI enqueue ([#1932](https://github.com/fooyin/fooyin/issues/1932))
+  - Add an optional Replace Queue action to track context menus ([#1983](https://github.com/fooyin/fooyin/issues/1983))
+- **Scripting:** Support palette roles in colour formatting ([#1973](https://github.com/fooyin/fooyin/issues/1973))
+
+### Fixes
+
+- **Playlists**
+  - Fix a crash when toggling Playlist Tabs corner buttons
+
+
 ## [0.16.1](https://github.com/fooyin/fooyin/releases/tag/v0.16.1) (2026-12-12)
 
 ### Improvements
