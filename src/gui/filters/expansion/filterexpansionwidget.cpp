@@ -47,6 +47,7 @@
 #include <QWheelEvent>
 
 #include <cmath>
+#include <ranges>
 #include <set>
 
 using namespace Qt::StringLiterals;
@@ -691,8 +692,15 @@ void FilterExpansionWidget::changeEvent(QEvent* event)
 
 bool FilterExpansionWidget::updateTracks(const ExpansionResult& content, bool rebuild, bool preserveSelection)
 {
-    if(!rebuild && !m_model->changesStructure(content)) {
-        return m_model->updateContent(content);
+    const bool sameTracks = !rebuild
+                         || (preserveSelection && content.tracks
+                             && std::ranges::equal(m_model->tracks(), *content.tracks, &Track::sameIdentityAs));
+    if(sameTracks && !m_model->changesStructure(content)) {
+        const bool resized = m_model->updateContent(content);
+        if(rebuild) {
+            updateSelection();
+        }
+        return resized;
     }
 
     std::set<QString> selectedKeys;
