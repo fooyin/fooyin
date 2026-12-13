@@ -131,6 +131,12 @@ void ScriptScanner::setup(const QString& input)
     bool escapeNext{false};
 
     while(!isAtEnd()) {
+        if(!insideQuote && shouldSkipWhitespace(peek())) {
+            advance();
+            m_start = m_current;
+            continue;
+        }
+
         const Token token = scanNext(insideQuote);
         if(m_lastToken && m_lastToken->type == TokLiteral && token.type == TokLiteral
            && m_lastToken->value.cend() == token.value.cbegin()) {
@@ -181,13 +187,7 @@ ScriptScanner::Token ScriptScanner::scanNext(bool insideQuote)
 {
     m_start = m_current;
 
-    QChar c = advance();
-
-    while(!insideQuote && shouldSkipWhitespace(c)) {
-        m_start = m_current;
-        c       = advance();
-    }
-
+    const QChar c = advance();
     if(isStartOfKeyword(c)) {
         return keyword();
     }
@@ -235,8 +235,6 @@ ScriptScanner::Token ScriptScanner::scanNext(bool insideQuote)
             return makeToken(TokMinus);
         case u'\\':
             return makeToken(TokEscape);
-        case u'\0':
-            return makeToken(TokEos);
         default:
             break;
     }
@@ -481,7 +479,7 @@ ScriptScanner::Token ScriptScanner::checkKeyword(int start, QAnyStringView rest,
 
 bool ScriptScanner::isAtEnd() const
 {
-    return *m_current == u'\0';
+    return peek().isNull();
 }
 
 bool ScriptScanner::shouldSkipWhitespace(QChar ch) const
@@ -506,7 +504,7 @@ QChar ScriptScanner::advance()
 
 QChar ScriptScanner::peek() const
 {
-    return *m_current;
+    return m_current == m_input.cend() ? QChar{} : *m_current;
 }
 
 int ScriptScanner::currentLength() const
