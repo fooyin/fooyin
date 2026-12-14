@@ -60,7 +60,7 @@ jobs:
 
       - name: Setup gpg
         if: steps.translations.outputs.changed == 'true'
-        uses: crazy-max/ghaction-import-gpg@v7.0.0
+        uses: crazy-max/ghaction-import-gpg@v7.1.0
         with:
           gpg_private_key: ${{ secrets.BOT_GPG_SIGN_KEY }}
           passphrase: ${{ secrets.BOT_GPG_PASSPHRASE }}
