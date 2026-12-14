@@ -79,6 +79,8 @@ SliderEditor::SliderEditor(QWidget* parent)
     : SliderEditor{{}, parent}
 { }
 
+SliderEditor::~SliderEditor() = default;
+
 int SliderEditor::value() const
 {
     return p->m_spinBox->value();

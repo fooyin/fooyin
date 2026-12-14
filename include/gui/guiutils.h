@@ -36,6 +36,7 @@
 
 #include <functional>
 #include <optional>
+#include <ranges>
 
 class QMenu;
 class QObject;

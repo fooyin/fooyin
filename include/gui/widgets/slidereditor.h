@@ -39,6 +39,7 @@ class FYGUI_EXPORT SliderEditor : public QWidget
 public:
     explicit SliderEditor(const QString& name, QWidget* parent = nullptr);
     explicit SliderEditor(QWidget* parent = nullptr);
+    ~SliderEditor() override;
 
     [[nodiscard]] int value() const;
     void setValue(int value);
