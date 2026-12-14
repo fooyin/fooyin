@@ -21,12 +21,15 @@
 
 #include "fygui_export.h"
 
+#include <gui/guiutils.h>
+
 #include <QWidget>
 
 class QSlider;
 class QSpinBox;
 
 namespace Fooyin {
+class SliderEditorPrivate;
 class SpecialValueSpinBox;
 
 class FYGUI_EXPORT SliderEditor : public QWidget
@@ -50,9 +53,7 @@ public:
     void setSingleStep(int step);
 
     void setPageStep(int step);
-
     void setTicksVisible(bool visible);
-
     void setRange(int min, int max);
 
     [[nodiscard]] QString prefix() const;
@@ -63,15 +64,40 @@ public:
 
     void addSpecialValue(int val, const QString& text);
 
+    [[nodiscard]] int labelWidthHint() const;
+    void setLabelWidth(int width);
+
+    [[nodiscard]] int valueWidthHint() const;
+    void setValueWidth(int width);
+
+    static int alignLabels(std::initializer_list<SliderEditor*> editors, int minimumWidth = 0)
+    {
+        return alignLabels<std::initializer_list<SliderEditor*>>(std::move(editors), minimumWidth);
+    }
+    template <std::ranges::forward_range R>
+        requires std::convertible_to<std::ranges::range_reference_t<R>, SliderEditor*>
+    static int alignLabels(R&& editors, int minimumWidth = 0, bool onlyIncludeVisible = false)
+    {
+        return Gui::alignColumn(std::forward<R>(editors), &SliderEditor::labelWidthHint, &SliderEditor::setLabelWidth,
+                                minimumWidth, onlyIncludeVisible);
+    }
+
+    static int alignEditors(std::initializer_list<SliderEditor*> editors, int minimumWidth = 0)
+    {
+        return alignEditors<std::initializer_list<SliderEditor*>>(std::move(editors), minimumWidth);
+    }
+    template <std::ranges::forward_range R>
+        requires std::convertible_to<std::ranges::range_reference_t<R>, SliderEditor*>
+    static int alignEditors(R&& editors, int minimumWidth = 0, bool onlyIncludeVisible = false)
+    {
+        return Gui::alignColumn(std::forward<R>(editors), &SliderEditor::valueWidthHint, &SliderEditor::setValueWidth,
+                                minimumWidth, onlyIncludeVisible);
+    }
+
 Q_SIGNALS:
     void valueChanged(int value);
 
-private Q_SLOTS:
-    void sliderValueChanged(int value);
-    void spinBoxValueChanged(int value);
-
 private:
-    QSlider* m_slider;
-    SpecialValueSpinBox* m_spinBox;
+    std::unique_ptr<SliderEditorPrivate> p;
 };
 } // namespace Fooyin

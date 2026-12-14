@@ -23,30 +23,56 @@
 
 #include <QHBoxLayout>
 #include <QLabel>
+#include <QPointer>
 #include <QSlider>
 #include <QSpinBox>
 
 using namespace Qt::StringLiterals;
 
 namespace Fooyin {
+class SliderEditorPrivate
+{
+public:
+    explicit SliderEditorPrivate(SliderEditor* self)
+        : m_self{self}
+        , m_slider{new QSlider(Qt::Horizontal, self)}
+        , m_spinBox{new SpecialValueSpinBox(self)}
+    { }
+
+    void sliderValueChanged(int value) const
+    {
+        m_self->setValue(value);
+        Q_EMIT m_self->valueChanged(value);
+    }
+    void spinBoxValueChanged(int value) const
+    {
+        m_self->setValue(value);
+        Q_EMIT m_self->valueChanged(value);
+    }
+
+    SliderEditor* m_self;
+    QPointer<QLabel> m_label;
+    QSlider* m_slider;
+    SpecialValueSpinBox* m_spinBox;
+};
+
 SliderEditor::SliderEditor(const QString& name, QWidget* parent)
     : QWidget{parent}
-    , m_slider{new QSlider(Qt::Horizontal, this)}
-    , m_spinBox{new SpecialValueSpinBox(this)}
+    , p{std::make_unique<SliderEditorPrivate>(this)}
 {
     auto* layout = new QHBoxLayout(this);
     layout->setContentsMargins({});
 
     if(!name.isEmpty()) {
-        auto* label = new QLabel(name + ":"_L1, this);
-        layout->addWidget(label);
+        p->m_label = new QLabel(name + ":"_L1, this);
+        layout->addWidget(p->m_label);
     }
 
-    layout->addWidget(m_slider);
-    layout->addWidget(m_spinBox);
+    layout->addWidget(p->m_slider);
+    layout->addWidget(p->m_spinBox);
 
-    QObject::connect(m_slider, &QSlider::valueChanged, this, &SliderEditor::sliderValueChanged);
-    QObject::connect(m_spinBox, &QSpinBox::valueChanged, this, &SliderEditor::spinBoxValueChanged);
+    QObject::connect(p->m_slider, &QSlider::valueChanged, this, [this](int value) { p->sliderValueChanged(value); });
+    QObject::connect(p->m_spinBox, &QSpinBox::valueChanged, this, [this](int value) { p->spinBoxValueChanged(value); });
 }
 
 SliderEditor::SliderEditor(QWidget* parent)
@@ -55,106 +81,122 @@ SliderEditor::SliderEditor(QWidget* parent)
 
 int SliderEditor::value() const
 {
-    return m_spinBox->value();
+    return p->m_spinBox->value();
 }
 
 void SliderEditor::setValue(int value)
 {
-    if(value != m_spinBox->value()) {
-        const QSignalBlocker blocker{m_spinBox};
-        m_spinBox->setValue(value);
+    if(value != p->m_spinBox->value()) {
+        const QSignalBlocker blocker{p->m_spinBox};
+        p->m_spinBox->setValue(value);
     }
-    if(value != m_slider->value()) {
-        const QSignalBlocker blocker{m_slider};
-        m_slider->setValue(value);
+    if(value != p->m_slider->value()) {
+        const QSignalBlocker blocker{p->m_slider};
+        p->m_slider->setValue(value);
     }
 }
 
 int SliderEditor::minimum() const
 {
-    return m_spinBox->minimum();
+    return p->m_spinBox->minimum();
 }
 
 void SliderEditor::setMinimum(int min)
 {
-    m_spinBox->setMinimum(min);
-    m_slider->setMinimum(min);
+    p->m_spinBox->setMinimum(min);
+    p->m_slider->setMinimum(min);
 }
 
 int SliderEditor::maximum() const
 {
-    return m_spinBox->maximum();
+    return p->m_spinBox->maximum();
 }
 
 void SliderEditor::setMaximum(int max)
 {
-    m_spinBox->setMaximum(max);
-    m_slider->setMaximum(max);
+    p->m_spinBox->setMaximum(max);
+    p->m_slider->setMaximum(max);
 }
 
 int SliderEditor::singleStep() const
 {
-    return m_spinBox->singleStep();
+    return p->m_spinBox->singleStep();
 }
 
 void SliderEditor::setSingleStep(int step)
 {
-    m_spinBox->setSingleStep(step);
-    m_slider->setSingleStep(step);
-    m_slider->setTickInterval(step);
+    p->m_spinBox->setSingleStep(step);
+    p->m_slider->setSingleStep(step);
+    p->m_slider->setTickInterval(step);
 }
 
 void SliderEditor::setPageStep(int step)
 {
-    m_slider->setPageStep(step);
+    p->m_slider->setPageStep(step);
 }
 
 void SliderEditor::setTicksVisible(bool visible)
 {
-    m_slider->setTickPosition(visible ? QSlider::TicksBelow : QSlider::NoTicks);
+    p->m_slider->setTickPosition(visible ? QSlider::TicksBelow : QSlider::NoTicks);
 }
 
 void SliderEditor::setRange(int min, int max)
 {
-    m_spinBox->setRange(min, max);
-    m_slider->setRange(min, max);
+    p->m_spinBox->setRange(min, max);
+    p->m_slider->setRange(min, max);
 }
 
 QString SliderEditor::prefix() const
 {
-    return m_spinBox->prefix();
+    return p->m_spinBox->prefix();
 }
 
 void SliderEditor::setPrefix(const QString& prefix)
 {
-    m_spinBox->setSpecialPrefix(prefix);
+    p->m_spinBox->setSpecialPrefix(prefix);
 }
 
 QString SliderEditor::suffix() const
 {
-    return m_spinBox->suffix();
+    return p->m_spinBox->suffix();
 }
 
 void SliderEditor::setSuffix(const QString& suffix)
 {
-    m_spinBox->setSpecialSuffix(suffix);
+    p->m_spinBox->setSpecialSuffix(suffix);
 }
 
 void SliderEditor::addSpecialValue(int val, const QString& text)
 {
-    m_spinBox->addSpecialValue(val, text);
+    p->m_spinBox->addSpecialValue(val, text);
 }
 
-void SliderEditor::sliderValueChanged(int value)
+int SliderEditor::labelWidthHint() const
 {
-    setValue(value);
-    Q_EMIT valueChanged(value);
+    if(!p->m_label) {
+        return 0;
+    }
+    return p->m_label->sizeHint().width();
 }
 
-void SliderEditor::spinBoxValueChanged(int value)
+void SliderEditor::setLabelWidth(int width)
 {
-    setValue(value);
-    Q_EMIT valueChanged(value);
+    if(!p->m_label) {
+        return;
+    }
+    p->m_label->setMinimumWidth(std::max(width, labelWidthHint()));
+    updateGeometry();
+}
+
+int SliderEditor::valueWidthHint() const
+{
+    return p->m_spinBox->sizeHint().width();
+}
+
+void SliderEditor::setValueWidth(int width)
+{
+    p->m_spinBox->setMinimumWidth(std::max(width, valueWidthHint()));
+    updateGeometry();
 }
 } // namespace Fooyin
 
