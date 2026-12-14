@@ -21,6 +21,8 @@
 
 #include "fygui_export.h"
 
+#include <gui/guiutils.h>
+
 #include <QColor>
 #include <QWidget>
 
@@ -72,14 +74,8 @@ public:
         requires std::convertible_to<std::ranges::range_reference_t<R>, ColourButton*>
     static int alignLabels(R&& buttons, int minimumWidth = 0)
     {
-        int width{minimumWidth};
-        for(const ColourButton* button : buttons) {
-            width = std::max(width, button->labelWidthHint());
-        }
-        for(ColourButton* button : buttons) {
-            button->setLabelWidth(width);
-        }
-        return width;
+        return Gui::alignColumn(std::forward<R>(buttons), &ColourButton::labelWidthHint, &ColourButton::setLabelWidth,
+                                minimumWidth);
     }
 
 Q_SIGNALS:

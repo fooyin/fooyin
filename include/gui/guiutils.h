@@ -140,5 +140,25 @@ FYGUI_EXPORT void updateItemViewStyle(QAbstractItemView* view);
 FYGUI_EXPORT void updateItemViewStyle(QAbstractItemView* view, const QPalette& palette);
 
 FYGUI_EXPORT QLabel* createSectionHeader(const QString& text, QWidget* parent = nullptr);
+
+template <std::ranges::forward_range R, typename Hint, typename Setter>
+    requires std::invocable<Hint, std::ranges::range_reference_t<R>>
+          && std::invocable<Setter, std::ranges::range_reference_t<R>,
+                            std::invoke_result_t<Hint, std::ranges::range_reference_t<R>>>
+int alignColumn(R&& widgets, Hint hint, Setter setter, int minimumWidth = 0, bool excludeHidden = false)
+{
+    int width{minimumWidth};
+    for(const auto* widget : widgets) {
+        if(!excludeHidden || !widget->isHidden()) {
+            width = std::max(width, std::invoke(hint, widget));
+        }
+    }
+    for(auto* widget : widgets) {
+        if(!excludeHidden || !widget->isHidden()) {
+            std::invoke(setter, widget, width);
+        }
+    }
+    return width;
+}
 } // namespace Gui
 } // namespace Fooyin
