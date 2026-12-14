@@ -84,6 +84,7 @@ BrowsingActionConfigWidget::BrowsingActionConfigWidget(const BrowsingActionContr
         layout->addWidget(hint, row++, 0, 1, expanded ? 3 : 2);
     }
 
+    layout->setRowStretch(row, 1);
     layout->setColumnStretch(1, 1);
     if(expanded) {
         layout->setColumnStretch(2, 1);
