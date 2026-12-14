@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## [0.16.2](https://github.com/fooyin/fooyin/releases/tag/v0.16.2) (2026-12-14)
 
 ### Improvements
 

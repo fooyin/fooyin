@@ -13,7 +13,7 @@ endif()
 
 project(
     fooyin
-    VERSION 0.16.1
+    VERSION 0.16.2
     DESCRIPTION "A customisable music player"
     HOMEPAGE_URL "https://www.fooyin.org"
     LANGUAGES CXX

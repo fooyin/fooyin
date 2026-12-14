@@ -62,6 +62,17 @@
         </screenshot>
     </screenshots>
     <releases>
+        <release version="0.16.2" date="2026-12-14">
+            <url type="details">https://github.com/fooyin/fooyin/releases/tag/v0.16.2</url>
+            <description>
+                <p>Adds per-playlist playback progress, configurable destinations and actions for opened files,
+                    and an optional Replace Queue action.</p>
+                <p>Adds scanning for individual library folders, reset actions in Advanced settings,
+                    palette support to colour formatting in scripts and palette and gradient support to lyrics.</p>
+                <p>Fixes crashes in Playlist Tabs and Command Button, and improves Library Filter interaction
+                    during scans.</p>
+            </description>
+        </release>
         <release version="0.16.1" date="2026-12-12">
             <url type="details">https://github.com/fooyin/fooyin/releases/tag/v0.16.1</url>
             <description>
