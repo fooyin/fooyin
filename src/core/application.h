@@ -74,6 +74,7 @@ public:
     static void restart();
 
     bool exportPlaylist(const Playlist& playlist, const QString& filepath, const QString& extension) const;
+    bool refreshLibraryFolder(const QString& folder);
 
     [[nodiscard]] const CorePluginContext& corePluginContext() const;
     [[nodiscard]] Database* database() const;

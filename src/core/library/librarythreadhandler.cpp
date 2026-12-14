@@ -1251,6 +1251,11 @@ ScanRequest LibraryThreadHandler::refreshLibrary(const LibraryInfo& library)
     return p->addLibraryScanRequest(library, true);
 }
 
+ScanRequest LibraryThreadHandler::refreshDirectory(const LibraryInfo& library, const QString& directory)
+{
+    return p->addDirectoryScanRequest(library, {directory});
+}
+
 ScanRequest LibraryThreadHandler::scanLibrary(const LibraryInfo& library)
 {
     return p->addLibraryScanRequest(library, false);

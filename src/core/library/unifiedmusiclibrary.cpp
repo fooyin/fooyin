@@ -1184,6 +1184,11 @@ ScanRequest UnifiedMusicLibrary::refresh(const LibraryInfo& library)
     return p->m_threadHandler.refreshLibrary(library);
 }
 
+ScanRequest UnifiedMusicLibrary::refreshDirectory(const LibraryInfo& library, const QString& directory)
+{
+    return p->m_threadHandler.refreshDirectory(library, directory);
+}
+
 ScanRequest UnifiedMusicLibrary::rescan(const LibraryInfo& library)
 {
     return p->m_threadHandler.scanLibrary(library);

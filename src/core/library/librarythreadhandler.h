@@ -62,6 +62,7 @@ public:
     [[nodiscard]] bool hasPendingLibraryScan(int libraryId) const;
 
     ScanRequest refreshLibrary(const LibraryInfo& library);
+    ScanRequest refreshDirectory(const LibraryInfo& library, const QString& directory);
     ScanRequest scanLibrary(const LibraryInfo& library);
     void cancelScan(int id);
     ScanRequest scanTracks(const TrackList& tracks, bool onlyModified);

@@ -20,12 +20,14 @@
 #include "librarymenu.h"
 
 #include "dialog/statisticsdialog.h"
+#include "internalguisettings.h"
 #include "trackstatisticsdialog.h"
 
 #include <core/application.h>
 #include <core/database/database.h>
 #include <core/database/generaldatabase.h>
 #include <core/database/trackdatabase.h>
+#include <core/library/librarymanager.h>
 #include <gui/guiconstants.h>
 #include <gui/iconloader.h>
 #include <gui/statusevent.h>
@@ -38,8 +40,10 @@
 #include <utils/utils.h>
 
 #include <QAction>
+#include <QFileDialog>
 #include <QMainWindow>
 #include <QMenu>
+#include <QMessageBox>
 #include <QPointer>
 
 using namespace Qt::StringLiterals;
@@ -52,6 +56,7 @@ LibraryMenu::LibraryMenu(Application* core, ActionManager* actionManager, QObjec
     : QObject{parent}
     , m_dbExecutor{&core->database()->executor()}
     , m_library{core->library()}
+    , m_libraryManager{core->libraryManager()}
     , m_activeLibraryScanId{-1}
 {
     auto* libraryMenu = actionManager->actionContainer(Constants::Menus::Library);
@@ -94,6 +99,16 @@ LibraryMenu::LibraryMenu(Application* core, ActionManager* actionManager, QObjec
     auto* refreshLibraryCmd = actionManager->registerAction(refreshLibrary, Constants::Actions::Refresh);
     refreshLibraryCmd->setCategories(libraryCategory);
     QObject::connect(refreshLibrary, &QAction::triggered, core->library(), &MusicLibrary::refreshAll);
+
+    auto* refreshFolder = new QAction(tr("Scan &folder for changes…"), this);
+    Gui::setThemeIcon(refreshFolder, Constants::Icons::RescanLibrary);
+    refreshFolder->setStatusTip(tr("Scan a library folder and its subfolders for changes"));
+    auto* refreshFolderCmd = actionManager->registerAction(refreshFolder, Constants::Actions::RefreshFolder);
+    refreshFolderCmd->setCategories(libraryCategory);
+    refreshFolder->setEnabled(m_libraryManager->hasLibrary());
+    QObject::connect(m_libraryManager, &LibraryManager::librariesChanged, this,
+                     [this, refreshFolder]() { refreshFolder->setEnabled(m_libraryManager->hasLibrary()); });
+    QObject::connect(refreshFolder, &QAction::triggered, this, [this, core]() { scanFolder(core); });
 
     auto* rescanLibrary = new QAction(tr("&Reload tracks"), this);
     Gui::setThemeIcon(rescanLibrary, Constants::Icons::RescanLibrary);
@@ -187,6 +202,7 @@ LibraryMenu::LibraryMenu(Application* core, ActionManager* actionManager, QObjec
                      });
 
     libraryMenu->addAction(refreshLibraryCmd);
+    libraryMenu->addAction(refreshFolderCmd);
     libraryMenu->addAction(rescanLibraryCmd);
     libraryMenu->addAction(cancelScan);
     libraryMenu->addSeparator();
@@ -199,6 +215,36 @@ LibraryMenu::LibraryMenu(Application* core, ActionManager* actionManager, QObjec
     libraryMenu->addSeparator();
     libraryMenu->addAction(statisticsCmd);
     libraryMenu->addAction(openSettingsCmd);
+}
+
+void LibraryMenu::scanFolder(Application* core)
+{
+    const auto& libraries = core->libraryManager()->allLibraries();
+    if(libraries.empty()) {
+        return;
+    }
+
+    auto* settings = core->settingsManager();
+    QString start  = settings->fileValue(Settings::Gui::Internal::LastScanFolder).toString();
+    if(start.isEmpty() || !m_library->libraryForPath(start)) {
+        start = libraries.begin()->second.path;
+    }
+
+    const QString folder
+        = QFileDialog::getExistingDirectory(Utils::getMainWindow(), tr("Scan Folder for Changes"), start,
+                                            QFileDialog::ShowDirsOnly | QFileDialog::DontResolveSymlinks);
+    if(folder.isEmpty()) {
+        return;
+    }
+
+    if(!core->refreshLibraryFolder(folder)) {
+        QMessageBox::warning(
+            Utils::getMainWindow(), tr("Scan Folder for Changes"),
+            tr("The selected folder is outside your music libraries. Choose a folder within an existing library."));
+        return;
+    }
+
+    settings->fileSet(Settings::Gui::Internal::LastScanFolder, folder);
 }
 
 void LibraryMenu::removeUnavailbleTracks()

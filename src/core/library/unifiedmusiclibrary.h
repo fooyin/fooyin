@@ -54,6 +54,7 @@ public:
     void rescanAll() override;
 
     ScanRequest refresh(const LibraryInfo& library) override;
+    ScanRequest refreshDirectory(const LibraryInfo& library, const QString& directory);
     ScanRequest rescan(const LibraryInfo& library) override;
     void cancelScan(int id) override;
 

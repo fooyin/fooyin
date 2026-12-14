@@ -29,6 +29,7 @@ namespace Fooyin {
 class Application;
 class ActionManager;
 class DbExecutor;
+class LibraryManager;
 class MusicLibrary;
 
 class LibraryMenu : public QObject
@@ -44,12 +45,14 @@ Q_SIGNALS:
     void requestQuickSearch();
 
 private:
+    void scanFolder(Application* core);
     void removeUnavailbleTracks();
     void optimiseDatabase();
     void cleanupDatabase();
 
     DbExecutor* m_dbExecutor;
     MusicLibrary* m_library;
+    LibraryManager* m_libraryManager;
 
     WriteRequest m_deleteRequest;
     int m_activeLibraryScanId;

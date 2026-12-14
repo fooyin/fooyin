@@ -273,6 +273,44 @@ void Application::restart()
         Qt::QueuedConnection);
 }
 
+bool Application::exportPlaylist(const Playlist& playlist, const QString& filepath, const QString& extension) const
+{
+    auto* parser = m_playlistLoader->parserForExtension(extension);
+    if(!parser) {
+        qCInfo(APP) << "Could not save playlist: No parser found for" << extension;
+        return false;
+    }
+
+    QSaveFile file{filepath};
+    if(!file.open(QIODevice::WriteOnly)) {
+        qCWarning(APP) << "Could not open playlist file" << filepath << "for writing:" << file.errorString();
+        return false;
+    }
+
+    const QDir playlistDir{QFileInfo{file}.absolutePath()};
+    const auto pathType = static_cast<PlaylistParser::PathType>(
+        m_settings->fileValue(Settings::Core::Internal::PlaylistSavePathType, 0).toInt());
+    const bool writeMetadata = m_settings->fileValue(Settings::Core::Internal::PlaylistSaveMetadata, false).toBool();
+
+    parser->savePlaylist(&file, extension, playlist.tracks(), playlistDir, pathType, writeMetadata);
+    if(!file.commit()) {
+        qCWarning(APP) << "Could not save playlist file" << filepath << ":" << file.errorString();
+        return false;
+    }
+    return true;
+}
+
+bool Application::refreshLibraryFolder(const QString& folder)
+{
+    const auto library = m_library->libraryForPath(folder);
+    if(!library) {
+        return false;
+    }
+
+    m_library->refreshDirectory(*library, folder);
+    return true;
+}
+
 const CorePluginContext& Application::corePluginContext() const
 {
     return m_corePluginContext;
@@ -605,33 +643,6 @@ void Application::finishPlaybackQueueRestore()
         startPlaybackQueueSaveTimer();
     }
     Q_EMIT playbackQueueReady();
-}
-
-bool Application::exportPlaylist(const Playlist& playlist, const QString& filepath, const QString& extension) const
-{
-    auto* parser = m_playlistLoader->parserForExtension(extension);
-    if(!parser) {
-        qCInfo(APP) << "Could not save playlist: No parser found for" << extension;
-        return false;
-    }
-
-    QSaveFile file{filepath};
-    if(!file.open(QIODevice::WriteOnly)) {
-        qCWarning(APP) << "Could not open playlist file" << filepath << "for writing:" << file.errorString();
-        return false;
-    }
-
-    const QDir playlistDir{QFileInfo{file}.absolutePath()};
-    const auto pathType = static_cast<PlaylistParser::PathType>(
-        m_settings->fileValue(Settings::Core::Internal::PlaylistSavePathType, 0).toInt());
-    const bool writeMetadata = m_settings->fileValue(Settings::Core::Internal::PlaylistSaveMetadata, false).toBool();
-
-    parser->savePlaylist(&file, extension, playlist.tracks(), playlistDir, pathType, writeMetadata);
-    if(!file.commit()) {
-        qCWarning(APP) << "Could not save playlist file" << filepath << ":" << file.errorString();
-        return false;
-    }
-    return true;
 }
 
 void Application::exportAllPlaylists(bool shutdown)
