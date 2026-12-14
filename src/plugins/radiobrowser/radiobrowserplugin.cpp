@@ -167,6 +167,10 @@ void RadioBrowserPlugin::scheduleRelinkRadioWidgets()
 
 void RadioBrowserPlugin::relinkRadioWidgets()
 {
+    if(!m_editableLayout) {
+        return;
+    }
+
     const auto browsers = m_editableLayout->findWidgetsByType<RadioBrowserWidget>();
     if(browsers.empty()) {
         return;

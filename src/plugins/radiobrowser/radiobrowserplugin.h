@@ -66,7 +66,7 @@ private:
     CoverRepository* m_coverRepository;
     SettingsManager* m_settings;
     WidgetProvider* m_widgetProvider;
-    EditableLayout* m_editableLayout;
+    QPointer<EditableLayout> m_editableLayout;
     ActionManager* m_actionManager;
     TrackSelectionController* m_trackSelection;
 
