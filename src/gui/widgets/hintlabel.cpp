@@ -24,6 +24,7 @@
 
 #include <QEvent>
 #include <QPainter>
+#include <QResizeEvent>
 #include <QStyle>
 #include <QStyleOption>
 
@@ -45,6 +46,15 @@ HintLabel::HintLabel(const QString& text, Type type, QWidget* parent)
     updateMargins();
 }
 
+QSize HintLabel::minimumSizeHint() const
+{
+    QSize size{QLabel::minimumSizeHint()};
+    if(wordWrap() && width() > 0 && !testAttribute(Qt::WA_PendingResizeEvent)) {
+        size.setHeight(std::max(size.height(), heightForWidth(width())));
+    }
+    return size;
+}
+
 void HintLabel::setType(Type type)
 {
     const auto* iconName = type == Type::Warning ? Constants::Icons::Warning : Constants::Icons::Information;
@@ -64,6 +74,14 @@ void HintLabel::changeEvent(QEvent* event)
             break;
         default:
             break;
+    }
+}
+
+void HintLabel::resizeEvent(QResizeEvent* event)
+{
+    QLabel::resizeEvent(event);
+    if(wordWrap() && event->oldSize().width() != event->size().width()) {
+        updateGeometry();
     }
 }
 

@@ -40,10 +40,13 @@ public:
     explicit HintLabel(const QString& text, QWidget* parent = nullptr);
     HintLabel(const QString& text, Type type, QWidget* parent = nullptr);
 
+    [[nodiscard]] QSize minimumSizeHint() const override;
+
     void setType(Type type);
 
 protected:
     void changeEvent(QEvent* event) override;
+    void resizeEvent(QResizeEvent* event) override;
     void paintEvent(QPaintEvent* event) override;
 
 private:
