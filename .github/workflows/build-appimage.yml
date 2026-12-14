@@ -40,7 +40,7 @@ jobs:
       image: ghcr.io/pkgforge-dev/archlinux:latest
     steps:
       - name: Prepare AppImage tools
-        uses: pkgforge-dev/anylinux-setup-action@ba7321e11074f9e387a0634e653d09b115d576cd # v6
+        uses: pkgforge-dev/anylinux-setup-action@f5b60254d641dcb369ced55a0cd2761e29ec732f # v7
         env:
           QUICK_SHARUN: https://raw.githubusercontent.com/pkgforge-dev/Anylinux-AppImages/87f1a9c11c73f23e46a0e7ecd2467d40aaaf0392/useful-tools/quick-sharun.sh
           DEBLOATED_PACKAGES: https://raw.githubusercontent.com/pkgforge-dev/Anylinux-AppImages/87f1a9c11c73f23e46a0e7ecd2467d40aaaf0392/useful-tools/get-debloated-pkgs.sh
