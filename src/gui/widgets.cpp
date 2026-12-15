@@ -477,6 +477,15 @@ void Widgets::registerWidgets()
                                                               | Component::RubberBand | Component::Frame);
     provider->setSubMenus(u"LibraryFilter"_s, {tr("Filters")});
 
+    const auto registerAlbumBrowser
+        = [this, provider](const QString& key, const QString& name, Filters::FilterWidgetType type) {
+              provider->registerWidget(key, [this, type]() { return m_filterController->createFilter(type); }, name);
+              provider->setAppearanceComponents(key, provider->appearanceComponents(u"LibraryFilter"_s));
+              provider->setSubMenus(key, {tr("Filters")});
+          };
+    registerAlbumBrowser(u"CoverFlow"_s, tr("Cover Flow"), Filters::FilterWidgetType::CoverFlow);
+    registerAlbumBrowser(u"AlbumGrid"_s, tr("Album Grid"), Filters::FilterWidgetType::AlbumGrid);
+
     provider->registerWidget(
         u"TrackViewer"_s,
         [this]() {

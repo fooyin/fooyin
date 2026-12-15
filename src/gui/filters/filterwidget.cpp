@@ -164,8 +164,9 @@ QJsonObject artworkFrameToJson(const ArtworkFrame& frame)
 
 FilterWidget::FilterWidget(ActionManager* actionManager, FilterColumnRegistry* columnRegistry,
                            const CorePluginContext& core, CoverRepository* coverRepository,
-                           TrackSelectionController* selection, QWidget* parent)
+                           TrackSelectionController* selection, FilterWidgetType type, QWidget* parent)
     : FyWidget{parent}
+    , m_type{type}
     , m_actionManager{actionManager}
     , m_columnRegistry{columnRegistry}
     , m_libraryManager{core.libraryManager}
@@ -235,8 +236,17 @@ FilterWidget::FilterWidget(ActionManager* actionManager, FilterColumnRegistry* c
     m_header->setSectionsClickable(true);
     m_header->setContextMenuPolicy(Qt::CustomContextMenu);
 
-    if(const auto column = m_columnRegistry->itemByIndex(0)) {
-        m_columns = {column.value()};
+    if(!hasFixedViewMode()) {
+        if(const auto column = m_columnRegistry->itemByIndex(0)) {
+            m_columns = {column.value()};
+        }
+    }
+    else {
+        for(const int id : {FilterColumnRegistry::Album, FilterColumnRegistry::AlbumArtist}) {
+            if(const auto column = m_columnRegistry->itemById(id)) {
+                m_columns.push_back(*column);
+            }
+        }
     }
 
     m_config = defaultConfig();
@@ -263,6 +273,34 @@ FilterWidget::~FilterWidget()
 {
     m_model->coverProvider()->clearVisibleThumbnailKeys(this);
     Q_EMIT filterDeleted();
+}
+
+FilterWidgetType FilterWidget::widgetType() const
+{
+    return m_type;
+}
+
+bool FilterWidget::hasFixedViewMode() const
+{
+    return m_type != FilterWidgetType::LibraryFilter;
+}
+
+bool FilterWidget::supportsExpansion() const
+{
+    return m_type != FilterWidgetType::CoverFlow;
+}
+
+ExpandedTreeView::ViewMode FilterWidget::defaultViewMode() const
+{
+    switch(m_type) {
+        case FilterWidgetType::LibraryFilter:
+            return ExpandedTreeView::ViewMode::Tree;
+        case FilterWidgetType::AlbumGrid:
+            return ExpandedTreeView::ViewMode::Icon;
+        case FilterWidgetType::CoverFlow:
+            return ExpandedTreeView::ViewMode::CoverFlow;
+    }
+    Q_UNREACHABLE();
 }
 
 Id FilterWidget::group() const
@@ -475,11 +513,23 @@ ScriptContextService* FilterWidget::expansionScriptContext() const
 
 QString FilterWidget::name() const
 {
+    if(m_type == FilterWidgetType::CoverFlow) {
+        return tr("Cover Flow");
+    }
+    if(m_type == FilterWidgetType::AlbumGrid) {
+        return tr("Album Grid");
+    }
     return tr("Library Filter");
 }
 
 QString FilterWidget::layoutName() const
 {
+    if(m_type == FilterWidgetType::CoverFlow) {
+        return u"CoverFlow"_s;
+    }
+    if(m_type == FilterWidgetType::AlbumGrid) {
+        return u"AlbumGrid"_s;
+    }
     return u"LibraryFilter"_s;
 }
 
@@ -623,7 +673,14 @@ void FilterWidget::finalise()
 
     if(!m_columns.empty()) {
         if(m_headerState.isEmpty()) {
-            m_header->setSortIndicator(0, Qt::AscendingOrder);
+            int sortColumn{0};
+            if(hasFixedViewMode()) {
+                const auto artist = std::ranges::find(m_columns, FilterColumnRegistry::AlbumArtist, &FilterColumn::id);
+                if(artist != m_columns.end()) {
+                    sortColumn = static_cast<int>(std::distance(m_columns.begin(), artist));
+                }
+            }
+            m_header->setSortIndicator(sortColumn, Qt::AscendingOrder);
         }
         else {
             traceSortState("Restoring header state");
@@ -656,12 +713,22 @@ void FilterWidget::searchEvent(const SearchRequest& request)
 
 FilterWidget::ConfigData FilterWidget::factoryConfig() const
 {
-    return {};
+    ConfigData config{};
+    if(hasFixedViewMode()) {
+        config.viewMode    = defaultViewMode();
+        config.showSummary = false;
+    }
+    return config;
 }
 
 FilterWidget::ConfigData FilterWidget::defaultConfig() const
 {
     auto config{factoryConfig()};
+
+    if(hasFixedViewMode()) {
+        return readConfig(QJsonObject::fromVariantMap(m_settings->fileValue(layoutName() + u"/Defaults"_s).toMap()),
+                          config);
+    }
 
     config.doubleClickAction = m_settings->fileValue(FilterDoubleClickKey, config.doubleClickAction).toInt();
     config.middleClickAction = m_settings->fileValue(FilterMiddleClickKey, config.middleClickAction).toInt();
@@ -786,6 +853,13 @@ const FilterWidget::ConfigData& FilterWidget::currentConfig() const
 
 void FilterWidget::saveDefaults(const ConfigData& config) const
 {
+    if(hasFixedViewMode()) {
+        QJsonObject layout;
+        saveConfigToLayout(config, layout);
+        m_settings->fileSet(layoutName() + u"/Defaults"_s, layout.toVariantMap());
+        return;
+    }
+
     m_settings->fileSet(FilterDoubleClickKey, config.doubleClickAction);
     m_settings->fileSet(FilterMiddleClickKey, config.middleClickAction);
     m_settings->fileSet(FilterExpansionDoubleClickKey, config.expansionDoubleClickAction);
@@ -867,6 +941,11 @@ void FilterWidget::saveDefaults(const ConfigData& config) const
 
 void FilterWidget::clearSavedDefaults() const
 {
+    if(hasFixedViewMode()) {
+        m_settings->fileRemove(layoutName() + u"/Defaults"_s);
+        return;
+    }
+
     m_settings->fileRemove(FilterDoubleClickKey);
     m_settings->fileRemove(FilterMiddleClickKey);
     m_settings->fileRemove(FilterExpansionDoubleClickKey);
@@ -934,6 +1013,14 @@ void FilterWidget::clearSavedDefaults() const
 void FilterWidget::applyConfig(const ConfigData& config)
 {
     auto validated{config};
+
+    if(hasFixedViewMode()) {
+        validated.viewMode    = defaultViewMode();
+        validated.showSummary = false;
+        if(!supportsExpansion()) {
+            validated.expandGroups = false;
+        }
+    }
 
     validated.coverFlow.frameWidth
         = std::max(validated.artworkHoverFrame.enabled ? validated.artworkHoverFrame.width : 0,
@@ -1158,8 +1245,11 @@ void FilterWidget::applyConfig(const ConfigData& config)
 
 FilterWidget::ConfigData FilterWidget::configFromLayout(const QJsonObject& layout) const
 {
-    ConfigData config{defaultConfig()};
+    return readConfig(layout, defaultConfig());
+}
 
+FilterWidget::ConfigData FilterWidget::readConfig(const QJsonObject& layout, ConfigData config) const
+{
     config.doubleClickAction = layout.value("DoubleClickAction"_L1).toInt(config.doubleClickAction);
     config.middleClickAction = layout.value("MiddleClickAction"_L1).toInt(config.middleClickAction);
     config.expansionDoubleClickAction
@@ -2365,6 +2455,17 @@ void FilterWidget::addDisplayMenu(QMenu* menu)
         config.alternatingRows = checked;
         applyConfig(config);
     });
+
+    if(hasFixedViewMode()) {
+        displayList->setVisible(false);
+        displayCoverFlow->setVisible(false);
+        displaySummary->setVisible(false);
+    }
+    if(!supportsExpansion()) {
+        displayGroup->setVisible(false);
+        expandGroups->setVisible(false);
+        alternatingRows->setVisible(false);
+    }
 
     displayMenu->addActions(displayGroup->actions());
     displayMenu->addSeparator();

@@ -1709,10 +1709,10 @@ QString FilterController::defaultPlaylistName()
     return tr("Filter Results");
 }
 
-FilterWidget* FilterController::createFilter()
+FilterWidget* FilterController::createFilter(FilterWidgetType type)
 {
     auto* widget = new FilterWidget(p->m_actionManager, p->m_columnRegistry, p->m_coreContext, p->m_coverRepository,
-                                    p->m_trackSelection);
+                                    p->m_trackSelection, type);
     p->attachWidget(widget, {});
 
     QObject::connect(widget, &FilterWidget::requestInitialGroup, this, [this, widget]() {

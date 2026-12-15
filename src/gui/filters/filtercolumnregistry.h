@@ -34,6 +34,9 @@ class FYGUI_EXPORT FilterColumnRegistry : public ItemRegistry<FilterColumn>
     Q_OBJECT
 
 public:
+    static constexpr int AlbumArtist = 1;
+    static constexpr int Album       = 3;
+
     explicit FilterColumnRegistry(SettingsManager* settings, QObject* parent = nullptr);
 
 Q_SIGNALS:

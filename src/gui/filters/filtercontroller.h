@@ -45,6 +45,13 @@ class FilterColumnRegistry;
 class FilterWidget;
 class TrackListWidget;
 
+enum class FilterWidgetType : uint8_t
+{
+    LibraryFilter = 0,
+    CoverFlow,
+    AlbumGrid,
+};
+
 struct FilterGroup
 {
     Id id;
@@ -73,7 +80,7 @@ public:
     [[nodiscard]] FilterColumnRegistry* columnRegistry() const;
     static QString defaultPlaylistName();
 
-    FilterWidget* createFilter();
+    FilterWidget* createFilter(FilterWidgetType type = FilterWidgetType::LibraryFilter);
     TrackListWidget* createTrackList(PlaylistWidget* playlistWidget);
 
     [[nodiscard]] bool haveUngroupedFilters() const;

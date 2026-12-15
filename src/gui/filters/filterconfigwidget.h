@@ -25,13 +25,16 @@
 
 #include <gui/configdialog.h>
 
+#include <memory>
+
 class QCheckBox;
 class QComboBox;
-class QGroupBox;
 class QLineEdit;
 class QPushButton;
 class QSpinBox;
-class QRadioButton;
+class QTabWidget;
+class QVBoxLayout;
+class QGridLayout;
 
 namespace Fooyin {
 class BackgroundConfigWidget;
@@ -49,6 +52,7 @@ class FYGUI_EXPORT FilterConfigDialog : public WidgetConfigDialog<FilterWidget, 
 public:
     explicit FilterConfigDialog(FilterWidget* filterWidget, FilterColumnRegistry* columnRegistry,
                                 QWidget* parent = nullptr);
+    ~FilterConfigDialog() override;
 
 protected:
     [[nodiscard]] FilterWidget::ConfigData config() const override;
@@ -57,7 +61,39 @@ protected:
                              const FilterWidget::ConfigData& current) override;
 
 private:
+    struct LibraryControls;
+    struct MarginControls;
+    struct GridControls;
+
+    struct GeneralTab
+    {
+        QGridLayout* layout;
+        QWidget* actions;
+        QWidget* results;
+    };
+
+    void setupLibraryFilter(QTabWidget* tabs);
+    void setupAlbumGrid(QTabWidget* tabs);
+    void setupCoverFlow(QTabWidget* tabs);
+
+    GeneralTab createGeneralTab(QTabWidget* tabs);
+    void addExpansionTab(QTabWidget* tabs);
+    QWidget* createBackgroundTab(Qt::Orientation orientation);
+    QWidget* createDisplayOptions();
+    QWidget* createHighlightingGroup();
+    QWidget* createGapsGroup();
+    QWidget* createCaptionsGroup();
+    QVBoxLayout* createSizeLayout();
+    QWidget* createImageGroup();
+
+    [[nodiscard]] ExpandedTreeView::ViewMode viewMode() const;
+    [[nodiscard]] ExpandedTreeView::CaptionDisplay captionDisplay() const;
+    void updateArtworkControls();
     void setupConnections();
+
+    FilterWidget::ConfigData m_loadedConfig;
+    std::unique_ptr<LibraryControls> m_library;
+    std::unique_ptr<GridControls> m_grid;
 
     FilterWidget* m_filterWidget;
     ExpansionConfigWidget* m_expansionConfig;
@@ -77,47 +113,21 @@ private:
     QLineEdit* m_playlistName;
     QCheckBox* m_restoreState;
 
-    QRadioButton* m_columnsMode;
-    QRadioButton* m_coverFlowMode;
-    QRadioButton* m_artworkBottomMode;
-    QRadioButton* m_artworkRightMode;
-    QRadioButton* m_artworkOverlayMode;
-    QRadioButton* m_artworkNoLabelsMode;
-    QCheckBox* m_overlayCaptionsOnInteraction;
+    QComboBox* m_captionPosition;
     QComboBox* m_coverType;
     QComboBox* m_coverSource;
-    QCheckBox* m_showSummary;
     QCheckBox* m_showHeader;
     QCheckBox* m_showScrollbar;
-    QCheckBox* m_alternatingRows;
-    QCheckBox* m_overrideRowHeight;
-    QSpinBox* m_rowHeight;
     QSpinBox* m_iconWidth;
     QSpinBox* m_iconHeight;
-    QCheckBox* m_autoFitArtwork;
-    QComboBox* m_artworkScaling;
-    QSpinBox* m_iconHorizontalGap;
-    QSpinBox* m_iconVerticalGap;
-    QCheckBox* m_overrideGridMargins;
-    QSpinBox* m_gridLeftMargin;
-    QSpinBox* m_gridTopMargin;
-    QSpinBox* m_gridRightMargin;
-    QSpinBox* m_gridBottomMargin;
     QSpinBox* m_artworkCornerRadius;
-    QGroupBox* m_artworkFrames;
-    QCheckBox* m_highlightHoveredCaptions;
+    QWidget* m_artworkFrames;
     QCheckBox* m_artworkHoverFrame;
     QSpinBox* m_artworkHoverFrameWidth;
     ColourButton* m_artworkHoverFrameColour;
-    QCheckBox* m_highlightSelectedCaptions;
     QCheckBox* m_artworkSelectionFrame;
     QSpinBox* m_artworkSelectionFrameWidth;
     ColourButton* m_artworkSelectionFrameColour;
-    QCheckBox* m_overrideArtworkMargins;
-    QSpinBox* m_artworkLeftMargin;
-    QSpinBox* m_artworkTopMargin;
-    QSpinBox* m_artworkRightMargin;
-    QSpinBox* m_artworkBottomMargin;
     BackgroundConfigWidget* m_background;
     QPushButton* m_manageColumns;
 };

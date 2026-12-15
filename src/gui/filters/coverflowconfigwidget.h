@@ -23,8 +23,11 @@
 
 #include <QWidget>
 
+#include <array>
 #include <vector>
 
+class QHBoxLayout;
+class QGridLayout;
 class QSpinBox;
 class QCheckBox;
 class QComboBox;
@@ -40,7 +43,19 @@ class CoverFlowConfigWidget : public QWidget
     Q_OBJECT
 
 public:
-    explicit CoverFlowConfigWidget(QWidget* parent = nullptr);
+    struct Pages
+    {
+        QHBoxLayout* arrangement;
+        QHBoxLayout* appearance;
+        QGridLayout* scrolling;
+        QSpinBox* width;
+        QSpinBox* height;
+        QComboBox* type;
+        QComboBox* source;
+        QSpinBox* radius;
+    };
+
+    explicit CoverFlowConfigWidget(QWidget* parent, Pages pages = {});
 
     [[nodiscard]] CoverFlowSettings settings() const;
     void setSettings(const CoverFlowSettings& settings);
@@ -54,6 +69,16 @@ Q_SIGNALS:
     void settingsChanged();
 
 private:
+    struct ControlGroup;
+
+    void setupControls(const Pages& pages);
+    void setupArrangement(ControlGroup& group);
+    void setupDepthEffects(ControlGroup& group);
+    void setupScrolling(ControlGroup& group);
+    void setupArtwork(ControlGroup& group, const Pages& pages);
+    void setupLabels(ControlGroup& group);
+    void setupReflection(ControlGroup& group);
+    void alignGroups(const Pages& pages, const std::vector<QGridLayout*>& groups) const;
     void setupPreview();
     void updateControls();
 
@@ -69,9 +94,14 @@ private:
         QCheckBox* editor;
     };
 
+    const bool m_previewOnly;
     ExpandedTreeView* m_preview;
     QComboBox* m_style;
     QComboBox* m_labelPosition;
+    QSpinBox* m_animationDuration;
+    QSpinBox* m_labelSpacing;
+    QCheckBox* m_overlayLabels;
+    std::array<QSpinBox*, 3> m_reflectionFields;
     std::vector<IntegerControl> m_integerControls;
     std::vector<BooleanControl> m_booleanControls;
     bool m_updating;

@@ -34,6 +34,7 @@
 #include <QEvent>
 #include <QGridLayout>
 #include <QGroupBox>
+#include <QHBoxLayout>
 #include <QLabel>
 #include <QPushButton>
 #include <QScrollArea>
@@ -95,16 +96,16 @@ ExpansionConfigWidget::ExpansionConfigWidget(FilterWidget* filterWidget, QWidget
     auto* appearancePage = new QWidget(expansionTabs);
     auto* scriptsPage    = new QWidget(expansionTabs);
 
+    auto* colourGroup  = new QGroupBox(tr("Colour"), this);
+    auto* colourLayout = new QHBoxLayout(colourGroup);
+    colourLayout->addWidget(m_expansionBackgroundColour, 1);
+    colourLayout->addStretch(2);
+
     auto* backgroundPage   = new QWidget(expansionTabs);
     auto* backgroundLayout = new QGridLayout(backgroundPage);
-
-    int row{0};
-    backgroundLayout->addWidget(Gui::createSectionHeader(tr("Colour"), backgroundPage), row++, 0, 1, 2);
-    backgroundLayout->addWidget(m_expansionBackgroundColour, row++, 0);
-    backgroundLayout->addWidget(m_expansionBackground, row, 0, 1, 2);
-    backgroundLayout->setColumnStretch(0, 1);
-    backgroundLayout->setColumnStretch(1, 2);
-    backgroundLayout->setRowStretch(row, 1);
+    backgroundLayout->addWidget(colourGroup, 0, 0);
+    backgroundLayout->addWidget(m_expansionBackground, 1, 0);
+    backgroundLayout->setRowStretch(1, 1);
 
     expansionTabs->addTab(generalPage, tr("General"));
     expansionTabs->addTab(artworkPage, tr("Artwork"));
@@ -122,7 +123,7 @@ ExpansionConfigWidget::ExpansionConfigWidget(FilterWidget* filterWidget, QWidget
     auto* subheaderTab    = new QWidget(scriptEditors);
     auto* subheaderLayout = new QGridLayout(subheaderTab);
 
-    row = 0;
+    int row{0};
     subheaderLayout->addWidget(new QLabel(tr("Grouping script") + u":"_s, subheaderTab), row, 0);
     subheaderLayout->addWidget(new QLabel(tr("Display script") + u":"_s, subheaderTab), row++, 1);
     subheaderLayout->addWidget(m_groupByScript, row, 0);
@@ -195,58 +196,72 @@ ExpansionConfigWidget::ExpansionConfigWidget(FilterWidget* filterWidget, QWidget
     auto* artworkSizeLabel = new QLabel(tr("Artwork size") + u":"_s, artworkPage);
     artworkSizeLabel->setBuddy(m_expansionArtworkSize);
 
+    const auto addGroup = [](QGridLayout* page, const QString& title, int column) {
+        auto* group = new QGroupBox(title, page->parentWidget());
+        page->addWidget(group, 0, column);
+        page->setColumnStretch(column, 1);
+        return new QGridLayout(group);
+    };
+
     auto* artworkLayout = new QGridLayout(artworkPage);
+    artworkLayout->setContentsMargins({});
 
-    row = 0;
-    artworkLayout->addWidget(Gui::createSectionHeader(tr("Display"), artworkPage), row++, 0, 1, 3);
-    artworkLayout->addWidget(m_expandedArtwork, row++, 0, 1, 3);
-    artworkLayout->addWidget(new QLabel(tr("Artwork position") + u":"_s, artworkPage), row, 0);
-    artworkLayout->addWidget(m_expansionArtworkPosition, row++, 1);
-    artworkLayout->addWidget(artworkSizeLabel, row, 0);
-    artworkLayout->addWidget(m_expansionArtworkSize, row++, 1);
+    auto* display = addGroup(artworkLayout, tr("Display"), 0);
+    row           = 0;
+    display->addWidget(m_expandedArtwork, row++, 0, 1, -1);
+    display->addWidget(new QLabel(tr("Artwork position") + u":"_s, artworkPage), row, 0);
+    display->addWidget(m_expansionArtworkPosition, row++, 1);
+    display->addWidget(artworkSizeLabel, row, 0);
+    display->addWidget(m_expansionArtworkSize, row++, 1);
+    display->setRowStretch(row, 1);
 
-    row = 0;
-    artworkLayout->addWidget(Gui::createSectionHeader(tr("Margins"), artworkPage), row++, 3, 1, 5);
-    artworkLayout->addWidget(new QLabel(tr("Left") + u":"_s, artworkPage), row, 3);
-    artworkLayout->addWidget(m_expansionArtworkLeftMargin, row, 4);
-    artworkLayout->addWidget(new QLabel(tr("Right") + u":"_s, artworkPage), row, 5);
-    artworkLayout->addWidget(m_expansionArtworkRightMargin, row++, 6);
-    artworkLayout->addWidget(new QLabel(tr("Top") + u":"_s, artworkPage), row, 3);
-    artworkLayout->addWidget(m_expansionArtworkTopMargin, row, 4);
-    artworkLayout->addWidget(new QLabel(tr("Bottom") + u":"_s, artworkPage), row, 5);
-    artworkLayout->addWidget(m_expansionArtworkBottomMargin, row++, 6);
-    artworkLayout->addWidget(m_expansionArtworkAutoMargins, row++, 3, 1, 5);
+    auto* margins = addGroup(artworkLayout, tr("Margins"), 1);
+    row           = 0;
+    margins->addWidget(new QLabel(tr("Left") + u":"_s, artworkPage), row, 0);
+    margins->addWidget(m_expansionArtworkLeftMargin, row, 1);
+    margins->addWidget(new QLabel(tr("Right") + u":"_s, artworkPage), row, 2);
+    margins->addWidget(m_expansionArtworkRightMargin, row++, 3);
+    margins->addWidget(new QLabel(tr("Top") + u":"_s, artworkPage), row, 0);
+    margins->addWidget(m_expansionArtworkTopMargin, row, 1);
+    margins->addWidget(new QLabel(tr("Bottom") + u":"_s, artworkPage), row, 2);
+    margins->addWidget(m_expansionArtworkBottomMargin, row++, 3);
+    margins->addWidget(m_expansionArtworkAutoMargins, row++, 0, 1, -1);
+    margins->setColumnStretch(1, 1);
+    margins->setColumnStretch(3, 1);
+    margins->setRowStretch(row, 1);
 
-    row = 0;
-    artworkLayout->addWidget(Gui::createSectionHeader(tr("Reflection"), artworkPage), row++, 8, 1, 3);
-    artworkLayout->addWidget(m_expansionArtworkReflection, row++, 8, 1, 3);
-    artworkLayout->addWidget(new QLabel(tr("Height") + u":"_s, artworkPage), row, 8);
-    artworkLayout->addWidget(m_expansionArtworkReflectionHeight, row++, 9);
-    artworkLayout->addWidget(new QLabel(tr("Opacity") + u":"_s, artworkPage), row, 8);
-    artworkLayout->addWidget(m_expansionArtworkReflectionOpacity, row++, 9);
-    artworkLayout->addWidget(new QLabel(tr("Gap below artwork") + u":"_s, artworkPage), row, 8);
-    artworkLayout->addWidget(m_expansionArtworkReflectionGap, row++, 9);
-    artworkLayout->setColumnStretch(2, 1);
-    artworkLayout->setColumnStretch(7, 1);
-    artworkLayout->setRowStretch(row, 1);
+    auto* reflection = addGroup(artworkLayout, tr("Reflection"), 2);
+    row              = 0;
+    reflection->addWidget(m_expansionArtworkReflection, row++, 0, 1, -1);
+    reflection->addWidget(new QLabel(tr("Height") + u":"_s, artworkPage), row, 0);
+    reflection->addWidget(m_expansionArtworkReflectionHeight, row++, 1);
+    reflection->addWidget(new QLabel(tr("Opacity") + u":"_s, artworkPage), row, 0);
+    reflection->addWidget(m_expansionArtworkReflectionOpacity, row++, 1);
+    reflection->addWidget(new QLabel(tr("Gap below artwork") + u":"_s, artworkPage), row, 0);
+    reflection->addWidget(m_expansionArtworkReflectionGap, row++, 1);
+    reflection->setRowStretch(row, 1);
 
     auto* appearanceLayout = new QGridLayout(appearancePage);
+    appearanceLayout->setContentsMargins({});
 
-    row = 0;
-    appearanceLayout->addWidget(Gui::createSectionHeader(tr("Animation"), appearancePage), row++, 0, 1, 3);
-    appearanceLayout->addWidget(m_expansionAnimated, row++, 0, 1, 3);
-    appearanceLayout->addWidget(new QLabel(tr("Duration") + u":"_s, appearancePage), row, 0);
-    appearanceLayout->addWidget(m_expansionAnimationDuration, row++, 1);
+    auto* animation = addGroup(appearanceLayout, tr("Animation"), 0);
+    row             = 0;
+    animation->addWidget(m_expansionAnimated, row++, 0, 1, -1);
+    animation->addWidget(new QLabel(tr("Duration") + u":"_s, appearancePage), row, 0);
+    animation->addWidget(m_expansionAnimationDuration, row++, 1);
+    animation->setColumnStretch(1, 1);
+    animation->setRowStretch(row, 1);
 
-    row = 0;
-    appearanceLayout->addWidget(Gui::createSectionHeader(tr("Track rows"), appearancePage), row++, 3, 1, 3);
-    appearanceLayout->addWidget(m_expansionAlternatingRows, row++, 3, 1, 3);
-    appearanceLayout->addWidget(Gui::createSectionHeader(tr("Playing track"), appearancePage), row++, 3, 1, 3);
-    appearanceLayout->addWidget(m_expansionPlayingRowBrush, row++, 3, 1, 3);
-    appearanceLayout->addWidget(m_expansionPlayingRowFont, row++, 3, 1, 3);
-    appearanceLayout->setColumnStretch(2, 1);
-    appearanceLayout->setColumnStretch(5, 1);
-    appearanceLayout->setRowStretch(row, 1);
+    auto* trackRows = addGroup(appearanceLayout, tr("Track rows"), 1);
+    row             = 0;
+    trackRows->addWidget(m_expansionAlternatingRows, row++, 0, 1, -1);
+    trackRows->setRowStretch(row, 1);
+
+    auto* playingTrack = addGroup(appearanceLayout, tr("Playing track"), 2);
+    row                = 0;
+    playingTrack->addWidget(m_expansionPlayingRowBrush, row++, 0, 1, -1);
+    playingTrack->addWidget(m_expansionPlayingRowFont, row++, 0, 1, -1);
+    playingTrack->setRowStretch(row, 1);
 
     m_expansionMaximumColumns->setRange(0, 999);
     m_expansionMaximumColumns->setSpecialValueText(tr("Unlimited"));
@@ -278,28 +293,29 @@ ExpansionConfigWidget::ExpansionConfigWidget(FilterWidget* filterWidget, QWidget
     m_expansionAnimationDuration->setSuffix(u" ms"_s);
 
     auto* generalPageLayout = new QGridLayout(generalPage);
+    generalPageLayout->setContentsMargins({});
 
-    row = 0;
-    generalPageLayout->addWidget(Gui::createSectionHeader(tr("Expansion"), generalPage), row++, 0, 1, 3);
-    generalPageLayout->addWidget(m_expandGroups, row++, 0, 1, 3);
-    generalPageLayout->addWidget(new QLabel(tr("Position") + u":"_s, generalPage), row, 0);
-    generalPageLayout->addWidget(m_expansionPosition, row++, 1);
-    generalPageLayout->addWidget(m_expansionCloseButton, row++, 0, 1, 3);
-    generalPageLayout->addWidget(m_expansionMatchGridMargins, row++, 0, 1, 3);
-    generalPageLayout->setColumnStretch(2, 1);
-    generalPageLayout->setRowStretch(row, 1);
+    auto* expansion = addGroup(generalPageLayout, tr("Expansion"), 0);
+    row             = 0;
+    expansion->addWidget(m_expandGroups, row++, 0, 1, -1);
+    expansion->addWidget(new QLabel(tr("Position") + u":"_s, generalPage), row, 0);
+    expansion->addWidget(m_expansionPosition, row++, 1);
+    expansion->addWidget(m_expansionCloseButton, row++, 0, 1, -1);
+    expansion->addWidget(m_expansionMatchGridMargins, row++, 0, 1, -1);
+    expansion->setColumnStretch(1, 1);
+    expansion->setRowStretch(row, 1);
 
-    row = 0;
-    generalPageLayout->addWidget(Gui::createSectionHeader(tr("Columns"), generalPage), row++, 3, 1, 3);
-    generalPageLayout->addWidget(new QLabel(tr("Maximum number of columns") + u":"_s, generalPage), row, 3);
-    generalPageLayout->addWidget(m_expansionMaximumColumns, row++, 4);
-    generalPageLayout->addWidget(new QLabel(tr("Minimum rows per column") + u":"_s, generalPage), row, 3);
-    generalPageLayout->addWidget(m_expansionMinimumRows, row++, 4);
-    generalPageLayout->addWidget(new QLabel(tr("Column sizing") + u":"_s, generalPage), row, 3);
-    generalPageLayout->addWidget(m_expansionColumnSizing, row++, 4);
-    generalPageLayout->addWidget(new QLabel(tr("Minimum column width") + u":"_s, generalPage), row, 3);
-    generalPageLayout->addWidget(m_expansionMinimumColumnWidth, row++, 4);
-    generalPageLayout->setColumnStretch(6, 1);
+    auto* columns = addGroup(generalPageLayout, tr("Columns"), 1);
+    row           = 0;
+    columns->addWidget(new QLabel(tr("Maximum number of columns") + u":"_s, generalPage), row, 0);
+    columns->addWidget(m_expansionMaximumColumns, row++, 1);
+    columns->addWidget(new QLabel(tr("Minimum rows per column") + u":"_s, generalPage), row, 0);
+    columns->addWidget(m_expansionMinimumRows, row++, 1);
+    columns->addWidget(new QLabel(tr("Column sizing") + u":"_s, generalPage), row, 0);
+    columns->addWidget(m_expansionColumnSizing, row++, 1);
+    columns->addWidget(new QLabel(tr("Minimum column width") + u":"_s, generalPage), row, 0);
+    columns->addWidget(m_expansionMinimumColumnWidth, row++, 1);
+    columns->setRowStretch(row, 1);
 
     auto* previewGroup  = new QGroupBox(tr("Preview"), this);
     auto* previewScroll = new QScrollArea(previewGroup);
