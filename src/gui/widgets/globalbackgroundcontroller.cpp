@@ -22,7 +22,10 @@
 #include "backgroundrenderer.h"
 #include "internalguisettings.h"
 
+#include <gui/guiconstants.h>
 #include <gui/widgets/backgroundimagesource.h>
+#include <utils/id.h>
+#include <utils/settings/settingsdialogcontroller.h>
 #include <utils/settings/settingsmanager.h>
 
 #include <QEvent>
@@ -39,6 +42,7 @@ GlobalBackgroundController::GlobalBackgroundController(QWidget* window, CoverPro
                                                        SettingsManager* settings)
     : QObject{window}
     , m_window{window}
+    , m_settings{settings}
     , m_source{new BackgroundImageSource(coverProvider, playerController, selectionController, this)}
     , m_renderer{new BackgroundRenderer(this)}
     , m_useSharedBase{false}
@@ -79,6 +83,11 @@ GlobalBackgroundController* GlobalBackgroundController::forWidget(const QWidget*
 bool GlobalBackgroundController::hasImage() const
 {
     return m_renderer->hasImage();
+}
+
+void GlobalBackgroundController::openSettings()
+{
+    m_settings->settingsDialog()->openAtPage(Constants::Page::InterfaceBackground);
 }
 
 void GlobalBackgroundController::draw(QPainter& painter, const QWidget* viewport)

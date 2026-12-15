@@ -43,7 +43,7 @@ public:
     static GlobalBackgroundController* forWidget(const QWidget* widget);
 
     [[nodiscard]] bool hasImage() const;
-
+    void openSettings();
     void draw(QPainter& painter, const QWidget* viewport);
 
     bool eventFilter(QObject* watched, QEvent* event) override;
@@ -53,6 +53,7 @@ Q_SIGNALS:
 
 private:
     QWidget* m_window;
+    SettingsManager* m_settings;
     BackgroundImageSource* m_source;
     BackgroundRenderer* m_renderer;
     bool m_useSharedBase;

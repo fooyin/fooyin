@@ -20,6 +20,7 @@
 #include <gui/widgets/backgroundconfigwidget.h>
 
 #include "artwork/artworksourcepreference.h"
+#include "globalbackgroundcontroller.h"
 #include "pixmapfadecontroller.h"
 
 #include <core/track.h>
@@ -28,6 +29,7 @@
 #include <gui/iconloader.h>
 #include <gui/widgets/hintlabel.h>
 #include <gui/widgets/slidereditor.h>
+#include <utils/utils.h>
 
 #include <QAction>
 #include <QBoxLayout>
@@ -38,8 +40,10 @@
 #include <QGroupBox>
 #include <QLabel>
 #include <QLineEdit>
+#include <QMainWindow>
 #include <QSignalBlocker>
 #include <QSpinBox>
+#include <QToolButton>
 
 using namespace Qt::StringLiterals;
 
@@ -64,6 +68,7 @@ public:
               BackgroundConfigWidget::tr("Uses the image and appearance settings from Interface → "
                                          "Background, aligned across the main window."),
               self)}
+        , m_globalSettings{new QToolButton(self)}
         , m_backgroundCoverTypeLabel{new QLabel(BackgroundConfigWidget::tr("Artwork type") + u":"_s, self)}
         , m_backgroundCoverType{new QComboBox(self)}
         , m_coverSourceLabel{new QLabel(BackgroundConfigWidget::tr("Artwork source") + u":"_s, self)}
@@ -128,6 +133,7 @@ public:
                                == BackgroundImageScaling::OriginalSize;
 
         m_globalHint->setVisible(globalImage);
+        m_globalSettings->setVisible(globalImage);
         m_backgroundCoverTypeLabel->setVisible(albumCover);
         m_backgroundCoverType->setVisible(albumCover);
         m_coverSourceLabel->setVisible(albumCover);
@@ -152,6 +158,7 @@ public:
     QGridLayout* m_sourceLayout{nullptr};
     QComboBox* m_backgroundImage;
     QLabel* m_globalHint;
+    QToolButton* m_globalSettings;
     QLabel* m_backgroundCoverTypeLabel;
     QComboBox* m_backgroundCoverType;
     QLabel* m_coverSourceLabel;
@@ -183,6 +190,16 @@ BackgroundConfigWidget::BackgroundConfigWidget(Qt::Orientation orientation, QWid
     p->m_customImage->addAction(browseAction, QLineEdit::TrailingPosition);
 
     p->m_globalHint->setWordWrap(true);
+
+    p->m_globalSettings->setToolTip(tr("Open global background settings"));
+    Gui::setThemeIcon(p->m_globalSettings, Constants::Icons::Settings);
+    const auto* window     = Utils::getMainWindow();
+    const auto* controller = window ? GlobalBackgroundController::forWidget(window) : nullptr;
+    p->m_globalSettings->setEnabled(controller != nullptr);
+    if(controller) {
+        QObject::connect(p->m_globalSettings, &QToolButton::clicked, controller,
+                         &GlobalBackgroundController::openSettings);
+    }
 
     addComboItem(p->m_backgroundImage, tr("No background image"), static_cast<int>(BackgroundImageMode::None));
     addComboItem(p->m_backgroundImage, tr("Track artwork"), static_cast<int>(BackgroundImageMode::AlbumCover),
@@ -270,8 +287,13 @@ BackgroundConfigWidget::BackgroundConfigWidget(Qt::Orientation orientation, QWid
     };
 
     section(tr("Image source"));
+    auto* sourceLayout = new QGridLayout();
+    sourceLayout->addWidget(p->m_backgroundImage, 0, 0);
+    sourceLayout->addWidget(p->m_globalSettings, 0, 1);
+    sourceLayout->setColumnStretch(0, 1);
+
     backgroundLayout->addWidget(new QLabel(tr("Source") + u":"_s, this), row, 0);
-    backgroundLayout->addWidget(p->m_backgroundImage, row++, 1);
+    backgroundLayout->addLayout(sourceLayout, row++, 1);
     backgroundLayout->addWidget(p->m_globalHint, row++, 0, 1, 2);
     backgroundLayout->addWidget(p->m_backgroundCoverTypeLabel, row, 0);
     backgroundLayout->addWidget(p->m_backgroundCoverType, row++, 1);
