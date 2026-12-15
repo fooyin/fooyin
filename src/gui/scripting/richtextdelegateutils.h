@@ -46,6 +46,7 @@ using PreparedTextLines = std::vector<PreparedTextLine>;
 
 PreparedTextLines prepareTextLines(const QStyleOptionViewItem& option, int maxWidth, const RichText& richText);
 QSize richTextNaturalSize(const QStyleOptionViewItem& option, const RichText& richText);
+QSize textSizeHintWithIcon(const QStyleOptionViewItem& option, const QSize& textSize);
 void drawPreparedTextLines(QPainter* painter, const QRect& rect, const PreparedTextLines& lines,
                            Qt::Alignment alignment);
 } // namespace Fooyin::Utils

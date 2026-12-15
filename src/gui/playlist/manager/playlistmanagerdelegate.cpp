@@ -19,6 +19,8 @@
 
 #include "playlistmanagerdelegate.h"
 
+#include "scripting/richtextdelegateutils.h"
+
 #include <gui/guiutils.h>
 #include <gui/iconloader.h>
 
@@ -33,6 +35,7 @@ void PlaylistManagerDelegate::paint(QPainter* painter, const QStyleOptionViewIte
 {
     QStyleOptionViewItem opt{option};
     initStyleOption(&opt, index);
+    opt.decorationSize.setHeight(std::min(opt.decorationSize.height(), opt.rect.height()));
 
     const QStyle* style  = opt.widget ? opt.widget->style() : QApplication::style();
     const QRect textRect = Gui::itemViewTextRect(opt);
@@ -47,6 +50,13 @@ void PlaylistManagerDelegate::paint(QPainter* painter, const QStyleOptionViewIte
 
     style->drawItemText(painter, textRect, opt.displayAlignment, opt.palette, opt.state.testFlag(QStyle::State_Enabled),
                         text, textRole);
+}
+
+QSize PlaylistManagerDelegate::sizeHint(const QStyleOptionViewItem& option, const QModelIndex& index) const
+{
+    QStyleOptionViewItem opt{option};
+    initStyleOption(&opt, index);
+    return Utils::textSizeHintWithIcon(opt, {});
 }
 
 void PlaylistManagerDelegate::updateEditorGeometry(QWidget* editor, const QStyleOptionViewItem& option,

@@ -131,6 +131,19 @@ QSize richTextNaturalSize(const QStyleOptionViewItem& option, const RichText& ri
     return size;
 }
 
+QSize textSizeHintWithIcon(const QStyleOptionViewItem& option, const QSize& textSize)
+{
+    QSize size = Gui::itemViewTextSizeHint(option, textSize);
+    if(!option.icon.isNull()) {
+        // Reserve the icon's width without letting the style's decoration margins change the row height
+        QStyleOptionViewItem textOnly{option};
+        textOnly.features.setFlag(QStyleOptionViewItem::HasDecoration, false);
+        textOnly.icon = {};
+        size.setHeight(Gui::itemViewTextSizeHint(textOnly, textSize).height());
+    }
+    return size;
+}
+
 void drawPreparedTextLines(QPainter* painter, const QRect& rect, const PreparedTextLines& lines,
                            Qt::Alignment alignment)
 {

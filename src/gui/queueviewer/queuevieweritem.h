@@ -39,6 +39,7 @@ public:
         Track,
         QueueItemId,
         IsExcluded,
+        ShowArtwork,
     };
 
     QueueViewerItem() = default;

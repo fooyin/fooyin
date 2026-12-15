@@ -29,7 +29,7 @@
 #include <QAbstractFileIconProvider>
 #include <QFileInfo>
 #include <QFileSystemModel>
-#include <QPixmap>
+#include <QIcon>
 #include <algorithm>
 
 using namespace Qt::StringLiterals;
@@ -195,9 +195,9 @@ QVariant DirProxyModel::data(const QModelIndex& proxyIndex, int role) const
         if(role == Qt::DecorationRole && isPlayingCell) {
             switch(m_playingState) {
                 case Player::PlayState::Playing:
-                    return Gui::pixmapFromTheme(Constants::Icons::Play);
+                    return Gui::iconFromTheme(Constants::Icons::Play);
                 case Player::PlayState::Paused:
-                    return Gui::pixmapFromTheme(Constants::Icons::Pause);
+                    return Gui::iconFromTheme(Constants::Icons::Pause);
                 case Player::PlayState::Stopped:
                     break;
             }

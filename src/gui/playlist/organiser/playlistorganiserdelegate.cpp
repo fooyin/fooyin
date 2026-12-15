@@ -42,6 +42,7 @@ void PlaylistOrganiserDelegate::paint(QPainter* painter, const QStyleOptionViewI
     QStyleOptionViewItem opt{option};
     initStyleOption(&opt, index);
     opt.decorationSize = option.decorationSize;
+    opt.decorationSize.setHeight(std::min(opt.decorationSize.height(), opt.rect.height()));
 
     const QStyle* style = option.widget ? option.widget->style() : QApplication::style();
     opt.text.clear();
@@ -119,6 +120,6 @@ QSize PlaylistOrganiserDelegate::sizeHint(const QStyleOptionViewItem& option, co
                                 + (rightSize.width() > 0 ? textGap + RightContentPadding : 0),
                             std::max(leftSize.height(), rightSize.height())};
 
-    return Gui::itemViewTextSizeHint(opt, contentSize);
+    return Utils::textSizeHintWithIcon(opt, contentSize);
 }
 } // namespace Fooyin

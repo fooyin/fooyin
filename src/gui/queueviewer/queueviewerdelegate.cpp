@@ -37,7 +37,10 @@ void QueueViewerDelegate::paint(QPainter* painter, const QStyleOptionViewItem& o
 {
     QStyleOptionViewItem opt{option};
     initStyleOption(&opt, index);
-    opt.decorationSize         = option.decorationSize;
+    opt.decorationSize = option.decorationSize;
+    if(!opt.icon.isNull() && !index.data(QueueViewerItem::ShowArtwork).toBool()) {
+        opt.decorationSize.setHeight(std::min(opt.decorationSize.height(), opt.rect.height()));
+    }
     opt.showDecorationSelected = true;
     opt.text.clear();
 
@@ -107,7 +110,8 @@ QSize QueueViewerDelegate::sizeHint(const QStyleOptionViewItem& option, const QM
     const QSize textSize{leftSize.width() + rightSize.width() + (rightSize.width() > 0 ? textGap + TextElideMargin : 0),
                          std::max(leftSize.height(), rightSize.height())};
 
-    return Gui::itemViewTextSizeHint(opt, textSize);
+    return index.data(QueueViewerItem::ShowArtwork).toBool() ? Gui::itemViewTextSizeHint(opt, textSize)
+                                                             : Utils::textSizeHintWithIcon(opt, textSize);
 }
 
 void QueueViewerDelegate::setArtworkCornerRadius(int radius)

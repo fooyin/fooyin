@@ -20,6 +20,7 @@
 #include "librarytreedelegate.h"
 
 #include "librarytreeitem.h"
+#include "scripting/richtextdelegateutils.h"
 
 #include <gui/guiutils.h>
 #include <gui/iconloader.h>
@@ -220,7 +221,8 @@ void LibraryTreeDelegate::paint(QPainter* painter, const QStyleOptionViewItem& o
     WidgetBackground::clearDelegateBackground(opt);
 
     const bool isPlaying = index.data(LibraryTreeItem::IsPlaying).toBool();
-    opt.decorationSize = isPlaying ? QSize{opt.fontMetrics.height(), opt.fontMetrics.height()} : option.decorationSize;
+    const int iconSize   = opt.fontMetrics.height();
+    opt.decorationSize   = isPlaying ? QSize{iconSize, std::min(iconSize, opt.rect.height())} : option.decorationSize;
 
     const auto decPos = index.data(LibraryTreeItem::Role::DecorationPosition).value<QStyleOptionViewItem::Position>();
     if(!opt.icon.isNull()) {
@@ -324,8 +326,8 @@ QSize LibraryTreeDelegate::sizeHint(const QStyleOptionViewItem& option, const QM
     const QStyle* style  = opt.widget ? opt.widget->style() : QApplication::style();
     const int textGap    = style->pixelMetric(QStyle::PM_FocusFrameHMargin, nullptr, opt.widget) * 2;
     const QSize textSize = richTextSize(opt, index, textGap);
-    QSize size           = Gui::itemViewTextSizeHint(opt, textSize);
 
+    QSize size = isPlaying ? Utils::textSizeHintWithIcon(opt, textSize) : Gui::itemViewTextSizeHint(opt, textSize);
     const QSize sizeHint = index.data(Qt::SizeHintRole).toSize();
     if(sizeHint.height() > 0) {
         size.setHeight(sizeHint.height());
