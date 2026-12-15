@@ -815,6 +815,10 @@ set(SOURCES
     verification/verificationcontroller.cpp
     verification/verificationcontroller.h
     widgetfilter.cpp
+    widgetmigration.cpp
+    widgetmigration.h
+    widgetpresets.cpp
+    widgetpresets.h
     widgetprovider.cpp
     widgets.cpp
     widgets.h

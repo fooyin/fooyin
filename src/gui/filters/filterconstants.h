@@ -24,6 +24,8 @@
 #include <gui/widgets/expandedtreeview.h>
 
 namespace Fooyin::Filters::Constants {
+constexpr auto DisplayKey = u"Filters/Display";
+
 constexpr int minimumIconSize(ExpandedTreeView::ViewMode mode, ExpandedTreeView::CaptionDisplay captions)
 {
     return mode == ExpandedTreeView::ViewMode::Icon

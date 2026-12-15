@@ -55,15 +55,12 @@ public:
         QSpinBox* radius;
     };
 
-    explicit CoverFlowConfigWidget(QWidget* parent, Pages pages = {});
+    explicit CoverFlowConfigWidget(QWidget* parent, const Pages& pages);
 
     [[nodiscard]] CoverFlowSettings settings() const;
     void setSettings(const CoverFlowSettings& settings);
     void setArtworkSettings(const QSize& size, int cornerRadius);
     void setArtworkFrames(const ArtworkFrame& hover, const ArtworkFrame& selection);
-
-    [[nodiscard]] QSize sizeHint() const override;
-    [[nodiscard]] QSize minimumSizeHint() const override;
 
 Q_SIGNALS:
     void settingsChanged();
@@ -94,7 +91,6 @@ private:
         QCheckBox* editor;
     };
 
-    const bool m_previewOnly;
     ExpandedTreeView* m_preview;
     QComboBox* m_style;
     QComboBox* m_labelPosition;

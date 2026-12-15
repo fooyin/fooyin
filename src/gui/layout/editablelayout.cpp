@@ -28,6 +28,7 @@
 #include "splitters/splitterwidget.h"
 #include "toolbarmanager.h"
 #include "utils/actions/command.h"
+#include "widgetmigration.h"
 #include "widgetpalette.h"
 #include "widgets/dummy.h"
 #include "widgets/menuheader.h"
@@ -1309,18 +1310,16 @@ bool EditableLayout::loadLayout(const FyLayout& layout)
     }
 
     const auto json = layout.json();
-
     if(!json.contains("Widgets"_L1)) {
         return false;
     }
-
     if(!json.value("Widgets"_L1).isArray()) {
         return false;
     }
 
     const auto rootWidgets = json.value("Widgets"_L1).toArray();
-
-    if(rootWidgets.empty() || !rootWidgets.cbegin()->isObject()) {
+    const auto rootObject  = rootWidgets.at(0).toObject();
+    if(rootObject.isEmpty()) {
         return false;
     }
 
@@ -1344,27 +1343,25 @@ bool EditableLayout::loadLayout(const FyLayout& layout)
         }
     }
 
-    const auto rootObject = rootWidgets.cbegin()->toObject();
-    const auto widgetKey  = rootObject.constBegin().key();
-    auto* topWidget       = p->m_widgetProvider->createWidget(widgetKey);
+    const auto optionsIt = rootObject.constBegin();
+    const auto widgetKey = WidgetMigration::resolveWidget(optionsIt.key(), optionsIt->toObject());
+    auto* topWidget      = p->m_widgetProvider->createWidget(widgetKey);
     if(!topWidget) {
         topWidget = new Dummy(widgetKey, p->m_settings, p->m_root);
     }
 
     p->m_root->addWidget(topWidget);
 
-    const auto optionsIt = rootObject.constBegin();
     if(optionsIt->isObject()) {
-        const QJsonObject options = optionsIt->toObject();
-        topWidget->loadLayout(options);
+        topWidget->loadLayout(optionsIt->toObject());
     }
 
-    if(auto* dummy = qobject_cast<Dummy*>(topWidget)) {
-        const QString missingName = dummy->missingName();
+    if(const auto* dummy = qobject_cast<Dummy*>(topWidget)) {
+        const auto missingData = dummy->missingLayoutData();
+        const auto missingName = WidgetMigration::resolveWidget(dummy->missingName(), missingData);
 
         if(!missingName.isEmpty() && p->m_widgetProvider->canCreateWidget(missingName)) {
-            const QJsonObject missingData = dummy->missingLayoutData();
-            topWidget                     = p->m_widgetProvider->createWidget(missingName);
+            topWidget = p->m_widgetProvider->createWidget(missingName);
 
             if(!topWidget) {
                 return false;
@@ -1439,9 +1436,9 @@ FyWidget* EditableLayout::loadWidget(WidgetProvider* provider, const QJsonObject
         return nullptr;
     }
 
-    const auto name = layout.constBegin().key();
+    const QJsonObject options = layout.constBegin()->toObject();
+    const auto name           = WidgetMigration::resolveWidget(layout.constBegin().key(), options);
     if(auto* widget = provider->createWidget(name)) {
-        const QJsonObject options = layout.constBegin()->toObject();
         widget->loadLayout(options);
         return widget;
     }

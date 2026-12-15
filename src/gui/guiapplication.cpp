@@ -58,6 +58,7 @@
 #include "theme/artworkpalettecontroller.h"
 #include "trackstatisticsdialog.h"
 #include "verification/verificationcontroller.h"
+#include "widgetmigration.h"
 #include "widgets.h"
 #include "widgets/globalbackgroundcontroller.h"
 #include <gui/playlist/playlistinteractor.h>
@@ -788,6 +789,8 @@ void GuiApplication::initialise()
     registerLayouts();
 
     QImageReader::setAllocationLimit(m_settings->value<Settings::Gui::Internal::ImageAllocationLimit>());
+
+    WidgetMigration::migrateSettings(m_settings);
 
     m_widgets->registerWidgets();
     m_widgets->registerPages();

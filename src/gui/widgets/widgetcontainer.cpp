@@ -19,6 +19,7 @@
 
 #include <gui/widgetcontainer.h>
 
+#include "widgetmigration.h"
 #include "widgets/dummy.h"
 
 #include <gui/widgetprovider.h>
@@ -176,10 +177,14 @@ void WidgetContainer::loadWidgets(const QJsonArray& widgets)
         if(!widget.isObject()) {
             continue;
         }
-        const QJsonObject widgetObject = widget.toObject();
 
-        const auto widgetName = widgetObject.constBegin().key();
-        const auto childValue = widgetObject.value(widgetName);
+        const QJsonObject widgetObject = widget.toObject();
+        if(widgetObject.isEmpty()) {
+            continue;
+        }
+
+        const auto childValue = widgetObject.constBegin();
+        const auto widgetName = WidgetMigration::resolveWidget(childValue.key(), childValue->toObject());
 
         bool currentIsMissing{false};
         FyWidget* childWidget{nullptr};
@@ -192,16 +197,16 @@ void WidgetContainer::loadWidgets(const QJsonArray& widgets)
         }
 
         if(childWidget) {
-            if(childValue.isObject()) {
-                childWidget->loadLayout(childValue.toObject());
+            if(childValue->isObject()) {
+                childWidget->loadLayout(childValue->toObject());
             }
 
             if(!currentIsMissing) {
-                if(auto* dummy = qobject_cast<Dummy*>(childWidget)) {
-                    const QString missingName = dummy->missingName();
+                if(const auto* dummy = qobject_cast<Dummy*>(childWidget)) {
+                    const auto missingData = dummy->missingLayoutData();
+                    const auto missingName = WidgetMigration::resolveWidget(dummy->missingName(), missingData);
 
                     if(!missingName.isEmpty() && m_widgetProvider->canCreateWidget(missingName)) {
-                        const QJsonObject missingData = dummy->missingLayoutData();
                         childWidget->deleteLater();
                         childWidget = m_widgetProvider->createWidget(missingName);
 

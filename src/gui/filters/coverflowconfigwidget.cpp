@@ -33,7 +33,6 @@
 #include <QScopedValueRollback>
 #include <QSpinBox>
 #include <QStandardItemModel>
-#include <QTabWidget>
 #include <QVBoxLayout>
 
 using namespace Qt::StringLiterals;
@@ -77,9 +76,8 @@ struct CoverFlowConfigWidget::ControlGroup
     }
 };
 
-CoverFlowConfigWidget::CoverFlowConfigWidget(QWidget* parent, Pages pages)
+CoverFlowConfigWidget::CoverFlowConfigWidget(QWidget* parent, const Pages& pages)
     : QWidget{parent}
-    , m_previewOnly{pages.arrangement != nullptr}
     , m_preview{new ExpandedTreeView(this)}
     , m_style{new QComboBox(this)}
     , m_labelPosition{new QComboBox(this)}
@@ -90,24 +88,7 @@ CoverFlowConfigWidget::CoverFlowConfigWidget(QWidget* parent, Pages pages)
     , m_updating{false}
 {
     auto* mainLayout = new QVBoxLayout(this);
-    if(m_previewOnly) {
-        mainLayout->setContentsMargins({});
-    }
-    else {
-        auto* tabs = new QTabWidget(this);
-
-        const auto addPage = [tabs](const QString& title) {
-            auto* controls = new QWidget(tabs);
-            tabs->addTab(controls, title);
-            auto* layout = new QHBoxLayout(controls);
-            layout->setContentsMargins({});
-            return layout;
-        };
-        pages.arrangement = addPage(tr("Layout"));
-        pages.appearance  = addPage(tr("Appearance"));
-
-        mainLayout->addWidget(tabs, 1);
-    }
+    mainLayout->setContentsMargins({});
 
     setupControls(pages);
 
@@ -176,16 +157,6 @@ void CoverFlowConfigWidget::setArtworkFrames(const ArtworkFrame& hover, const Ar
     m_preview->viewport()->update();
 }
 
-QSize CoverFlowConfigWidget::sizeHint() const
-{
-    return m_previewOnly ? QWidget::sizeHint() : QWidget::sizeHint().expandedTo({640, 480});
-}
-
-QSize CoverFlowConfigWidget::minimumSizeHint() const
-{
-    return m_previewOnly ? QWidget::minimumSizeHint() : QWidget::minimumSizeHint().expandedTo({520, 400});
-}
-
 void CoverFlowConfigWidget::setupControls(const Pages& pages)
 {
     std::vector<QGridLayout*> groups;
@@ -198,24 +169,19 @@ void CoverFlowConfigWidget::setupControls(const Pages& pages)
         return ControlGroup{this, layout};
     };
 
-    auto size = addGroup(pages.arrangement, m_previewOnly ? tr("Artwork size") : tr("Artwork arrangement"));
+    auto size = addGroup(pages.arrangement, tr("Artwork size"));
     size.addCheckBox(tr("Fit artwork to available space"), &CoverFlowSettings::autoFitArtwork,
                      tr("Automatically size artwork to fit the widget."));
-    if(m_previewOnly) {
-        size.addField(tr("Width"), pages.width);
-        size.addField(tr("Height"), pages.height);
+    size.addField(tr("Width"), pages.width);
+    size.addField(tr("Height"), pages.height);
 
-        auto arrangement = addGroup(pages.arrangement, tr("Arrangement"));
-        setupArrangement(arrangement);
-    }
-    else {
-        setupArrangement(size);
-    }
+    auto arrangement = addGroup(pages.arrangement, tr("Arrangement"));
+    setupArrangement(arrangement);
 
     auto depth = addGroup(pages.arrangement, tr("Depth effects"));
     setupDepthEffects(depth);
 
-    auto scrolling = m_previewOnly ? ControlGroup{this, pages.scrolling} : addGroup(pages.arrangement, tr("Scrolling"));
+    ControlGroup scrolling{.owner = this, .layout = pages.scrolling};
     setupScrolling(scrolling);
 
     auto artwork = addGroup(pages.appearance, tr("Artwork"));
@@ -224,16 +190,15 @@ void CoverFlowConfigWidget::setupControls(const Pages& pages)
     auto labels = addGroup(pages.appearance, tr("Labels"));
     setupLabels(labels);
 
-    auto reflection = addGroup(pages.appearance, m_previewOnly ? tr("Reflection") : tr("Artwork reflection"));
+    auto reflection = addGroup(pages.appearance, tr("Reflection"));
     setupReflection(reflection);
 
     for(auto* grid : groups) {
         grid->setRowStretch(grid->rowCount(), 1);
     }
-    if(m_previewOnly) {
-        pages.scrolling->setRowStretch(scrolling.row, 1);
-        alignGroups(pages, groups);
-    }
+
+    pages.scrolling->setRowStretch(scrolling.row, 1);
+    alignGroups(pages, groups);
 }
 
 void CoverFlowConfigWidget::setupArrangement(ControlGroup& group)
@@ -286,11 +251,9 @@ void CoverFlowConfigWidget::setupArtwork(ControlGroup& group, const Pages& pages
 
     group.addField(tr("Style"), m_style);
     QObject::connect(m_style, &QComboBox::currentIndexChanged, this, &CoverFlowConfigWidget::updateControls);
-    if(m_previewOnly) {
-        group.addField(tr("Type"), pages.type);
-        group.addField(tr("Source"), pages.source);
-        group.addField(tr("Corner radius"), pages.radius);
-    }
+    group.addField(tr("Type"), pages.type);
+    group.addField(tr("Source"), pages.source);
+    group.addField(tr("Corner radius"), pages.radius);
 }
 
 void CoverFlowConfigWidget::setupLabels(ControlGroup& group)
@@ -311,8 +274,8 @@ void CoverFlowConfigWidget::setupLabels(ControlGroup& group)
 
 void CoverFlowConfigWidget::setupReflection(ControlGroup& group)
 {
-    group.addCheckBox(m_previewOnly ? tr("Show reflection") : tr("Show artwork reflection"),
-                      &CoverFlowSettings::showReflection, tr("Draw a fading reflection below the artwork"));
+    group.addCheckBox(tr("Show reflection"), &CoverFlowSettings::showReflection,
+                      tr("Draw a fading reflection below the artwork"));
     m_reflectionFields = {
         group.addSpinBox(tr("Height"), &CoverFlowSettings::reflectionHeight, 0, 100, u" %"_s,
                          tr("Reflection height as a percentage of the artwork height")),

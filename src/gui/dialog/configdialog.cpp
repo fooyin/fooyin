@@ -20,20 +20,16 @@
 #include <gui/configdialog.h>
 
 #include "utils/stringcollator.h"
-
-#include <utils/fypaths.h>
+#include "widgetpresets.h"
 
 #include <QDialogButtonBox>
-#include <QFile>
 #include <QGridLayout>
 #include <QHBoxLayout>
 #include <QInputDialog>
-#include <QJsonDocument>
 #include <QLineEdit>
 #include <QMenu>
 #include <QMessageBox>
 #include <QPushButton>
-#include <QSaveFile>
 
 using namespace Qt::StringLiterals;
 
@@ -41,46 +37,6 @@ using namespace Qt::StringLiterals;
 constexpr auto DefaultsButtonsName = "ConfigDefaultsButtons";
 
 namespace Fooyin {
-namespace {
-std::optional<QJsonObject> readPresets()
-{
-    QFile file{Utils::configPath() + "/widgetpresets.json"_L1};
-    if(!file.exists()) {
-        return QJsonObject{};
-    }
-    if(!file.open(QIODevice::ReadOnly)) {
-        return {};
-    }
-
-    const auto document = QJsonDocument::fromJson(file.readAll());
-    if(!document.isObject()) {
-        return {};
-    }
-
-    return document.object();
-}
-
-QJsonObject savedPresets(const QString& widgetType)
-{
-    const auto presets = readPresets();
-    return presets ? presets->value(widgetType).toObject() : QJsonObject{};
-}
-
-bool storePresets(const QString& widgetType, const QJsonObject& presets)
-{
-    auto storedPresets = readPresets();
-    if(!storedPresets) {
-        return false;
-    }
-
-    storedPresets->insert(widgetType, presets);
-
-    QSaveFile file{Utils::configPath() + "/widgetpresets.json"_L1};
-    const QByteArray presetData = QJsonDocument{*storedPresets}.toJson(QJsonDocument::Indented);
-    return file.open(QIODevice::WriteOnly) && file.write(presetData) == presetData.size() && file.commit();
-}
-} // namespace
-
 ConfigDialog::ConfigDialog(const QString& title, QWidget* parent)
     : QDialog{parent}
     , m_contentLayout{new QGridLayout()}
@@ -153,9 +109,9 @@ void ConfigDialog::addPresets(const QString& widgetType, std::function<QJsonObje
     auto* presetMenu = new QMenu(presetButton);
     presetButton->setMenu(presetMenu);
 
-    auto* saveAction  = presetMenu->addAction(tr("Save preset…"));
-    auto* restoreMenu = presetMenu->addMenu(tr("Restore preset"));
-    auto* deleteMenu  = presetMenu->addMenu(tr("Delete preset"));
+    const auto* saveAction = presetMenu->addAction(tr("Save preset…"));
+    auto* restoreMenu      = presetMenu->addMenu(tr("Restore preset"));
+    auto* deleteMenu       = presetMenu->addMenu(tr("Delete preset"));
 
     QObject::connect(saveAction, &QAction::triggered, this, [this, widgetType, save]() {
         bool accepted{false};
@@ -166,7 +122,7 @@ void ConfigDialog::addPresets(const QString& widgetType, std::function<QJsonObje
             return;
         }
 
-        auto presets = savedPresets(widgetType);
+        auto presets = WidgetPresets::load(widgetType);
         if(presets.contains(name)
            && QMessageBox::question(this, tr("Replace Preset"), tr("Replace the preset ‘%1’?").arg(name),
                                     QMessageBox::Yes | QMessageBox::No, QMessageBox::No)
@@ -175,9 +131,9 @@ void ConfigDialog::addPresets(const QString& widgetType, std::function<QJsonObje
         }
 
         // Reload after the modal prompt so any edits made from another dialog are retained
-        presets = savedPresets(widgetType);
+        presets = WidgetPresets::load(widgetType);
         presets.insert(name, save());
-        if(!storePresets(widgetType, presets)) {
+        if(!WidgetPresets::store(widgetType, presets)) {
             QMessageBox::warning(this, tr("Save Preset"), tr("The preset could not be saved."));
         }
     });
@@ -186,7 +142,7 @@ void ConfigDialog::addPresets(const QString& widgetType, std::function<QJsonObje
         restoreMenu->clear();
         deleteMenu->clear();
 
-        const auto presets = savedPresets(widgetType);
+        const auto presets = WidgetPresets::load(widgetType);
 
         auto names{presets.keys()};
         StringCollator collator;
@@ -208,7 +164,7 @@ void ConfigDialog::addPresets(const QString& widgetType, std::function<QJsonObje
             auto* deleteAction  = deleteMenu->addAction(label);
 
             QObject::connect(restoreAction, &QAction::triggered, this, [widgetType, name, restore]() {
-                const auto preset = savedPresets(widgetType).value(name);
+                const auto preset = WidgetPresets::load(widgetType).value(name);
                 if(preset.isObject()) {
                     restore(preset.toObject());
                 }
@@ -220,9 +176,9 @@ void ConfigDialog::addPresets(const QString& widgetType, std::function<QJsonObje
                     return;
                 }
 
-                auto currentPresets = savedPresets(widgetType);
+                auto currentPresets = WidgetPresets::load(widgetType);
                 currentPresets.remove(name);
-                if(!storePresets(widgetType, currentPresets)) {
+                if(!WidgetPresets::store(widgetType, currentPresets)) {
                     QMessageBox::warning(this, tr("Delete Preset"), tr("The preset could not be deleted."));
                 }
             });

@@ -51,7 +51,6 @@ namespace Fooyin::Filters {
 struct FilterConfigDialog::LibraryControls
 {
     QRadioButton* columnsMode{new QRadioButton(tr("Columns"))};
-    QRadioButton* coverFlowMode{new QRadioButton(tr("Cover flow"))};
     QRadioButton* artworkBottomMode{new QRadioButton(tr("Artwork (bottom labels)"))};
     QRadioButton* artworkRightMode{new QRadioButton(tr("Artwork (right labels)"))};
     QRadioButton* artworkOverlayMode{new QRadioButton(tr("Artwork (overlay labels)"))};
@@ -70,9 +69,6 @@ struct FilterConfigDialog::LibraryControls
     {
         if(config.viewMode == ExpandedTreeView::ViewMode::Tree) {
             columnsMode->setChecked(true);
-        }
-        else if(config.viewMode == ExpandedTreeView::ViewMode::CoverFlow) {
-            coverFlowMode->setChecked(true);
         }
         else if(config.captionDisplay == ExpandedTreeView::CaptionDisplay::Right) {
             artworkRightMode->setChecked(true);
@@ -298,8 +294,8 @@ void FilterConfigDialog::setupLibraryFilter(QTabWidget* tabs)
     tabs->addTab(appearanceTab, tr("Display"));
 
     auto* displayModeGroup = new QButtonGroup(this);
-    for(auto* button : {m_library->columnsMode, m_library->coverFlowMode, m_library->artworkBottomMode,
-                        m_library->artworkRightMode, m_library->artworkOverlayMode, m_library->artworkNoLabelsMode}) {
+    for(auto* button : {m_library->columnsMode, m_library->artworkBottomMode, m_library->artworkRightMode,
+                        m_library->artworkOverlayMode, m_library->artworkNoLabelsMode}) {
         displayModeGroup->addButton(button);
     }
 
@@ -317,7 +313,6 @@ void FilterConfigDialog::setupLibraryFilter(QTabWidget* tabs)
     displayModeLayout->addWidget(m_library->artworkOverlayMode);
     displayModeLayout->addWidget(m_library->artworkNoLabelsMode);
     displayModeLayout->addLayout(overlayOptions);
-    displayModeLayout->addWidget(m_library->coverFlowMode);
     displayModeLayout->addStretch();
 
     auto* appearanceLayout = new QGridLayout(appearanceTab);
@@ -344,9 +339,6 @@ void FilterConfigDialog::setupLibraryFilter(QTabWidget* tabs)
 
     tabs->addTab(createBackgroundTab(Qt::Vertical), tr("Background"));
     addExpansionTab(tabs);
-
-    m_coverFlowConfig = new CoverFlowConfigWidget(this);
-    tabs->addTab(m_coverFlowConfig, tr("Cover flow"));
 }
 
 void FilterConfigDialog::setupAlbumGrid(QTabWidget* tabs)
@@ -884,10 +876,9 @@ ExpandedTreeView::ViewMode FilterConfigDialog::viewMode() const
     if(!m_library) {
         return m_filterWidget->defaultViewMode();
     }
-    return m_library->columnsMode->isChecked()   ? ExpandedTreeView::ViewMode::Tree
-         : m_library->coverFlowMode->isChecked() ? ExpandedTreeView::ViewMode::CoverFlow
-                                                 : ExpandedTreeView::ViewMode::Icon;
+    return m_library->columnsMode->isChecked() ? ExpandedTreeView::ViewMode::Tree : ExpandedTreeView::ViewMode::Icon;
 }
+
 ExpandedTreeView::CaptionDisplay FilterConfigDialog::captionDisplay() const
 {
     using Caption = ExpandedTreeView::CaptionDisplay;
@@ -908,15 +899,14 @@ void FilterConfigDialog::updateArtworkControls()
 {
     using Caption = ExpandedTreeView::CaptionDisplay;
 
-    const auto viewMode  = this->viewMode();
-    const bool coverFlow = viewMode == ExpandedTreeView::ViewMode::CoverFlow;
-    const bool iconMode  = viewMode == ExpandedTreeView::ViewMode::Icon;
-    const auto captions  = captionDisplay();
+    const auto viewMode = this->viewMode();
+    const bool iconMode = viewMode == ExpandedTreeView::ViewMode::Icon;
+    const auto captions = captionDisplay();
     const bool contextualOverlay
         = m_grid && captions == Caption::None && m_grid->overlayCaptionsOnInteraction->isChecked();
     const bool gridArtwork  = iconMode && captions != Caption::Right;
-    const bool manualSizing = coverFlow ? !m_coverFlowConfig->settings().autoFitArtwork
-                                        : !gridArtwork || !m_grid->autoFitArtwork->isChecked();
+    const bool manualSizing = m_coverFlowConfig ? !m_coverFlowConfig->settings().autoFitArtwork
+                                                : !gridArtwork || !m_grid->autoFitArtwork->isChecked();
     const int minIconSize   = Constants::minimumIconSize(viewMode, contextualOverlay ? Caption::Overlay : captions);
 
     m_iconWidth->setMinimum(minIconSize);
@@ -942,7 +932,7 @@ void FilterConfigDialog::updateArtworkControls()
     m_grid->highlightSelectedCaptions->setEnabled(hasCaptions);
     m_grid->overlayCaptionsOnInteraction->setEnabled(iconMode && captions == Caption::None);
     m_grid->gridMargins.setAvailable(iconMode);
-    m_grid->artworkMargins.setAvailable(!coverFlow);
+    m_grid->artworkMargins.setAvailable(true);
 }
 
 void FilterConfigDialog::setupConnections()

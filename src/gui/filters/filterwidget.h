@@ -204,6 +204,7 @@ public:
         std::optional<BrushSource> expansionPlayingRowBrush;
     };
 
+    static ConfigData libraryDefaults(const SettingsManager* settings);
     [[nodiscard]] ConfigData factoryConfig() const;
     [[nodiscard]] ConfigData defaultConfig() const;
     [[nodiscard]] const ConfigData& currentConfig() const;
