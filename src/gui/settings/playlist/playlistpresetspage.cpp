@@ -19,6 +19,7 @@
 
 #include "playlistpresetspage.h"
 
+#include "artwork/artworksourcepreference.h"
 #include "internalguisettings.h"
 #include "playlist/playlistcolumnregistry.h"
 #include "playlist/playlistcontroller.h"
@@ -28,6 +29,7 @@
 #include "trackgenerator.h"
 
 #include <gui/guiconstants.h>
+#include <gui/guiutils.h>
 #include <gui/layout/editablelayout.h>
 #include <gui/widgets/expandableinputbox.h>
 #include <gui/widgets/hintlabel.h>
@@ -238,7 +240,9 @@ private:
     QSpinBox* m_trackRowHeight;
 
     QCheckBox* m_showCover;
+    QComboBox* m_headerCoverSource;
 
+    QComboBox* m_columnCoverSource;
     QCheckBox* m_includeColumns;
     QWidget* m_columnOptions;
     QCheckBox* m_singleMode;
@@ -273,6 +277,8 @@ PlaylistPresetsPageWidget::PlaylistPresetsPageWidget(PlaylistController* control
     , m_overrideTrackHeight{new QCheckBox(tr("Override height") + u":"_s, this)}
     , m_trackRowHeight{new QSpinBox(this)}
     , m_showCover{new QCheckBox(tr("Show cover"), this)}
+    , m_headerCoverSource{createArtworkSourceCombo(this)}
+    , m_columnCoverSource{createArtworkSourceCombo(this)}
     , m_includeColumns{new QCheckBox(tr("Include column layout"), this)}
     , m_columnOptions{new QWidget(this)}
     , m_singleMode{new QCheckBox(tr("Single-column mode"), this)}
@@ -297,6 +303,7 @@ PlaylistPresetsPageWidget::PlaylistPresetsPageWidget(PlaylistController* control
 
     m_headerRowHeight->setMinimum(50);
     m_headerRowHeight->setMaximum(300);
+    m_headerRowHeight->setSuffix(u" px"_s);
 
     m_headerGrouping->setPlaceholderText(tr("Leave empty to group by the display script"));
 
@@ -307,13 +314,13 @@ PlaylistPresetsPageWidget::PlaylistPresetsPageWidget(PlaylistController* control
     scriptLayout->addWidget(new QLabel(tr("Grouping script") + u":"_s, this), row++, 0, 1, 2);
     scriptLayout->addWidget(m_headerGrouping, row++, 0, 1, 2);
     scriptLayout->addWidget(new QLabel(tr("Display script") + u":"_s, this), row++, 0, 1, 2);
-    scriptLayout->addWidget(m_headerText, row++, 0, 1, 2);
+    scriptLayout->addWidget(m_headerText, row, 0, 1, 2);
+    scriptLayout->setRowStretch(row++, 1);
     auto* headerHelp = new HintLabel(tr("Use <code>&lt;right&gt;</code> for right-aligned text and "
                                         "<code>&lt;hr/&gt;</code> to draw a separator."),
                                      this);
     headerHelp->setWordWrap(true);
     scriptLayout->addWidget(headerHelp, row++, 0, 1, 2);
-    scriptLayout->setRowStretch(3, 1);
     scriptLayout->setColumnStretch(0, 1);
     scriptLayout->setColumnStretch(1, 1);
 
@@ -325,23 +332,41 @@ PlaylistPresetsPageWidget::PlaylistPresetsPageWidget(PlaylistController* control
     m_headerArtworkPadding->setSuffix(u" px"_s);
     m_headerArtworkPaddingVertical->setSuffix(u" px"_s);
 
-    auto* artworkGroup  = new QGroupBox(tr("Artwork"), this);
+    auto* artworkGroup  = new QGroupBox(tr("Artwork"), headerWidget);
+    auto* paddingLayout = new QGridLayout();
+    paddingLayout->addWidget(new QLabel(tr("Horizontal") + u":"_s, artworkGroup), 0, 0);
+    paddingLayout->addWidget(m_headerArtworkPadding, 0, 1);
+    paddingLayout->addWidget(new QLabel(tr("Vertical") + u":"_s, artworkGroup), 0, 3);
+    paddingLayout->addWidget(m_headerArtworkPaddingVertical, 0, 4);
+    paddingLayout->setColumnMinimumWidth(2, 12);
+    paddingLayout->setColumnStretch(2, 1);
+
     auto* artworkLayout = new QGridLayout(artworkGroup);
-    artworkLayout->addWidget(m_showCover, 0, 0, 1, 2);
-    artworkLayout->addWidget(new QLabel(tr("Left/Right") + u":"_s, this), 1, 0);
-    artworkLayout->addWidget(m_headerArtworkPadding, 1, 1);
-    artworkLayout->addWidget(new QLabel(tr("Top/Bottom") + u":"_s, this), 2, 0);
-    artworkLayout->addWidget(m_headerArtworkPaddingVertical, 2, 1);
-    artworkLayout->setColumnStretch(2, 1);
 
     row = 0;
-    headerLayout->addWidget(artworkGroup, row++, 0, 1, 5);
-    headerLayout->addWidget(m_overrideHeaderHeight, row, 0);
-    headerLayout->addWidget(m_headerRowHeight, row++, 1);
-    headerLayout->addLayout(scriptLayout, row++, 0, 1, 5);
+    artworkLayout->addWidget(m_showCover, row++, 0, 1, 2);
+    artworkLayout->addWidget(new QLabel(tr("Artwork source") + u":"_s, artworkGroup), row, 0);
+    artworkLayout->addWidget(m_headerCoverSource, row++, 1);
+    artworkLayout->addWidget(Gui::createSectionHeader(tr("Padding"), artworkGroup), row++, 0, 1, 2);
+    artworkLayout->addLayout(paddingLayout, row++, 0, 1, 2);
+    artworkLayout->setColumnStretch(1, 1);
 
-    headerLayout->setColumnStretch(4, 1);
-    headerLayout->setRowStretch(row - 1, 1);
+    auto* sizeGroup  = new QGroupBox(tr("Size"), headerWidget);
+    auto* sizeLayout = new QGridLayout(sizeGroup);
+
+    row = 0;
+    sizeLayout->addWidget(m_overrideHeaderHeight, row, 0);
+    sizeLayout->addWidget(m_headerRowHeight, row++, 1);
+    sizeLayout->setColumnStretch(2, 1);
+    sizeLayout->setRowStretch(row, 1);
+
+    row = 0;
+    headerLayout->addWidget(artworkGroup, row, 0);
+    headerLayout->addWidget(sizeGroup, row++, 1);
+    headerLayout->addLayout(scriptLayout, row, 0, 1, 2);
+    headerLayout->setColumnStretch(0, 1);
+    headerLayout->setColumnStretch(1, 1);
+    headerLayout->setRowStretch(row, 1);
 
     m_presetTabs->addTab(headerWidget, tr("Header"));
 
@@ -413,7 +438,9 @@ PlaylistPresetsPageWidget::PlaylistPresetsPageWidget(PlaylistController* control
     columnButtons->addWidget(chooseColumns);
     columnButtons->addWidget(captureColumns);
     columnButtons->addWidget(m_presetUsage);
-    columnButtons->addStretch();
+    columnButtons->addSpacerItem(new QSpacerItem(16, 0, QSizePolicy::MinimumExpanding, QSizePolicy::Fixed));
+    columnButtons->addWidget(new QLabel(tr("Artwork source") + u":"_s, this));
+    columnButtons->addWidget(m_columnCoverSource);
 
     auto* columnsWidget = new QWidget(this);
     auto* columnsLayout = new QVBoxLayout(columnsWidget);
@@ -424,6 +451,7 @@ PlaylistPresetsPageWidget::PlaylistPresetsPageWidget(PlaylistController* control
 
     m_presetTabs->addTab(columnsWidget, tr("Columns"));
 
+    QObject::connect(m_columnCoverSource, &QComboBox::activated, this, &PlaylistPresetsPageWidget::updatePreview);
     QObject::connect(m_singleMode, &QCheckBox::toggled, m_preview, &PlaylistWidget::setSingleMode);
     QObject::connect(m_preview, &PlaylistWidget::singleModeChanged, this, [this](bool enabled) {
         const QSignalBlocker blocker{m_singleMode};
@@ -447,6 +475,7 @@ PlaylistPresetsPageWidget::PlaylistPresetsPageWidget(PlaylistController* control
     QObject::connect(m_updatePreset, &QPushButton::clicked, this, &PlaylistPresetsPageWidget::updatePreset);
     QObject::connect(m_clonePreset, &QPushButton::clicked, this, &PlaylistPresetsPageWidget::clonePreset);
 
+    QObject::connect(m_showCover, &QCheckBox::toggled, m_headerCoverSource, &QComboBox::setEnabled);
     QObject::connect(m_showCover, &QCheckBox::toggled, m_headerArtworkPadding, &QSpinBox::setEnabled);
     QObject::connect(m_showCover, &QCheckBox::toggled, m_headerArtworkPaddingVertical, &QSpinBox::setEnabled);
     QObject::connect(m_overrideHeaderHeight, &QCheckBox::toggled, m_headerRowHeight, &QSpinBox::setEnabled);
@@ -583,6 +612,7 @@ void PlaylistPresetsPageWidget::setupPreset(const PlaylistPreset& preset)
 {
     m_deletePreset->setDisabled(preset.isDefault);
     m_presetUsage->setText(tr("Used by %Ln playlist(s)", nullptr, m_controller->presetPlaylistCount(preset.id)));
+    m_columnCoverSource->setCurrentIndex(m_columnCoverSource->findData(artworkSourceValue(preset.columnCoverSource)));
     m_includeColumns->setChecked(preset.columnLayout.has_value());
 
     if(preset.columnLayout) {
@@ -599,6 +629,8 @@ void PlaylistPresetsPageWidget::setupPreset(const PlaylistPreset& preset)
     m_headerText->setText(preset.header.text.script);
 
     m_showCover->setChecked(preset.header.showCover);
+    m_headerCoverSource->setCurrentIndex(m_headerCoverSource->findData(artworkSourceValue(preset.header.coverSource)));
+    m_headerCoverSource->setEnabled(preset.header.showCover);
     m_headerArtworkPadding->setValue(preset.header.artworkPadding);
     m_headerArtworkPaddingVertical->setValue(preset.header.artworkPaddingVertical);
     m_headerArtworkPadding->setEnabled(preset.header.showCover);
@@ -676,6 +708,7 @@ PlaylistPreset PlaylistPresetsPageWidget::editedPreset() const
 
     preset.header.rowHeight              = m_overrideHeaderHeight->isChecked() ? m_headerRowHeight->value() : 0;
     preset.header.showCover              = m_showCover->isChecked();
+    preset.header.coverSource            = artworkSourceFromInt(m_headerCoverSource->currentData().toInt());
     preset.header.artworkPadding         = m_headerArtworkPadding->value();
     preset.header.artworkPaddingVertical = m_headerArtworkPaddingVertical->value();
 
@@ -685,6 +718,7 @@ PlaylistPreset PlaylistPresetsPageWidget::editedPreset() const
 
     preset.track.text.script = m_trackText->text();
     preset.track.rowHeight   = m_overrideTrackHeight->isChecked() ? m_trackRowHeight->value() : 0;
+    preset.columnCoverSource = artworkSourceFromInt(m_columnCoverSource->currentData().toInt());
     preset.columnLayout
         = m_includeColumns->isChecked() ? std::optional{m_preview->captureColumnLayout()} : std::nullopt;
 

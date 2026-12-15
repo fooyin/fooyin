@@ -19,6 +19,8 @@
 
 #include "queueviewerconfigwidget.h"
 
+#include "artwork/artworksourcepreference.h"
+
 #include <gui/widgets/backgroundconfigwidget.h>
 #include <gui/widgets/hintlabel.h>
 #include <gui/widgets/scriptlineedit.h>
@@ -46,7 +48,8 @@ QueueViewerConfigDialog::QueueViewerConfigDialog(QueueViewer* queueViewer, bool 
     , m_scrollBars{new QCheckBox(tr("Show scrollbar"), this)}
     , m_altRowColours{new QCheckBox(tr("Alternating row colours"), this)}
     , m_showCurrent{new QCheckBox(tr("Show playing queue track"), this)}
-    , m_showIcon{new QGroupBox(tr("Icon"), this)}
+    , m_showIcon{new QGroupBox(tr("Artwork"), this)}
+    , m_coverSource{createArtworkSourceCombo(this)}
     , m_iconWidth{new QSpinBox(this)}
     , m_iconHeight{new QSpinBox(this)}
     , m_artworkCornerRadius{new QSpinBox(this)}
@@ -98,10 +101,12 @@ QueueViewerConfigDialog::QueueViewerConfigDialog(QueueViewer* queueViewer, bool 
     m_artworkCornerRadius->setSuffix(u" %"_s);
     m_artworkCornerRadius->setSpecialValueText(tr("Square"));
 
-    auto* iconSizeHint = new HintLabel(tr("Use <b>Ctrl+Scroll</b> in the widget to resize icons."), this);
+    auto* iconSizeHint = new HintLabel(tr("Use <b>Ctrl+Scroll</b> in the widget to resize artwork."), this);
     iconSizeHint->setTextFormat(Qt::RichText);
 
     row = 0;
+    iconGroupLayout->addWidget(new QLabel(tr("Artwork source") + u":"_s, this), row, 0);
+    iconGroupLayout->addWidget(m_coverSource, row++, 1);
     iconGroupLayout->addWidget(new QLabel(tr("Width") + u":"_s, this), row, 0);
     iconGroupLayout->addWidget(m_iconWidth, row++, 1);
     iconGroupLayout->addWidget(new QLabel(tr("Height") + u":"_s, this), row, 0);
@@ -146,6 +151,7 @@ void QueueViewerConfigDialog::setConfig(const QueueViewer::ConfigData& config)
     m_altRowColours->setChecked(config.alternatingRows);
     m_showCurrent->setChecked(config.showCurrent);
     m_showIcon->setChecked(config.showIcon);
+    m_coverSource->setCurrentIndex(m_coverSource->findData(artworkSourceValue(config.coverSource)));
     m_iconWidth->setValue(config.iconSize.width());
     m_iconHeight->setValue(config.iconSize.height());
     m_artworkCornerRadius->setValue(config.artworkCornerRadius);
@@ -157,6 +163,7 @@ QueueViewer::ConfigData QueueViewerConfigDialog::config() const
         .displayScript       = m_displayScript->text(),
         .showCurrent         = m_showCurrent->isChecked(),
         .showIcon            = m_showIcon->isChecked(),
+        .coverSource         = artworkSourceFromInt(m_coverSource->currentData().toInt()),
         .iconSize            = {m_iconWidth->value(), m_iconHeight->value()},
         .artworkCornerRadius = m_artworkCornerRadius->value(),
         .showHeader          = m_headers->isChecked(),
@@ -173,9 +180,9 @@ void QueueViewerConfigDialog::mergeExternalConfig(const QueueViewer::ConfigData&
 {
     mergeExternalFields(previous, current, &QueueViewer::ConfigData::displayScript,
                         &QueueViewer::ConfigData::showCurrent, &QueueViewer::ConfigData::showIcon,
-                        &QueueViewer::ConfigData::iconSize, &QueueViewer::ConfigData::artworkCornerRadius,
-                        &QueueViewer::ConfigData::showHeader, &QueueViewer::ConfigData::showScrollBar,
-                        &QueueViewer::ConfigData::alternatingRows, &QueueViewer::ConfigData::displayMode,
-                        &QueueViewer::ConfigData::background);
+                        &QueueViewer::ConfigData::coverSource, &QueueViewer::ConfigData::iconSize,
+                        &QueueViewer::ConfigData::artworkCornerRadius, &QueueViewer::ConfigData::showHeader,
+                        &QueueViewer::ConfigData::showScrollBar, &QueueViewer::ConfigData::alternatingRows,
+                        &QueueViewer::ConfigData::displayMode, &QueueViewer::ConfigData::background);
 }
 } // namespace Fooyin

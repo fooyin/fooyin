@@ -19,6 +19,7 @@
 
 #include "filterwidget.h"
 
+#include "artwork/artworksourcepreference.h"
 #include "expansion/filterexpansionwidget.h"
 #include "filtercolumneditordialog.h"
 #include "filtercolumnregistry.h"
@@ -816,11 +817,8 @@ FilterWidget::ConfigData FilterWidget::libraryDefaults(const SettingsManager* se
     config.showHeader      = settings->fileValue(FilterShowHeaderKey, config.showHeader).toBool();
     config.showScrollbar   = settings->fileValue(FilterShowScrollbarKey, config.showScrollbar).toBool();
     config.alternatingRows = settings->fileValue(FilterAlternatingRowsKey, config.alternatingRows).toBool();
-    const int coverSource
-        = settings->fileValue(FilterCoverSourceKey, config.coverSource ? static_cast<int>(*config.coverSource) : -1)
-              .toInt();
-    config.coverSource
-        = coverSource < 0 ? std::nullopt : std::optional{static_cast<ArtworkSourcePreference>(coverSource)};
+    config.coverSource     = artworkSourceFromInt(
+        settings->fileValue(FilterCoverSourceKey, artworkSourceValue(config.coverSource)).toInt());
 
     return config;
 }
@@ -934,7 +932,7 @@ void FilterWidget::saveDefaults(const ConfigData& config) const
     m_settings->fileSet(FilterShowHeaderKey, config.showHeader);
     m_settings->fileSet(FilterShowScrollbarKey, config.showScrollbar);
     m_settings->fileSet(FilterAlternatingRowsKey, config.alternatingRows);
-    m_settings->fileSet(FilterCoverSourceKey, config.coverSource ? static_cast<int>(*config.coverSource) : -1);
+    m_settings->fileSet(FilterCoverSourceKey, artworkSourceValue(config.coverSource));
 }
 
 void FilterWidget::clearSavedDefaults() const
@@ -1349,10 +1347,7 @@ FilterWidget::ConfigData FilterWidget::readConfig(const QJsonObject& layout, Con
     config.showHeader      = layout.value("ShowHeader"_L1).toBool(config.showHeader);
     config.showScrollbar   = layout.value("ShowScrollbar"_L1).toBool(config.showScrollbar);
     config.alternatingRows = layout.value("AlternatingRows"_L1).toBool(config.alternatingRows);
-    const int coverSource
-        = layout.value("Source"_L1).toInt(config.coverSource ? static_cast<int>(*config.coverSource) : -1);
-    config.coverSource
-        = coverSource < 0 ? std::nullopt : std::optional{static_cast<ArtworkSourcePreference>(coverSource)};
+    config.coverSource = artworkSourceFromInt(layout.value("Source"_L1).toInt(artworkSourceValue(config.coverSource)));
 
     return config;
 }
@@ -1429,7 +1424,7 @@ void FilterWidget::saveConfigToLayout(const ConfigData& config, QJsonObject& lay
     layout["ShowHeader"_L1]                = config.showHeader;
     layout["ShowScrollbar"_L1]             = config.showScrollbar;
     layout["AlternatingRows"_L1]           = config.alternatingRows;
-    layout["Source"_L1]                    = config.coverSource ? static_cast<int>(*config.coverSource) : -1;
+    layout["Source"_L1]                    = artworkSourceValue(config.coverSource);
 }
 
 void FilterWidget::openConfigDialog()
@@ -2272,8 +2267,8 @@ void FilterWidget::addDisplayMenu(QMenu* menu)
     auto* coverFront        = new QAction(FilterWidget::tr("Front cover"), coverGroup);
     auto* coverBack         = new QAction(FilterWidget::tr("Back cover"), coverGroup);
     auto* coverArtist       = new QAction(FilterWidget::tr("Artist"), coverGroup);
-    auto* sourceEmbedded    = new QAction(FilterWidget::tr("Use embedded covers"), sourceGroup);
-    auto* sourceDirectory   = new QAction(FilterWidget::tr("Use directory covers"), sourceGroup);
+    auto* sourceEmbedded    = new QAction(FilterWidget::tr("Prefer embedded artwork"), sourceGroup);
+    auto* sourceDirectory   = new QAction(FilterWidget::tr("Prefer directory artwork"), sourceGroup);
     auto* sourceDefault     = new QAction(FilterWidget::tr("Use default source"), sourceGroup);
 
     displayList->setCheckable(true);

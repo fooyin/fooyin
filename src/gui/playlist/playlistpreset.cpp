@@ -19,11 +19,12 @@
 
 #include "playlistpreset.h"
 
+#include "artwork/artworksourcepreference.h"
 #include <QJsonArray>
 #include <QJsonDocument>
 
 constexpr auto PlaylistPresetVersionMarker = -1;
-constexpr auto PlaylistPresetVersion       = 6;
+constexpr auto PlaylistPresetVersion       = 7;
 
 using namespace Qt::StringLiterals;
 
@@ -160,6 +161,9 @@ QDataStream& operator<<(QDataStream& stream, const PlaylistPreset& preset)
         stream << QJsonDocument{preset.columnLayout->toJson()}.toJson(QJsonDocument::Compact);
     }
 
+    stream << artworkSourceValue(preset.header.coverSource);
+    stream << artworkSourceValue(preset.columnCoverSource);
+
     return stream;
 }
 
@@ -271,6 +275,15 @@ QDataStream& operator>>(QDataStream& stream, PlaylistPreset& preset)
             preset.columnLayout = PlaylistColumnLayout::fromJson(QJsonDocument::fromJson(data).object());
         }
     }
+
+    int coverSource{-1};
+    int columnCoverSource{-1};
+    if(version >= 7) {
+        stream >> coverSource;
+        stream >> columnCoverSource;
+    }
+    preset.header.coverSource = artworkSourceFromInt(coverSource);
+    preset.columnCoverSource  = artworkSourceFromInt(columnCoverSource);
 
     return stream;
 }

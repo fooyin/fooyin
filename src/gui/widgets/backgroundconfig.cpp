@@ -28,6 +28,22 @@
 using namespace Qt::StringLiterals;
 
 namespace Fooyin {
+bool BackgroundConfig::usesTrackArtwork() const
+{
+    return imageMode == static_cast<int>(BackgroundImageMode::AlbumCover) || coverSource().has_value();
+}
+
+std::optional<ArtworkSourcePreference> BackgroundConfig::coverSource() const
+{
+    if(imageMode == static_cast<int>(BackgroundImageMode::AlbumCoverPreferEmbedded)) {
+        return ArtworkSourcePreference::PreferEmbedded;
+    }
+    if(imageMode == static_cast<int>(BackgroundImageMode::AlbumCoverPreferDirectory)) {
+        return ArtworkSourcePreference::PreferDirectory;
+    }
+    return {};
+}
+
 void BackgroundConfig::normalise()
 {
     const BackgroundConfig defaults;
@@ -38,7 +54,7 @@ void BackgroundConfig::normalise()
     fadeDuration = std::clamp(fadeDuration, 0, PixmapFadeController::MaxDurationMs);
 
     if(imageMode < static_cast<int>(BackgroundImageMode::None)
-       || imageMode > static_cast<int>(BackgroundImageMode::Global)) {
+       || imageMode > static_cast<int>(BackgroundImageMode::AlbumCoverPreferDirectory)) {
         imageMode = defaults.imageMode;
     }
     if(coverType < static_cast<int>(Track::Cover::Front) || coverType > static_cast<int>(Track::Cover::Other)) {

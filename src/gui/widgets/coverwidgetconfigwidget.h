@@ -45,6 +45,7 @@ protected:
 
 private:
     QButtonGroup* m_coverTypeGroup;
+    QComboBox* m_coverSource;
     QButtonGroup* m_alignmentGroup;
     QComboBox* m_trackPreference;
     QComboBox* m_style;

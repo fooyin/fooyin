@@ -77,6 +77,7 @@ private:
     QCheckBox* m_altColours;
     QCheckBox* m_overrideRowHeight;
     QSpinBox* m_rowHeight;
+    QComboBox* m_coverSource;
     QSpinBox* m_iconWidth;
     QSpinBox* m_iconHeight;
     QSpinBox* m_artworkCornerRadius;

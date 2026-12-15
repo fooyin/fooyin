@@ -19,6 +19,7 @@
 
 #include "filterconfigwidget.h"
 
+#include "artwork/artworksourcepreference.h"
 #include "coverflowconfigwidget.h"
 #include "expansionconfigwidget.h"
 #include "filtercolumneditordialog.h"
@@ -218,7 +219,7 @@ FilterConfigDialog::FilterConfigDialog(FilterWidget* filterWidget, FilterColumnR
     , m_restoreState{new QCheckBox(tr("Restore state on startup"), this)}
     , m_captionPosition{nullptr}
     , m_coverType{new QComboBox(this)}
-    , m_coverSource{new QComboBox(this)}
+    , m_coverSource{createArtworkSourceCombo(this)}
     , m_showHeader{new QCheckBox(tr("Show header"), this)}
     , m_showScrollbar{new QCheckBox(tr("Show scrollbar"), this)}
     , m_iconWidth{new QSpinBox(this)}
@@ -237,10 +238,6 @@ FilterConfigDialog::FilterConfigDialog(FilterWidget* filterWidget, FilterColumnR
     m_coverType->addItem(tr("Front cover"), static_cast<int>(Track::Cover::Front));
     m_coverType->addItem(tr("Back cover"), static_cast<int>(Track::Cover::Back));
     m_coverType->addItem(tr("Artist"), static_cast<int>(Track::Cover::Artist));
-
-    m_coverSource->addItem(tr("Default"), -1);
-    m_coverSource->addItem(tr("Embedded covers"), static_cast<int>(ArtworkSourcePreference::PreferEmbedded));
-    m_coverSource->addItem(tr("Directory covers"), static_cast<int>(ArtworkSourcePreference::PreferDirectory));
 
     m_iconWidth->setSuffix(u" px"_s);
     m_iconHeight->setSuffix(u" px"_s);
@@ -711,8 +708,6 @@ QWidget* FilterConfigDialog::createImageGroup()
 
 FilterWidget::ConfigData FilterConfigDialog::config() const
 {
-    const int coverSource = m_coverSource->currentData().toInt();
-
     auto result{m_loadedConfig};
 
     result.doubleClickAction        = m_doubleClick->currentData().toInt();
@@ -734,9 +729,8 @@ FilterWidget::ConfigData FilterConfigDialog::config() const
         m_grid->updateConfig(result);
     }
 
-    result.coverType = static_cast<Track::Cover>(m_coverType->currentData().toInt());
-    result.coverSource
-        = coverSource < 0 ? std::nullopt : std::optional{static_cast<ArtworkSourcePreference>(coverSource)};
+    result.coverType           = static_cast<Track::Cover>(m_coverType->currentData().toInt());
+    result.coverSource         = artworkSourceFromInt(m_coverSource->currentData().toInt());
     result.showHeader          = m_showHeader->isChecked();
     result.showScrollbar       = m_showScrollbar->isChecked();
     result.iconSize            = {m_iconWidth->value(), m_iconHeight->value()};
@@ -789,8 +783,7 @@ void FilterConfigDialog::setConfig(const FilterWidget::ConfigData& config)
     }
 
     m_coverType->setCurrentIndex(m_coverType->findData(static_cast<int>(config.coverType)));
-    m_coverSource->setCurrentIndex(
-        m_coverSource->findData(config.coverSource ? static_cast<int>(*config.coverSource) : -1));
+    m_coverSource->setCurrentIndex(m_coverSource->findData(artworkSourceValue(config.coverSource)));
     m_showHeader->setChecked(config.showHeader);
     m_showScrollbar->setChecked(config.showScrollbar);
     m_iconWidth->setValue(config.iconSize.width());

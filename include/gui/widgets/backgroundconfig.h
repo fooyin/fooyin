@@ -21,9 +21,12 @@
 
 #include "fygui_export.h"
 
+#include <gui/coverartworktypes.h>
 #include <gui/trackdisplay.h>
 
 #include <QString>
+
+#include <optional>
 
 class QJsonObject;
 
@@ -33,7 +36,10 @@ enum class BackgroundImageMode : uint8_t
     None = 0,
     AlbumCover,
     Custom,
-    Global
+    Global,
+    // TODO (1.0): Move the artwork source preference into a separate BackgroundConfig member
+    AlbumCoverPreferEmbedded,
+    AlbumCoverPreferDirectory,
 };
 
 enum class BackgroundImagePosition : uint8_t
@@ -71,6 +77,9 @@ struct FYGUI_EXPORT BackgroundConfig
     TrackDisplayPreference trackPreference{TrackDisplayPreference::PlayingTrack};
 
     bool operator==(const BackgroundConfig& other) const = default;
+
+    [[nodiscard]] bool usesTrackArtwork() const;
+    [[nodiscard]] std::optional<ArtworkSourcePreference> coverSource() const;
 
     void normalise();
     void saveLayout(QJsonObject& layout) const;

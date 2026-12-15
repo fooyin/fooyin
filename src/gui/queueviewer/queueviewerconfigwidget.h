@@ -24,6 +24,7 @@
 #include <gui/configdialog.h>
 
 class QCheckBox;
+class QComboBox;
 class QGroupBox;
 class QLabel;
 class QRadioButton;
@@ -59,6 +60,7 @@ private:
     QCheckBox* m_altRowColours;
     QCheckBox* m_showCurrent;
     QGroupBox* m_showIcon;
+    QComboBox* m_coverSource;
     QSpinBox* m_iconWidth;
     QSpinBox* m_iconHeight;
     QSpinBox* m_artworkCornerRadius;

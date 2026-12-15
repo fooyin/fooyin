@@ -30,6 +30,8 @@
 
 #include <QIcon>
 
+#include <optional>
+
 class QMimeData;
 
 namespace Fooyin {
@@ -71,6 +73,7 @@ public:
     void setDisplayScript(const QString& displayScript);
     void setShowCurrent(bool showCurrent);
     void setShowUpcomingTracks(bool showUpcomingTracks);
+    void setCoverSource(std::optional<ArtworkSourcePreference> source);
     void setShowIcon(bool showIcon);
     void setIconSize(const QSize& iconSize);
 

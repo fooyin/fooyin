@@ -379,7 +379,7 @@ void FilterExpansionWidget::setBackground(const BackgroundConfig& config, const 
     background.fadeDuration = 0;
     m_background->setConfig(background);
     m_backgroundSource->setConfig(background);
-    if(m_previewMode && background.imageMode == static_cast<int>(BackgroundImageMode::AlbumCover)) {
+    if(m_previewMode && background.usesTrackArtwork()) {
         m_background->setPixmap(m_artwork);
     }
 

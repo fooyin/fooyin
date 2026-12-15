@@ -25,6 +25,7 @@
 #include <core/engine/audioloader.h>
 #include <core/player/playerdefs.h>
 #include <gui/brushsource.h>
+#include <gui/coverartworktypes.h>
 #include <utils/stringcollator.h>
 #include <utils/treemodel.h>
 
@@ -71,6 +72,7 @@ public:
     void resetPalette();
     void refreshText();
     void setRowHeight(int height);
+    void setCoverSource(std::optional<ArtworkSourcePreference> source);
     void setPlayingRowStyle(const QString& font, const std::optional<BrushSource>& brush);
     void setSummaryNodeConfig(bool show, const QString& title);
     void setPlayState(Player::PlayState state);

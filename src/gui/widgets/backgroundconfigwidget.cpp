@@ -19,6 +19,7 @@
 
 #include <gui/widgets/backgroundconfigwidget.h>
 
+#include "artwork/artworksourcepreference.h"
 #include "pixmapfadecontroller.h"
 
 #include <core/track.h>
@@ -65,6 +66,8 @@ public:
               self)}
         , m_backgroundCoverTypeLabel{new QLabel(BackgroundConfigWidget::tr("Artwork type") + u":"_s, self)}
         , m_backgroundCoverType{new QComboBox(self)}
+        , m_coverSourceLabel{new QLabel(BackgroundConfigWidget::tr("Artwork source") + u":"_s, self)}
+        , m_coverSource{createArtworkSourceCombo(self)}
         , m_backgroundTrackPreferenceLabel{new QLabel(BackgroundConfigWidget::tr("Preferred track") + u":"_s, self)}
         , m_backgroundTrackPreference{new QComboBox(self)}
         , m_customImageLabel{new QLabel(BackgroundConfigWidget::tr("File") + u":"_s, self)}
@@ -98,11 +101,12 @@ public:
 
         const bool preference = m_options.testFlag(BackgroundConfigWidget::TrackPreference);
         m_sourceLayout->setColumnMinimumWidth(
-            0, std::max({m_backgroundCoverTypeLabel->sizeHint().width(), m_customImageLabel->sizeHint().width(),
+            0, std::max({m_backgroundCoverTypeLabel->sizeHint().width(), m_coverSourceLabel->sizeHint().width(),
+                         m_customImageLabel->sizeHint().width(),
                          preference ? m_backgroundTrackPreferenceLabel->sizeHint().width() : 0}));
         m_sourceLayout->setColumnMinimumWidth(
             1, std::max({m_backgroundImage->sizeHint().width(), m_backgroundCoverType->sizeHint().width(),
-                         m_customImage->minimumSizeHint().width(),
+                         m_coverSource->sizeHint().width(), m_customImage->minimumSizeHint().width(),
                          preference ? m_backgroundTrackPreference->sizeHint().width() : 0}));
     }
 
@@ -126,6 +130,8 @@ public:
         m_globalHint->setVisible(globalImage);
         m_backgroundCoverTypeLabel->setVisible(albumCover);
         m_backgroundCoverType->setVisible(albumCover);
+        m_coverSourceLabel->setVisible(albumCover);
+        m_coverSource->setVisible(albumCover);
 
         const bool trackPreference = albumCover && m_options.testFlag(BackgroundConfigWidget::TrackPreference);
         m_backgroundTrackPreferenceLabel->setVisible(trackPreference);
@@ -148,6 +154,8 @@ public:
     QLabel* m_globalHint;
     QLabel* m_backgroundCoverTypeLabel;
     QComboBox* m_backgroundCoverType;
+    QLabel* m_coverSourceLabel;
+    QComboBox* m_coverSource;
     QLabel* m_backgroundTrackPreferenceLabel;
     QComboBox* m_backgroundTrackPreference;
     QLabel* m_customImageLabel;
@@ -267,6 +275,8 @@ BackgroundConfigWidget::BackgroundConfigWidget(Qt::Orientation orientation, QWid
     backgroundLayout->addWidget(p->m_globalHint, row++, 0, 1, 2);
     backgroundLayout->addWidget(p->m_backgroundCoverTypeLabel, row, 0);
     backgroundLayout->addWidget(p->m_backgroundCoverType, row++, 1);
+    backgroundLayout->addWidget(p->m_coverSourceLabel, row, 0);
+    backgroundLayout->addWidget(p->m_coverSource, row++, 1);
     backgroundLayout->addWidget(p->m_backgroundTrackPreferenceLabel, row, 0);
     backgroundLayout->addWidget(p->m_backgroundTrackPreference, row++, 1);
     backgroundLayout->addWidget(p->m_customImageLabel, row, 0);
@@ -297,8 +307,8 @@ BackgroundConfigWidget::BackgroundConfigWidget(Qt::Orientation orientation, QWid
     QObject::connect(p->m_backgroundScaling, &QComboBox::currentIndexChanged, this,
                      [this]() { p->updateBackgroundControls(); });
 
-    for(const auto* combo : {p->m_backgroundImage, p->m_backgroundCoverType, p->m_backgroundTrackPreference,
-                             p->m_backgroundScaling, p->m_backgroundPosition}) {
+    for(const auto* combo : {p->m_backgroundImage, p->m_backgroundCoverType, p->m_coverSource,
+                             p->m_backgroundTrackPreference, p->m_backgroundScaling, p->m_backgroundPosition}) {
         QObject::connect(combo, &QComboBox::currentIndexChanged, this, &BackgroundConfigWidget::configChanged);
     }
     QObject::connect(p->m_customImage, &QLineEdit::textChanged, this, &BackgroundConfigWidget::configChanged);
@@ -314,8 +324,19 @@ BackgroundConfigWidget::~BackgroundConfigWidget() = default;
 
 BackgroundConfig BackgroundConfigWidget::config() const
 {
+    auto mode = static_cast<BackgroundImageMode>(p->m_backgroundImage->currentData().toInt());
+    if(mode == BackgroundImageMode::AlbumCover) {
+        const auto source = artworkSourceFromInt(p->m_coverSource->currentData().toInt());
+        if(source == ArtworkSourcePreference::PreferEmbedded) {
+            mode = BackgroundImageMode::AlbumCoverPreferEmbedded;
+        }
+        else if(source == ArtworkSourcePreference::PreferDirectory) {
+            mode = BackgroundImageMode::AlbumCoverPreferDirectory;
+        }
+    }
+
     return {
-        .imageMode       = p->m_backgroundImage->currentData().toInt(),
+        .imageMode       = static_cast<int>(mode),
         .customImage     = p->m_customImage->text(),
         .coverType       = p->m_backgroundCoverType->currentData().toInt(),
         .scaling         = p->m_backgroundScaling->currentData().toInt(),
@@ -332,7 +353,9 @@ void BackgroundConfigWidget::setConfig(const BackgroundConfig& config)
 {
     const QSignalBlocker blocker{this};
 
-    p->m_backgroundImage->setCurrentIndex(std::max(0, p->m_backgroundImage->findData(config.imageMode)));
+    const int mode = config.usesTrackArtwork() ? static_cast<int>(BackgroundImageMode::AlbumCover) : config.imageMode;
+    p->m_backgroundImage->setCurrentIndex(std::max(0, p->m_backgroundImage->findData(mode)));
+    p->m_coverSource->setCurrentIndex(p->m_coverSource->findData(artworkSourceValue(config.coverSource())));
     p->m_customImage->setText(config.customImage);
     p->m_backgroundCoverType->setCurrentIndex(p->m_backgroundCoverType->findData(config.coverType));
     p->m_backgroundTrackPreference->setCurrentIndex(

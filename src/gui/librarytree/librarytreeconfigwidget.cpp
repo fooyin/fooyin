@@ -19,6 +19,7 @@
 
 #include "librarytreeconfigwidget.h"
 
+#include "artwork/artworksourcepreference.h"
 #include "librarytreegroupeditordialog.h"
 #include "librarytreescriptcontext.h"
 #include "widgets/browsingconfigwidget.h"
@@ -69,6 +70,7 @@ LibraryTreeConfigDialog::LibraryTreeConfigDialog(LibraryTreeWidget* libraryTree,
     , m_altColours{new QCheckBox(tr("Alternating row colours"), this)}
     , m_overrideRowHeight{new QCheckBox(tr("Override row height") + u":"_s, this)}
     , m_rowHeight{new QSpinBox(this)}
+    , m_coverSource{createArtworkSourceCombo(this)}
     , m_iconWidth{new QSpinBox(this)}
     , m_iconHeight{new QSpinBox(this)}
     , m_artworkCornerRadius{new QSpinBox(this)}
@@ -142,7 +144,7 @@ LibraryTreeConfigDialog::LibraryTreeConfigDialog(LibraryTreeWidget* libraryTree,
     auto* appearanceGroup       = new QGroupBox(tr("Appearance"), styleTab);
     auto* appearanceGroupLayout = new QGridLayout(appearanceGroup);
 
-    auto* iconGroup       = new QGroupBox(tr("Icon"), styleTab);
+    auto* iconGroup       = new QGroupBox(tr("Artwork"), styleTab);
     auto* iconGroupLayout = new QGridLayout(iconGroup);
 
     m_iconWidth->setSuffix(u" px"_s);
@@ -156,10 +158,12 @@ LibraryTreeConfigDialog::LibraryTreeConfigDialog(LibraryTreeWidget* libraryTree,
     m_artworkCornerRadius->setSuffix(u" %"_s);
     m_artworkCornerRadius->setSpecialValueText(tr("Square"));
 
-    auto* iconSizeHint = new HintLabel(tr("Use <b>Ctrl+Scroll</b> in the widget to resize icons."), this);
+    auto* iconSizeHint = new HintLabel(tr("Use <b>Ctrl+Scroll</b> in the widget to resize artwork."), this);
     iconSizeHint->setTextFormat(Qt::RichText);
 
     row = 0;
+    iconGroupLayout->addWidget(new QLabel(tr("Artwork source") + u":"_s, this), row, 0);
+    iconGroupLayout->addWidget(m_coverSource, row++, 1);
     iconGroupLayout->addWidget(new QLabel(tr("Width") + u":"_s, this), row, 0);
     iconGroupLayout->addWidget(m_iconWidth, row++, 1);
     iconGroupLayout->addWidget(new QLabel(tr("Height") + u":"_s, this), row, 0);
@@ -282,6 +286,7 @@ LibraryTreeWidget::ConfigData LibraryTreeConfigDialog::config() const
         .showSummaryNode             = m_showSummaryNode->isChecked(),
         .summaryNodeTitle            = m_summaryNodeTitle->text(),
         .rowHeight                   = m_overrideRowHeight->isChecked() ? m_rowHeight->value() : 0,
+        .coverSource                 = artworkSourceFromInt(m_coverSource->currentData().toInt()),
         .iconSize                    = {m_iconWidth->value(), m_iconHeight->value()},
         .artworkCornerRadius         = m_artworkCornerRadius->value(),
         .playingRowFont  = m_playingRowFont->isChecked() ? m_playingRowFont->buttonFont().toString() : QString{},
@@ -316,6 +321,7 @@ void LibraryTreeConfigDialog::setConfig(const LibraryTreeWidget::ConfigData& con
     m_overrideRowHeight->setChecked(config.rowHeight > 0);
     m_rowHeight->setValue(config.rowHeight > 0 ? config.rowHeight : 1);
     m_rowHeight->setEnabled(m_overrideRowHeight->isChecked());
+    m_coverSource->setCurrentIndex(m_coverSource->findData(artworkSourceValue(config.coverSource)));
     m_iconWidth->setValue(config.iconSize.width());
     m_iconHeight->setValue(config.iconSize.height());
     m_artworkCornerRadius->setValue(config.artworkCornerRadius);
@@ -349,8 +355,8 @@ void LibraryTreeConfigDialog::mergeExternalConfig(const LibraryTreeWidget::Confi
         &LibraryTreeWidget::ConfigData::showHeader, &LibraryTreeWidget::ConfigData::showScrollbar,
         &LibraryTreeWidget::ConfigData::alternatingRows, &LibraryTreeWidget::ConfigData::showSummaryNode,
         &LibraryTreeWidget::ConfigData::summaryNodeTitle, &LibraryTreeWidget::ConfigData::rowHeight,
-        &LibraryTreeWidget::ConfigData::iconSize, &LibraryTreeWidget::ConfigData::artworkCornerRadius,
-        &LibraryTreeWidget::ConfigData::playingRowFont, &LibraryTreeWidget::ConfigData::playingRowBrush,
-        &LibraryTreeWidget::ConfigData::background);
+        &LibraryTreeWidget::ConfigData::coverSource, &LibraryTreeWidget::ConfigData::iconSize,
+        &LibraryTreeWidget::ConfigData::artworkCornerRadius, &LibraryTreeWidget::ConfigData::playingRowFont,
+        &LibraryTreeWidget::ConfigData::playingRowBrush, &LibraryTreeWidget::ConfigData::background);
 }
 } // namespace Fooyin

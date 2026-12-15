@@ -116,6 +116,7 @@ set(SOURCES
     artwork/artworkrow.h
     artwork/artworksaveutils.cpp
     artwork/artworksaveutils.h
+    artwork/artworksourcepreference.h
     artwork/artworkviewerdialog.cpp
     artwork/artworkviewerdialog.h
     artwork/discartwork.cpp

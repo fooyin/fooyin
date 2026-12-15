@@ -614,7 +614,8 @@ PlaylistModel::PlaylistModel(PlaylistInteractor* playlistInteractor, AudioLoader
     , m_scriptContext{scriptContext}
     , m_settings{settings}
     , m_styleProvider{styleProvider}
-    , m_coverProvider{coverProvider}
+    , m_columnCoverProvider{new CoverProvider(coverProvider->repository(), this)}
+    , m_headerCoverProvider{new CoverProvider(coverProvider->repository(), this)}
     , m_id{UId::create()}
     , m_resetting{false}
     , m_playingBrush{playingRowBrush(*settings)}
@@ -779,7 +780,7 @@ PlaylistModel::PlaylistModel(PlaylistInteractor* playlistInteractor, AudioLoader
     QObject::connect(playlistInteractor, &PlaylistInteractor::playlistRefreshRequested, this,
                      &PlaylistModel::refreshPlaylistRows);
 
-    QObject::connect(m_coverProvider, &CoverProvider::coverAdded, this, &PlaylistModel::coverUpdated);
+    QObject::connect(m_columnCoverProvider, &CoverProvider::coverAdded, this, &PlaylistModel::coverUpdated);
 }
 
 PlaylistModel::~PlaylistModel()
@@ -1398,6 +1399,8 @@ void PlaylistModel::reset(const PlaylistPreset& preset, const PlaylistColumnList
 {
     if(preset.isValid()) {
         m_currentPreset = preset;
+        m_headerCoverProvider->setSourcePreference(preset.header.coverSource);
+        m_columnCoverProvider->setSourcePreference(preset.columnCoverSource);
     }
 
     m_columns         = columns;
@@ -2488,7 +2491,7 @@ QVariant PlaylistModel::trackData(PlaylistItem* item, const QModelIndex& index, 
             return {};
         }
         const auto& [trk, sz] = *data;
-        return m_coverProvider->trackCoverThumbnail(*trk, sz, type);
+        return m_columnCoverProvider->trackCoverThumbnail(*trk, sz, type);
     };
 
     const auto getCoverKey = [this, &getCoverData](const Track::Cover type) -> QVariant {
@@ -2497,7 +2500,7 @@ QVariant PlaylistModel::trackData(PlaylistItem* item, const QModelIndex& index, 
             return {};
         }
         const auto& [trk, sz] = *data;
-        return m_coverProvider->thumbnailCacheKey(*trk, sz, type);
+        return m_columnCoverProvider->thumbnailCacheKey(*trk, sz, type);
     };
 
     if(role == Qt::EditRole && !singleColumnMode && column >= 0 && std::cmp_less(column, m_columns.size())) {
@@ -2697,15 +2700,15 @@ QVariant PlaylistModel::headerData(PlaylistItem* item, int column, int role) con
                 return {};
             }
             if(header.coverTrack().has_value()) {
-                return m_coverProvider->trackCoverThumbnail(*header.coverTrack(), QSize{coverSize, coverSize},
-                                                            Track::Cover::Front);
+                return m_headerCoverProvider->trackCoverThumbnail(*header.coverTrack(), QSize{coverSize, coverSize},
+                                                                  Track::Cover::Front);
             }
             return {};
         }
         case PlaylistItem::Role::CoverKey:
             if(m_currentPreset.header.showCover && coverSize > 0 && header.coverTrack().has_value()) {
-                return m_coverProvider->thumbnailCacheKey(*header.coverTrack(), QSize{coverSize, coverSize},
-                                                          Track::Cover::Front);
+                return m_headerCoverProvider->thumbnailCacheKey(*header.coverTrack(), QSize{coverSize, coverSize},
+                                                                Track::Cover::Front);
             }
             break;
         default:

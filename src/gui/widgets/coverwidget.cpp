@@ -22,6 +22,7 @@
 #include "artwork/artworkclipboard.h"
 #include "artwork/artworkexporter.h"
 #include "artwork/artworksaveutils.h"
+#include "artwork/artworksourcepreference.h"
 #include "artwork/artworkviewerdialog.h"
 #include "artwork/discartwork.h"
 #include "coverwidgetconfigwidget.h"
@@ -65,6 +66,7 @@
 using namespace std::chrono_literals;
 using namespace Qt::StringLiterals;
 
+constexpr auto CoverWidgetCoverSourceKey      = u"ArtworkPanel/CoverSource";
 constexpr auto CoverWidgetCoverTypeKey        = u"ArtworkPanel/CoverType";
 constexpr auto CoverWidgetCoverAlignmentKey   = u"ArtworkPanel/CoverAlignment";
 constexpr auto CoverWidgetKeepAspectRatioKey  = u"ArtworkPanel/KeepAspectRatio";
@@ -159,7 +161,8 @@ CoverWidget::ConfigData CoverWidget::defaultConfig() const
 {
     auto config{factoryConfig()};
 
-    config.coverType = static_cast<Track::Cover>(
+    config.coverSource = artworkSourceFromInt(m_settings->fileValue(CoverWidgetCoverSourceKey, -1).toInt());
+    config.coverType   = static_cast<Track::Cover>(
         m_settings->fileValue(CoverWidgetCoverTypeKey, static_cast<int>(config.coverType)).toInt());
     config.coverAlignment = static_cast<Qt::Alignment>(
         m_settings->fileValue(CoverWidgetCoverAlignmentKey, static_cast<int>(config.coverAlignment)).toInt());
@@ -214,6 +217,7 @@ const CoverWidget::ConfigData& CoverWidget::currentConfig() const
 
 void CoverWidget::applyConfig(const ConfigData& config)
 {
+    const bool coverSourceChanged     = m_config.coverSource != config.coverSource;
     const bool coverTypeChanged       = m_coverType != config.coverType;
     const auto artworkScaling         = artworkScalingFromInt(static_cast<int>(config.artworkScaling));
     const bool scalingChanged         = m_artworkScaling != artworkScaling;
@@ -239,6 +243,7 @@ void CoverWidget::applyConfig(const ConfigData& config)
 
     m_config = {
         .coverType          = config.coverType,
+        .coverSource        = config.coverSource,
         .coverAlignment     = config.coverAlignment,
         .artworkScaling     = artworkScaling,
         .style              = style,
@@ -253,6 +258,7 @@ void CoverWidget::applyConfig(const ConfigData& config)
         .middleClickAction  = config.middleClickAction,
     };
 
+    m_coverProvider->setSourcePreference(m_config.coverSource);
     m_coverType        = m_config.coverType;
     m_coverAlignment   = m_config.coverAlignment;
     m_artworkScaling   = m_config.artworkScaling;
@@ -275,7 +281,7 @@ void CoverWidget::applyConfig(const ConfigData& config)
         stopCoverFade();
     }
 
-    if(coverTypeChanged || trackPreferenceChanged) {
+    if(coverTypeChanged || coverSourceChanged || trackPreferenceChanged) {
         ++m_actionRequestId;
         reloadCover();
     }
@@ -293,6 +299,7 @@ void CoverWidget::applyConfig(const ConfigData& config)
 
 void CoverWidget::saveDefaults(const ConfigData& config) const
 {
+    m_settings->fileSet(CoverWidgetCoverSourceKey, artworkSourceValue(config.coverSource));
     m_settings->fileSet(CoverWidgetCoverTypeKey, static_cast<int>(config.coverType));
     m_settings->fileSet(CoverWidgetCoverAlignmentKey, static_cast<int>(config.coverAlignment));
     m_settings->fileSet(CoverWidgetArtworkScalingKey, static_cast<int>(config.artworkScaling));
@@ -315,6 +322,7 @@ void CoverWidget::saveDefaults(const ConfigData& config) const
 
 void CoverWidget::clearSavedDefaults() const
 {
+    m_settings->fileRemove(CoverWidgetCoverSourceKey);
     m_settings->fileRemove(CoverWidgetCoverTypeKey);
     m_settings->fileRemove(CoverWidgetCoverAlignmentKey);
     m_settings->fileRemove(CoverWidgetKeepAspectRatioKey);
@@ -336,6 +344,8 @@ CoverWidget::ConfigData CoverWidget::configFromLayout(const QJsonObject& layout)
 {
     ConfigData config{defaultConfig()};
 
+    config.coverSource
+        = artworkSourceFromInt(layout.value("CoverSource"_L1).toInt(artworkSourceValue(config.coverSource)));
     config.coverType
         = static_cast<Track::Cover>(layout.value("CoverType"_L1).toInt(static_cast<int>(config.coverType)));
     config.coverAlignment = static_cast<Qt::Alignment>(layout.value("CoverAlignment"_L1).toInt(config.coverAlignment));
@@ -377,6 +387,7 @@ CoverWidget::ConfigData CoverWidget::configFromLayout(const QJsonObject& layout)
 
 void CoverWidget::saveConfigToLayout(const ConfigData& config, QJsonObject& layout)
 {
+    layout["CoverSource"_L1]        = artworkSourceValue(config.coverSource);
     layout["CoverType"_L1]          = static_cast<int>(config.coverType);
     layout["CoverAlignment"_L1]     = static_cast<int>(config.coverAlignment);
     layout["ArtworkScaling"_L1]     = static_cast<int>(config.artworkScaling);

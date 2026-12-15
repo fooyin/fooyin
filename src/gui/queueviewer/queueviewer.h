@@ -21,12 +21,14 @@
 
 #include <core/player/playbackqueue.h>
 #include <core/playlist/playlist.h>
+#include <gui/coverartworktypes.h>
 #include <gui/fywidget.h>
 #include <gui/widgets/backgroundconfig.h>
 
 #include "sortactionhandler.h"
 
 #include <memory>
+#include <optional>
 #include <vector>
 
 class QCloseEvent;
@@ -82,6 +84,7 @@ public:
         QString displayScript;
         bool showCurrent{true};
         bool showIcon{true};
+        std::optional<ArtworkSourcePreference> coverSource;
         QSize iconSize{36, 36};
         int artworkCornerRadius{0};
         bool showHeader{true};

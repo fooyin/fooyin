@@ -20,6 +20,7 @@
 #pragma once
 
 #include <core/scripting/scriptparser.h>
+#include <gui/coverartworktypes.h>
 #include <gui/scripting/scriptformatter.h>
 
 #include <QByteArray>
@@ -65,6 +66,7 @@ struct HeaderRow
 
     int rowHeight{0};
     bool showCover{true};
+    std::optional<ArtworkSourcePreference> coverSource;
     int artworkPadding{10};
     int artworkPaddingVertical{10};
 
@@ -129,13 +131,15 @@ struct PlaylistPreset
     bool insetSubheadersToImageColumns{false};
     bool showCoverBelowEverySubheader{false};
     std::optional<PlaylistColumnLayout> columnLayout;
+    std::optional<ArtworkSourcePreference> columnCoverSource;
 
     bool operator==(const PlaylistPreset& other) const
     {
         return std::tie(id, index, name, header, subHeaders, track, insetSubheadersToImageColumns,
-                        showCoverBelowEverySubheader, columnLayout)
+                        showCoverBelowEverySubheader, columnLayout, columnCoverSource)
             == std::tie(other.id, other.index, other.name, other.header, other.subHeaders, other.track,
-                        other.insetSubheadersToImageColumns, other.showCoverBelowEverySubheader, other.columnLayout);
+                        other.insetSubheadersToImageColumns, other.showCoverBelowEverySubheader, other.columnLayout,
+                        other.columnCoverSource);
     };
 
     [[nodiscard]] bool isValid() const

@@ -1008,6 +1008,11 @@ void LibraryTreeModel::setRowHeight(int height)
     Q_EMIT dataUpdated({}, {});
 }
 
+void LibraryTreeModel::setCoverSource(std::optional<ArtworkSourcePreference> source)
+{
+    p->m_coverProvider.setSourcePreference(source);
+}
+
 void LibraryTreeModel::setPlayingRowStyle(const QString& font, const std::optional<BrushSource>& brush)
 {
     QFont playingFont;

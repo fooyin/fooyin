@@ -28,6 +28,8 @@
 #include <QElapsedTimer>
 #include <QPixmap>
 
+#include <optional>
+
 namespace Fooyin {
 class ActionManager;
 class AudioLoader;
@@ -60,6 +62,7 @@ public:
     struct ConfigData
     {
         Track::Cover coverType{Track::Cover::Front};
+        std::optional<ArtworkSourcePreference> coverSource;
         Qt::Alignment coverAlignment{Qt::AlignCenter};
         ArtworkScaling artworkScaling{ArtworkScaling::Fit};
         CoverStyle style{CoverStyle::Cover};

@@ -19,6 +19,7 @@
 
 #include "coverwidgetconfigwidget.h"
 
+#include "artwork/artworksourcepreference.h"
 #include <gui/widgets/doubleslidereditor.h>
 #include <gui/widgets/slidereditor.h>
 
@@ -37,6 +38,7 @@ namespace Fooyin {
 CoverWidgetConfigDialog::CoverWidgetConfigDialog(CoverWidget* coverWidget, QWidget* parent)
     : WidgetConfigDialog{coverWidget, tr("Cover Widget Settings"), parent}
     , m_coverTypeGroup{new QButtonGroup(this)}
+    , m_coverSource{createArtworkSourceCombo(this)}
     , m_alignmentGroup{new QButtonGroup(this)}
     , m_trackPreference{new QComboBox(this)}
     , m_style{new QComboBox(this)}
@@ -119,6 +121,8 @@ CoverWidgetConfigDialog::CoverWidgetConfigDialog(CoverWidget* coverWidget, QWidg
     int row{0};
     displayLayout->addWidget(new QLabel(tr("Cover type") + u":"_s, displayGroup), row, 0);
     displayLayout->addLayout(coverTypeLayout, row++, 1);
+    displayLayout->addWidget(new QLabel(tr("Artwork source") + u":"_s, displayGroup), row, 0);
+    displayLayout->addWidget(m_coverSource, row++, 1);
     displayLayout->addWidget(new QLabel(tr("Alignment") + u":"_s, displayGroup), row, 0);
     displayLayout->addLayout(alignmentLayout, row++, 1);
     displayLayout->addWidget(new QLabel(tr("Preferred track") + u":"_s, displayGroup), row, 0);
@@ -213,6 +217,8 @@ CoverWidgetConfigDialog::CoverWidgetConfigDialog(CoverWidget* coverWidget, QWidg
 
 void CoverWidgetConfigDialog::setConfig(const CoverWidget::ConfigData& config)
 {
+    m_coverSource->setCurrentIndex(m_coverSource->findData(artworkSourceValue(config.coverSource)));
+
     if(auto* button = m_coverTypeGroup->button(static_cast<int>(config.coverType))) {
         button->setChecked(true);
     }
@@ -237,6 +243,7 @@ CoverWidget::ConfigData CoverWidgetConfigDialog::config() const
 {
     return {
         .coverType          = static_cast<Track::Cover>(m_coverTypeGroup->checkedId()),
+        .coverSource        = artworkSourceFromInt(m_coverSource->currentData().toInt()),
         .coverAlignment     = static_cast<Qt::Alignment>(m_alignmentGroup->checkedId()),
         .artworkScaling     = artworkScalingFromInt(m_artworkScaling->currentData().toInt()),
         .style              = static_cast<CoverStyle>(m_style->currentData().toInt()),
@@ -255,7 +262,7 @@ CoverWidget::ConfigData CoverWidgetConfigDialog::config() const
 void CoverWidgetConfigDialog::mergeExternalConfig(const CoverWidget::ConfigData& previous,
                                                   const CoverWidget::ConfigData& current)
 {
-    mergeExternalFields(previous, current, &CoverWidget::ConfigData::coverType,
+    mergeExternalFields(previous, current, &CoverWidget::ConfigData::coverType, &CoverWidget::ConfigData::coverSource,
                         &CoverWidget::ConfigData::coverAlignment, &CoverWidget::ConfigData::artworkScaling,
                         &CoverWidget::ConfigData::style, &CoverWidget::ConfigData::glossIntensity,
                         &CoverWidget::ConfigData::spinDisc, &CoverWidget::ConfigData::spinSpeedRpm,

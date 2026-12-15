@@ -19,6 +19,7 @@
 
 #include "librarytreewidget.h"
 
+#include "artwork/artworksourcepreference.h"
 #include "contextmenuids.h"
 #include "guistyleutils.h"
 #include "internalguisettings.h"
@@ -103,6 +104,7 @@ constexpr auto LibTreeAnimatedKey              = u"LibraryTree/Animated";
 constexpr auto LibTreeHeaderKey                = u"LibraryTree/Header";
 constexpr auto LibTreeShowSummaryNodeKey       = u"LibraryTree/ShowSummaryNode";
 constexpr auto LibTreeSummaryNodeTitleKey      = u"LibraryTree/SummaryNodeTitle";
+constexpr auto LibTreeCoverSourceKey           = u"LibraryTree/CoverSource";
 constexpr auto LibTreeArtworkRadiusKey         = u"LibraryTree/ArtworkCornerRadius";
 constexpr auto LibTreePlayingRowFontKey        = u"LibraryTree/PlayingRowFont";
 constexpr auto LibTreePlayingRowColourKey      = u"LibraryTree/PlayingRowColour";
@@ -589,6 +591,7 @@ LibraryTreeWidget::ConfigData LibraryTreeWidget::defaultConfig() const
     config.showSummaryNode     = m_settings->fileValue(LibTreeShowSummaryNodeKey, config.showSummaryNode).toBool();
     config.summaryNodeTitle    = m_settings->fileValue(LibTreeSummaryNodeTitleKey, config.summaryNodeTitle).toString();
     config.rowHeight           = m_settings->fileValue(LibTreeRowHeightKey, config.rowHeight).toInt();
+    config.coverSource         = artworkSourceFromInt(m_settings->fileValue(LibTreeCoverSourceKey, -1).toInt());
     config.iconSize            = m_settings->value<LibTreeIconSize>().toSize();
     config.artworkCornerRadius = m_settings->fileValue(LibTreeArtworkRadiusKey, config.artworkCornerRadius).toInt();
     config.playingRowFont      = m_settings->fileValue(LibTreePlayingRowFontKey, config.playingRowFont).toString();
@@ -625,6 +628,7 @@ void LibraryTreeWidget::saveDefaults(const ConfigData& config) const
     m_settings->fileSet(LibTreeShowSummaryNodeKey, config.showSummaryNode);
     m_settings->fileSet(LibTreeSummaryNodeTitleKey, config.summaryNodeTitle);
     m_settings->fileSet(LibTreeRowHeightKey, config.rowHeight);
+    m_settings->fileSet(LibTreeCoverSourceKey, artworkSourceValue(config.coverSource));
     m_settings->set<LibTreeIconSize>(config.iconSize);
     m_settings->fileSet(LibTreeArtworkRadiusKey, config.artworkCornerRadius);
     m_settings->fileSet(LibTreePlayingRowFontKey, config.playingRowFont);
@@ -658,6 +662,7 @@ void LibraryTreeWidget::clearSavedDefaults() const
     m_settings->fileRemove(LibTreeShowSummaryNodeKey);
     m_settings->fileRemove(LibTreeSummaryNodeTitleKey);
     m_settings->fileRemove(LibTreeRowHeightKey);
+    m_settings->fileRemove(LibTreeCoverSourceKey);
     m_settings->reset<LibTreeIconSize>();
     m_settings->fileRemove(LibTreeArtworkRadiusKey);
     m_settings->fileRemove(LibTreePlayingRowFontKey);
@@ -699,6 +704,7 @@ void LibraryTreeWidget::applyConfig(const ConfigData& config)
     setScrollbarEnabled(m_config.showScrollbar);
     m_libraryTree->setAlternatingRowColors(m_config.alternatingRows);
     m_model->setRowHeight(m_config.rowHeight);
+    m_model->setCoverSource(m_config.coverSource);
     m_model->setPlayingRowStyle(m_config.playingRowFont, m_config.playingRowBrush);
     m_model->setSummaryNodeConfig(m_config.showSummaryNode, m_config.summaryNodeTitle);
     m_libraryTree->setIconSize(m_config.iconSize);
@@ -748,6 +754,8 @@ LibraryTreeWidget::ConfigData LibraryTreeWidget::configFromLayout(const QJsonObj
         config.iconSize = {layout.value("IconWidth"_L1).toInt(), layout.value("IconHeight"_L1).toInt()};
     }
 
+    config.coverSource
+        = artworkSourceFromInt(layout.value("CoverSource"_L1).toInt(artworkSourceValue(config.coverSource)));
     config.artworkCornerRadius = layout.value("ArtworkCornerRadius"_L1).toInt(config.artworkCornerRadius);
     config.playingRowFont      = layout.value("PlayingRowFont"_L1).toString(config.playingRowFont);
     config.playingRowBrush     = readOptionalBrushSource(layout.value("PlayingRowColour"_L1), config.playingRowBrush);
@@ -789,6 +797,7 @@ void LibraryTreeWidget::saveConfigToLayout(const ConfigData& config, QJsonObject
     layout["ShowSummaryNode"_L1]             = config.showSummaryNode;
     layout["SummaryNodeTitle"_L1]            = config.summaryNodeTitle;
     layout["RowHeight"_L1]                   = config.rowHeight;
+    layout["CoverSource"_L1]                 = artworkSourceValue(config.coverSource);
     layout["IconWidth"_L1]                   = config.iconSize.width();
     layout["IconHeight"_L1]                  = config.iconSize.height();
     layout["ArtworkCornerRadius"_L1]         = config.artworkCornerRadius;

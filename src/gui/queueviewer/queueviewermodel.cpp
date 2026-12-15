@@ -699,6 +699,11 @@ void QueueViewerModel::setShowUpcomingTracks(const bool showUpcomingTracks)
     m_showUpcomingTracks = showUpcomingTracks;
 }
 
+void QueueViewerModel::setCoverSource(std::optional<ArtworkSourcePreference> source)
+{
+    m_coverProvider.setSourcePreference(source);
+}
+
 void QueueViewerModel::setShowIcon(const bool showIcon)
 {
     if(m_showIcon == showIcon) {

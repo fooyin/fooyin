@@ -25,6 +25,7 @@
 
 #include <core/track.h>
 #include <gui/brushsource.h>
+#include <gui/coverartworktypes.h>
 #include <gui/fywidget.h>
 #include <gui/widgets/backgroundconfig.h>
 #include <utils/crypto.h>
@@ -121,6 +122,7 @@ public:
         bool showSummaryNode{true};
         QString summaryNodeTitle{defaultLibraryTreeSummaryTitle()};
         int rowHeight{0};
+        std::optional<ArtworkSourcePreference> coverSource;
         QSize iconSize{36, 36};
         int artworkCornerRadius{0};
         QString playingRowFont;

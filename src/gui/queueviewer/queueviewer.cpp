@@ -19,6 +19,7 @@
 
 #include "queueviewer.h"
 
+#include "artwork/artworksourcepreference.h"
 #include "contextmenuids.h"
 #include "guistyleutils.h"
 #include "internalguisettings.h"
@@ -79,6 +80,7 @@ using namespace Fooyin::Settings::Gui::Internal;
 
 // Settings
 constexpr auto QueueViewerShowIconKey      = u"PlaybackQueue/ShowIcon";
+constexpr auto QueueViewerCoverSourceKey   = u"PlaybackQueue/CoverSource";
 constexpr auto QueueViewerIconSizeKey      = u"PlaybackQueue/IconSize";
 constexpr auto QueueViewerArtworkRadiusKey = u"PlaybackQueue/ArtworkCornerRadius";
 constexpr auto QueueViewerHeaderKey        = u"PlaybackQueue/Header";
@@ -195,6 +197,7 @@ QueueViewer::ConfigData QueueViewer::factoryConfig() const
         .displayScript       = u"%title%$crlf()%album%<right>%duration%"_s,
         .showCurrent         = true,
         .showIcon            = true,
+        .coverSource         = std::nullopt,
         .iconSize            = QSize{36, 36},
         .artworkCornerRadius = 0,
         .showHeader          = true,
@@ -219,6 +222,7 @@ QueueViewer::ConfigData QueueViewer::defaultConfig() const
     }
     config.showCurrent         = m_settings->fileValue(QueueViewerShowCurrentKey, config.showCurrent).toBool();
     config.showIcon            = m_settings->fileValue(QueueViewerShowIconKey, config.showIcon).toBool();
+    config.coverSource         = artworkSourceFromInt(m_settings->fileValue(QueueViewerCoverSourceKey, -1).toInt());
     config.iconSize            = m_settings->fileValue(QueueViewerIconSizeKey, config.iconSize).toSize();
     config.artworkCornerRadius = m_settings->fileValue(QueueViewerArtworkRadiusKey, config.artworkCornerRadius).toInt();
     config.showHeader          = m_settings->fileValue(QueueViewerHeaderKey, config.showHeader).toBool();
@@ -244,6 +248,7 @@ void QueueViewer::saveDefaults(const ConfigData& config) const
     m_settings->fileRemove(QueueViewerRightScriptKey);
     m_settings->fileSet(QueueViewerShowCurrentKey, config.showCurrent);
     m_settings->fileSet(QueueViewerShowIconKey, config.showIcon);
+    m_settings->fileSet(QueueViewerCoverSourceKey, artworkSourceValue(config.coverSource));
     m_settings->fileSet(QueueViewerIconSizeKey, config.iconSize);
     m_settings->fileSet(QueueViewerArtworkRadiusKey, config.artworkCornerRadius);
     m_settings->fileSet(QueueViewerHeaderKey, config.showHeader);
@@ -263,6 +268,7 @@ void QueueViewer::clearSavedDefaults() const
     m_settings->fileRemove(QueueViewerRightScriptKey);
     m_settings->fileRemove(QueueViewerShowCurrentKey);
     m_settings->fileRemove(QueueViewerShowIconKey);
+    m_settings->fileRemove(QueueViewerCoverSourceKey);
     m_settings->fileRemove(QueueViewerIconSizeKey);
     m_settings->fileRemove(QueueViewerArtworkRadiusKey);
     m_settings->fileRemove(QueueViewerHeaderKey);
@@ -291,6 +297,7 @@ void QueueViewer::applyConfig(const ConfigData& config)
     m_model->setDisplayScript(m_config.displayScript);
     m_model->setShowCurrent(m_config.showCurrent);
     m_model->setShowUpcomingTracks(m_config.displayMode == DisplayMode::UpcomingTracks);
+    m_model->setCoverSource(m_config.coverSource);
     m_model->setShowIcon(m_config.showIcon);
     m_model->setIconSize(m_config.iconSize);
 
@@ -333,6 +340,8 @@ QueueViewer::ConfigData QueueViewer::configFromLayout(const QJsonObject& layout)
 
     config.showCurrent = layout.value("ShowCurrent"_L1).toBool(config.showCurrent);
     config.showIcon    = layout.value("ShowIcon"_L1).toBool(config.showIcon);
+    config.coverSource
+        = artworkSourceFromInt(layout.value("CoverSource"_L1).toInt(artworkSourceValue(config.coverSource)));
 
     if(layout.contains("IconWidth"_L1) && layout.contains("IconHeight"_L1)) {
         config.iconSize = {layout.value("IconWidth"_L1).toInt(), layout.value("IconHeight"_L1).toInt()};
@@ -364,6 +373,7 @@ void QueueViewer::saveConfigToLayout(const ConfigData& config, QJsonObject& layo
     layout["DisplayScript"_L1]       = config.displayScript;
     layout["ShowCurrent"_L1]         = config.showCurrent;
     layout["ShowIcon"_L1]            = config.showIcon;
+    layout["CoverSource"_L1]         = artworkSourceValue(config.coverSource);
     layout["IconWidth"_L1]           = config.iconSize.width();
     layout["IconHeight"_L1]          = config.iconSize.height();
     layout["ArtworkCornerRadius"_L1] = config.artworkCornerRadius;

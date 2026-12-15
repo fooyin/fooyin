@@ -21,6 +21,7 @@
 
 #include <core/player/playercontroller.h>
 #include <gui/coverprovider.h>
+#include <gui/coverrepository.h>
 #include <gui/trackselectioncontroller.h>
 
 #include <QPixmap>
@@ -38,13 +39,11 @@ public:
         , m_playerController{playerController}
         , m_selectionController{selectionController}
         , m_track{playerController ? std::nullopt : std::optional{Track{}}}
-        , m_requestId{0}
-        , m_reloadPending{false}
     { }
 
     void scheduleCoverReload()
     {
-        if(static_cast<BackgroundImageMode>(m_config.imageMode) != BackgroundImageMode::AlbumCover) {
+        if(!m_config.usesTrackArtwork()) {
             return;
         }
 
@@ -65,7 +64,7 @@ public:
 
     void reloadCover()
     {
-        if(static_cast<BackgroundImageMode>(m_config.imageMode) != BackgroundImageMode::AlbumCover) {
+        if(!m_config.usesTrackArtwork()) {
             return;
         }
 
@@ -98,7 +97,8 @@ public:
         }
 
         m_coverTrack = coverTrack;
-        m_coverProvider->trackCoverFull(coverTrack, static_cast<Track::Cover>(m_config.coverType))
+        m_coverProvider->repository()
+            ->trackCoverFull(coverTrack, static_cast<Track::Cover>(m_config.coverType), m_config.coverSource())
             .then(m_self, [this, requestId](const QPixmap& cover) {
                 if(requestId == m_requestId) {
                     Q_EMIT m_self->pixmapChanged(cover);
@@ -113,8 +113,8 @@ public:
     BackgroundConfig m_config;
     Track m_coverTrack;
     std::optional<Track> m_track;
-    int m_requestId;
-    bool m_reloadPending;
+    int m_requestId{0};
+    bool m_reloadPending{false};
 };
 
 BackgroundImageSource::BackgroundImageSource(CoverProvider* coverProvider, QObject* parent)
@@ -160,6 +160,8 @@ void BackgroundImageSource::setConfig(const BackgroundConfig& config)
 
     switch(static_cast<BackgroundImageMode>(p->m_config.imageMode)) {
         case BackgroundImageMode::AlbumCover:
+        case BackgroundImageMode::AlbumCoverPreferEmbedded:
+        case BackgroundImageMode::AlbumCoverPreferDirectory:
             if(modeChanged || previous.coverType != p->m_config.coverType
                || previous.trackPreference != p->m_config.trackPreference || !p->m_coverTrack.isValid()) {
                 p->reloadCover();

@@ -320,7 +320,8 @@ private:
     ScriptContextService* m_scriptContext;
     SettingsManager* m_settings;
     GuiStyleProvider* m_styleProvider;
-    CoverProvider* m_coverProvider;
+    CoverProvider* m_columnCoverProvider;
+    CoverProvider* m_headerCoverProvider;
 
     UId m_id;
     bool m_resetting;
