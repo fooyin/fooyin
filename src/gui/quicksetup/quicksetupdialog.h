@@ -43,6 +43,9 @@ public:
 
     [[nodiscard]] QSize sizeHint() const override;
 
+protected:
+    bool eventFilter(QObject* watched, QEvent* event) override;
+
 private:
     enum ItemRole
     {
@@ -66,6 +69,7 @@ private:
     EditableLayout* m_editableLayout;
     SettingsManager* m_settings;
     bool m_useNativeDarkMode;
+    bool m_selectingStyle;
 
     QListWidget* m_layoutList;
     QListWidget* m_themeList;

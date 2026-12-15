@@ -30,6 +30,7 @@
 
 #include <QApplication>
 #include <QDialogButtonBox>
+#include <QEvent>
 #include <QGridLayout>
 #include <QLabel>
 #include <QListWidget>
@@ -52,6 +53,7 @@ QuickSetupDialog::QuickSetupDialog(LayoutProvider* layoutProvider, ThemeRegistry
     , m_settings{settings}
     , m_useNativeDarkMode{QApplication::style()
                           && !Gui::styleSupportsCustomPalette(Gui::styleName(QApplication::style()))}
+    , m_selectingStyle{false}
     , m_layoutList{new QListWidget(this)}
     , m_themeList{new QListWidget(this)}
     , m_styleList{new QListWidget(this)}
@@ -97,6 +99,8 @@ QuickSetupDialog::QuickSetupDialog(LayoutProvider* layoutProvider, ThemeRegistry
     populateStyles();
     populatePlaylistPresets();
 
+    m_styleList->viewport()->installEventFilter(this);
+
     QObject::connect(m_styleList, &QListWidget::currentItemChanged, this, &QuickSetupDialog::changeStyle);
     QObject::connect(m_layoutList, &QListWidget::currentItemChanged, this, &QuickSetupDialog::changeLayout);
     QObject::connect(m_themeList, &QListWidget::currentItemChanged, this, &QuickSetupDialog::changeTheme);
@@ -111,6 +115,22 @@ QuickSetupDialog::QuickSetupDialog(LayoutProvider* layoutProvider, ThemeRegistry
 QSize QuickSetupDialog::sizeHint() const
 {
     return {700, 520};
+}
+
+bool QuickSetupDialog::eventFilter(QObject* watched, QEvent* event)
+{
+    // A style change can move a different row under the pointer while Qt is still selecting it
+    if(watched == m_styleList->viewport()) {
+        if(event->type() == QEvent::MouseButtonPress) {
+            m_selectingStyle = true;
+        }
+        else if(event->type() == QEvent::MouseButtonRelease && m_selectingStyle) {
+            m_selectingStyle = false;
+            QMetaObject::invokeMethod(this, &QuickSetupDialog::changeStyle, Qt::QueuedConnection);
+        }
+    }
+
+    return QDialog::eventFilter(watched, event);
 }
 
 void QuickSetupDialog::populateLayouts() const
@@ -236,11 +256,16 @@ void QuickSetupDialog::selectCurrentPlaylistPreset() const
 
 void QuickSetupDialog::changeStyle()
 {
-    if(!m_styleList->currentItem()) {
+    if(m_selectingStyle || !m_styleList->currentItem()) {
         return;
     }
 
-    m_settings->set<Settings::Gui::Style>(m_styleList->currentItem()->data(Id).toString());
+    const auto name = m_styleList->currentItem()->data(Id).toString();
+    if(name == m_settings->value<Settings::Gui::Style>()) {
+        return;
+    }
+
+    m_settings->set<Settings::Gui::Style>(name);
 
     const auto* style   = QApplication::style();
     m_useNativeDarkMode = style && !Gui::styleSupportsCustomPalette(Gui::styleName(style));
