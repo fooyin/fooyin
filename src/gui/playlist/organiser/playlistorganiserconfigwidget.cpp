@@ -19,17 +19,18 @@
 
 #include "playlistorganiserconfigwidget.h"
 
+#include <gui/widgets/backgroundconfigwidget.h>
 #include <gui/widgets/brushsourcebutton.h>
 #include <gui/widgets/colourbutton.h>
 #include <gui/widgets/hintlabel.h>
 #include <gui/widgets/scriptlineedit.h>
 
-#include <QCheckBox>
 #include <QComboBox>
 #include <QGridLayout>
 #include <QGroupBox>
 #include <QLabel>
 #include <QPalette>
+#include <QTabWidget>
 
 using namespace Qt::StringLiterals;
 
@@ -61,6 +62,7 @@ PlaylistOrganiserConfigDialog::PlaylistOrganiserConfigDialog(PlaylistOrganiser* 
     , m_playingTextColour{new ColourButton(tr("Playing text"), true, this)}
     , m_playingBackgroundColour{new BrushSourceButton(tr("Playing background"), true, this, true)}
     , m_doubleClick{new QComboBox(this)}
+    , m_background{new BackgroundConfigWidget(this)}
 {
     auto* scriptGroup       = new QGroupBox(tr("Display script"), this);
     auto* scriptGroupLayout = new QGridLayout(scriptGroup);
@@ -100,13 +102,19 @@ PlaylistOrganiserConfigDialog::PlaylistOrganiserConfigDialog(PlaylistOrganiser* 
     behaviourLayout->addWidget(m_doubleClick, 0, 1);
     behaviourLayout->setColumnStretch(1, 1);
 
-    auto* layout = contentLayout();
+    auto* generalPage = new QWidget(this);
+    auto* layout      = new QGridLayout(generalPage);
 
     int row{0};
     layout->addWidget(scriptGroup, row++, 0);
     layout->addWidget(appearanceGroup, row++, 0);
     layout->addWidget(behaviourGroup, row++, 0);
     layout->setRowStretch(row, 1);
+
+    auto* tabs = new QTabWidget(this);
+    tabs->addTab(generalPage, tr("General"));
+    tabs->addTab(m_background, tr("Background"));
+    contentLayout()->addWidget(tabs);
 
     loadCurrentConfig();
 }
@@ -121,6 +129,7 @@ PlaylistOrganiser::ConfigData PlaylistOrganiserConfigDialog::config() const
         .playingBackgroundBrush
         = m_playingBackgroundColour->isChecked() ? std::optional{m_playingBackgroundColour->value()} : std::nullopt,
         .doubleClickAction = playlistClickActionFromInt(m_doubleClick->currentData().toInt()),
+        .background        = m_background->config(),
     };
 }
 
@@ -138,5 +147,7 @@ void PlaylistOrganiserConfigDialog::setConfig(const PlaylistOrganiser::ConfigDat
     m_playingBackgroundColour->setValue(config.playingBackgroundBrush ? *config.playingBackgroundBrush
                                                                       : defaultBackground,
                                         widget()->palette(), widget()->palette().currentColorGroup());
+
+    m_background->setConfig(config.background);
 }
 } // namespace Fooyin

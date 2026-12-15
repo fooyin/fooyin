@@ -252,7 +252,8 @@ void Widgets::registerWidgets()
     provider->registerWidget(
         u"PlaylistOrganiser"_s,
         [this]() {
-            auto* organiser = new PlaylistOrganiser(m_gui->actionManager(), m_playlistInteractor, m_settings, m_window);
+            auto* organiser = new PlaylistOrganiser(m_gui->actionManager(), m_playlistInteractor,
+                                                    m_gui->trackSelection(), m_coverRepository, m_settings, m_window);
             QObject::connect(organiser, &PlaylistOrganiser::newAutoPlaylistRequested, m_gui,
                              &GuiApplication::createNewAutoPlaylist);
             QObject::connect(organiser, &PlaylistOrganiser::editAutoPlaylistRequested, m_gui,
@@ -269,7 +270,7 @@ void Widgets::registerWidgets()
         [this]() {
             auto* playlistManager
                 = new PlaylistManagerWidget(m_gui->actionManager(), m_playlistController, m_playlistInteractor,
-                                            m_gui->trackSelection(), m_settings, m_window);
+                                            m_gui->trackSelection(), m_coverRepository, m_settings, m_window);
             QObject::connect(playlistManager, &PlaylistManagerWidget::savePlaylistRequested, m_gui,
                              &GuiApplication::savePlaylist);
             QObject::connect(playlistManager, &PlaylistManagerWidget::newAutoPlaylistRequested, m_gui,

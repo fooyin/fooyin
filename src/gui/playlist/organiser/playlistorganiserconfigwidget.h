@@ -27,6 +27,7 @@ class QCheckBox;
 class QComboBox;
 
 namespace Fooyin {
+class BackgroundConfigWidget;
 class ColourButton;
 class BrushSourceButton;
 class ScriptTextEdit;
@@ -47,5 +48,6 @@ private:
     ColourButton* m_playingTextColour;
     BrushSourceButton* m_playingBackgroundColour;
     QComboBox* m_doubleClick;
+    BackgroundConfigWidget* m_background;
 };
 } // namespace Fooyin

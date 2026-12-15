@@ -392,6 +392,8 @@ set(SOURCES
     playlist/editableplaylistsession.cpp
     playlist/editableplaylistsession.h
     playlist/editableplaylistsessionhost.h
+    playlist/manager/playlistmanagerconfigwidget.cpp
+    playlist/manager/playlistmanagerconfigwidget.h
     playlist/manager/playlistmanagerdelegate.cpp
     playlist/manager/playlistmanagerdelegate.h
     playlist/manager/playlistmanagermodel.cpp

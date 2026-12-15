@@ -22,17 +22,21 @@
 #include "playlist/playlistcontroller.h"
 #include "playlist/playlistuicontroller.h"
 #include "playlist/presetregistry.h"
+#include "playlistmanagerconfigwidget.h"
 #include "playlistmanagerdelegate.h"
 #include "playlistmanagermodel.h"
 
 #include <core/coresettings.h>
 #include <core/playlist/playlist.h>
 #include <core/playlist/playlisthandler.h>
+#include <gui/coverprovider.h>
 #include <gui/guiconstants.h>
 #include <gui/iconloader.h>
 #include <gui/playlist/playlistinteractor.h>
 #include <gui/trackselectioncontroller.h>
+#include <gui/widgets/backgroundimagesource.h>
 #include <gui/widgets/expandedtreeview.h>
+#include <gui/widgets/widgetbackground.h>
 #include <utils/actions/actionmanager.h>
 #include <utils/actions/command.h>
 #include <utils/actions/proxyaction.h>
@@ -53,24 +57,43 @@
 #include <QMainWindow>
 #include <QMenu>
 #include <QMouseEvent>
+#include <QPainter>
 #include <QSignalBlocker>
 #include <QVBoxLayout>
 
 using namespace Qt::StringLiterals;
 
-constexpr auto PlaylistManagerState = "PlaylistManager/State"_L1;
-constexpr auto ActivateOnSelection  = "ActivateOnSelection"_L1;
+constexpr auto PlaylistManagerBackground = u"PlaylistManager/Background";
+constexpr auto PlaylistManagerState      = "PlaylistManager/State"_L1;
+constexpr auto ActivateOnSelection       = "ActivateOnSelection"_L1;
 
 namespace Fooyin {
-namespace {
 class PlaylistManagerView : public ExpandedTreeView
 {
     Q_OBJECT
 
 public:
-    using ExpandedTreeView::ExpandedTreeView;
+    explicit PlaylistManagerView(QWidget* parent)
+        : ExpandedTreeView{parent}
+        , m_background{new WidgetBackground(viewport(), this)}
+    { }
+
+    [[nodiscard]] WidgetBackground* background() const
+    {
+        return m_background;
+    }
 
 protected:
+    void paintEvent(QPaintEvent* event) override
+    {
+        {
+            QPainter painter{viewport()};
+            painter.fillRect(viewport()->rect(), palette().brush(QPalette::Base));
+            m_background->draw(painter);
+        }
+        ExpandedTreeView::paintEvent(event);
+    }
+
     void mousePressEvent(QMouseEvent* event) override
     {
         if(event->button() == Qt::RightButton) {
@@ -88,15 +111,19 @@ protected:
         }
         ExpandedTreeView::mouseDoubleClickEvent(event);
     }
+
+private:
+    WidgetBackground* m_background;
 };
 
+namespace {
 TrackSelection selectionForPlaylist(const Playlist& playlist)
 {
-    TrackSelection selection;
     if(playlist.trackCount() <= 0) {
-        return selection;
+        return {};
     }
 
+    TrackSelection selection;
     selection.tracks         = playlist.tracks();
     selection.playlistId     = playlist.id();
     selection.playlistBacked = true;
@@ -116,7 +143,8 @@ TrackSelection selectionForPlaylist(const Playlist& playlist)
 
 PlaylistManagerWidget::PlaylistManagerWidget(ActionManager* actionManager, PlaylistController* playlistController,
                                              PlaylistInteractor* playlistInteractor,
-                                             TrackSelectionController* selectionController, SettingsManager* settings,
+                                             TrackSelectionController* selectionController,
+                                             CoverRepository* coverRepository, SettingsManager* settings,
                                              QWidget* parent)
     : FyWidget{parent}
     , m_actionManager{actionManager}
@@ -126,6 +154,8 @@ PlaylistManagerWidget::PlaylistManagerWidget(ActionManager* actionManager, Playl
     , m_model{new PlaylistManagerModel(playlistInteractor, this)}
     , m_proxyModel{new StringSortProxyModel(this)}
     , m_view{new PlaylistManagerView(this)}
+    , m_backgroundSource{new BackgroundImageSource(new CoverProvider(coverRepository, this),
+                                                   playlistController->playerController(), selectionController, this)}
     , m_context{new WidgetContext(this, Context{IdList{Id{"Fooyin.Context.PlaylistManager."}.append(id())}}, this)}
     , m_activateAction{new QAction(tr("Activate"), this)}
     , m_editAutoPlaylistAction{new QAction(tr("&Edit autoplaylist"), this)}
@@ -208,6 +238,9 @@ PlaylistManagerWidget::PlaylistManagerWidget(ActionManager* actionManager, Playl
     QObject::connect(m_view->selectionModel(), &QItemSelectionModel::selectionChanged, this,
                      &PlaylistManagerWidget::updateActionState);
 
+    QObject::connect(m_backgroundSource, &BackgroundImageSource::pixmapChanged, m_view->background(),
+                     &WidgetBackground::setPixmap);
+    applyConfig(defaultConfig());
     updateActionState();
 }
 
@@ -225,6 +258,7 @@ void PlaylistManagerWidget::saveLayoutData(QJsonObject& layout)
 {
     layout["State"_L1]          = QString::fromUtf8(saveHeaderState().toBase64());
     layout[ActivateOnSelection] = m_activateOnSelection;
+    saveConfigToLayout(m_config, layout);
 }
 
 void PlaylistManagerWidget::loadLayoutData(const QJsonObject& layout)
@@ -236,11 +270,98 @@ void PlaylistManagerWidget::loadLayoutData(const QJsonObject& layout)
     resetToPlaylistIndexOrder();
 
     m_activateOnSelection = layout.value(ActivateOnSelection).toBool(m_activateOnSelection);
+    applyConfig(configFromLayout(layout));
 }
 
 void PlaylistManagerWidget::finalise()
 {
     selectCurrentPlaylist();
+}
+
+bool PlaylistManagerWidget::isWindowWidget() const
+{
+    return parentWidget() == nullptr;
+}
+
+PlaylistManagerWidget::ConfigData PlaylistManagerWidget::factoryConfig() const
+{
+    return {};
+}
+
+PlaylistManagerWidget::ConfigData PlaylistManagerWidget::defaultConfig() const
+{
+    auto config{factoryConfig()};
+    config.background.loadLayout(QJsonObject::fromVariantMap(m_settings->fileValue(PlaylistManagerBackground).toMap()));
+    return config;
+}
+
+const PlaylistManagerWidget::ConfigData& PlaylistManagerWidget::currentConfig() const
+{
+    return m_config;
+}
+
+void PlaylistManagerWidget::saveDefaults(const ConfigData& config) const
+{
+    QJsonObject background;
+    config.background.saveLayout(background);
+    m_settings->fileSet(PlaylistManagerBackground, background.toVariantMap());
+}
+
+void PlaylistManagerWidget::clearSavedDefaults() const
+{
+    m_settings->fileRemove(PlaylistManagerBackground);
+}
+
+void PlaylistManagerWidget::applyConfig(const ConfigData& config)
+{
+    m_config = config;
+    m_config.background.normalise();
+    if(isWindowWidget() && m_config.background.imageMode == static_cast<int>(BackgroundImageMode::Global)) {
+        m_config.background.imageMode = static_cast<int>(BackgroundImageMode::None);
+    }
+
+    m_view->background()->setConfig(m_config.background);
+    m_backgroundSource->setConfig(m_config.background);
+}
+
+PlaylistManagerWidget::ConfigData PlaylistManagerWidget::configFromLayout(const QJsonObject& layout) const
+{
+    auto config{defaultConfig()};
+    config.background.loadLayout(layout);
+    return config;
+}
+
+void PlaylistManagerWidget::saveConfigToLayout(const ConfigData& config, QJsonObject& layout)
+{
+    config.background.saveLayout(layout);
+}
+
+QSize PlaylistManagerWidget::sizeHint() const
+{
+    return {720, 420};
+}
+
+void PlaylistManagerWidget::openConfigDialog()
+{
+    showConfigDialog(new PlaylistManagerConfigDialog(this), Qt::NonModal);
+}
+
+void PlaylistManagerWidget::showEvent(QShowEvent* event)
+{
+    if(isWindowWidget() && !m_topLevelStateLoaded) {
+        loadTopLevelState();
+    }
+
+    FyWidget::showEvent(event);
+}
+
+void PlaylistManagerWidget::closeEvent(QCloseEvent* event)
+{
+    if(isWindowWidget()) {
+        saveTopLevelState();
+    }
+
+    FyWidget::closeEvent(event);
 }
 
 QByteArray PlaylistManagerWidget::saveHeaderState() const
@@ -265,29 +386,6 @@ void PlaylistManagerWidget::resetToPlaylistIndexOrder() const
 {
     m_proxyModel->sort(-1);
     m_view->header()->setSortIndicator(-1, Qt::AscendingOrder);
-}
-
-QSize PlaylistManagerWidget::sizeHint() const
-{
-    return {720, 420};
-}
-
-void PlaylistManagerWidget::showEvent(QShowEvent* event)
-{
-    if(isWindowWidget() && !m_topLevelStateLoaded) {
-        loadTopLevelState();
-    }
-
-    FyWidget::showEvent(event);
-}
-
-void PlaylistManagerWidget::closeEvent(QCloseEvent* event)
-{
-    if(isWindowWidget()) {
-        saveTopLevelState();
-    }
-
-    FyWidget::closeEvent(event);
 }
 
 void PlaylistManagerWidget::addPlaylistContentsMenu(QMenu* menu, const Playlist* playlist) const
@@ -570,6 +668,7 @@ void PlaylistManagerWidget::showPlaylistContextMenu(const QPoint& pos)
     optionsMenu->addAction(activateOnSelection);
 
     menu->addMenu(optionsMenu);
+    addConfigureAction(menu, false);
 
     menu->popup(m_view->viewport()->mapToGlobal(pos));
 }
@@ -659,11 +758,6 @@ void PlaylistManagerWidget::loadTopLevelState()
     }
 
     m_topLevelStateLoaded = true;
-}
-
-bool PlaylistManagerWidget::isWindowWidget() const
-{
-    return parentWidget() == nullptr;
 }
 } // namespace Fooyin
 

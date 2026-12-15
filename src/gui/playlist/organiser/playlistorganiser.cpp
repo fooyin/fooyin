@@ -31,11 +31,14 @@
 #include <core/playlist/playlist.h>
 #include <core/playlist/playlisthandler.h>
 #include <core/track.h>
+#include <gui/coverprovider.h>
 #include <gui/guiconstants.h>
 #include <gui/guisettings.h>
 #include <gui/iconloader.h>
 #include <gui/playlist/playlistinteractor.h>
 #include <gui/scripting/richtextutils.h>
+#include <gui/widgets/backgroundimagesource.h>
+#include <gui/widgets/widgetbackground.h>
 #include <utils/actions/actionmanager.h>
 #include <utils/actions/command.h>
 #include <utils/actions/widgetcontext.h>
@@ -50,6 +53,7 @@
 #include <QMainWindow>
 #include <QMenu>
 #include <QMouseEvent>
+#include <QPainter>
 #include <QPointer>
 #include <QSignalBlocker>
 #include <QTreeView>
@@ -62,6 +66,7 @@
 
 using namespace Qt::StringLiterals;
 
+constexpr auto OrganiserBackground              = u"PlaylistOrganiser/Background";
 constexpr auto OrganiserModel                   = "PlaylistOrganiser/Model";
 constexpr auto OrganiserState                   = "PlaylistOrganiser/State";
 constexpr auto OrganiserDisplayScript           = u"PlaylistOrganiser/DisplayScript";
@@ -75,7 +80,7 @@ constexpr auto LegacyLeftScript  = "%node_name%$if(%is_group%, \\[%count%\\],)"_
 constexpr auto LegacyRightScript = "$if($not(%is_group%),%count%)"_L1;
 
 namespace {
-QByteArray saveExpandedState(QTreeView* view, QAbstractItemModel* model)
+QByteArray saveExpandedState(const QTreeView* view, const QAbstractItemModel* model)
 {
     QByteArray data;
     QDataStream stream{&data, QIODeviceBase::WriteOnly};
@@ -104,7 +109,7 @@ QByteArray saveExpandedState(QTreeView* view, QAbstractItemModel* model)
     return data;
 }
 
-void restoreExpandedState(QTreeView* view, QAbstractItemModel* model, QByteArray data)
+void restoreExpandedState(QTreeView* view, const QAbstractItemModel* model, QByteArray data)
 {
     if(data.isEmpty()) {
         return;
@@ -135,35 +140,6 @@ void restoreExpandedState(QTreeView* view, QAbstractItemModel* model, QByteArray
         }
     }
 }
-
-class OrganiserTreeView : public QTreeView
-{
-public:
-    explicit OrganiserTreeView(QWidget* parent = nullptr)
-        : QTreeView(parent)
-    { }
-
-    void dataChanged(const QModelIndex& topLeft, const QModelIndex& bottomRight, const QList<int>& roles) override
-    {
-        if(!roles.empty() && std::ranges::all_of(roles, [](int role) {
-               return role == Qt::ForegroundRole || role == Fooyin::PlaylistOrganiserItem::PlayingBackground;
-           })) {
-            viewport()->update();
-            return;
-        }
-        QTreeView::dataChanged(topLeft, bottomRight, roles);
-    }
-
-protected:
-    void mousePressEvent(QMouseEvent* event) override
-    {
-        if(event->button() > Qt::LeftButton) {
-            event->ignore();
-            return;
-        }
-        QTreeView::mousePressEvent(event);
-    }
-};
 
 bool isPlaylistUrl(const QUrl& url)
 {
@@ -206,7 +182,66 @@ std::optional<Fooyin::BrushSource> readPlayingBackgroundBrush(const QJsonValue& 
 } // namespace
 
 namespace Fooyin {
+class OrganiserTreeView : public QTreeView
+{
+public:
+    explicit OrganiserTreeView(QWidget* parent = nullptr)
+        : QTreeView{parent}
+        , m_background{new WidgetBackground(viewport(), this)}
+    {
+        viewport()->setAutoFillBackground(false);
+    }
+
+    void dataChanged(const QModelIndex& topLeft, const QModelIndex& bottomRight, const QList<int>& roles) override
+    {
+        if(!roles.empty() && std::ranges::all_of(roles, [](int role) {
+               return role == Qt::ForegroundRole || role == PlaylistOrganiserItem::PlayingBackground;
+           })) {
+            viewport()->update();
+            return;
+        }
+        QTreeView::dataChanged(topLeft, bottomRight, roles);
+    }
+
+    [[nodiscard]] WidgetBackground* background() const
+    {
+        return m_background;
+    }
+
+protected:
+    void paintEvent(QPaintEvent* event) override
+    {
+        {
+            QPainter painter{viewport()};
+            painter.fillRect(viewport()->rect(), palette().brush(QPalette::Base));
+            m_background->draw(painter);
+        }
+        QTreeView::paintEvent(event);
+    }
+
+    void initViewItemOption(QStyleOptionViewItem* option) const override
+    {
+        QTreeView::initViewItemOption(option);
+        if(m_background->hasImage()) {
+            WidgetBackground::makeRowPaletteTransparent(option->palette);
+        }
+    }
+
+    void mousePressEvent(QMouseEvent* event) override
+    {
+        if(event->button() > Qt::LeftButton) {
+            event->ignore();
+            return;
+        }
+        QTreeView::mousePressEvent(event);
+    }
+
+private:
+    WidgetBackground* m_background;
+};
+
 PlaylistOrganiser::PlaylistOrganiser(ActionManager* actionManager, PlaylistInteractor* playlistInteractor,
+                                     TrackSelectionController* selectionController, CoverRepository* coverRepository,
                                      SettingsManager* settings, QWidget* parent)
     : FyWidget{parent}
     , m_actionManager{actionManager}
@@ -215,6 +250,8 @@ PlaylistOrganiser::PlaylistOrganiser(ActionManager* actionManager, PlaylistInter
     , m_playerController{playlistInteractor->playlistController()->playerController()}
     , m_organiserTree{new OrganiserTreeView(this)}
     , m_model{new PlaylistOrganiserModel(playlistInteractor->handler(), m_playerController)}
+    , m_backgroundSource{new BackgroundImageSource(new CoverProvider(coverRepository, this), m_playerController,
+                                                   selectionController, this)}
     , m_context{new WidgetContext(this, Context{Id{"Context.PlaylistOrganiser."}.append(Utils::generateUniqueHash())},
                                   this)}
     , m_removePlaylist{new QAction(tr("Remove"), this)}
@@ -371,8 +408,9 @@ PlaylistOrganiser::PlaylistOrganiser(ActionManager* actionManager, PlaylistInter
         m_model->populate();
     }
 
-    m_config = defaultConfig();
-    applyConfig(m_config);
+    QObject::connect(m_backgroundSource, &BackgroundImageSource::pixmapChanged, m_organiserTree->background(),
+                     &WidgetBackground::setPixmap);
+    applyConfig(defaultConfig());
 
     selectCurrentPlaylist();
 }
@@ -431,6 +469,7 @@ PlaylistOrganiser::ConfigData PlaylistOrganiser::defaultConfig() const
     config.doubleClickAction = playlistClickActionFromInt(
         m_settings->fileValue(OrganiserDoubleClickAction, static_cast<int>(config.doubleClickAction)).toInt());
 
+    config.background.loadLayout(QJsonObject::fromVariantMap(m_settings->fileValue(OrganiserBackground).toMap()));
     return config;
 }
 
@@ -450,6 +489,10 @@ void PlaylistOrganiser::saveDefaults(const ConfigData& config) const
                             ? QVariant{brushSourceToJson(*config.playingBackgroundBrush).toVariantMap()}
                             : QVariant{});
     m_settings->fileSet(OrganiserDoubleClickAction, static_cast<int>(config.doubleClickAction));
+
+    QJsonObject background;
+    config.background.saveLayout(background);
+    m_settings->fileSet(OrganiserBackground, background.toVariantMap());
 }
 
 void PlaylistOrganiser::clearSavedDefaults() const
@@ -460,6 +503,7 @@ void PlaylistOrganiser::clearSavedDefaults() const
     m_settings->fileRemove(OrganiserPlayingTextColour);
     m_settings->fileRemove(OrganiserPlayingBackgroundColour);
     m_settings->fileRemove(OrganiserDoubleClickAction);
+    m_settings->fileRemove(OrganiserBackground);
 }
 
 void PlaylistOrganiser::applyConfig(const ConfigData& config)
@@ -468,6 +512,11 @@ void PlaylistOrganiser::applyConfig(const ConfigData& config)
     m_config.playingTextColour      = normaliseColour(config.playingTextColour);
     m_config.playingBackgroundBrush = config.playingBackgroundBrush;
     m_config.doubleClickAction      = playlistClickActionFromInt(static_cast<int>(config.doubleClickAction));
+
+    m_config.background = config.background;
+    m_config.background.normalise();
+    m_organiserTree->background()->setConfig(m_config.background);
+    m_backgroundSource->setConfig(m_config.background);
 
     const QColor playingTextColour{m_config.playingTextColour};
     m_model->setDisplayScript(m_config.displayScript);
@@ -497,6 +546,7 @@ PlaylistOrganiser::ConfigData PlaylistOrganiser::configFromLayout(const QJsonObj
     config.doubleClickAction = playlistClickActionFromInt(
         layout.value("DoubleClickAction"_L1).toInt(static_cast<int>(config.doubleClickAction)));
 
+    config.background.loadLayout(layout);
     return config;
 }
 
@@ -509,6 +559,7 @@ void PlaylistOrganiser::saveConfigToLayout(const ConfigData& config, QJsonObject
     layout["PlayingBackgroundColour"_L1]
         = config.playingBackgroundBrush ? QJsonValue{brushSourceToJson(*config.playingBackgroundBrush)} : QJsonValue{};
     layout["DoubleClickAction"_L1] = static_cast<int>(config.doubleClickAction);
+    config.background.saveLayout(layout);
 }
 
 bool PlaylistOrganiser::eventFilter(QObject* watched, QEvent* event)

@@ -20,6 +20,7 @@
 #pragma once
 
 #include <gui/fywidget.h>
+#include <gui/widgets/backgroundconfig.h>
 
 #include <QPersistentModelIndex>
 
@@ -35,8 +36,10 @@ class QAction;
 
 namespace Fooyin {
 class ActionManager;
+class BackgroundImageSource;
 class Command;
-class ExpandedTreeView;
+class CoverRepository;
+class PlaylistManagerView;
 class Playlist;
 class PlaylistController;
 class PlaylistInteractor;
@@ -52,8 +55,8 @@ class PlaylistManagerWidget : public FyWidget
 public:
     explicit PlaylistManagerWidget(ActionManager* actionManager, PlaylistController* playlistController,
                                    PlaylistInteractor* playlistInteractor,
-                                   TrackSelectionController* selectionController, SettingsManager* settings,
-                                   QWidget* parent = nullptr);
+                                   TrackSelectionController* selectionController, CoverRepository* coverRepository,
+                                   SettingsManager* settings, QWidget* parent = nullptr);
 
     [[nodiscard]] QString name() const override;
     [[nodiscard]] QString layoutName() const override;
@@ -61,6 +64,23 @@ public:
     void saveLayoutData(QJsonObject& layout) override;
     void loadLayoutData(const QJsonObject& layout) override;
     void finalise() override;
+
+    [[nodiscard]] bool isWindowWidget() const;
+
+    struct ConfigData
+    {
+        BackgroundConfig background{};
+    };
+
+    [[nodiscard]] ConfigData factoryConfig() const;
+    [[nodiscard]] ConfigData defaultConfig() const;
+    [[nodiscard]] const ConfigData& currentConfig() const;
+    void saveDefaults(const ConfigData& config) const;
+    void clearSavedDefaults() const;
+    void applyConfig(const ConfigData& config);
+
+    [[nodiscard]] ConfigData configFromLayout(const QJsonObject& layout) const;
+    static void saveConfigToLayout(const ConfigData& config, QJsonObject& layout);
 
     [[nodiscard]] QSize sizeHint() const override;
 
@@ -70,6 +90,7 @@ Q_SIGNALS:
     void editAutoPlaylistRequested(const Fooyin::UId& playlistId);
 
 protected:
+    void openConfigDialog() override;
     void showEvent(QShowEvent* event) override;
     void closeEvent(QCloseEvent* event) override;
 
@@ -100,8 +121,6 @@ private:
     void saveTopLevelState();
     void loadTopLevelState();
 
-    [[nodiscard]] bool isWindowWidget() const;
-
     ActionManager* m_actionManager;
     PlaylistController* m_playlistController;
     TrackSelectionController* m_selectionController;
@@ -109,7 +128,8 @@ private:
 
     PlaylistManagerModel* m_model;
     QSortFilterProxyModel* m_proxyModel;
-    ExpandedTreeView* m_view;
+    PlaylistManagerView* m_view;
+    BackgroundImageSource* m_backgroundSource;
     WidgetContext* m_context;
 
     QAction* m_activateAction;
@@ -127,6 +147,7 @@ private:
     Command* m_newAutoPlaylistCmd;
     QPersistentModelIndex m_contextMenuIndex;
 
+    ConfigData m_config;
     bool m_activateOnSelection;
     bool m_selectingPlaylist;
     bool m_topLevelStateLoaded;

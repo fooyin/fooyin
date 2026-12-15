@@ -23,6 +23,7 @@
 
 #include <gui/brushsource.h>
 #include <gui/fywidget.h>
+#include <gui/widgets/backgroundconfig.h>
 
 #include <QPersistentModelIndex>
 
@@ -30,17 +31,20 @@
 #include <optional>
 
 class QJsonObject;
-class QTreeView;
 
 namespace Fooyin {
 class ActionManager;
+class BackgroundImageSource;
 class Command;
+class CoverRepository;
+class OrganiserTreeView;
 class PlayerController;
 class Playlist;
 class PlaylistHandler;
 class PlaylistInteractor;
 class PlaylistOrganiserModel;
 class SettingsManager;
+class TrackSelectionController;
 class WidgetContext;
 
 class PlaylistOrganiser : public FyWidget
@@ -49,6 +53,7 @@ class PlaylistOrganiser : public FyWidget
 
 public:
     explicit PlaylistOrganiser(ActionManager* actionManager, PlaylistInteractor* playlistInteractor,
+                               TrackSelectionController* selectionController, CoverRepository* coverRepository,
                                SettingsManager* settings, QWidget* parent = nullptr);
     ~PlaylistOrganiser() override;
 
@@ -63,6 +68,7 @@ public:
         QString playingTextColour;
         std::optional<BrushSource> playingBackgroundBrush;
         PlaylistClickAction doubleClickAction{PlaylistClickAction::Rename};
+        BackgroundConfig background{};
     };
 
     [[nodiscard]] ConfigData factoryConfig() const;
@@ -106,9 +112,10 @@ private:
     PlaylistInteractor* m_playlistInteractor;
     PlayerController* m_playerController;
 
-    QTreeView* m_organiserTree;
+    OrganiserTreeView* m_organiserTree;
     PlaylistOrganiserModel* m_model;
 
+    BackgroundImageSource* m_backgroundSource;
     WidgetContext* m_context;
 
     QAction* m_removePlaylist;

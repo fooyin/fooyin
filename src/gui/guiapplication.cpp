@@ -2298,8 +2298,9 @@ void GuiApplication::showPlaylistManager()
         return;
     }
 
-    m_playlistManagerWidget = new PlaylistManagerWidget(m_actionManager, m_playlistController.get(),
-                                                        &m_playlistInteractor, m_selectionController.get(), m_settings);
+    m_playlistManagerWidget
+        = new PlaylistManagerWidget(m_actionManager, m_playlistController.get(), &m_playlistInteractor,
+                                    m_selectionController.get(), m_coverRepository, m_settings);
     m_playlistManagerWidget->setAttribute(Qt::WA_DeleteOnClose);
     m_playlistManagerWidget->finalise();
 
