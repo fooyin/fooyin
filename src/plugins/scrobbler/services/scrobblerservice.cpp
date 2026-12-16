@@ -21,6 +21,7 @@
 #include "scrobblerauthsession.h"
 #include "settings/scrobblersettings.h"
 
+#include <core/coresettings.h>
 #include <core/network/networkaccessmanager.h>
 #include <core/scripting/trackqueryfilter.h>
 #include <utils/fypaths.h>
@@ -66,6 +67,7 @@ ScrobblerService::ScrobblerService(ServiceDetails details, NetworkAccessManager*
     , m_settings{settings}
     , m_accountStore{std::move(dbPool)}
     , m_details{std::move(details)}
+    , m_credentialsChanged{m_details.isCustom() && (!m_details.token.isEmpty() || !m_details.url.isEmpty())}
     , m_authSession{nullptr}
     , m_cache{nullptr}
     , m_lovedCache{nullptr}
@@ -152,8 +154,10 @@ void ScrobblerService::updateDetails(const ServiceDetails& details)
 
     if(isCustom() && details.name != m_details.name) {
         deleteSession();
+        m_credentialsChanged = true;
     }
     if(details.token != m_details.token || details.url != m_details.url) {
+        m_credentialsChanged = true;
         stopSubmissions();
     }
     m_details = details;
@@ -237,7 +241,27 @@ void ScrobblerService::authenticate()
     message->show();
 }
 
-void ScrobblerService::saveSession() { }
+void ScrobblerService::saveSession(bool credentialsChanged)
+{
+    FySettings settings;
+    settings.beginGroup(accountName());
+    settings.setValue("IsEnabled", m_details.isEnabled);
+    settings.setValue("SubmitLoved", m_details.submitLoved);
+    settings.setValue("SyncPlaybackStats", m_details.syncPlaybackStats);
+
+    if(!credentialsChanged && !m_credentialsChanged) {
+        return;
+    }
+
+    m_credentialsChanged = false;
+    const auto account   = accountName();
+    m_accountStore.saveAsync(account, credentials()).then(this, [this, account](bool saved) {
+        if(!saved && account == accountName()) {
+            m_credentialsChanged = true;
+            qCWarning(SCROBBLER) << "Unable to persist account:" << account;
+        }
+    });
+}
 
 void ScrobblerService::loadSession() { }
 

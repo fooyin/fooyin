@@ -41,7 +41,7 @@ Install these packages in an Ubuntu 24.04 build environment:
 apt-get update
 apt-get install -y --no-install-recommends \
   build-essential cmake ninja-build pkg-config ca-certificates curl xz-utils \
-  qt6-base-dev libqt6svg6 libqt6sql6-sqlite \
+  qt6-base-dev libqt6svg6 libqt6sql6-sqlite libqt6keychain1 \
   libavcodec60 libavfilter9 libavformat60 libavutil58 libswresample4 \
   libicu74 libtag1v5 libarchive13t64 zlib1g libqcoro6core0t64 libqcoro6network0t64
 ```

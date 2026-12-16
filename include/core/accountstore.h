@@ -33,8 +33,8 @@
 namespace Fooyin {
 class AccountStorePrivate;
 
-// Account data is stored unencrypted in the database
-// TODO: Add native credential backends (e.g. libsecret), retaining the database as a fallback
+// Credentials use the storage selected for this profile. In memory-only mode, callers retain
+// the active credentials. Saving clears persistent data and subsequent loads cannot recover it.
 class FYCORE_EXPORT AccountStore
 {
 public:

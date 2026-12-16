@@ -88,7 +88,7 @@ public:
 
     void initialise();
     virtual void authenticate();
-    virtual void saveSession();
+    void saveSession(bool credentialsChanged = false);
     virtual void loadSession();
     virtual void deleteSession();
     virtual void logout();
@@ -118,6 +118,7 @@ Q_SIGNALS:
     void trackStatsFetched(const Fooyin::Scrobbler::RemoteTrackStats& stats);
 
 protected:
+    [[nodiscard]] virtual AccountStore::Values credentials() const = 0;
     virtual void setupAuthQuery(ScrobblerAuthSession* session, QUrlQuery& query);
     virtual void requestAuth(const QString& token);
     virtual void authFinished(QNetworkReply* reply);
@@ -184,6 +185,7 @@ private:
     ScriptParser m_scriptParser;
 
     ServiceDetails m_details;
+    bool m_credentialsChanged;
 
     ScrobblerAuthSession* m_authSession;
     std::vector<QNetworkReply*> m_replies;

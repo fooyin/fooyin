@@ -10,6 +10,7 @@ To build Fooyin you will need *at least*:
 The following libraries are required:
 
 * [Qt6](https://www.qt.io) (6.4+, 6.8+ on Windows)
+* [QtKeychain](https://github.com/frankosterfeld/qtkeychain)
 * [TagLib](https://taglib.org) (1.12+)
 * [FFmpeg](https://ffmpeg.org) (4.4+)
 * [ICU](https://icu.unicode.org/)
@@ -51,7 +52,7 @@ sudo apt install \
     g++ git cmake pkg-config ninja-build libglu1-mesa-dev libxkbcommon-dev zlib1g-dev \
     libx11-dev libx11-xcb-dev libxcb1-dev libasound2-dev libtag1-dev libicu-dev libpipewire-0.3-dev libpulse-dev \
     qt6-base-dev libqt6sql6-sqlite libqt6svg6-dev qt6-tools-dev qt6-tools-dev-tools qt6-l10n-tools \
-    libavcodec-dev libavfilter-dev libavformat-dev libavutil-dev libswresample-dev \
+    qtkeychain-qt6-dev libavcodec-dev libavfilter-dev libavformat-dev libavutil-dev libswresample-dev \
     libflac-dev libmpg123-dev libopusfile-dev libvorbis-dev libsndfile1-dev libopenmpt-dev libgme-dev libarchive-dev \
     libebur128-dev libcdio-dev libcdio-paranoia-dev libsoundtouch-dev libsoxr-dev
 ```
@@ -62,7 +63,7 @@ sudo apt install \
 sudo pacman -Syu
 sudo pacman -S --needed \
     gcc git cmake pkgconf ninja alsa-lib pipewire libpulse icu zlib ffmpeg \
-    qt6-base qt6-svg qt6-imageformats qt6-tools kdsingleapplication \
+    qt6-base qt6-svg qt6-imageformats qt6-tools qtkeychain-qt6 kdsingleapplication \
     taglib flac mpg123 opusfile libvorbis libsndfile libopenmpt libgme libarchive libebur128 libcdio libcdio-paranoia soundtouch libsoxr
 ```
 
@@ -72,7 +73,7 @@ sudo pacman -S --needed \
 sudo dnf update
 sudo dnf install \
     cmake ninja-build glib2-devel libxkbcommon-x11-devel libxkbcommon-devel zlib-ng-compat-devel \
-    alsa-lib-devel qt6-qtbase-devel qt6-qtsvg-devel qt6-qttools-devel \
+    alsa-lib-devel qt6-qtbase-devel qt6-qtsvg-devel qt6-qttools-devel qtkeychain-qt6-devel \
     libavcodec-free-devel libavfilter-free-devel libavformat-free-devel libavutil-free-devel libswresample-free-devel \
     taglib-devel kdsingleapplication-qt6-devel libicu-devel pipewire-devel pulseaudio-libs-devel \
     flac-devel mpg123-devel opusfile-devel libvorbis-devel libsndfile-devel libopenmpt-devel game-music-emu-devel libarchive-devel libebur128-devel libcdio-devel \

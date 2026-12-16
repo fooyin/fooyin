@@ -187,26 +187,6 @@ bool LastFmService::supportsTrackStatsSync() const
     return false;
 }
 
-void LastFmService::saveSession()
-{
-    FySettings settings;
-    settings.beginGroup(accountName());
-
-    settings.setValue("IsEnabled", details().isEnabled);
-    settings.setValue("SubmitLoved", details().submitLoved);
-    settings.setValue("SyncPlaybackStats", details().syncPlaybackStats);
-
-    accountStore()
-        .saveAsync(accountName(), {{u"Username"_s, m_username}, {u"SessionKey"_s, m_sessionKey}})
-        .then([serviceName = name()](bool saved) {
-            if(!saved) {
-                qCWarning(SCROBBLER) << "Unable to persist account:" << serviceName;
-            }
-        });
-
-    settings.endGroup();
-}
-
 void LastFmService::loadSession()
 {
     FySettings settings;
@@ -385,6 +365,11 @@ void LastFmService::fetchTrackStats(const Track& track)
                      [this, reply, key, track]() { trackStatsFinished(reply, key, track); });
 }
 
+AccountStore::Values LastFmService::credentials() const
+{
+    return {{u"Username"_s, m_username}, {u"SessionKey"_s, m_sessionKey}};
+}
+
 void LastFmService::setupAuthQuery(ScrobblerAuthSession* session, QUrlQuery& query)
 {
     query.addQueryItem(u"api_key"_s, apiKey());
@@ -458,7 +443,7 @@ void LastFmService::authFinished(QNetworkReply* reply)
     m_sessionKey = obj.value("key"_L1).toString();
 
     synchroniseAccount();
-    saveSession();
+    saveSession(true);
     resumePendingSubmissions();
 
     Q_EMIT authenticationFinished(true);

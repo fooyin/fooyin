@@ -177,28 +177,6 @@ bool ListenBrainzService::supportsPlayCountSync() const
     return false;
 }
 
-void ListenBrainzService::saveSession()
-{
-    FySettings settings;
-    settings.beginGroup(accountName());
-
-    settings.setValue("IsEnabled", details().isEnabled);
-    settings.setValue("SubmitLoved", details().submitLoved);
-    settings.setValue("SyncPlaybackStats", details().syncPlaybackStats);
-
-    AccountStore::Values account{{u"UserToken"_s, details().token}};
-    if(isCustom()) {
-        account.emplace(u"URL"_s, details().url.toString(QUrl::FullyEncoded));
-    }
-    accountStore().saveAsync(accountName(), account).then([serviceName = name()](bool saved) {
-        if(!saved) {
-            qCWarning(SCROBBLER) << "Unable to persist account:" << serviceName;
-        }
-    });
-
-    settings.endGroup();
-}
-
 void ListenBrainzService::loadSession()
 {
     FySettings settings;
@@ -253,7 +231,7 @@ void ListenBrainzService::logout()
     m_usernameToken.clear();
     m_usernameUrl.clear();
     detailsRef().token.clear();
-    saveSession();
+    saveSession(true);
 }
 
 void ListenBrainzService::testApi()
@@ -375,6 +353,15 @@ QString ListenBrainzService::tokenSetting() const
 QUrl ListenBrainzService::tokenUrl() const
 {
     return u"https://listenbrainz.org/settings/"_s;
+}
+
+AccountStore::Values ListenBrainzService::credentials() const
+{
+    AccountStore::Values account{{u"UserToken"_s, details().token}};
+    if(isCustom()) {
+        account.emplace(u"URL"_s, details().url.toString(QUrl::FullyEncoded));
+    }
+    return account;
 }
 
 ScrobblerService::ReplyResult ListenBrainzService::getJsonFromReply(QNetworkReply* reply, QJsonObject* obj,

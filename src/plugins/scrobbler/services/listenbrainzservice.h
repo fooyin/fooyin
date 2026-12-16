@@ -44,7 +44,6 @@ public:
     [[nodiscard]] bool supportsTrackStatsSync() const override;
     [[nodiscard]] bool supportsPlayCountSync() const override;
 
-    void saveSession() override;
     void loadSession() override;
     void deleteSession() override;
     void logout() override;
@@ -58,6 +57,7 @@ public:
     [[nodiscard]] QUrl tokenUrl() const override;
 
 protected:
+    [[nodiscard]] AccountStore::Values credentials() const override;
     ReplyResult getJsonFromReply(QNetworkReply* reply, QJsonObject* obj, QString* errorDesc) override;
     void submitLoved(const LovedItem& item) override;
 

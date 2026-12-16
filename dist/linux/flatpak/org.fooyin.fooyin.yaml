@@ -96,6 +96,19 @@ modules:
           type: git
           tag-pattern: ^([\d.]+)$
 
+  - name: qtkeychain
+    buildsystem: cmake-ninja
+    config-opts:
+      - -DBUILD_TRANSLATIONS=OFF
+    sources:
+      - type: git
+        url: https://github.com/frankosterfeld/qtkeychain.git
+        tag: 0.18.0
+        commit: e86bc3cbb50b172be61ed857803a372412b6ad85
+        x-checker-data:
+          type: git
+          tag-pattern: ^([\d.]+)$
+
   - name: fooyin
     buildsystem: cmake-ninja
     builddir: true

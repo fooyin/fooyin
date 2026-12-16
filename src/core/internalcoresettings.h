@@ -29,6 +29,13 @@
 namespace Fooyin {
 class SettingsManager;
 
+enum class CredentialStorage : uint8_t
+{
+    Keychain = 0,
+    Database,
+    Memory,
+};
+
 enum class Id3v2WriteVersion : uint8_t
 {
     V3 = 3,
@@ -54,6 +61,7 @@ enum class ReplayGainType : uint8_t
 namespace Settings::Core::Internal {
 Q_NAMESPACE_EXPORT(FYCORE_EXPORT)
 
+constexpr auto CredentialStorageKey              = "Networking/CredentialStorage";
 constexpr auto PlaylistSaveMetadata              = "Playlist/SaveMetadata";
 constexpr auto PlaylistSavePathType              = "Playlist/SavePathType";
 constexpr auto AutoExportPlaylists               = "Playlist/AutoExport";
@@ -137,6 +145,7 @@ enum CoreInternalSettings : uint32_t
     RememberPlaylistTrack     = 31 | Type::Bool,
     RememberPlaylistPosition  = 32 | Type::Bool,
     OpenFilesStartPlayback    = 33 | Type::Bool,
+    AccountStorage            = 34 | Type::Int,
 };
 Q_ENUM_NS(CoreInternalSettings)
 } // namespace Settings::Core::Internal
