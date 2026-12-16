@@ -113,6 +113,24 @@ jobs:
         with:
           arch: ${{ matrix.msvc-arch }}
 
+      - name: Build QtKeychain
+        shell: pwsh
+        working-directory: ${{ runner.temp }}
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          $version = "0.18.0"
+          $url = "https://github.com/frankosterfeld/qtkeychain/archive/refs/tags/$version.tar.gz"
+          Invoke-WebRequest $url -OutFile qtkeychain.tar.gz
+          if ((Get-FileHash qtkeychain.tar.gz).Hash -ne "837af59f2b950760a73eff81ccae817f7d3051183b447438dc610bb984a41691") {
+            throw "QtKeychain checksum mismatch"
+          }
+          tar -xzf qtkeychain.tar.gz
+          cmake -S "qtkeychain-$version" -B keychain-build -G Ninja -DCMAKE_BUILD_TYPE=Release `
+            -DBUILD_SHARED_LIBS=OFF -DBUILD_TRANSLATIONS=OFF "-DCMAKE_PREFIX_PATH=$env:QT_ROOT_DIR"
+          cmake --build keychain-build
+          cmake --install keychain-build --prefix "$PWD/keychain-install"
+          "Qt6Keychain_ROOT=$PWD/keychain-install" >> $env:GITHUB_ENV
+
       - name: Setup vcpkg cache
         id: vcpkg-cache
         shell: pwsh

@@ -13,6 +13,7 @@ brew install \
     ninja \
     glm \
     qt \
+    qtkeychain \
     taglib \
     ffmpeg \
     flac \

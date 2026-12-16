@@ -75,6 +75,7 @@ set(CPACK_DEBIAN_PACKAGE_PRIORITY "optional")
 set(CPACK_DEBIAN_PACKAGE_DEPENDS
     "libc6,
     libstdc++6,
+    libqt6keychain1,
     libqt6sql6-sqlite (>= 6.4.0),
     libqt6svg6 (>= 6.4.0),
     qt6-image-formats-plugins (>= 6.4.0),

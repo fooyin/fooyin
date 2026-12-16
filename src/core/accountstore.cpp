@@ -19,18 +19,13 @@
 
 #include <core/accountstore.h>
 
-#include "database/accountdatabase.h"
+#include "accountstorage.h"
 
-#include <core/coresettings.h>
 #include <utils/database/dbexecutor.h>
 
-#include <QJsonDocument>
-#include <QJsonObject>
 #include <QLoggingCategory>
 
 Q_LOGGING_CATEGORY(ACCOUNT_STORE, "fy.accounts")
-
-using namespace Qt::StringLiterals;
 
 namespace Fooyin {
 class AccountStorePrivate
@@ -42,93 +37,6 @@ public:
 
     DbExecutor executor;
 };
-
-namespace {
-bool removeLegacyAccountValues(const QString& account, const std::vector<QString>& fields)
-{
-    FySettings legacy;
-
-    bool removedValues{false};
-    for(const auto& field : fields) {
-        const QString key = account + '/'_L1 + field;
-        if(legacy.contains(key)) {
-            legacy.remove(key);
-            removedValues = true;
-        }
-    }
-
-    if(removedValues) {
-        legacy.sync();
-    }
-    return true;
-}
-
-bool saveAccount(const AccountDatabase& database, const QString& account, const AccountStore::Values& values)
-{
-    QJsonObject object;
-    std::vector<QString> fields;
-
-    for(const auto& [field, value] : values) {
-        object.insert(field, value);
-        fields.emplace_back(field);
-    }
-
-    if(!database.save(account, QString::fromUtf8(QJsonDocument{object}.toJson(QJsonDocument::Compact)))) {
-        return false;
-    }
-    return removeLegacyAccountValues(account, fields);
-}
-
-std::optional<AccountStore::Values> loadAccount(const AccountDatabase& database, const QString& account,
-                                                const std::vector<QString>& fields)
-{
-    std::optional<QString> storedValue;
-    if(!database.load(account, storedValue)) {
-        return {};
-    }
-
-    AccountStore::Values values;
-    if(storedValue) {
-        const auto document = QJsonDocument::fromJson(storedValue->toUtf8());
-        if(!document.isObject()) {
-            qCWarning(ACCOUNT_STORE) << "Invalid database account:" << account;
-            return {};
-        }
-
-        const auto object = document.object();
-        for(const auto& field : fields) {
-            const auto value = object.value(field);
-            if(!value.isUndefined() && !value.isString()) {
-                qCWarning(ACCOUNT_STORE) << "Invalid database account field:" << account << field;
-                return {};
-            }
-            values.emplace(field, value.toString());
-        }
-
-        removeLegacyAccountValues(account, fields);
-        return values;
-    }
-
-    const FySettings legacy;
-
-    bool hasLegacyValues{false};
-    for(const auto& field : fields) {
-        const QString key = account + '/'_L1 + field;
-        hasLegacyValues |= legacy.contains(key);
-        values.emplace(field, legacy.value(key).toString());
-    }
-    if(!hasLegacyValues) {
-        return AccountStore::Values{};
-    }
-
-    if(!saveAccount(database, account, values)) {
-        // Keep the imported values usable in memory even when persistence fails
-        qCWarning(ACCOUNT_STORE) << "Account migration failed; retaining legacy config:" << account;
-    }
-
-    return values;
-}
-} // namespace
 
 AccountStore::AccountStore(DbConnectionPoolPtr pool)
     : p{std::make_unique<AccountStorePrivate>(std::move(pool))}
@@ -156,9 +64,9 @@ QFuture<std::optional<AccountStore::Values>> AccountStore::loadAsync(const QStri
 {
     return p->executor
         .submit([account, fields](const DbConnectionProvider& provider) {
-            AccountDatabase database;
-            database.initialise(provider);
-            return loadAccount(database, account, fields);
+            AccountStorage storage;
+            storage.initialise(provider);
+            return storage.load(account, fields);
         })
         .onFailed([account] {
             qCWarning(ACCOUNT_STORE) << "Unable to access database account:" << account;
@@ -170,9 +78,9 @@ QFuture<bool> AccountStore::saveAsync(const QString& account, const Values& valu
 {
     return p->executor
         .submit([account, values](const DbConnectionProvider& provider) {
-            AccountDatabase database;
-            database.initialise(provider);
-            return saveAccount(database, account, values);
+            AccountStorage storage;
+            storage.initialise(provider);
+            return storage.save(account, values);
         })
         .onFailed([account] {
             qCWarning(ACCOUNT_STORE) << "Unable to save database account:" << account;

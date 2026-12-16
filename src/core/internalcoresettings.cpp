@@ -207,6 +207,8 @@ CoreSettings::CoreSettings(SettingsManager* settingsManager, DbConnectionPoolPtr
     m_settings->createTempSetting<Internal::ProxyUsername>(QString{});
     m_settings->createTempSetting<Internal::ProxyPassword>(QString{});
     setupProxyAccount(m_settings, std::move(dbPool));
+    m_settings->createSetting<Internal::AccountStorage>(static_cast<int>(CredentialStorage::Keychain),
+                                                        QString::fromLatin1(Internal::CredentialStorageKey));
 
     m_settings->createSetting<Internal::DecodeLowWatermarkRatio>(0.50, u"Engine/DecodeLowWatermarkRatio"_s);
     m_settings->createSetting<Internal::DecodeHighWatermarkRatio>(0.95, u"Engine/DecodeHighWatermarkRatio"_s);

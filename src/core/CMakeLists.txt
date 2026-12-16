@@ -71,6 +71,8 @@ set(SOURCES
     ${CMAKE_SOURCE_DIR}/include/core/stringpool.h
     ${CMAKE_SOURCE_DIR}/include/core/track.h
     ${CMAKE_SOURCE_DIR}/include/core/trackmetadatastore.h
+    accountstorage.cpp
+    accountstorage.h
     accountstore.cpp
     application.cpp
     application.h
@@ -389,6 +391,7 @@ target_link_libraries(
         fooyin_config
         Taglib::Taglib
         QCoro6::Core
+        Qt6Keychain::Qt6Keychain
         ${FFMPEG_LIBRARIES}
         LibArchive::LibArchive
         PFFFT::PFFFT

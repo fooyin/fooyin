@@ -19,10 +19,12 @@
 
 #include "networkpage.h"
 
+#include <core/accountstorage.h>
 #include <core/coresettings.h>
 #include <core/internalcoresettings.h>
 #include <core/network/networkaccessmanager.h>
 #include <gui/guiconstants.h>
+#include <gui/widgets/hintlabel.h>
 #include <utils/settings/settingsmanager.h>
 
 #include <QButtonGroup>
@@ -54,6 +56,7 @@ private:
 
     SettingsManager* m_settings;
 
+    QComboBox* m_storage;
     QButtonGroup* m_proxyActionGroup;
     QRadioButton* m_noProxy;
     QRadioButton* m_useSystemProxy;
@@ -73,6 +76,7 @@ private:
 
 NetworkPageWidget::NetworkPageWidget(SettingsManager* settings)
     : m_settings{settings}
+    , m_storage{new QComboBox(this)}
     , m_proxyActionGroup{new QButtonGroup(this)}
     , m_noProxy{new QRadioButton(tr("No proxy"), this)}
     , m_useSystemProxy{new QRadioButton(tr("Use system proxy"), this)}
@@ -139,7 +143,43 @@ NetworkPageWidget::NetworkPageWidget(SettingsManager* settings)
     authSettingsLayout->addWidget(m_password, row++, 1);
     authSettingsLayout->setColumnStretch(1, 1);
 
+    m_storage->addItem(tr("System keychain"), static_cast<int>(CredentialStorage::Keychain));
+    m_storage->addItem(tr("Memory only"), static_cast<int>(CredentialStorage::Memory));
+    m_storage->addItem(tr("Database (unencrypted)"), static_cast<int>(CredentialStorage::Database));
+
+    auto* note            = new HintLabel(this);
+    const auto updateNote = [this, note] {
+        const auto storage = static_cast<CredentialStorage>(m_storage->currentData().toInt());
+        if(storage == AccountStorage::activeMode()) {
+            note->hide();
+            return;
+        }
+
+        if(storage == CredentialStorage::Database) {
+            note->setText(
+                tr("After fooyin restarts, passwords and tokens will be stored in plain text in the database."));
+        }
+        else if(storage == CredentialStorage::Memory) {
+            note->setText(tr("After fooyin restarts, saved passwords and tokens will be removed from storage on first "
+                             "use. All passwords and tokens will be forgotten on exit."));
+        }
+        else {
+            note->setText(tr("After fooyin restarts, passwords and tokens will be stored in the system keychain."));
+        }
+        note->show();
+    };
+    QObject::connect(m_storage, &QComboBox::currentIndexChanged, this, updateNote);
+    updateNote();
+
+    auto* credentials   = new QGroupBox(tr("Account credentials"), this);
+    auto* storageLayout = new QGridLayout(credentials);
+    storageLayout->addWidget(new QLabel(tr("Storage") + ":"_L1, credentials), 0, 0);
+    storageLayout->addWidget(m_storage, 0, 1);
+    storageLayout->addWidget(note, 1, 0, 1, 2);
+    storageLayout->setColumnStretch(1, 1);
+
     auto* layout = new QGridLayout(this);
+    layout->addWidget(credentials);
     layout->addWidget(proxyGroup);
     layout->setRowStretch(layout->rowCount(), 1);
 
@@ -149,6 +189,8 @@ NetworkPageWidget::NetworkPageWidget(SettingsManager* settings)
 
 void NetworkPageWidget::load()
 {
+    m_storage->setCurrentIndex(
+        std::max(0, m_storage->findData(m_settings->value<Settings::Core::Internal::AccountStorage>())));
     const auto mode = static_cast<NetworkAccessManager::Mode>(m_settings->value<Settings::Core::Internal::ProxyMode>());
     m_noProxy->setChecked(mode == NetworkAccessManager::Mode::None);
     m_useSystemProxy->setChecked(mode == NetworkAccessManager::Mode::System);
@@ -168,6 +210,7 @@ void NetworkPageWidget::load()
 
 void NetworkPageWidget::apply()
 {
+    m_settings->set<Settings::Core::Internal::AccountStorage>(m_storage->currentData().toInt());
     const auto mode = m_proxyActionGroup->checkedId();
     m_settings->set<Settings::Core::Internal::ProxyMode>(mode);
     const auto type = m_proxyType->currentIndex() == 0 ? QNetworkProxy::HttpProxy : QNetworkProxy::Socks5Proxy;
@@ -181,6 +224,7 @@ void NetworkPageWidget::apply()
 
 void NetworkPageWidget::reset()
 {
+    m_settings->reset<Settings::Core::Internal::AccountStorage>();
     m_settings->reset<Settings::Core::Internal::ProxyMode>();
     m_settings->reset<Settings::Core::Internal::ProxyType>();
     m_settings->reset<Settings::Core::Internal::ProxyHost>();

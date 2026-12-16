@@ -40,7 +40,6 @@ public:
     [[nodiscard]] bool supportsLoved() const override;
     [[nodiscard]] bool supportsTrackStatsSync() const override;
 
-    void saveSession() override;
     void loadSession() override;
     void deleteSession() override;
     void logout() override;
@@ -51,6 +50,7 @@ public:
     void fetchTrackStats(const Track& track) override;
 
 protected:
+    [[nodiscard]] AccountStore::Values credentials() const override;
     [[nodiscard]] virtual QString apiKey() const;
     [[nodiscard]] virtual QString apiSecret() const;
 

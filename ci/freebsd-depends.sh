@@ -21,6 +21,7 @@ sudo pkg install -y \
      alsa-lib \
      jackit \
      qt6-tools \
+     qtkeychain-qt6 \
      qcoro-qt6 \
      ffmpeg \
      flac \

@@ -44,6 +44,7 @@ pacman -Syu --needed --noconfirm \
     qt6-tools \
     qt6-wayland \
     qt6ct \
+    qtkeychain-qt6 \
     sdl2-compat \
     soundtouch \
     taglib \

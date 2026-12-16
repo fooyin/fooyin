@@ -63,6 +63,7 @@
 #include "widgets/globalbackgroundcontroller.h"
 #include <gui/playlist/playlistinteractor.h>
 
+#include <core/accountstorage.h>
 #include <core/application.h>
 #include <core/corepaths.h>
 #include <core/coresettings.h>
@@ -936,6 +937,22 @@ void GuiApplication::setupConnections()
     QObject::connect(m_core->engine(), &EngineController::engineError, this, &GuiApplication::showEngineError);
     QObject::connect(m_core->engine(), &EngineController::trackStatusContextChanged, this,
                      &GuiApplication::handleTrackStatus);
+
+    QObject::connect(
+        this, &GuiApplication::startupFinished, m_mainWindow.get(),
+        [this]() {
+            AccountStorage::keychainUnavailable().then(m_mainWindow.get(), [this]() {
+                auto* warning = new QMessageBox(QMessageBox::Warning, tr("System keychain unavailable"),
+                                                tr("fooyin cannot access the system keychain."), QMessageBox::Ok,
+                                                m_mainWindow.get());
+                warning->setAttribute(Qt::WA_DeleteOnClose);
+                warning->setInformativeText(
+                    tr("New or changed passwords and tokens will be forgotten when fooyin exits. "
+                       "Previously saved credentials will remain unchanged."));
+                warning->open();
+            });
+        },
+        Qt::SingleShotConnection);
 
     m_settings->subscribe<Settings::Gui::LayoutEditing>(this, &GuiApplication::updateWindowTitle);
 
