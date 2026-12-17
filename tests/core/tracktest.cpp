@@ -19,6 +19,7 @@
 
 #include <core/constants.h>
 #include <core/engine/enginehelpers.h>
+#include <core/network/remotetrackregistry.h>
 #include <core/track.h>
 #include <core/trackmetadatastore.h>
 
@@ -98,6 +99,17 @@ TEST(TrackTest, PreservesRatingStarSteps)
 
     track.setRating(0.75F);
     EXPECT_EQ(track.ratingStars(), 7);
+}
+
+TEST(TrackTest, LibrarySourceMetadataRequiresWriteSupportEvenForStoredTracks)
+{
+    ASSERT_TRUE(RemoteTrackRegistry::instance().registerLibraryScheme(u"testmusic"_s));
+    Track track{u"testmusic://library/42"_s};
+    track.setId(1);
+    EXPECT_FALSE(track.isDatabaseOnlyMetadata());
+    EXPECT_FALSE(track.isMetadataEditable(false));
+    EXPECT_TRUE(track.isMetadataEditable(true));
+    RemoteTrackRegistry::instance().shutdown();
 }
 
 TEST(TrackTest, DerivesPathFieldsForVirtualUrls)

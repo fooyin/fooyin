@@ -141,30 +141,49 @@ public:
      */
     QString generateHash();
 
+    //! True when filepath() is non-empty. Use exists() to check local file availability.
     [[nodiscard]] bool isValid() const;
+    //! Returns the stored enabled flag without checking file availability.
     [[nodiscard]] bool isEnabled() const;
+    //! True when the track has a non-negative libraryId().
     [[nodiscard]] bool isInLibrary() const;
+    //! True when the track has a non-negative database id(), even if it belongs to no library.
     [[nodiscard]] bool isInDatabase() const;
     //! True once an AudioReader has successfully populated metadata for this instance.
     [[nodiscard]] bool metadataWasRead() const;
     //! True when user-editable metadata has been changed since the flag was last cleared.
     [[nodiscard]] bool metadataWasModified() const;
+    //! Checks the local file or containing archive. Remote and virtual tracks always return true.
     [[nodiscard]] bool exists() const;
+    //! Returns the library ID, or a negative value if the track belongs to no library.
     [[nodiscard]] int libraryId() const;
 
+    //! True when filepath() identifies an archive entry using the unpack:// scheme.
     [[nodiscard]] bool isInArchive() const;
+    //! True for both remote files and streams. Use isRemoteFile() or isStream() to distinguish them.
     [[nodiscard]] bool isRemote() const;
-    //! True when the track is backed by a non-file, non-HTTP(S) URI handled by a specialised input backend.
+    //! True for a remote file recognised by a registered provider or library source scheme.
+    [[nodiscard]] bool isRemoteFile() const;
+    //! True for a remote URL with no matching file provider, even if the stream has a known duration.
+    [[nodiscard]] bool isStream() const;
+    //! True for a custom URI such as cdda:// that is neither an archive entry nor a remote track.
     [[nodiscard]] bool isVirtual() const;
-    //! True when metadata changes can only be persisted in the database.
+    //! True for remote or virtual tracks whose metadata is stored only in fooyin’s database.
+    //! Library sources manage their own metadata and are excluded.
     [[nodiscard]] bool isDatabaseOnlyMetadata() const;
-    //! True when metadata can be edited, given whether the backing source supports metadata writes.
+    //! True if @p sourceWritable or if the track is in the database and uses database-only metadata.
+    //! Archive entries are always read-only.
     [[nodiscard]] bool isMetadataEditable(bool sourceWritable) const;
+    //! Returns the path to the containing archive.
     [[nodiscard]] QString archivePath() const;
+    //! Returns the entry’s path within the archive, including its filename.
     [[nodiscard]] QString pathInArchive() const;
+    //! Returns the entry’s directory within the archive, or "." for an entry at the root.
     [[nodiscard]] QString relativeArchivePath() const;
+    //! Returns the remote URL stored in filepath(), or an empty URL for local and virtual tracks.
     [[nodiscard]] QUrl url() const;
 
+    //! Returns the database track ID, or a negative value if the track has no database entry.
     [[nodiscard]] int id() const;
     [[nodiscard]] QString hash() const;
     //! Returns a grouping key for album-oriented views; this is not persisted like the track identity hash.
@@ -277,8 +296,9 @@ public:
 
     //! Archive paths use fooyin's unpack:// URL format.
     static bool isArchivePath(const QString& path);
+    //! True for HTTP(S) URLs and URLs recognised by a remote file provider or library source scheme.
     static bool isRemotePath(const QString& path);
-    //! True for a valid custom URI, excluding local, archive, and HTTP(S).
+    //! True for a valid custom URI after excluding local paths, file URLs, archives and remote URLs.
     static bool isVirtualPath(const QString& path);
     //! True for built-in tags that can hold multiple values.
     static bool isMultiValueTag(const QString& tag);

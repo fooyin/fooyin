@@ -22,8 +22,10 @@
 #include "fycore_export.h"
 
 #include <QString>
+#include <QUrl>
 
 #include <chrono>
+#include <functional>
 #include <optional>
 #include <stop_token>
 
@@ -56,6 +58,18 @@ public:
     virtual ~RemoteFileDevice() = default;
 
     [[nodiscard]] virtual RemoteFileInfo remoteFileInfo() const = 0;
+};
+
+//! Optional controls for plugin-resolved files, configured before opening.
+class FYCORE_EXPORT RemoteFileControl
+{
+public:
+    using UrlResolver = std::function<QUrl(std::stop_token, std::chrono::milliseconds)>;
+
+    virtual ~RemoteFileControl() = default;
+
+    virtual void setFileModeEnabled(bool enabled)     = 0;
+    virtual void setUrlResolver(UrlResolver resolver) = 0;
 };
 
 class FYCORE_EXPORT RemoteStreamDevice

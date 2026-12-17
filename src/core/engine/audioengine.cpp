@@ -95,6 +95,11 @@ bool isBoundedSegmentTrack(const Track& track)
     return track.isBoundedSegment();
 }
 
+bool supportsAutomaticPreparation(const Track& track)
+{
+    return !track.isStream();
+}
+
 void logConfiguredDspChains(const Engine::DspChains& chains)
 {
     const auto describeChain = [](const Engine::DspChain& chain) {
@@ -690,6 +695,7 @@ void AudioEngine::setUpcomingTrackCandidate(const Engine::PlaybackItem& item)
     updateAutoCrossfadeAlbumMatch();
     m_autoAdvanceState.generation            = m_trackGeneration;
     m_autoAdvanceState.drainPrepareRequested = false;
+    m_autoAdvanceState.drainPrepareAttempted = false;
     m_drainFillPrepareDiagnostic             = {};
 
     const auto configuredMode = configuredTrackEndAutoTransitionMode();
@@ -718,10 +724,11 @@ void AudioEngine::prepareUpcomingTrackCandidate()
     const uint64_t itemId           = item.itemId;
     const auto configuredMode       = configuredTrackEndAutoTransitionMode();
 
-    if(!track.isValid() || samePlaybackItem(item, currentPlaybackItem())) {
+    if(!track.isValid() || !m_currentTrack.isValid() || samePlaybackItem(item, currentPlaybackItem())) {
         qCDebug(ENGINE) << "Upcoming track candidate will not be prepared immediately:"
-                        << "candidateTrackId=" << track.id() << "candidateItemId=" << itemId
-                        << "reason=" << (!track.isValid() ? "invalid-candidate" : "candidate-matches-current");
+                        << "candidateTrackId=" << track.id() << "candidateItemId=" << itemId << "reason="
+                        << (!track.isValid() || !m_currentTrack.isValid() ? "invalid-track"
+                                                                          : "candidate-matches-current");
         clearPreparedNextTrack();
         return;
     }
@@ -730,7 +737,7 @@ void AudioEngine::prepareUpcomingTrackCandidate()
         clearPreparedNextTrack();
     }
 
-    if(m_currentTrack.isRemote() || track.isRemote()) {
+    if(!supportsAutomaticPreparation(m_currentTrack) || !supportsAutomaticPreparation(track)) {
         qCDebug(ENGINE) << "Upcoming remote stream candidate will not be prepared:"
                         << "currentTrackId=" << m_currentTrack.id() << "currentItemId=" << m_currentTrackItemId
                         << "candidateTrackId=" << track.id() << "candidateItemId=" << itemId
@@ -739,7 +746,9 @@ void AudioEngine::prepareUpcomingTrackCandidate()
         return;
     }
 
-    if(configuredMode == AutoTransitionMode::Crossfade) {
+    const bool prepareRemoteFile
+        = configuredMode != AutoTransitionMode::None && (m_currentTrack.isRemote() || track.isRemote());
+    if(configuredMode == AutoTransitionMode::Crossfade || prepareRemoteFile) {
         if(m_preparedNext && samePlaybackItem(item, m_preparedNext->item) && m_preparedNext->format.isValid()
            && m_preparedNext->preparedStream) {
             qCDebug(ENGINE) << "Upcoming track candidate reusing prepared crossfade state:"
@@ -768,7 +777,7 @@ void AudioEngine::prepareNextTrack(const Engine::PlaybackItem& item, uint64_t re
         return;
     }
 
-    if(m_currentTrack.isRemote() || track.isRemote()) {
+    if(!supportsAutomaticPreparation(m_currentTrack) || !supportsAutomaticPreparation(track)) {
         qCDebug(ENGINE) << "Next-track prepare request skipped for remote stream:"
                         << "trackId=" << track.id() << "itemId=" << itemId << "requestId=" << requestId;
         clearPreparedNextTrackAndCancelPendingJobs();
@@ -1036,6 +1045,12 @@ bool AudioEngine::armPreparedGaplessTransition(const Engine::PlaybackItem& item,
         return false;
     }
 
+    // Staging moves the decoder out of m_preparedNext before the audible boundary
+    if(m_preparedGaplessTransition.active) {
+        return m_preparedGaplessTransition.sourceGeneration == generation
+            && samePlaybackItem(item, preparedGaplessTargetItem());
+    }
+
     if(!m_preparedNext || !samePlaybackItem(item, m_preparedNext->item) || !m_preparedNext->format.isValid()) {
         return false;
     }
@@ -1044,11 +1059,6 @@ bool AudioEngine::armPreparedGaplessTransition(const Engine::PlaybackItem& item,
     const AudioFormat nextMixFormat    = m_pipeline.predictPerTrackFormat(m_preparedNext->format);
     if(!gaplessFormatsMatch(currentMixFormat, nextMixFormat)) {
         return false;
-    }
-
-    if(m_preparedGaplessTransition.active) {
-        return m_preparedGaplessTransition.sourceGeneration == generation
-            && samePlaybackItem(item, preparedGaplessTargetItem());
     }
 
     if(!m_preparedNext->preparedStream) {
@@ -2769,6 +2779,9 @@ void AudioEngine::handlePipelineFadeEvent(const AudioPipeline::FadeEvent& event)
 
 void AudioEngine::syncDecoderTrackMetadata()
 {
+    if(hasStagedPreparedGaplessDecoder()) {
+        return;
+    }
     if(!m_decoder.refreshTrackMetadata()) {
         return;
     }
@@ -3263,7 +3276,8 @@ void AudioEngine::maybeLogDrainFillPrepareGate(const AudioStreamPtr& stream, con
         return;
     }
 
-    if(!m_upcomingTrackCandidate.isValid()) {
+    if(!m_upcomingTrackCandidate.isValid() || !supportsAutomaticPreparation(m_currentTrack)
+       || !supportsAutomaticPreparation(m_upcomingTrackCandidate)) {
         logDrainFillPrepareDiagnostic(DrainFillPrepareDiagnosticReason::NoUpcomingCandidate, stream);
         return;
     }
@@ -3332,7 +3346,8 @@ void AudioEngine::maybePrepareUpcomingTrackForDrainFill(const AudioStreamPtr& st
         return;
     }
 
-    if(!m_upcomingTrackCandidate.isValid()) {
+    if(!m_upcomingTrackCandidate.isValid() || !supportsAutomaticPreparation(m_currentTrack)
+       || !supportsAutomaticPreparation(m_upcomingTrackCandidate)) {
         logDrainFillPrepareDiagnostic(DrainFillPrepareDiagnosticReason::NoUpcomingCandidate, stream);
         return;
     }
@@ -3375,19 +3390,23 @@ void AudioEngine::maybePrepareUpcomingTrackForDrainFill(const AudioStreamPtr& st
 
     const uint64_t aggressivePrefillMs = aggressivePreparedPrefillMs();
     if(m_preparedNext && samePlaybackItem(m_preparedNext->item, upcomingTrackCandidateItem())
-       && m_preparedNext->format.isValid() && m_preparedNext->preparedStream
-       && m_preparedNext->preparedStream->bufferedDurationMs() >= aggressivePrefillMs) {
+       && m_preparedNext->format.isValid() && m_preparedNext->preparedStream) {
+        // Early preparation can finish before the transition mode is known
         logDrainFillPrepareDiagnostic(DrainFillPrepareDiagnosticReason::AlreadyBuffered, stream, aggressivePrefillMs);
+        if(configuredMode == AutoTransitionMode::Gapless || configuredMode == AutoTransitionMode::BoundaryFade) {
+            armPreparedGaplessTransition(upcomingTrackCandidateItem(), m_trackGeneration);
+        }
         return;
     }
 
-    if(m_autoAdvanceState.drainPrepareRequested) {
+    if(m_autoAdvanceState.drainPrepareRequested || m_autoAdvanceState.drainPrepareAttempted) {
         logDrainFillPrepareDiagnostic(DrainFillPrepareDiagnosticReason::AlreadyRequested, stream, aggressivePrefillMs);
         return;
     }
 
     m_autoAdvanceState.generation            = m_trackGeneration;
     m_autoAdvanceState.drainPrepareRequested = true;
+    m_autoAdvanceState.drainPrepareAttempted = true;
 
     clearPreparedNextTrack();
     enqueuePrepareNextTrack(upcomingTrackCandidateItem(), 0, aggressivePrefillMs);
@@ -3522,6 +3541,9 @@ void AudioEngine::tryAutoAdvanceCommit()
             }
 
             if(waitingForDrainPrepare) {
+                if(target.track.isRemote()) {
+                    return;
+                }
                 cancelPendingPrepareJobs();
                 m_autoAdvanceState.drainPrepareRequested = false;
             }
@@ -3550,6 +3572,9 @@ void AudioEngine::tryAutoAdvanceCommit()
             }
 
             if(waitingForDrainPrepare) {
+                if(target.track.isRemote()) {
+                    return;
+                }
                 cancelPendingPrepareJobs();
                 m_autoAdvanceState.drainPrepareRequested = false;
             }
@@ -3742,7 +3767,7 @@ void AudioEngine::handleTrackEndingSignals(const AudioStreamPtr& stream, uint64_
         const Track boundaryTrack{m_currentTrack};
         const uint64_t boundaryGeneration{m_trackGeneration};
         const bool boundaryEngineOwnsTransition
-            = preparedCrossfadeArmed || deferPreparedGaplessCommit || deferRenderedGaplessCommit;
+            = preparedCrossfadeArmed || (gaplessBoundaryMode && preparedGaplessActive);
         const bool cueLogicalBoundary = cueBoundaryMode && audibleBoundaryReached;
 
         if(boundaryEngineOwnsTransition || cueLogicalBoundary || preparedGaplessReleaseReady) {
@@ -3760,7 +3785,9 @@ void AudioEngine::handleTrackEndingSignals(const AudioStreamPtr& stream, uint64_
             }
             boundaryRemainingOutputMs = 0;
         }
-        else if(m_currentTrack.duration() > boundaryAudiblePosMs) {
+        // A truncated remote file can end before its advertised duration
+        else if(!(m_currentTrack.isRemote() && stream && stream->endOfInput())
+                && m_currentTrack.duration() > boundaryAudiblePosMs) {
             boundaryRemainingOutputMs
                 = std::max(boundaryRemainingOutputMs, m_currentTrack.duration() - boundaryAudiblePosMs);
         }
@@ -4769,7 +4796,7 @@ AudioEngine::evaluateAutoTransitionEligibility(const Track& track, bool isManual
         *rejectionReason = "eligible";
     }
 
-    if(!isManualChange && (m_currentTrack.isRemote() || track.isRemote())) {
+    if(!isManualChange && (!supportsAutomaticPreparation(m_currentTrack) || !supportsAutomaticPreparation(track))) {
         return reject("remote-stream");
     }
 
@@ -5404,7 +5431,9 @@ void AudioEngine::enqueuePrepareNextTrack(const Engine::PlaybackItem& item, uint
 {
     const Track& track              = item.track;
     const uint64_t itemId           = item.itemId;
-    const uint64_t preparedBufferMs = transitionReserveMs();
+    const uint64_t preparedBufferMs = track.isRemote()
+                                        ? std::max<uint64_t>(transitionReserveMs(), streamBufferLengthMs(track))
+                                        : transitionReserveMs();
     NextTrackPrepareWorker::Request request;
     request.requestId                               = requestId;
     request.item                                    = item;
@@ -5415,6 +5444,12 @@ void AudioEngine::enqueuePrepareNextTrack(const Engine::PlaybackItem& item, uint
     request.context.currentAllowsConcurrentDecoding = m_decoder.allowsConcurrentDecoding();
     request.context.bufferLengthMs                  = preparedBufferMs;
     request.context.preferredPrefillMs = (prefillTargetMs > 0) ? prefillTargetMs : preferredPreparedPrefillMs();
+    if(track.isRemote()) {
+        request.context.preferredPrefillMs = std::max<uint64_t>(request.context.preferredPrefillMs,
+                                                                remotePrebufferTargetMs(streamBufferLengthMs(track)));
+        m_autoAdvanceState.generation      = m_trackGeneration;
+        m_autoAdvanceState.drainPrepareRequested = true;
+    }
 
     qCDebug(ENGINE) << "Queued next-track preparation:" << "currentTrackId=" << m_currentTrack.id()
                     << "currentItemId=" << m_currentTrackItemId << "trackId=" << track.id() << "itemId=" << itemId
@@ -5459,7 +5494,12 @@ void AudioEngine::applyPreparedNextTrackResult(uint64_t jobToken, uint64_t reque
                             << "trackId=" << track.id() << "itemId=" << itemId
                             << "preparedBufferedMs=" << preparedBufferedMs
                             << "preparedDecodePosMs=" << preparedDecodePosMs;
-            m_preparedNext->preparedStream.reset();
+            if(m_preparedNext->loadedDecoder.decoder->isSeekable()) {
+                m_preparedNext->preparedStream.reset();
+            }
+            else {
+                clearPreparedNextTrack();
+            }
         }
     }
     else {
@@ -5523,6 +5563,8 @@ TrackLoadContext AudioEngine::buildLoadContext(const Track& track, bool manualCh
         .hasPendingTransportFade     = m_fadeController.hasPendingFade(),
         .involvesRemoteStream        = m_currentTrack.isRemote() || track.isRemote(),
         .isContiguousSameFileSegment = isContiguousSameFileSegment(m_currentTrack, track),
+        .supportsRemoteTransitions
+        = supportsAutomaticPreparation(m_currentTrack) && supportsAutomaticPreparation(track),
     };
 }
 

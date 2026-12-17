@@ -25,12 +25,16 @@
 
 #include <core/coresettings.h>
 #include <core/library/libraryinfo.h>
+#include <core/library/librarymanager.h>
+#include <core/library/librarysourceregistry.h>
 #include <core/library/musiclibrary.h>
 #include <gui/guiconstants.h>
 #include <gui/iconloader.h>
+#include <gui/plugins/librarysourceguiplugin.h>
 #include <gui/widgets/extendabletableview.h>
 #include <gui/widgets/hintlabel.h>
 #include <utils/fypaths.h>
+#include <utils/helpers.h>
 #include <utils/settings/settingsmanager.h>
 #include <utils/utils.h>
 
@@ -40,8 +44,8 @@
 #include <QGridLayout>
 #include <QGroupBox>
 #include <QHeaderView>
-#include <QInputDialog>
 #include <QLabel>
+#include <QLineEdit>
 #include <QMenu>
 #include <QMessageBox>
 #include <QToolButton>
@@ -117,7 +121,16 @@ public:
     void reset() override;
 
 private:
-    void addLibrary() const;
+    void updateAddMenu();
+    void addLocalFolder() const;
+
+    [[nodiscard]] LibrarySourceGuiPlugin* sourceGui(const QString& providerId) const;
+    void setupSource(const LibrarySourceSetupContext& context, const LibraryInfo& library = {}) const;
+    void addSource(const LibrarySourceDescriptor& provider) const;
+    void configureSource();
+
+    void lastLibraryOfConnectionRemoved(const QString& uuid, const QString& name);
+
     [[nodiscard]] LibraryInfo selectedLibrary() const;
     void manageExclusions(const LibraryInfo& info) const;
 
@@ -128,7 +141,7 @@ private:
     LibraryTableView* m_libraryView;
     LibraryModel* m_model;
     QToolButton* m_manageExclusions;
-
+    QToolButton* m_configureSource;
     QLineEdit* m_restrictTypes;
     QLineEdit* m_excludeTypes;
 
@@ -147,6 +160,7 @@ LibraryGeneralPageWidget::LibraryGeneralPageWidget(LibraryManager* libraryManage
     , m_libraryView{new LibraryTableView(this)}
     , m_model{new LibraryModel(m_libraryManager, this)}
     , m_manageExclusions{new QToolButton(this)}
+    , m_configureSource{new QToolButton(this)}
     , m_restrictTypes{new QLineEdit(this)}
     , m_excludeTypes{new QLineEdit(this)}
     , m_autoRefresh{new QCheckBox(tr("Auto refresh on startup"), this)}
@@ -164,15 +178,35 @@ LibraryGeneralPageWidget::LibraryGeneralPageWidget(LibraryManager* libraryManage
     m_libraryView->verticalHeader()->hide();
     m_libraryView->horizontalHeader()->setSectionResizeMode(QHeaderView::Stretch);
 
-    m_manageExclusions->setText(tr("Exclusions…"));
+    m_libraryView->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
+    m_libraryView->addRowAction()->setText(tr("Add Library"));
+    m_libraryView->removeRowAction()->setText(tr("Remove Library"));
+    m_libraryView->addCustomTool(m_libraryView->removeRowButton(), Qt::AlignRight);
+
+    updateAddMenu();
+    QObject::connect(m_libraryManager->sourceRegistry().get(), &LibrarySourceRegistry::providersChanged, this,
+                     &LibraryGeneralPageWidget::updateAddMenu);
+
+    m_configureSource->setText(tr("Configure…"));
+    m_configureSource->setEnabled(false);
+    m_libraryView->addCustomTool(m_configureSource);
+    QObject::connect(m_configureSource, &QToolButton::clicked, this, &LibraryGeneralPageWidget::configureSource);
+
+    m_manageExclusions->setText(tr("Manage Exclusions…"));
     m_manageExclusions->setToolTip(tr("Manage excluded files and folders for the selected library"));
     m_manageExclusions->setEnabled(false);
     m_libraryView->addCustomTool(m_manageExclusions);
 
-    QObject::connect(m_libraryView->selectionModel(), &QItemSelectionModel::selectionChanged, this, [this]() {
-        const auto info = selectedLibrary();
+    const auto updateActions = [this]() {
+        const auto info   = selectedLibrary();
+        const bool source = isLibrarySourceUrl(QUrl{info.path});
         m_manageExclusions->setEnabled(info.id >= 0 && info.status != LibraryInfo::Status::Pending);
-    });
+        m_configureSource->setEnabled(source && sourceGui(QUrl{info.path}.scheme()));
+    };
+    QObject::connect(m_libraryView->selectionModel(), &QItemSelectionModel::selectionChanged, this, updateActions);
+    QObject::connect(m_model, &LibraryModel::dataChanged, this, updateActions);
+    QObject::connect(m_model, &LibraryModel::processingChanged, this, updateActions);
+
     QObject::connect(m_manageExclusions, &QToolButton::clicked, this,
                      [this]() { manageExclusions(selectedLibrary()); });
     QObject::connect(m_libraryView, &LibraryTableView::manageExclusions, this,
@@ -183,7 +217,7 @@ LibraryGeneralPageWidget::LibraryGeneralPageWidget(LibraryManager* libraryManage
         tr("Watch library directories for external changes such as new or removed files"));
     m_monitorTrackFiles->setToolTip(tr("Watch individual track files for tag changes"));
 
-    auto* fileTypesGroup  = new QGroupBox(tr("File Types"), this);
+    auto* fileTypesGroup  = new QGroupBox(tr("Local File Types"), this);
     auto* fileTypesLayout = new QGridLayout(fileTypesGroup);
 
     int row{0};
@@ -244,7 +278,9 @@ LibraryGeneralPageWidget::LibraryGeneralPageWidget(LibraryManager* libraryManage
 
     QObject::connect(m_model, &LibraryModel::processingChanged, m_libraryView,
                      [view = m_libraryView](bool processing) { view->setEnabled(!processing); });
-    QObject::connect(m_model, &LibraryModel::requestAddLibrary, this, &LibraryGeneralPageWidget::addLibrary);
+    QObject::connect(m_model, &LibraryModel::lastLibraryRemoved, this,
+                     &LibraryGeneralPageWidget::lastLibraryOfConnectionRemoved);
+    QObject::connect(m_model, &LibraryModel::requestAddLibrary, this, &LibraryGeneralPageWidget::addLocalFolder);
     QObject::connect(m_libraryView, &LibraryTableView::refreshLibrary, m_library, &MusicLibrary::refresh);
     QObject::connect(m_libraryView, &LibraryTableView::rescanLibrary, m_library, &MusicLibrary::rescan);
     QObject::connect(m_libraryView, &LibraryTableView::cancelLibraryScan, m_library, &MusicLibrary::cancelScan);
@@ -301,7 +337,45 @@ void LibraryGeneralPageWidget::reset()
     m_settings->fileRemove(Settings::Core::Internal::MarkUnavailableStartup);
 }
 
-void LibraryGeneralPageWidget::addLibrary() const
+void LibraryGeneralPageWidget::updateAddMenu()
+{
+    auto* action = m_libraryView->addRowAction();
+    auto* button = m_libraryView->addRowButton();
+
+    auto providers = m_libraryManager->sourceRegistry()->providers();
+    std::erase_if(providers, [this](const auto& provider) { return !sourceGui(provider.id); });
+
+    auto* menu = action->menu();
+    if(providers.empty()) {
+        action->setMenu(nullptr);
+        button->setPopupMode(QToolButton::DelayedPopup);
+        if(menu) {
+            menu->deleteLater();
+        }
+        return;
+    }
+
+    if(!menu) {
+        menu = new QMenu(m_libraryView);
+        action->setMenu(menu);
+        button->setPopupMode(QToolButton::InstantPopup);
+        QObject::connect(m_model, &QAbstractItemModel::rowsInserted, menu,
+                         [this](const QModelIndex& /*index*/, int row) {
+                             const QModelIndex index = m_model->index(row, 1, {});
+                             m_libraryView->setCurrentIndex(index);
+                             m_libraryView->edit(index);
+                         });
+    }
+
+    menu->clear();
+    menu->addAction(tr("Local Folder…"), this, &LibraryGeneralPageWidget::addLocalFolder);
+    menu->addSeparator();
+    for(const auto& provider : providers) {
+        menu->addAction(provider.name + u"…"_s, this, [this, provider]() { addSource(provider); });
+    }
+}
+
+void LibraryGeneralPageWidget::addLocalFolder() const
 {
     const QString dir = QFileDialog::getExistingDirectory(m_libraryView, tr("Directory"), QDir::homePath(),
                                                           QFileDialog::DontResolveSymlinks);
@@ -315,6 +389,58 @@ void LibraryGeneralPageWidget::addLibrary() const
     const QString name = info.fileName();
 
     m_model->markForAddition({.name = name, .path = dir});
+}
+
+LibrarySourceGuiPlugin* LibraryGeneralPageWidget::sourceGui(const QString& providerId) const
+{
+    return qobject_cast<LibrarySourceGuiPlugin*>(m_libraryManager->sourceRegistry()->providerPlugin(providerId));
+}
+
+void LibraryGeneralPageWidget::setupSource(const LibrarySourceSetupContext& context, const LibraryInfo& library) const
+{
+    if(auto* gui = sourceGui(context.providerId)) {
+        gui->configureSource(context, m_libraryView,
+                             [this, library, provider = context.providerId](LibrarySourceSetupResult result) {
+                                 result.connection.providerId = provider;
+                                 m_model->stageSources(std::move(result), library);
+                             });
+    }
+}
+
+void LibraryGeneralPageWidget::addSource(const LibrarySourceDescriptor& provider) const
+{
+    auto context                    = m_model->setupContext(provider.id);
+    context.initial.connection.name = Utils::findUniqueString(
+        provider.name, context.connections, [](const auto& choice) { return choice.connection.name; });
+    setupSource(context);
+}
+
+void LibraryGeneralPageWidget::configureSource()
+{
+    const auto library = selectedLibrary();
+    const auto context = m_model->setupContext(QUrl{library.path}.scheme(), library);
+    if(!context.initial.libraries.empty()) {
+        setupSource(context, library);
+    }
+}
+
+void LibraryGeneralPageWidget::lastLibraryOfConnectionRemoved(const QString& uuid, const QString& name)
+{
+    auto* question = new QMessageBox{
+        QMessageBox::Question, tr("Remove Connection"),
+        tr("This is the last library using ‘%1’. Remove the connection and its saved credentials as well?").arg(name),
+        QMessageBox::Yes | QMessageBox::No, this};
+    question->setAttribute(Qt::WA_DeleteOnClose);
+    question->setTextFormat(Qt::PlainText);
+    question->setDefaultButton(QMessageBox::No);
+
+    QObject::connect(question, &QDialog::finished, this, [this, uuid](int result) {
+        if(result == QMessageBox::Yes) {
+            m_model->removeUnusedConnection(uuid);
+        }
+    });
+
+    question->open();
 }
 
 LibraryInfo LibraryGeneralPageWidget::selectedLibrary() const

@@ -37,6 +37,7 @@ class QSize;
 namespace Fooyin {
 class AudioLoader;
 class PendingTrackCoverProvider;
+class LibrarySourceRegistry;
 class RemoteIoService;
 class SettingsManager;
 
@@ -50,6 +51,9 @@ public:
     CoverRepository(std::shared_ptr<AudioLoader> audioLoader, SettingsManager* settings, QObject* parent = nullptr);
     CoverRepository(std::shared_ptr<AudioLoader> audioLoader, std::shared_ptr<RemoteIoService> remoteIo,
                     SettingsManager* settings, QObject* parent = nullptr);
+    CoverRepository(std::shared_ptr<AudioLoader> audioLoader, std::shared_ptr<RemoteIoService> remoteIo,
+                    std::shared_ptr<LibrarySourceRegistry> registry, SettingsManager* settings,
+                    QObject* parent = nullptr);
     ~CoverRepository() override;
 
     /** Returns @c true if @p track has a cover of the specified @p type. */

@@ -243,6 +243,7 @@ public:
     [[nodiscard]] bool validIndex(int index) const;
 
     void restoreActivePlaylist();
+    Playlist* appendPlaylist(std::shared_ptr<Playlist> playlist);
     Playlist* addNewPlaylist(const QString& name, bool isTemporary = false);
     Playlist* addNewAutoPlaylist(const QString& name, const QString& query, const QString& sortQuery, bool forceSorted);
 
@@ -309,7 +310,7 @@ void PlaylistHandlerPrivate::reloadPlaylists()
 
         m_initialTracks.emplace(info.dbId,
                                 InitialPlaylistTracks{.ids = stored.trackIds, .revision = playlist->contentRevision()});
-        m_playlists.push_back(std::move(playlist));
+        appendPlaylist(std::move(playlist));
     }
 }
 
@@ -469,13 +470,15 @@ void PlaylistHandlerPrivate::startAutoPlaylistUpdates()
     }
 
     TrackList libraryTracks  = m_library->libraryTracks();
+    auto libraries           = m_library->libraryInfoForTracks(libraryTracks);
     const auto searchOptions = TrackQueryFilter::defaultSearchOptions();
     const auto generation{m_autoPlaylistGeneration};
     m_autoPlaylistStop    = std::stop_source{};
     m_autoPlaylistRunning = true;
 
     m_autoPlaylistFuture = Utils::asyncExec([snapshots = std::move(snapshots), libraryTracks = std::move(libraryTracks),
-                                             searchOptions, token = m_autoPlaylistStop.get_token()] {
+                                             libraries = std::move(libraries), searchOptions,
+                                             token     = m_autoPlaylistStop.get_token()] {
         std::vector<AutoPlaylistResult> results;
 
         for(const auto& snapshot : snapshots) {
@@ -484,8 +487,9 @@ void PlaylistHandlerPrivate::startAutoPlaylistUpdates()
             }
 
             const auto previousTracks = PlaylistTrack::toTracks(snapshot.tracks);
-            const auto tracks         = Playlist::calculateAutoPlaylistTracks(
-                libraryTracks, previousTracks, snapshot.query, snapshot.sortQuery, snapshot.forceSorted, searchOptions);
+            const auto tracks = Playlist::calculateAutoPlaylistTracks(libraryTracks, previousTracks, snapshot.query,
+                                                                      snapshot.sortQuery, snapshot.forceSorted,
+                                                                      searchOptions, libraries);
             if(token.stop_requested()) {
                 break;
             }
@@ -961,18 +965,22 @@ void PlaylistHandlerPrivate::restoreActivePlaylist()
     Q_EMIT m_self->activePlaylistChanged(m_activePlaylist);
 }
 
+Playlist* PlaylistHandlerPrivate::appendPlaylist(std::shared_ptr<Playlist> playlist)
+{
+    playlist->setMusicLibrary(m_library);
+    return m_playlists.emplace_back(std::move(playlist)).get();
+}
+
 Playlist* PlaylistHandlerPrivate::addNewPlaylist(const QString& name, bool isTemporary)
 {
     const auto existingIndex = indexFromName(m_playlists, name);
-
     if(existingIndex >= 0) {
         return m_playlists.at(existingIndex).get();
     }
 
     if(isTemporary) {
         const QString tempName = !name.isEmpty() ? name : findUniqueName(u"TempPlaylist"_s);
-        auto* playlist         = m_playlists.emplace_back(Playlist::create(tempName, m_settings)).get();
-        return playlist;
+        return appendPlaylist(Playlist::create(tempName, m_settings));
     }
 
     const QString playlistName = !name.isEmpty() ? name : findUniqueName(u"Playlist"_s);
@@ -980,12 +988,10 @@ Playlist* PlaylistHandlerPrivate::addNewPlaylist(const QString& name, bool isTem
 
     const int index = nextValidIndex();
     PlaylistInfo info;
-    info.name      = playlistName;
-    info.index     = index;
-    const int dbId = insertPlaylist(info);
-    if(dbId >= 0) {
-        auto* playlist = m_playlists.emplace_back(Playlist::create(dbId, playlistName, index, m_settings)).get();
-        return playlist;
+    info.name  = playlistName;
+    info.index = index;
+    if(const int dbId = insertPlaylist(info); dbId >= 0) {
+        return appendPlaylist(Playlist::create(dbId, playlistName, index, m_settings));
     }
 
     return nullptr;
@@ -1014,11 +1020,8 @@ Playlist* PlaylistHandlerPrivate::addNewAutoPlaylist(const QString& name, const 
     info.forceSorted    = forceSorted;
 
     if(const int dbId = insertPlaylist(info); dbId >= 0) {
-        auto* playlist = m_playlists
-                             .emplace_back(Playlist::createAuto(dbId, playlistName, index, query, sortQuery,
-                                                                forceSorted, m_settings))
-                             .get();
-        return playlist;
+        return appendPlaylist(
+            Playlist::createAuto(dbId, playlistName, index, query, sortQuery, forceSorted, m_settings));
     }
 
     return nullptr;

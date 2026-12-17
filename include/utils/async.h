@@ -19,6 +19,7 @@
 
 #pragma once
 
+#include <QPromise>
 #include <QtConcurrentRun>
 
 namespace Fooyin::Utils {
@@ -26,5 +27,15 @@ template <typename Func>
 auto asyncExec(Func&& func)
 {
     return QtConcurrent::run(std::forward<Func>(func));
+}
+
+template <typename T>
+QFuture<T> makeReadyFuture(T value)
+{
+    QPromise<T> promise;
+    promise.start();
+    promise.addResult(std::move(value));
+    promise.finish();
+    return promise.future();
 }
 } // namespace Fooyin::Utils

@@ -21,14 +21,64 @@
 
 #include "libraryscanutils.h"
 
+#include <core/constants.h>
+#include <core/library/librarysource.h>
+
+#include <QDir>
+
 namespace Fooyin {
+namespace {
+QString sourcePath(const Track& track)
+{
+    auto path = track.extraProperties().value(QLatin1StringView{Constants::PlaybackSource::Path});
+    return QDir::cleanPath(path.replace(u'\\', u'/'));
+}
+} // namespace
+
+QString LibraryExclusions::sourceTrackPath(const Track& track, bool folder)
+{
+    const auto path = sourcePath(track);
+    if(!folder) {
+        return path.isEmpty() ? track.filepath() : path;
+    }
+
+    const auto parent = QFileInfo{path}.path();
+    return path.isEmpty() || parent == QLatin1StringView{"."} ? QString{} : parent;
+}
+
+QString LibraryExclusions::trackPath(const Track& track, bool folder)
+{
+    if(isLibrarySourcePath(track.filepath())) {
+        return sourceTrackPath(track, folder);
+    }
+
+    const auto path = physicalTrackPath(track);
+    return folder ? QFileInfo{path}.absolutePath() : path;
+}
+
 bool LibraryExclusions::contains(const QString& path) const
 {
     if(files.empty() && folders.empty()) {
         return false;
     }
 
-    const QString normalisedPath = normalisePath(path);
+    return matchesPath(normalisePath(path));
+}
+
+bool LibraryExclusions::containsSourceTrack(const Track& track) const
+{
+    if(files.empty() && folders.empty()) {
+        return false;
+    }
+    if(files.contains(track.filepath())) {
+        return true;
+    }
+    const auto path = sourcePath(track);
+    return !path.isEmpty() && matchesPath(path);
+}
+
+bool LibraryExclusions::matchesPath(const QString& normalisedPath) const
+{
     if(files.contains(normalisedPath)) {
         return true;
     }

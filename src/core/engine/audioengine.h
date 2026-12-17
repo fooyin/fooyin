@@ -153,16 +153,16 @@ public Q_SLOTS:
     //! Schedule/prepare candidate next track for seamless transition.
     void prepareNextTrack(const Fooyin::Engine::PlaybackItem& item, uint64_t requestId = 0);
     //! Stage a prepared crossfade stream in the pipeline without committing UI track context.
-    [[nodiscard]] bool armPreparedCrossfadeTransition(const Fooyin::Engine::PlaybackItem& item, uint64_t generation);
+    bool armPreparedCrossfadeTransition(const Fooyin::Engine::PlaybackItem& item, uint64_t generation);
     //! Commit a previously armed prepared crossfade transition after UI track context changes.
-    [[nodiscard]] bool commitPreparedCrossfadeTransition(const Fooyin::Engine::PlaybackItem& item);
-    [[nodiscard]] static bool shouldEnableTimelineTransitionHints(const Fooyin::Track& track,
-                                                                  Fooyin::AudioDecoder::PlaybackHints playbackHints,
-                                                                  Fooyin::AudioDecoder::RepeatHandling repeatHandling);
+    bool commitPreparedCrossfadeTransition(const Fooyin::Engine::PlaybackItem& item);
+    static bool shouldEnableTimelineTransitionHints(const Fooyin::Track& track,
+                                                    Fooyin::AudioDecoder::PlaybackHints playbackHints,
+                                                    Fooyin::AudioDecoder::RepeatHandling repeatHandling);
     //! Stage a prepared gapless stream in the pipeline without committing UI track context.
-    [[nodiscard]] bool armPreparedGaplessTransition(const Fooyin::Engine::PlaybackItem& item, uint64_t generation);
+    bool armPreparedGaplessTransition(const Fooyin::Engine::PlaybackItem& item, uint64_t generation);
     //! Commit a previously armed prepared gapless transition after UI track context changes.
-    [[nodiscard]] bool commitPreparedGaplessTransition(const Fooyin::Engine::PlaybackItem& item);
+    bool commitPreparedGaplessTransition(const Fooyin::Engine::PlaybackItem& item);
 
     void play();
     void pause();
@@ -523,6 +523,7 @@ private:
         bool boundaryPendingUntilAudible{false};
         std::optional<std::chrono::steady_clock::time_point> boundedSegmentDrainDeadline;
         bool drainPrepareRequested{false};
+        bool drainPrepareAttempted{false};
     };
     AutoAdvanceState m_autoAdvanceState;
 

@@ -23,6 +23,8 @@
 
 #include <QTableView>
 
+class QToolButton;
+
 namespace Fooyin {
 class ActionManager;
 class Context;
@@ -75,6 +77,9 @@ public:
     void setExtendableColumn(int column);
     void setEditOnAdd(bool enabled);
 
+    [[nodiscard]] QToolButton* addRowButton() const;
+    [[nodiscard]] QToolButton* removeRowButton() const;
+
     [[nodiscard]] QAction* addRowAction() const;
     [[nodiscard]] QAction* removeRowAction() const;
     [[nodiscard]] QAction* moveUpAction() const;
@@ -82,8 +87,8 @@ public:
 
     [[nodiscard]] Context context() const;
 
-    QSize sizeHint() const override;
-    QSize minimumSizeHint() const override;
+    [[nodiscard]] QSize sizeHint() const override;
+    [[nodiscard]] QSize minimumSizeHint() const override;
     void scrollTo(const QModelIndex& index, ScrollHint hint) override;
 
 protected:

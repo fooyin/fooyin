@@ -31,11 +31,16 @@
 #include "core/playlist/parsers/cueparser.h"
 #include "core/playlist/playlisthandler.h"
 #include "core/playlist/playlistloader.h"
+#include "gui/settings/library/librarymodel.h"
 
+#include <core/constants.h>
 #include <core/coresettings.h>
 #include <core/engine/audioloader.h>
 #include <core/engine/input/ratingtagpolicy.h>
+#include <core/library/librarysourceregistry.h>
+#include <core/library/pendingtrackcoverprovider.h>
 #include <core/playlist/cuemetadata.h>
+#include <utils/async.h>
 #include <utils/database/dbconnectionhandler.h>
 #include <utils/database/dbconnectionpool.h>
 #include <utils/database/dbconnectionprovider.h>
@@ -51,6 +56,7 @@
 #include <QFile>
 #include <QFileInfo>
 #include <QLoggingCategory>
+#include <QPromise>
 #include <QRegularExpression>
 #include <QSignalSpy>
 #include <QSqlError>
@@ -62,6 +68,7 @@
 #include <gtest/gtest.h>
 
 #include <atomic>
+#include <functional>
 #include <map>
 #include <memory>
 #include <mutex>
@@ -215,6 +222,8 @@ class FakeLibraryReader : public Fooyin::AudioReader
 public:
     struct State
     {
+        std::atomic_int coverWrites{0};
+
         void setTitle(const QString& path, const QString& title)
         {
             const std::scoped_lock lock(m_mutex);
@@ -313,6 +322,7 @@ public:
 
     bool writeCover(const Fooyin::AudioSource&, const Fooyin::Track&, const Fooyin::TrackCovers&, WriteOptions) override
     {
+        ++m_state->coverWrites;
         return true;
     }
 
@@ -418,7 +428,7 @@ struct LibraryTestContext
         , dbHandler{dbPool}
         , libraryManager{dbPool, &settings}
         , playlistLoader{std::make_shared<Fooyin::PlaylistLoader>()}
-        , audioLoader{std::make_shared<Fooyin::AudioLoader>()}
+        , audioLoader{std::make_shared<Fooyin::AudioLoader>(nullptr, libraryManager.sourceRegistry())}
         , readerState{std::make_shared<FakeLibraryReader::State>()}
         , archiveReaderState{std::make_shared<FakeArchiveReaderState>()}
         , network{std::make_shared<Fooyin::NetworkAccessManager>(&settings)}
@@ -1020,7 +1030,7 @@ protected:
         ASSERT_EQ(context().settings.value<Settings::Core::SaveRatingToMetadata>(), enabled);
     }
 
-    PlaybackStatisticsResult maintain(std::optional<Track::Stats> fileTagStats)
+    QFuture<PlaybackStatisticsResult> startMaintenance(std::optional<Track::Stats> fileTagStats)
     {
         PlaybackStatisticsRequest request;
         request.operation               = GetParam();
@@ -1034,7 +1044,12 @@ protected:
             request.trackIds.push_back(track.id());
         }
 
-        const auto future = context().library.managePlaybackStatistics(request);
+        return context().library.managePlaybackStatistics(request);
+    }
+
+    PlaybackStatisticsResult maintain(std::optional<Track::Stats> fileTagStats)
+    {
+        const auto future = startMaintenance(fileTagStats);
         if(!waitForCondition([&]() { return future.isFinished(); })) {
             ADD_FAILURE() << "Statistics maintenance did not finish";
             PlaybackStatisticsResult result;
@@ -1191,6 +1206,538 @@ INSTANTIATE_TEST_SUITE_P(Maintenance, StatisticsFileTagOptionsTest,
                          [](const auto& testCase) {
                              return testCase.param == PlaybackStatisticsRequest::Operation::Reset ? "Reset" : "Rebuild";
                          });
+
+namespace {
+class TestCatalogue : public LibrarySource
+{
+public:
+    static LibrarySourcePage page()
+    {
+        Track track;
+        track.setTitle(u"Track"_s);
+        return {.entries = {{.id = u"42"_s, .track = track, .loved = true}}, .finished = true, .authoritative = true};
+    }
+
+    static void fillPage(LibrarySourcePage& page)
+    {
+        for(int i{0}; i < 501; ++i) {
+            Track track;
+            track.setTitle(QString::number(i));
+            page.entries.push_back({.id = QString::number(i), .track = track});
+        }
+    }
+
+    using PageReader = std::function<QFuture<LibrarySourcePage>(std::stop_token)>;
+    PageReader readPage;
+
+    void shutdown() override { }
+    std::unique_ptr<LibrarySourceScan> createScan() override
+    {
+        struct Scan : LibrarySourceScan
+        {
+            PageReader read;
+
+            QFuture<LibrarySourcePage> nextPage(std::stop_token token) override
+            {
+                return read ? read(token) : Utils::makeReadyFuture(page());
+            }
+        };
+
+        auto scan  = std::make_unique<Scan>();
+        scan->read = readPage;
+        return scan;
+    }
+
+    QFuture<LibrarySourcePage> readTracks(const std::vector<QString>&, std::stop_token) override
+    {
+        return Utils::makeReadyFuture(page());
+    }
+
+    QFuture<RemoteMedia> resolveMedia(const QString&, std::stop_token) override
+    {
+        return Utils::makeReadyFuture(RemoteMedia{});
+    }
+
+    QFuture<RemoteMedia> resolveArtwork(const QString&, std::stop_token) override
+    {
+        return Utils::makeReadyFuture(RemoteMedia{});
+    }
+
+    void setLoved(const QString&, bool) override
+    {
+        pending = true;
+    }
+
+    bool hasPendingLovedChange(const QString&) const override
+    {
+        return pending;
+    }
+
+    bool syncLoved() const override
+    {
+        return true;
+    }
+
+    bool canWriteMetadata(const QString& id) const override
+    {
+        return writable && id == u"42"_s;
+    }
+
+    QFuture<bool> writeMetadata(const QString&, const Track& track, std::stop_token) override
+    {
+        writtenTitle = track.title();
+        return Utils::makeReadyFuture(true);
+    }
+
+    bool pending{false};
+    bool writable{false};
+    QString writtenTitle;
+};
+} // namespace
+
+TEST_F(UnifiedMusicLibraryTest, SourceScansFilterExtensionsAndRestorePreviouslyExcludedTracks)
+{
+    auto& ctx           = context();
+    const auto registry = ctx.libraryManager.sourceRegistry();
+    const auto source   = std::make_shared<TestCatalogue>();
+    source->readPage    = [first = true](std::stop_token) mutable {
+        auto page   = TestCatalogue::page();
+        auto& entry = page.entries.front();
+        if(first) {
+            entry.track.setExtraProperty(QLatin1StringView{Constants::PlaybackSource::Suffix}, u"MP3"_s);
+            page.finished      = false;
+            page.authoritative = false;
+            page.continuation  = u"next"_s;
+        }
+        else {
+            entry.id = u"43"_s;
+            entry.track.setExtraProperty(QLatin1StringView{Constants::PlaybackSource::Path}, u"Music/song.FLAC"_s);
+        }
+        first = !first;
+        return Utils::makeReadyFuture(page);
+    };
+    ASSERT_TRUE(registry->registerProvider(&ctx.libraryManager, {u"exttest"_s, u"Test"_s},
+                                           [source](const auto&, const auto&) { return source; }));
+    QSignalSpy failed{&ctx.library, &MusicLibrary::scanFailed};
+    QSignalSpy finished{&ctx.library, &MusicLibrary::scanFinished};
+    ctx.settings.fileSet(Settings::Core::Internal::LibraryRestrictTypes, QStringList{u"FLAC"_s});
+    const auto added = registry->addSource(u"Test"_s, u"exttest"_s, {}, {});
+    ASSERT_TRUE(waitForCondition([&] { return added.isFinished() && !finished.empty(); }));
+
+    const auto library = ctx.libraryManager.libraryInfo(added.result());
+    ASSERT_TRUE(library);
+    ASSERT_EQ(ctx.library.tracks().size(), 1);
+
+    const auto original = ctx.library.tracks().front();
+    EXPECT_EQ(original.extension(), u"flac"_s);
+
+    ctx.settings.fileSet(Settings::Core::Internal::LibraryExcludeTypes, QStringList{u"flac"_s});
+    waitForSuccessfulScan([&] { return ctx.library.refresh(*library); });
+    EXPECT_TRUE(ctx.library.libraryTracks().empty());
+    EXPECT_FALSE(ctx.library.trackForId(original.id()).isEnabled());
+
+    ctx.settings.fileSet(Settings::Core::Internal::LibraryRestrictTypes, QStringList{});
+    ctx.settings.fileSet(Settings::Core::Internal::LibraryExcludeTypes, QStringList{});
+    waitForSuccessfulScan([&] { return ctx.library.rescan(*library); });
+    EXPECT_EQ(ctx.library.libraryTracks().size(), 2);
+    EXPECT_EQ(ctx.library.tracks().size(), 2);
+    EXPECT_TRUE(ctx.library.trackForId(original.id()).isEnabled());
+    EXPECT_TRUE(failed.empty());
+}
+
+TEST_F(UnifiedMusicLibraryTest, SourceExclusionsUseServerPathsAndStableIdentities)
+{
+    auto& ctx           = context();
+    const auto registry = ctx.libraryManager.sourceRegistry();
+    const auto source   = std::make_shared<TestCatalogue>();
+    source->readPage    = [](std::stop_token) {
+        LibrarySourcePage page{.finished = true, .authoritative = true};
+        for(const auto& path : {u"Music/Album/a.flac"_s, u"Music/Albums/b.flac"_s, u"other.flac"_s, QString{}}) {
+            Track track;
+            track.setTitle(path.isEmpty() ? u"Unknown"_s : path);
+            if(!path.isEmpty()) {
+                track.setExtraProperty(QLatin1StringView{Constants::PlaybackSource::Path}, path);
+            }
+            page.entries.push_back({.id = QString::number(page.entries.size()), .track = track});
+        }
+        return Utils::makeReadyFuture(page);
+    };
+    ASSERT_TRUE(registry->registerProvider(&ctx.libraryManager, {u"pathtest"_s, u"Test"_s},
+                                           [source](const auto&, const auto&) { return source; }));
+
+    QSignalSpy finished{&ctx.library, &MusicLibrary::scanFinished};
+    const auto added = registry->addSource(u"Test"_s, u"pathtest"_s, {}, {});
+    ASSERT_TRUE(waitForCondition([&] { return added.isFinished() && !finished.empty(); }));
+
+    const auto tracks = ctx.library.libraryTracks();
+    ASSERT_EQ(tracks.size(), 4);
+
+    LibraryExclusions exclusions;
+    for(const auto& track : tracks) {
+        if(track.title() == u"Music/Album/a.flac"_s) {
+            exclusions.folders.emplace(LibraryExclusions::trackPath(track, true));
+        }
+        if(track.title() == u"other.flac"_s || track.title() == u"Unknown"_s) {
+            EXPECT_TRUE(LibraryExclusions::trackPath(track, true).isEmpty());
+            exclusions.files.emplace(LibraryExclusions::trackPath(track, false));
+        }
+    }
+    EXPECT_TRUE(exclusions.folders.contains(u"Music/Album"_s));
+    EXPECT_TRUE(exclusions.files.contains(u"other.flac"_s));
+
+    const auto saved = ctx.libraryManager.setExclusions(added.result(), exclusions);
+    ASSERT_TRUE(waitForCondition([&] { return saved.isFinished() && finished.size() == 2; }));
+    ASSERT_TRUE(saved.result());
+    ASSERT_EQ(ctx.library.libraryTracks().size(), 1);
+    EXPECT_EQ(ctx.library.libraryTracks().front().title(), u"Music/Albums/b.flac"_s);
+
+    const auto cleared = ctx.libraryManager.setExclusions(added.result(), {});
+    ASSERT_TRUE(waitForCondition([&] { return cleared.isFinished() && finished.size() == 3; }));
+    ASSERT_TRUE(cleared.result());
+    EXPECT_EQ(ctx.library.libraryTracks().size(), 4);
+    for(const auto& track : tracks) {
+        EXPECT_EQ(ctx.library.trackForId(track.id()).libraryId(), added.result());
+    }
+}
+
+TEST_F(UnifiedMusicLibraryTest, SourceConnectionKeepsSelectedLibrariesIndependent)
+{
+    auto& ctx           = context();
+    auto& manager       = ctx.libraryManager;
+    auto registry       = manager.sourceRegistry();
+    const auto provider = u"testmulti"_s;
+    ASSERT_TRUE(registry->registerProvider(&manager, {provider, u"Test"_s},
+                                           [](const auto&, const auto&) { return std::make_shared<TestCatalogue>(); }));
+
+    LibraryModel model{&manager};
+    QSignalSpy finished{&ctx.library, &MusicLibrary::scanFinished};
+    model.stageSources({{{}, provider, u"Home"_s, {}}, {}, {{u"Music"_s, u"1"_s, {}}, {u"Books"_s, u"2"_s, {}}}});
+    model.processQueue();
+    ASSERT_TRUE(waitForCondition([&] { return finished.size() == 2; }));
+
+    const auto choices = model.setupContext(provider).connections;
+    ASSERT_EQ(choices.size(), 1);
+    EXPECT_EQ(choices.front().added, (std::set<QString>{u"1"_s, u"2"_s}));
+
+    auto connection   = choices.front().connection;
+    const auto tracks = ctx.library.libraryTracks();
+    ASSERT_EQ(tracks.size(), 2);
+    EXPECT_NE(tracks.front().filepath(), tracks.back().filepath());
+    EXPECT_NE(tracks.front().libraryId(), tracks.back().libraryId());
+
+    ctx.library.setActiveLibraryFilters(
+        {{.name = u"Music"_s,
+          .expression
+          = u"%libraryname% IS Music AND %libraryprovider% IS testmulti AND %libraryconnection% IS Home"_s}});
+    ASSERT_TRUE(waitForCondition([&] { return ctx.library.visibleLibraryTracks().size() == 1; }));
+    const int id = ctx.library.visibleLibraryTracks().front().libraryId();
+    ASSERT_TRUE(manager.sourceInfo(id));
+    EXPECT_EQ(manager.sourceInfo(id)->remoteId, u"1"_s);
+    const auto duplicate
+        = registry->saveSources(connection, {{u"New"_s, u"3"_s, {}}, {u"Duplicate"_s, u"1"_s, {}}}, {});
+    ASSERT_TRUE(waitForCondition([&] { return duplicate.isFinished(); }));
+    EXPECT_TRUE(duplicate.result().empty());
+    EXPECT_EQ(manager.allLibraries().size(), 2);
+
+    const auto path    = manager.sourceInfo(id)->library.path;
+    connection.name    = u"Office"_s;
+    const auto updated = registry->saveSources(connection, {{u"Music"_s, u"1"_s, {{u"syncLoved"_s, true}}, id}}, {});
+    ASSERT_TRUE(waitForCondition([&] { return updated.isFinished() && finished.size() == 4; }));
+    ASSERT_EQ(updated.result(), std::vector<int>{id});
+
+    const auto checkLibraries = [&] {
+        ASSERT_EQ(manager.allLibraries().size(), 2);
+        for(const auto& library : manager.allLibraries() | std::views::values) {
+            EXPECT_EQ(library.providerId, provider);
+            EXPECT_EQ(library.connectionName, connection.name);
+        }
+    };
+    checkLibraries();
+    manager.reset();
+    checkLibraries();
+    ASSERT_TRUE(manager.sourceInfo(id));
+    EXPECT_EQ(manager.sourceInfo(id)->library.path, path);
+    EXPECT_TRUE(manager.sourceInfo(id)->configuration.value(u"syncLoved"_s).toBool());
+    ASSERT_TRUE(waitForCondition([&] { return ctx.library.visibleLibraryTracks().empty(); }));
+
+    auto removed = manager.removeLibrary(id);
+    ASSERT_TRUE(waitForCondition([&] { return removed.isFinished(); }));
+    ASSERT_TRUE(removed.result());
+    ASSERT_EQ(manager.allLibraries().size(), 1);
+
+    const int sibling = manager.allLibraries().begin()->first;
+    ASSERT_TRUE(manager.sourceInfo(sibling));
+    EXPECT_EQ(manager.sourceInfo(sibling)->remoteId, u"2"_s);
+    EXPECT_EQ(manager.sourceInfo(sibling)->connection, connection);
+
+    removed = manager.removeLibrary(sibling, false);
+    ASSERT_TRUE(waitForCondition([&] { return removed.isFinished(); }));
+    ASSERT_TRUE(removed.result());
+
+    manager.reset();
+    ASSERT_EQ(registry->connections(provider).size(), 1);
+
+    const auto reused = registry->saveSources(registry->connections(provider).front(), {{u"Live"_s, u"3"_s, {}}}, {});
+    ASSERT_TRUE(waitForCondition([&] { return reused.isFinished() && finished.size() == 5; }));
+    ASSERT_EQ(reused.result().size(), 1);
+
+    removed = manager.removeLibrary(reused.result().front());
+    ASSERT_TRUE(waitForCondition([&] { return removed.isFinished(); }));
+    ASSERT_TRUE(removed.result());
+    EXPECT_TRUE(registry->connections(provider).empty());
+}
+
+TEST_F(UnifiedMusicLibraryTest, SourceItemLookupRequiresAnActiveMatchingLibraryAndItemId)
+{
+    auto& ctx           = context();
+    const auto registry = ctx.libraryManager.sourceRegistry();
+    const auto source   = std::make_shared<TestCatalogue>();
+    const auto factory  = [source](const auto&, const auto&) {
+        return source;
+    };
+    ASSERT_TRUE(registry->registerProvider(&ctx.libraryManager, {u"itemtest"_s, u"Test"_s}, factory));
+    ASSERT_TRUE(registry->registerProvider(&ctx.libraryManager, {u"otheritemtest"_s, u"Other"_s}, factory));
+
+    QSignalSpy finished{&ctx.library, &MusicLibrary::scanFinished};
+    const auto added = registry->addSource(u"Test"_s, u"itemtest"_s, {}, {});
+    ASSERT_TRUE(waitForCondition([&] { return added.isFinished() && !finished.isEmpty(); }));
+
+    const auto info = ctx.libraryManager.sourceInfo(added.result());
+    ASSERT_TRUE(info);
+
+    const QUrl root{info->library.path};
+    EXPECT_EQ(registry->sourceForUrl(root).source, source);
+    EXPECT_FALSE(registry->item(root));
+    EXPECT_FALSE(registry->item(Track{}));
+
+    const auto id  = u"folder/a %2F?#音"_s;
+    const auto url = librarySourceUrl(u"itemtest"_s, info->uuid, id);
+    Track track;
+    track.setFilePath(url.toString(QUrl::FullyEncoded));
+    const auto item = registry->item(track);
+    ASSERT_TRUE(item);
+    EXPECT_EQ(item->source, source);
+    EXPECT_EQ(item->id, id);
+    EXPECT_FALSE(registry->item(librarySourceUrl(u"otheritemtest"_s, info->uuid, id)));
+    EXPECT_FALSE(registry->item(librarySourceUrl(u"itemtest"_s, u"missing"_s, id)));
+
+    auto invalid{url};
+    invalid.setQuery(u"query"_s);
+    EXPECT_FALSE(registry->item(invalid));
+
+    registry->cancelOperations();
+    EXPECT_TRUE(item->cancellation.stop_requested());
+    EXPECT_FALSE(registry->item(url));
+    EXPECT_FALSE(registry->item(track));
+}
+
+TEST_F(UnifiedMusicLibraryTest, SourceHonoursWriteCapabilityAndPendingLovedChanges)
+{
+    auto& ctx     = context();
+    auto registry = ctx.libraryManager.sourceRegistry();
+    auto source   = std::make_shared<TestCatalogue>();
+    ASSERT_TRUE(registry->registerProvider(&ctx.libraryManager, {u"testcatalogue"_s, u"Test"_s},
+                                           [source](const auto&, const auto&) { return source; }));
+
+    QSignalSpy finished{&ctx.library, &MusicLibrary::scanFinished};
+    auto added = registry->addSource(u"Test"_s, u"testcatalogue"_s, {}, {});
+    ASSERT_TRUE(waitForCondition([&]() { return added.isFinished(); }));
+    ASSERT_GT(added.result(), 0);
+    ASSERT_FALSE(waitForSignal(finished).isEmpty());
+    ASSERT_EQ(ctx.library.tracks().size(), 1);
+    ASSERT_TRUE(waitForCondition([&]() { return ctx.library.tracks().front().isLoved(); }));
+
+    auto track = ctx.library.tracks().front();
+    EXPECT_FALSE(source->pending);
+    EXPECT_FALSE(ctx.audioLoader->canWriteMetadata(track));
+    EXPECT_FALSE(ctx.audioLoader->writeTrackMetadata(track, AudioReader::Metadata));
+    EXPECT_TRUE(source->writtenTitle.isEmpty());
+
+    source->writable = true;
+    track.setTitle(u"Edited"_s);
+    EXPECT_TRUE(ctx.audioLoader->canWriteMetadata(track));
+    EXPECT_TRUE(ctx.audioLoader->writeTrackMetadata(track, AudioReader::Metadata));
+    EXPECT_EQ(source->writtenTitle, track.title());
+
+    track.setLoved(false);
+    ctx.library.updateTrackStats(track, Track::Stat::Loved);
+    ASSERT_TRUE(waitForCondition([&]() { return source->pending && !ctx.library.trackForId(track.id()).isLoved(); }));
+    const auto refresh = [&]() {
+        return ctx.library.scanTracks({ctx.library.trackForId(track.id())});
+    };
+    waitForSuccessfulScan(refresh, ScanRequest::Tracks);
+    EXPECT_FALSE(ctx.library.trackForId(track.id()).isLoved());
+    source->pending = false;
+    waitForSuccessfulScan(refresh, ScanRequest::Tracks);
+    EXPECT_TRUE(waitForCondition([&]() { return ctx.library.trackForId(track.id()).isLoved(); }));
+    EXPECT_FALSE(source->pending);
+}
+
+TEST_F(UnifiedMusicLibraryTest, SourceWaitsForBatchPublicationBeforeRequestingAnotherPage)
+{
+    auto& ctx     = context();
+    auto registry = ctx.libraryManager.sourceRegistry();
+    auto source   = std::make_shared<TestCatalogue>();
+    std::atomic_int applied{0};
+    QObject guard;
+    QObject::connect(&ctx.library, &MusicLibrary::scanApplyCompleted, &guard, [&](int) { ++applied; });
+    source->readPage = [&, first = true](std::stop_token) mutable {
+        if(!std::exchange(first, false)) {
+            EXPECT_EQ(applied.load(), 3);
+            return Utils::makeReadyFuture(LibrarySourcePage{.finished = true, .authoritative = true});
+        }
+        LibrarySourcePage page{.continuation = u"more"_s};
+        TestCatalogue::fillPage(page);
+        return Utils::makeReadyFuture(std::move(page));
+    };
+    ASSERT_TRUE(registry->registerProvider(&ctx.libraryManager, {u"batchcatalogue"_s, u"Batch"_s},
+                                           [source](const auto&, const auto&) { return source; }));
+
+    QSignalSpy finished{&ctx.library, &MusicLibrary::scanFinished};
+    const auto added = registry->addSource(u"Batch"_s, u"batchcatalogue"_s, {}, {});
+    ASSERT_FALSE(waitForSignal(finished).isEmpty());
+    EXPECT_GT(added.result(), 0);
+    EXPECT_EQ(ctx.library.tracks().size(), 501);
+    EXPECT_EQ(applied.load(), 3);
+}
+
+TEST_F(UnifiedMusicLibraryTest, StatisticsWaitForSourcePublicationAndResumeQueuedScans)
+{
+    auto& ctx           = context();
+    const auto registry = ctx.libraryManager.sourceRegistry();
+    auto source         = std::make_shared<TestCatalogue>();
+    QPromise<LibrarySourcePage> pending;
+    pending.start();
+    std::atomic_int reads{0};
+    source->readPage = [&](std::stop_token) {
+        if(++reads == 1) {
+            return pending.future();
+        }
+        return Utils::makeReadyFuture(TestCatalogue::page());
+    };
+    ASSERT_TRUE(registry->registerProvider(&ctx.libraryManager, {u"statscatalogue"_s, u"Test"_s},
+                                           [source](const auto&, const auto&) { return source; }));
+
+    QSignalSpy scanned{&ctx.library, &MusicLibrary::scanFinished};
+    const auto added = registry->addSource(u"Statistics"_s, u"statscatalogue"_s, {}, {});
+    ASSERT_TRUE(waitForCondition([&] { return added.isFinished() && reads.load() == 1; }));
+
+    const auto info = ctx.libraryManager.libraryInfo(added.result());
+    ASSERT_TRUE(info);
+
+    const auto maintenance = ctx.library.managePlaybackStatistics({});
+    EXPECT_FALSE(maintenance.isFinished());
+
+    pending.addResult(TestCatalogue::page());
+    pending.finish();
+    ASSERT_TRUE(waitForCondition([&] { return !scanned.isEmpty(); }));
+    ASSERT_EQ(ctx.library.libraryTracks().size(), 1);
+    ASSERT_GE(ctx.library.rescan(*info).id, 0);
+    ASSERT_TRUE(waitForCondition([&] { return maintenance.isFinished() && scanned.size() == 2; }));
+    EXPECT_TRUE(maintenance.result().error.isEmpty());
+    EXPECT_EQ(reads.load(), 2);
+}
+
+TEST_F(UnifiedMusicLibraryTest, SourceChangeCancelsPendingPageAndIgnoresLateResults)
+{
+    auto& ctx     = context();
+    auto registry = ctx.libraryManager.sourceRegistry();
+    auto source   = std::make_shared<TestCatalogue>();
+    QPromise<LibrarySourcePage> pending;
+    pending.start();
+    std::stop_token pageToken;
+    std::atomic_bool started{false};
+    source->readPage = [&](std::stop_token token) {
+        pageToken   = token;
+        auto future = pending.future();
+        started.store(true);
+        return future;
+    };
+    ASSERT_TRUE(registry->registerProvider(
+        &ctx.libraryManager, {u"slowcatalogue"_s, u"Slow"_s}, [source](const auto& info, const auto&) {
+            return info.configuration.isEmpty() ? source : std::make_shared<TestCatalogue>();
+        }));
+
+    QSignalSpy finished{&ctx.library, &MusicLibrary::scanFinished};
+    const auto added = registry->addSource(u"Slow"_s, u"slowcatalogue"_s, {}, {});
+    ASSERT_TRUE(waitForCondition([&] { return started.load() && added.isFinished(); }));
+
+    const auto id      = added.result();
+    const auto updated = registry->updateSource(id, u"Replacement"_s, {{u"changed"_s, true}}, {});
+    EXPECT_TRUE(pageToken.stop_requested());
+    ASSERT_TRUE(waitForCondition([&] { return updated.isFinished() && finished.size() == 2; }));
+    ASSERT_TRUE(updated.result());
+    EXPECT_TRUE(finished.front().back().toBool());
+    EXPECT_FALSE(finished.back().back().toBool());
+
+    pending.addResult(LibrarySourcePage{.finished = true, .authoritative = true});
+    pending.finish();
+    ASSERT_EQ(ctx.library.tracks().size(), 1);
+
+    const auto removed = ctx.libraryManager.removeLibrary(id);
+    ASSERT_TRUE(waitForCondition([&] { return removed.isFinished(); }));
+    EXPECT_TRUE(removed.result());
+    EXPECT_FALSE(ctx.libraryManager.hasLibrary(id));
+    EXPECT_EQ(finished.size(), 2);
+}
+
+TEST_F(UnifiedMusicLibraryTest, SourceRemovalDuringBatchCommitCancelsRemainingWrites)
+{
+    auto& ctx        = context();
+    auto registry    = ctx.libraryManager.sourceRegistry();
+    auto source      = std::make_shared<TestCatalogue>();
+    source->readPage = [](std::stop_token) {
+        LibrarySourcePage page{.finished = true, .authoritative = true};
+        TestCatalogue::fillPage(page);
+        return Utils::makeReadyFuture(std::move(page));
+    };
+    ASSERT_TRUE(registry->registerProvider(&ctx.libraryManager, {u"removedcatalogue"_s, u"Remove"_s},
+                                           [source](const auto&, const auto&) { return source; }));
+
+    QSignalSpy finished{&ctx.library, &MusicLibrary::scanFinished};
+    std::optional<QFuture<bool>> removed;
+    QObject guard;
+    QObject::connect(&ctx.library, &MusicLibrary::tracksAdded, &guard, [&](const TrackList& tracks) {
+        if(!removed && !tracks.empty()) {
+            removed = ctx.libraryManager.removeLibrary(tracks.front().libraryId());
+        }
+    });
+    auto added = registry->addSource(u"Remove"_s, u"removedcatalogue"_s, {}, {});
+    ASSERT_TRUE(waitForCondition([&] { return removed && removed->isFinished(); }));
+    EXPECT_TRUE(removed->result());
+    EXPECT_FALSE(ctx.libraryManager.hasLibrary(added.result()));
+    ASSERT_EQ(finished.size(), 1);
+    EXPECT_TRUE(finished.front().back().toBool());
+    EXPECT_TRUE(waitForCondition([&] { return activeTrackTitles(ctx.library.tracks()).isEmpty(); }));
+}
+
+TEST_F(UnifiedMusicLibraryTest, SourceShutdownReleasesScannerWithoutCompletingThePage)
+{
+    auto& ctx     = context();
+    auto registry = ctx.libraryManager.sourceRegistry();
+    auto source   = std::make_shared<TestCatalogue>();
+    QPromise<LibrarySourcePage> pending;
+    pending.start();
+    std::atomic_bool started{false};
+    std::stop_token pageToken;
+    source->readPage = [&](std::stop_token token) {
+        pageToken   = token;
+        auto future = pending.future();
+        started.store(true);
+        return future;
+    };
+    ASSERT_TRUE(registry->registerProvider(&ctx.libraryManager, {u"closingcatalogue"_s, u"Closing"_s},
+                                           [source](const auto&, const auto&) { return source; }));
+
+    const auto added = registry->addSource(u"Closing"_s, u"closingcatalogue"_s, {}, {});
+    ASSERT_TRUE(waitForCondition([&] { return started.load() && added.isFinished(); }));
+    registry->cancelOperations();
+    ctx.library.shutdownSources();
+    ctx.library.finishDatabaseWork();
+    registry->shutdown();
+    EXPECT_TRUE(pageToken.stop_requested());
+    pending.finish();
+}
 
 TEST_F(UnifiedMusicLibraryTest, ScanForChangesMakesTracksVisibleBeforeScanFinished)
 {
@@ -1574,6 +2121,26 @@ TEST_F(UnifiedMusicLibraryTest, CueAlbumEditRefreshesUnselectedTracksWithoutCoun
     for(const auto& track : context().library.tracks()) {
         EXPECT_FALSE(track.hasExtraProperty(QString::fromLatin1(CueEditDestinationProperty)));
     }
+}
+
+TEST_F(UnifiedMusicLibraryTest, ShutdownDrainsSuccessiveArtworkWrites)
+{
+    auto& library = context().library;
+    createTrackFile(u"cover.mp3"_s, u"Artwork"_s);
+    const auto info = addLibrary(u"Artwork"_s);
+    waitForSuccessfulScan([&] { return library.rescan(info); });
+    ASSERT_EQ(library.tracks().size(), 1);
+    const auto track = library.tracks().front();
+
+    library.setActivePlaybackTrack(track);
+    library.writeTrackCovers({{track}, {{Track::Cover::Front, {u"image/png"_s, "first"}}}});
+    library.flushPendingWrites();
+
+    // Shut down before the first completion can reach the library thread
+    library.setActivePlaybackTrack(track);
+    library.writeTrackCovers({{track}, {{Track::Cover::Front, {}}}});
+    library.finishDatabaseWork();
+    EXPECT_EQ(context().readerState->coverWrites.load(), 2);
 }
 
 TEST_F(UnifiedMusicLibraryTest, DeferredWritesMergeMetadataAndStatsSnapshots)

@@ -30,6 +30,8 @@
 #include <core/player/playbackhistoryservice.h>
 #include <core/player/playerdefs.h>
 #include <core/playlist/playlisthandler.h>
+#include <core/scripting/scriptcontextservice.h>
+#include <core/scripting/scriptparser.h>
 #include <core/scripting/scripttypes.h>
 #include <core/track.h>
 #include <utils/database/dbconnectionhandler.h>
@@ -180,6 +182,40 @@ struct PlaylistHandlerHarness
     PlaylistHandler handler;
 };
 } // namespace
+
+TEST(PlayerControllerTest, PlaybackSnapshotsKeepLibraryFieldsAtTheCapturedRevision)
+{
+    QTemporaryDir dir;
+    SettingsManager settings{dir.filePath(u"settings.ini"_s)};
+    registerControllerSettings(settings);
+    PlaylistHandlerHarness harness{settings};
+    PlayerController controller{&settings, &harness.handler};
+    ScriptContextService contexts{&controller, &harness.handler};
+
+    auto track = makeTrack(u"testsource://home/42"_s, 42, 1000);
+    track.setLibraryId(7);
+    LibraryInfoMap libraries{{7,
+                              {.name           = u"Books"_s,
+                               .path           = u"testsource://home"_s,
+                               .id             = 7,
+                               .providerId     = u"testsource"_s,
+                               .connectionName = u"Home"_s}}};
+    contexts.publishLibraries(libraries);
+    auto snapshot = contexts.playbackSnapshot();
+    snapshot.data.freeze();
+
+    ScriptParser parser;
+    const auto script       = parser.parse(u"%libraryname%|%librarypath%|%libraryprovider%|%libraryconnection%"_s);
+    const auto dependencies = parser.dependencies(parser.parse(u"%libraryconnection%"_s));
+    EXPECT_TRUE(contexts.isCurrent(snapshot.data, dependencies));
+
+    libraries.at(7).connectionName = u"Office"_s;
+    contexts.publishLibraries(libraries);
+    const auto current = contexts.playbackSnapshot();
+    EXPECT_FALSE(contexts.isCurrent(snapshot.data, dependencies));
+    EXPECT_EQ(parser.evaluate(script, track, snapshot.context()), u"Books|testsource://home|testsource|Home"_s);
+    EXPECT_EQ(parser.evaluate(script, track, current.context()), u"Books|testsource://home|testsource|Office"_s);
+}
 
 TEST(PlayerControllerTest, ChangeAndCommitTrackUpdatePublicState)
 {

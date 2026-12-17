@@ -28,6 +28,7 @@
 #include "version.h"
 
 #include <core/constants.h>
+#include <core/library/librarysource.h>
 #include <core/playlist/playlist.h>
 #include <core/scripting/scriptdefs.h>
 #include <core/track.h>
@@ -63,6 +64,8 @@ uint64_t remainingPlaybackSeconds(uint64_t duration, uint64_t position)
 QString trackChannels(const Track& track)
 {
     switch(track.channels()) {
+        case 0:
+            return {};
         case 1:
             return u"Mono"_s;
         case 2:
@@ -394,9 +397,13 @@ std::optional<QString> libraryVariableValue(const VariableKind kind, const Track
 {
     switch(kind) {
         case VariableKind::LibraryName:
-            return registry.libraryNameVariable(track);
+            return registry.libraryVariable(track, &LibraryInfo::name);
         case VariableKind::LibraryPath:
-            return registry.libraryPathVariable(track);
+            return registry.libraryVariable(track, &LibraryInfo::path);
+        case VariableKind::LibraryProvider:
+            return registry.libraryVariable(track, &LibraryInfo::providerId);
+        case VariableKind::LibraryConnection:
+            return registry.libraryVariable(track, &LibraryInfo::connectionName);
         case VariableKind::RelativePath:
             return registry.relativePathVariable(track);
         default:
@@ -876,23 +883,11 @@ QString ScriptEvaluator::isStopped() const
     return {};
 }
 
-QString ScriptEvaluator::libraryNameVariable(const Track& track) const
+QString ScriptEvaluator::libraryVariable(const Track& track, QString LibraryInfo::* field) const
 {
-    if(currentContext().libraries) {
-        if(const auto it = currentContext().libraries->find(track.libraryId());
-           it != currentContext().libraries->end()) {
-            return it->second.name;
-        }
-    }
-    return {};
-}
-
-QString ScriptEvaluator::libraryPathVariable(const Track& track) const
-{
-    if(currentContext().libraries) {
-        if(const auto it = currentContext().libraries->find(track.libraryId());
-           it != currentContext().libraries->end()) {
-            return it->second.path;
+    if(const auto* libraries = currentContext().libraries) {
+        if(const auto it = libraries->find(track.libraryId()); it != libraries->end()) {
+            return it->second.*field;
         }
     }
     return {};
@@ -900,7 +895,10 @@ QString ScriptEvaluator::libraryPathVariable(const Track& track) const
 
 QString ScriptEvaluator::relativePathVariable(const Track& track) const
 {
-    const QString path = libraryPathVariable(track);
+    if(isLibrarySourcePath(track.filepath())) {
+        return track.extraProperties().value(QLatin1StringView{Constants::PlaybackSource::Path});
+    }
+    const QString path = libraryVariable(track, &LibraryInfo::path);
     return path.isEmpty() ? QString{} : QDir{path}.relativeFilePath(track.prettyFilepath());
 }
 

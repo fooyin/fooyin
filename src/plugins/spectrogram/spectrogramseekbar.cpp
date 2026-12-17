@@ -167,7 +167,8 @@ void SpectrogramSeekBar::applyConfig(const SpectrogramConfig& config)
 {
     const bool analysisChanged = m_config.fftSize != config.fftSize || m_config.windowFunction != config.windowFunction
                               || m_config.channelMode != config.channelMode
-                              || m_config.timeColumns != config.timeColumns;
+                              || m_config.timeColumns != config.timeColumns
+                              || (m_config.analyseRemoteFiles != config.analyseRemoteFiles && m_track.isRemoteFile());
 
     m_config = config;
     m_resizeTimer.stop();
@@ -486,7 +487,7 @@ void SpectrogramSeekBar::generate()
 
     update();
 
-    if(!m_track.isValid()) {
+    if(!m_track.isValid() || (!m_config.analyseRemoteFiles && m_track.isRemoteFile())) {
         return;
     }
 

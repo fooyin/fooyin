@@ -66,6 +66,7 @@
 #include <QActionGroup>
 #include <QComboBox>
 #include <QDialog>
+#include <QDir>
 #include <QFileInfo>
 #include <QGridLayout>
 #include <QHeaderView>
@@ -78,6 +79,7 @@
 #include <QVBoxLayout>
 
 #include <algorithm>
+#include <set>
 #include <stack>
 
 using namespace Qt::StringLiterals;
@@ -508,7 +510,8 @@ void LibraryTreeWidget::enableIntegratedControls(SearchController* searchControl
     m_config.showControls      = defaultConfig().showControls;
 
     m_groupSelector = new QComboBox(this);
-    m_searchBar     = new SearchWidget(searchController, m_playlistController, m_library, m_settings, this);
+    m_searchBar
+        = new SearchWidget(searchController, m_playlistController, m_library, m_libraryManager, m_settings, this);
     m_searchBar->setSearchTarget(this);
 
     m_controlsLayout = new QHBoxLayout();
@@ -1111,44 +1114,54 @@ void LibraryTreeWidget::addGroupMenu(QMenu* parent)
 
     parent->addMenu(groupMenu);
 }
+
 void LibraryTreeWidget::addOpenMenu(QMenu* menu)
 {
-    const auto selected = m_libraryTree->selectionModel()->selectedRows();
-    if(selected.size() != 1) {
+    // Only the Folder Structure grouping maps tree nodes to directories
+    if(m_grouping.id != 2) {
         return;
     }
 
-    if(m_grouping.id != 2) {
-        // Only add if in folder structure view
+    const auto selected = m_libraryTree->selectionModel()->selectedRows();
+    if(selected.size() != 1 || selected.front().data(LibraryTreeItem::Level).toInt() == -1) {
         return;
     }
+
+    QStringList parts;
+    for(auto index = selected.front(); index.isValid(); index = index.parent()) {
+        parts.prepend(index.data().toString());
+    }
+    const QString relativePath = parts.join(u'/');
+
+    std::set<int> libraries;
+    std::set<QString> folders;
 
     const auto tracks = selected.front().data(LibraryTreeItem::Tracks).value<TrackList>();
-    if(tracks.empty()) {
+    for(const auto& track : tracks) {
+        if(track.isRemote() || track.isVirtual() || !libraries.insert(track.libraryId()).second) {
+            continue;
+        }
+
+        const auto library = m_library->libraryInfo(track.libraryId());
+        if(!library || library->path.isEmpty()) {
+            continue;
+        }
+
+        const QFileInfo folder{QDir{library->path}, relativePath};
+        if(folder.isDir()) {
+            folders.insert(folder.absoluteFilePath());
+        }
+    }
+
+    if(folders.empty()) {
         return;
     }
 
-    const auto libId   = tracks.front().libraryId();
-    const auto library = m_library->libraryInfo(libId);
-    if(!library) {
-        return;
-    }
-
-    QString dir{library->path};
-    QStringList parentDirs;
-
-    QModelIndex index{selected.front()};
-    while(index.isValid()) {
-        parentDirs.prepend(index.data().toString());
-        index = index.parent();
-    }
-
-    dir += "/"_L1 + parentDirs.join(u'/');
-    const QFileInfo info{dir};
-    if(info.exists() && info.isDir()) {
-        auto* openFolder = new QAction(tr("Open folder"), this);
-        QObject::connect(openFolder, &QAction::triggered, this, [dir]() { Utils::File::openDirectory(dir); });
-        menu->addAction(openFolder);
+    const QString title = tr("Open folder");
+    auto* target        = folders.size() == 1 ? menu : menu->addMenu(title);
+    for(const auto& folder : folders) {
+        const QString label = folders.size() == 1 ? title : QDir::toNativeSeparators(folder).replace(u'&', "&&"_L1);
+        target->addAction(label, [folder] { Utils::File::openDirectory(folder); });
     }
 }
 
@@ -1304,9 +1317,9 @@ void LibraryTreeWidget::refreshSearch()
         return;
     }
 
-    Utils::asyncExec([search = m_currentSearch, tracks]() {
+    Utils::asyncExec([search = m_currentSearch, tracks, libraries = m_libraryManager->allLibraries()]() {
         TrackQueryFilter filter;
-        return filter.filter(search, tracks);
+        return filter.filter(search, tracks, ScriptContext{.libraries = &libraries});
     }).then(this, [this, search = m_currentSearch, revision](const TrackList& filteredTracks) {
         if(m_currentSearch != search || m_searchRevision != revision) {
             return;
@@ -1531,9 +1544,9 @@ void LibraryTreeWidget::handleTracksAdded(const TrackList& tracks)
 
     if(!m_currentSearch.isEmpty()) {
         const uint64_t revision{m_searchRevision};
-        Utils::asyncExec([search = m_currentSearch, tracks]() {
+        Utils::asyncExec([search = m_currentSearch, tracks, libraries = m_libraryManager->allLibraries()]() {
             TrackQueryFilter filter;
-            return filter.filter(search, tracks);
+            return filter.filter(search, tracks, ScriptContext{.libraries = &libraries});
         }).then(this, [this, search = m_currentSearch, revision](const TrackList& filteredTracks) {
             if(m_currentSearch != search || m_searchRevision != revision) {
                 return;

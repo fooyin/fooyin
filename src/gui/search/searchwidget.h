@@ -31,6 +31,7 @@
 class QLineEdit;
 
 namespace Fooyin {
+class LibraryManager;
 class MusicLibrary;
 class Playlist;
 class PlaylistController;
@@ -58,7 +59,7 @@ public:
     };
 
     SearchWidget(SearchController* controller, PlaylistController* playlistController, MusicLibrary* library,
-                 SettingsManager* settings, QWidget* parent = nullptr);
+                 LibraryManager* libraryManager, SettingsManager* settings, QWidget* parent = nullptr);
     ~SearchWidget() override;
 
     static QString defaultPlaylistName();
@@ -107,6 +108,7 @@ private:
     PlaylistController* m_playlistController;
     PlaylistHandler* m_playlistHandler;
     MusicLibrary* m_library;
+    LibraryManager* m_libraryManager;
     SettingsManager* m_settings;
 
     QBasicTimer m_searchTimer;

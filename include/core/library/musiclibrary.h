@@ -191,6 +191,8 @@ public:
     [[nodiscard]] virtual TrackList tracks() const = 0;
     /** Returns all tracks that belong to a music library. */
     [[nodiscard]] virtual TrackList libraryTracks() const = 0;
+    //! Capture information for the libraries referenced by @p tracks.
+    [[nodiscard]] LibraryInfoMap libraryInfoForTracks(const TrackList& tracks) const;
     /** Returns library tracks constrained by the active global library filter. */
     [[nodiscard]] TrackList visibleLibraryTracks() const;
     /** Returns @c true if one or more global library filters are active. */

@@ -1149,8 +1149,8 @@ PlaylistWidget::PlaylistWidget(ActionManager* actionManager, PlaylistInteractor*
     , m_sortActions{std::make_unique<SortActionHandler>(m_actionManager, m_sortRegistry, m_playlistContext->context(),
                                                         this)}
     , m_backgroundSource{new BackgroundImageSource(m_coverProvider, m_playerController, m_selectionController, this)}
-    , m_searchController{
-          new PlaylistSearchController(m_playlistController, m_model, m_playlistView, m_header, m_settings, this)}
+    , m_searchController{new PlaylistSearchController(m_playlistController, m_model, m_playlistView, m_header,
+                                                      m_settings, m_libraryManager, this)}
 {
     Gui::setThemeIcon(m_playAction, Constants::Icons::Play);
 

@@ -46,6 +46,7 @@ using namespace Qt::StringLiterals;
 Q_LOGGING_CATEGORY(NETWORK_STREAM, "fy.networkstream")
 
 constexpr auto MaxCleanFinishReconnectAttempts = 5;
+constexpr auto MaxFileResumeAttempts           = 3;
 
 namespace Fooyin {
 namespace {
@@ -53,11 +54,13 @@ struct NetworkStreamReconnectState
 {
     bool reconnectOnFinished{false};
     int cleanFinishReconnectAttempts{0};
+    int fileResumeAttempts{0};
 
     void reset()
     {
         reconnectOnFinished          = false;
         cleanFinishReconnectAttempts = 0;
+        fileResumeAttempts           = 0;
     }
 };
 
@@ -95,6 +98,9 @@ struct NetworkStreamDeviceState
     bool acceptsRanges{false};
     bool rangeRequest{false};
     bool headersReady{false};
+    bool fileModeEnabled{false};
+    bool refreshRequired{false};
+    bool refreshed{false};
     std::chrono::milliseconds openTimeout{Settings::Core::Internal::DefaultRemoteOpenTimeoutMs};
     std::stop_token readCancellationToken;
     std::function<void(QString)> openCallback;
@@ -106,6 +112,8 @@ struct NetworkStreamDeviceState
     void resetForOpen()
     {
         error.clear();
+        refreshed             = false;
+        refreshRequired       = false;
         finished              = false;
         aborted               = false;
         contentLength         = -1;
@@ -290,7 +298,8 @@ void updateReplyCapabilities(NetworkStreamDeviceState& state, QNetworkReply* rep
     const QByteArray encoding = reply->rawHeader("Content-Encoding").trimmed().toLower();
     const bool plainAudio     = state.icy.metaInterval == 0 && (encoding.isEmpty() || encoding == "identity");
 
-    if(state.rangeRequest) {
+    const bool initialRangeRequest = state.rangeRequest && state.requestOffset == 0 && state.contentLength < 0;
+    if(state.rangeRequest && (!initialRangeRequest || status != 200)) {
         static const QRegularExpression rangePattern{u"^bytes ([0-9]+)-([0-9]+)/([0-9]+)$"_s};
         const auto match = rangePattern.match(QString::fromLatin1(reply->rawHeader("Content-Range")));
 
@@ -302,22 +311,28 @@ void updateReplyCapabilities(NetworkStreamDeviceState& state, QNetworkReply* rep
         const qint64 total = match.captured(3).toLongLong(&totalOk);
 
         if(status != 206 || !plainAudio || !match.hasMatch() || !startOk || !endOk || !totalOk
-           || start != state.requestOffset || end < start || total != state.contentLength || end != total - 1
+           || start != state.requestOffset || end < start || total <= end || end != total - 1
+           || (state.contentLength >= 0 && total != state.contentLength)
            || (!reply->rawHeader("Content-Length").isEmpty() && (!lengthOk || length != total - start))) {
             state.error    = u"Server returned an invalid byte range."_s;
             state.finished = true;
             QMetaObject::invokeMethod(reply, [reply]() { reply->abort(); }, Qt::QueuedConnection);
+        }
+        else {
+            state.refreshed     = false;
+            state.contentLength = total;
+            state.acceptsRanges = true;
         }
     }
     else {
         state.contentLength = status == 200 && plainAudio && lengthOk && length >= 0 ? length : -1;
         state.acceptsRanges
             = state.contentLength >= 0 && reply->rawHeader("Accept-Ranges").trimmed().toLower() == "bytes";
+    }
 
-        const auto modified = reply->header(QNetworkRequest::LastModifiedHeader).toDateTime();
-        if(modified.isValid() && modified.toMSecsSinceEpoch() > 0) {
-            state.modifiedTime = static_cast<quint64>(modified.toMSecsSinceEpoch());
-        }
+    const auto modified = reply->header(QNetworkRequest::LastModifiedHeader).toDateTime();
+    if(modified.isValid() && modified.toMSecsSinceEpoch() > 0) {
+        state.modifiedTime = static_cast<quint64>(modified.toMSecsSinceEpoch());
     }
     state.headersReady = true;
 }
@@ -384,6 +399,10 @@ void appendReplyData(NetworkStreamDeviceState& state, QNetworkReply* reply)
     if(reply != state.reply || state.aborted || !state.error.isEmpty()) {
         return;
     }
+    // Never pass a HTTP error page to the decoder
+    if(state.fileModeEnabled && !state.headersReady) {
+        return;
+    }
 
     const size_t availableBytes = state.streamBuffer.maxBytes - state.streamBuffer.data.size();
     if(availableBytes <= 0) {
@@ -441,6 +460,7 @@ void readNetworkStreamReply(const std::shared_ptr<QNetworkAccessManager>& networ
 {
     bool finished{false};
     bool reconnect{false};
+    qint64 resumeOffset{-1};
     quint64 requestId{0};
     {
         const std::scoped_lock lock{state->mutex};
@@ -454,12 +474,46 @@ void readNetworkStreamReply(const std::shared_ptr<QNetworkAccessManager>& networ
         // A finished download may still hold bytes that don't fit in the read-ahead buffer
         finished = reply->isFinished()
                 && (reply->bytesAvailable() == 0 || reply->error() != QNetworkReply::NoError || state->aborted
-                    || !state->error.isEmpty());
+                    || !state->error.isEmpty() || (state->fileModeEnabled && !state->headersReady));
+        // Don't reopen a stalled transfer while the next track is still waiting to play
+        if(finished && state->fileModeEnabled && state->acceptsRanges && state->error.isEmpty()
+           && std::cmp_greater(state->streamBuffer.data.size(), state->streamBuffer.maxBytes / 2)) {
+            finished = false;
+        }
         if(finished) {
-            const bool receivedBytes
-                = state->streamBuffer.bytesReceived > state->streamBuffer.requestStartBytesReceived;
-            if(reply->error() != QNetworkReply::NoError && state->error.isEmpty() && !state->aborted) {
-                state->error = reply->errorString();
+            const int status = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
+            state->refreshRequired
+                = state->fileModeEnabled && !state->refreshed && !state->aborted
+               && (status == 401 || status == 403 || (status == 0 && reply->error() != QNetworkReply::NoError));
+            if(state->fileModeEnabled && status >= 400 && state->error.isEmpty()) {
+                state->error = u"Remote file request failed (HTTP %1)."_s.arg(status);
+            }
+
+            const auto received = state->streamBuffer.bytesReceived - state->streamBuffer.requestStartBytesReceived;
+            const bool receivedBytes = received > 0;
+            const bool rangeFile     = state->fileModeEnabled && state->acceptsRanges && state->headersReady
+                                    && !state->aborted && state->error.isEmpty();
+            if(rangeFile && std::cmp_less(received, state->contentLength - state->requestOffset)) {
+                // A server can close a throttled response while a prepared track waits to play
+                // Resume after buffered bytes, not at the decoder's earlier read position
+                if(received >= state->streamBuffer.maxBytes) {
+                    state->reconnect.fileResumeAttempts = 0;
+                }
+                if(state->reconnect.fileResumeAttempts < MaxFileResumeAttempts) {
+                    ++state->reconnect.fileResumeAttempts;
+                    resumeOffset = state->requestOffset + static_cast<qint64>(received);
+                    qCDebug(NETWORK_STREAM) << "Resuming interrupted file at byte" << resumeOffset << "of"
+                                            << state->contentLength << "network error" << reply->error();
+                }
+                else {
+                    state->error = u"Network file transfer ended prematurely."_s;
+                }
+            }
+            else if(!rangeFile && reply->error() != QNetworkReply::NoError && state->error.isEmpty()
+                    && !state->aborted) {
+                state->error = state->fileModeEnabled
+                                 ? u"Remote file network error %1."_s.arg(static_cast<int>(reply->error()))
+                                 : reply->errorString();
             }
 
             if(receivedBytes) {
@@ -470,10 +524,11 @@ void readNetworkStreamReply(const std::shared_ptr<QNetworkAccessManager>& networ
                 ++state->reconnect.cleanFinishReconnectAttempts;
             }
 
-            reconnect
-                = reply->error() == QNetworkReply::NoError && state->reconnect.reconnectOnFinished
-               && state->contentLength < 0 && !state->aborted && state->error.isEmpty()
-               && (receivedBytes || state->reconnect.cleanFinishReconnectAttempts <= MaxCleanFinishReconnectAttempts);
+            reconnect = resumeOffset >= 0
+                     || (reply->error() == QNetworkReply::NoError && state->reconnect.reconnectOnFinished
+                         && state->contentLength < 0 && !state->aborted && state->error.isEmpty()
+                         && (receivedBytes
+                             || state->reconnect.cleanFinishReconnectAttempts <= MaxCleanFinishReconnectAttempts));
             requestId = state->requestId;
             state->reply.clear();
             if(reconnect) {
@@ -492,8 +547,8 @@ void readNetworkStreamReply(const std::shared_ptr<QNetworkAccessManager>& networ
 
     reply->deleteLater();
     if(reconnect) {
-        QMetaObject::invokeMethod(network.get(), [network, url, state, requestId]() {
-            startNetworkStreamRequest(network, url, state, requestId);
+        QMetaObject::invokeMethod(network.get(), [network, url, state, requestId, resumeOffset]() {
+            startNetworkStreamRequest(network, url, state, requestId, resumeOffset);
         });
     }
 }
@@ -502,16 +557,28 @@ void startNetworkStreamRequestOnNetworkThread(const std::shared_ptr<QNetworkAcce
                                               const std::shared_ptr<NetworkStreamDeviceState>& state, quint64 requestId,
                                               qint64 offset)
 {
+    bool fileModeEnabled{false};
     {
         const std::scoped_lock lock{state->mutex};
         if(requestId != state->requestId || state->aborted || state->finished || state->reply) {
             return;
         }
+        fileModeEnabled = state->fileModeEnabled;
     }
 
-    QNetworkRequest req = makeNetworkRequest(url, NetworkRequestOption::AlwaysNetwork | NetworkRequestOption::AcceptAny
-                                                      | NetworkRequestOption::IcyMetadata
-                                                      | NetworkRequestOption::UserVerifiedRedirects);
+    auto options = NetworkRequestOption::AlwaysNetwork | NetworkRequestOption::AcceptAny
+                 | NetworkRequestOption::UserVerifiedRedirects;
+    if(!fileModeEnabled) {
+        options |= NetworkRequestOption::IcyMetadata;
+    }
+    else if(offset < 0) {
+        offset = 0;
+    }
+
+    QNetworkRequest req = makeNetworkRequest(url, options);
+    if(fileModeEnabled) {
+        req.setTransferTimeout(30000);
+    }
     req.setRawHeader("Accept-Encoding", "identity");
     if(offset >= 0) {
         req.setRawHeader("Range", "bytes=" + QByteArray::number(offset) + '-');
@@ -567,7 +634,8 @@ void startNetworkStreamRequestOnNetworkThread(const std::shared_ptr<QNetworkAcce
     QObject::connect(reply, &QNetworkReply::errorOccurred, reply, [state, reply](QNetworkReply::NetworkError) {
         {
             const std::scoped_lock lock{state->mutex};
-            if(reply == state->reply) {
+            // A finite file may still resume when finished() reports the final byte count
+            if(reply == state->reply && !state->fileModeEnabled) {
                 if(!state->aborted && state->error.isEmpty()) {
                     state->error = reply->errorString();
                 }
@@ -671,7 +739,7 @@ void NetworkStreamDevice::setReconnectOnFinishedEnabled(bool enabled)
 {
     {
         const std::scoped_lock lock{m_state->mutex};
-        m_state->reconnect.reconnectOnFinished = enabled;
+        m_state->reconnect.reconnectOnFinished = enabled && !m_state->fileModeEnabled;
     }
     m_state->ready.notify_all();
 }
@@ -689,6 +757,19 @@ void NetworkStreamDevice::setOpenTimeout(std::chrono::milliseconds timeout)
 {
     const std::scoped_lock lock{m_state->mutex};
     m_state->openTimeout = timeout;
+}
+
+void NetworkStreamDevice::setFileModeEnabled(bool enabled)
+{
+    const std::scoped_lock lock{m_state->mutex};
+    if(!isOpen()) {
+        m_state->fileModeEnabled = enabled;
+    }
+}
+
+void NetworkStreamDevice::setUrlResolver(UrlResolver resolver)
+{
+    m_resolver = std::move(resolver);
 }
 
 void NetworkStreamDevice::setOpenCallback(std::function<void(QString)> callback)
@@ -786,7 +867,10 @@ bool NetworkStreamDevice::seek(qint64 position)
         m_state->reply.clear();
         requestId = ++m_state->requestId;
         m_state->streamBuffer.reset();
-        m_state->readMode.readWouldBlock = false;
+        m_state->reconnect.fileResumeAttempts = 0;
+        m_state->refreshRequired              = false;
+        m_state->refreshed                    = false;
+        m_state->readMode.readWouldBlock      = false;
         m_state->error.clear();
         m_state->headersReady = atEnd;
         m_state->finished     = atEnd;
@@ -808,10 +892,21 @@ bool NetworkStreamDevice::seek(qint64 position)
     }
 
     std::unique_lock lock{m_state->mutex};
-    const auto token = m_state->readCancellationToken;
-    const bool ready = m_state->ready.wait_for(lock, token, m_state->openTimeout, [state = m_state]() {
-        return state->headersReady || state->finished || state->aborted || !state->error.isEmpty();
-    });
+    const auto token    = m_state->readCancellationToken;
+    const auto deadline = std::chrono::steady_clock::now() + m_state->openTimeout;
+
+    const auto waitForHeaders = [&] {
+        return m_state->ready.wait_until(lock, token, deadline, [state = m_state]() {
+            return state->headersReady || state->finished || state->aborted || !state->error.isEmpty();
+        });
+    };
+
+    bool ready = waitForHeaders();
+    if(ready
+       && refreshUrl(
+           lock, std::chrono::duration_cast<std::chrono::milliseconds>(deadline - std::chrono::steady_clock::now()))) {
+        ready = waitForHeaders();
+    }
 
     if(!ready && !token.stop_requested() && !m_state->aborted && m_state->error.isEmpty()) {
         m_state->error    = u"Timed out seeking network stream."_s;
@@ -838,15 +933,22 @@ bool NetworkStreamDevice::waitForReadyRead(int msecs)
     };
 
     if(QThread::currentThread() != m_network->thread()) {
-        if(msecs < 0) {
-            m_state->ready.wait(lock, token, ready);
-        }
-        else {
-            m_state->ready.wait_for(lock, token, std::chrono::milliseconds{msecs}, ready);
+        const auto deadline = std::chrono::steady_clock::now() + std::chrono::milliseconds{msecs};
+
+        const auto wait = [&] {
+            return msecs < 0 ? m_state->ready.wait(lock, token, ready)
+                             : m_state->ready.wait_until(lock, token, deadline, ready);
+        };
+        // FFmpeg selects its seek callback immediately after this initial probe
+        if(wait() && m_state->streamBuffer.data.isEmpty()
+           && refreshUrl(lock, msecs < 0 ? m_state->openTimeout
+                                         : std::chrono::duration_cast<std::chrono::milliseconds>(
+                                               deadline - std::chrono::steady_clock::now()))) {
+            wait();
         }
     }
 
-    return !token.stop_requested() && m_state->error.isEmpty() && !m_state->aborted
+    return !token.stop_requested() && (m_state->error.isEmpty() || m_state->fileModeEnabled) && !m_state->aborted
         && !m_state->streamBuffer.data.isEmpty();
 }
 
@@ -890,8 +992,13 @@ qint64 NetworkStreamDevice::readData(char* data, qint64 maxSize)
     }
 
     m_state->readMode.readWouldBlock = false;
+    if(m_state->streamBuffer.data.isEmpty() && refreshUrl(lock, m_state->openTimeout)) {
+        lock.unlock();
+        return readData(data, maxSize);
+    }
 
-    if(!m_state->error.isEmpty()) {
+    // Previously validated bytes remain usable even if the next range fails
+    if(!m_state->error.isEmpty() && (!m_state->fileModeEnabled || m_state->streamBuffer.data.isEmpty())) {
         const QString error = m_state->error;
         lock.unlock();
         setErrorString(error);
@@ -925,5 +1032,35 @@ qint64 NetworkStreamDevice::readData(char* data, qint64 maxSize)
 qint64 NetworkStreamDevice::writeData(const char* /*data*/, qint64 /*maxSize*/)
 {
     return -1;
+}
+
+bool NetworkStreamDevice::refreshUrl(std::unique_lock<std::mutex>& lock, std::chrono::milliseconds timeout)
+{
+    if(timeout.count() <= 0 || !m_state->refreshRequired || !m_resolver || m_state->aborted) {
+        return false;
+    }
+
+    m_state->refreshRequired = false;
+    const auto requestId     = m_state->requestId;
+    const auto token         = m_state->readCancellationToken;
+
+    // Resolve on the decoder worker, outside the lock
+    lock.unlock();
+    const QUrl url = m_resolver(token, timeout);
+    lock.lock();
+    if(url.isEmpty() || token.stop_requested() || m_state->aborted || m_state->requestId != requestId) {
+        return false;
+    }
+
+    m_url              = url;
+    m_state->refreshed = true;
+    m_state->finished  = false;
+    m_state->error.clear();
+
+    const auto offset = m_state->requestOffset;
+    lock.unlock();
+    startNetworkStreamRequest(m_network, url, m_state, requestId, offset);
+    lock.lock();
+    return true;
 }
 } // namespace Fooyin

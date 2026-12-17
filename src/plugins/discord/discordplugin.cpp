@@ -236,7 +236,7 @@ void DiscordPlugin::startUpdateActivityTask()
 
     PresenceData data;
 
-    const auto scriptData    = m_scriptContext->playbackContext();
+    const auto scriptData    = m_scriptContext->playbackSnapshot();
     const auto scriptContext = scriptData.context();
     data.largeText = m_scriptParser.evaluate(m_settings->value<Settings::Discord::AlbumField>(), track, scriptContext);
     data.details   = m_scriptParser.evaluate(m_settings->value<Settings::Discord::TitleField>(), track, scriptContext);

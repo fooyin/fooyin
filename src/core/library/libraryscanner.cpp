@@ -24,6 +24,8 @@
 #include "librarycuetrackreloader.h"
 #include "libraryscansession.h"
 #include "libraryscanutils.h"
+#include "libraryscanwriter.h"
+#include "librarysourceutils.h"
 
 #include <core/engine/audioloader.h>
 #include <core/playlist/playlistloader.h>
@@ -34,18 +36,68 @@
 #include <utils/timer.h>
 #include <utils/utils.h>
 
+#include <QBasicTimer>
 #include <QFileInfo>
+#include <QFutureWatcher>
 #include <QLoggingCategory>
+#include <QTimerEvent>
 
 #include <algorithm>
 #include <iterator>
-#include <ranges>
+#include <utility>
 
 Q_LOGGING_CATEGORY(LIB_SCANNER, "fy.scanner")
 
 constexpr auto ProgressUpdateInterval = 100;
 
 namespace Fooyin {
+struct LibraryScanner::SourceScan : QObject
+{
+    SourceScan(LibraryScanner* scanner, LibrarySourceHandle source, std::stop_token worker)
+        : handle{std::move(source)}
+        , cancellation{worker, handle.cancellation}
+        , stopped{cancellation.token(), [scanner, token = cancellation.token()] {
+                      QMetaObject::invokeMethod(
+                          scanner,
+                          [scanner, token] {
+                              if(scanner->m_sourceScan && scanner->m_sourceScan->cancellation.token() == token) {
+                                  scanner->finishSourceScan();
+                              }
+                          },
+                          Qt::QueuedConnection);
+                  }}
+    { }
+
+    LibrarySourceHandle handle;
+    LibraryScanConfig config;
+    LibrarySourceCancellation cancellation;
+    std::stop_callback<std::function<void()>> stopped;
+    std::unique_ptr<LibrarySourceScan> scan;
+    QFutureWatcher<LibrarySourcePage> watcher;
+    QBasicTimer timeout;
+    LibrarySourcePage page;
+    size_t offset{0};
+    std::map<QString, Track> existing;
+    std::set<QString> seen;
+    std::set<QString> continuations;
+    TrackList lovedChanges;
+    int processed{0};
+    int previousCount{0};
+    bool awaitingCommit{false};
+    bool timedOut{false};
+
+protected:
+    void timerEvent(QTimerEvent* event) override
+    {
+        if(event->timerId() == timeout.timerId()) {
+            timeout.stop();
+            timedOut = true;
+            cancellation.cancel();
+            watcher.cancel();
+        }
+    }
+};
+
 LibraryScanner::LibraryScanner(DbConnectionPoolPtr dbPool, std::shared_ptr<PlaylistLoader> playlistLoader,
                                std::shared_ptr<TrackMetadataStore> metadataStore,
                                std::shared_ptr<AudioLoader> audioLoader, std::shared_ptr<RemoteIoService> remoteIo,
@@ -95,9 +147,121 @@ void LibraryScanner::reportScanUpdate(const ScanResult& result)
     Q_EMIT scanUpdate(m_requestId, result);
 }
 
+void LibraryScanner::acknowledgeSourceBatch(int requestId)
+{
+    if(!m_sourceScan || requestId != m_requestId || !m_sourceScan->awaitingCommit) {
+        return;
+    }
+    m_sourceScan->awaitingCommit = false;
+    processSourceBatch();
+}
+
+void LibraryScanner::clearSourceScan()
+{
+    m_sourceScan.reset();
+}
+
+void LibraryScanner::scanSource(const LibraryInfo& library, const TrackList& tracks, const LibrarySourceHandle& handle,
+                                bool onlyModified, const LibraryScanConfig& config, std::stop_token token,
+                                int requestId)
+{
+    clearSourceScan();
+
+    m_requestId            = requestId;
+    m_currentLibrary       = library;
+    m_progressOnlyModified = onlyModified;
+
+    if(!startWork(token)) {
+        Q_EMIT scanFinished(requestId);
+        return;
+    }
+
+    m_sourceScan = std::make_unique<SourceScan>(this, handle, token);
+    auto& state  = *m_sourceScan;
+    if(!handle.source || state.cancellation.token().stop_requested()) {
+        finishSourceScan(tr("The library source provider is unavailable."));
+        return;
+    }
+
+    auto exclusions = loadExclusions(library.id);
+    if(!exclusions) {
+        finishSourceScan(tr("Could not load library exclusions."));
+        return;
+    }
+
+    state.config            = config;
+    state.config.exclusions = std::move(*exclusions);
+    state.scan              = handle.source->createScan();
+    if(!state.scan) {
+        finishSourceScan(tr("The library source could not start a scan."));
+        return;
+    }
+
+    changeLibraryStatus(LibraryInfo::Status::Scanning);
+    Q_EMIT progressChanged(makeProgress(0, library.name, 0, ScanProgress::Phase::Enumerating, 0));
+
+    for(const auto& track : tracks) {
+        if(state.cancellation.token().stop_requested()) {
+            finishSourceScan();
+            return;
+        }
+        if(!track.filepath().contains(QLatin1StringView{"://"})) {
+            continue;
+        }
+
+        const QUrl url{track.filepath()};
+        if(url.scheme() == handle.info.connection.providerId && url.host() == handle.info.uuid) {
+            if(auto id = librarySourceItemId(url); !id.isEmpty()) {
+                state.existing.emplace(std::move(id), track);
+            }
+        }
+    }
+
+    QObject::connect(
+        &state.watcher, &QFutureWatcherBase::canceled, this,
+        [this, token = state.cancellation.token()] {
+            if(m_sourceScan && token == m_sourceScan->cancellation.token()) {
+                finishSourceScan(tr("The library source operation was cancelled or timed out."));
+            }
+        },
+        Qt::QueuedConnection);
+    QObject::connect(
+        &state.watcher, &QFutureWatcherBase::finished, this,
+        [this, token = state.cancellation.token()] {
+            if(!m_sourceScan || token != m_sourceScan->cancellation.token() || token.stop_requested()) {
+                return;
+            }
+
+            auto& current = *m_sourceScan;
+            current.timeout.stop();
+            if(current.watcher.isCanceled() || !current.watcher.future().resultCount()) {
+                finishSourceScan(tr("The library source could not load a catalogue page."));
+                return;
+            }
+
+            current.page          = current.watcher.result();
+            current.offset        = 0;
+            current.previousCount = current.processed;
+            const auto& page      = current.page;
+            if(!page.error.isEmpty()) {
+                finishSourceScan(page.error);
+                return;
+            }
+            if(!page.finished
+               && (page.continuation.isEmpty() || !current.continuations.insert(page.continuation).second)) {
+                finishSourceScan(tr("The library source did not advance its catalogue."));
+                return;
+            }
+            processSourceBatch();
+        },
+        Qt::QueuedConnection);
+    requestSourcePage();
+}
+
 void LibraryScanner::scanLibrary(const LibraryInfo& library, const TrackList& tracks, const bool onlyModified,
                                  const LibraryScanConfig& config, std::stop_token token, int requestId)
 {
+    clearSourceScan();
     m_requestId = requestId;
     if(!startWork(token)) {
         Q_EMIT scanFinished(requestId);
@@ -134,6 +298,7 @@ void LibraryScanner::scanLibrary(const LibraryInfo& library, const TrackList& tr
 void LibraryScanner::scanLibraryDirectoies(const LibraryInfo& library, const QStringList& dirs, const TrackList& tracks,
                                            const LibraryScanConfig& config, std::stop_token token, int requestId)
 {
+    clearSourceScan();
     m_requestId = requestId;
     if(!startWork(token)) {
         Q_EMIT scanFinished(requestId);
@@ -167,6 +332,7 @@ void LibraryScanner::scanLibraryDirectoies(const LibraryInfo& library, const QSt
 void LibraryScanner::scanTracks(const TrackList& tracks, const bool onlyModified, const LibraryScanConfig& config,
                                 std::stop_token token, int requestId)
 {
+    clearSourceScan();
     m_requestId = requestId;
     if(!startWork(token)) {
         Q_EMIT scanFinished(requestId);
@@ -186,6 +352,7 @@ void LibraryScanner::scanTracks(const TrackList& tracks, const bool onlyModified
 
     TrackList tracksToAdd;
     TrackList tracksToUpdate;
+    TrackList lovedChanges;
     int processedTracks{0};
 
     TrackList cueTracksToReload;
@@ -220,8 +387,13 @@ void LibraryScanner::scanTracks(const TrackList& tracks, const bool onlyModified
             }
         }
 
-        Track updatedTrack = track.isRemote() ? track : Track{track.filepath(), track.subsong(), track.metadataStore()};
-        if(m_audioLoader->readTrackMetadata(updatedTrack, token)) {
+        const Track input = track.isRemote() ? track : Track{track.filepath(), track.subsong(), track.metadataStore()};
+        if(auto metadata = m_audioLoader->loadTrackMetadata(input, token)) {
+            auto& [updatedTrack, loved] = *metadata;
+            if(track.isInDatabase() && loved && *loved != track.isLoved()) {
+                lovedChanges.push_back(track);
+                lovedChanges.back().setLoved(*loved);
+            }
             updatedTrack.setLibraryId(track.libraryId());
             updatedTrack.setAddedTime(track.addedTime());
             updatedTrack.setIsEnabled(track.isEnabled());
@@ -253,8 +425,8 @@ void LibraryScanner::scanTracks(const TrackList& tracks, const bool onlyModified
             }
         }
         else if(track.isRemote() && !track.isInDatabase() && shouldContinue()) {
-            updatedTrack.generateHash();
-            tracksToAdd.push_back(updatedTrack);
+            tracksToAdd.push_back(track);
+            tracksToAdd.back().generateHash();
         }
 
         ++processedTracks;
@@ -299,6 +471,9 @@ void LibraryScanner::scanTracks(const TrackList& tracks, const bool onlyModified
             }
             if(!tracksToUpdate.empty()) {
                 Q_EMIT scanUpdate(m_requestId, {.addedTracks = {}, .updatedTracks = tracksToUpdate});
+                if(!lovedChanges.empty()) {
+                    Q_EMIT sourceLovedChanged(m_requestId, lovedChanges);
+                }
             }
         }
         else {
@@ -321,6 +496,7 @@ void LibraryScanner::scanTracks(const TrackList& tracks, const bool onlyModified
 void LibraryScanner::scanFiles(const TrackList& libraryTracks, const QList<QUrl>& urls, const LibraryScanConfig& config,
                                std::stop_token token, int requestId)
 {
+    clearSourceScan();
     m_requestId = requestId;
     if(!startWork(token)) {
         Q_EMIT scanFinished(requestId);
@@ -369,6 +545,7 @@ void LibraryScanner::scanFiles(const TrackList& libraryTracks, const QList<QUrl>
 void LibraryScanner::scanPlaylist(const TrackList& libraryTracks, const QList<QUrl>& urls,
                                   const LibraryScanConfig& config, std::stop_token token, int requestId)
 {
+    clearSourceScan();
     m_requestId = requestId;
     if(!startWork(token)) {
         Q_EMIT scanFinished(requestId);
@@ -439,6 +616,13 @@ void LibraryScanner::changeLibraryStatus(const LibraryInfo::Status status)
     Q_EMIT statusChanged(m_currentLibrary);
 }
 
+std::optional<LibraryExclusions> LibraryScanner::loadExclusions(int libraryId) const
+{
+    LibraryDatabase libraries;
+    libraries.initialise(DbConnectionProvider{m_dbPool});
+    return libraries.exclusions(libraryId);
+}
+
 void LibraryScanner::startSession(const LibraryScanConfig& config, const LibraryInfo& library)
 {
     m_progressTimer.invalidate();
@@ -448,9 +632,7 @@ void LibraryScanner::startSession(const LibraryScanConfig& config, const Library
 
     std::optional<LibraryExclusions> exclusions;
     if(library.id >= 0) {
-        LibraryDatabase libraries;
-        libraries.initialise(DbConnectionProvider{m_dbPool});
-        exclusions = libraries.exclusions(library.id);
+        exclusions = loadExclusions(library.id);
         if(exclusions) {
             scanConfig.exclusions = std::move(*exclusions);
         }
@@ -486,6 +668,170 @@ bool LibraryScanner::storeScannedTracks(TrackList& tracks)
         return false;
     }
     return true;
+}
+
+void LibraryScanner::requestSourcePage()
+{
+    auto& state = *m_sourceScan;
+    state.timeout.start(30'000, &state);
+    state.watcher.setFuture(state.scan->nextPage(state.cancellation.token()));
+}
+
+void LibraryScanner::processSourceBatch()
+{
+    auto& state = *m_sourceScan;
+
+    const auto readToken = state.cancellation.token();
+    if(readToken.stop_requested()) {
+        finishSourceScan();
+        return;
+    }
+
+    if(!state.lovedChanges.empty()) {
+        Q_EMIT sourceLovedChanged(m_requestId, state.lovedChanges);
+        state.lovedChanges.clear();
+    }
+
+    const auto& handle   = state.handle;
+    const bool syncLoved = handle.source->syncLoved();
+    std::map<QString, bool> newLoved;
+    LibraryScanWriter writer{&m_trackDatabase, [&](const ScanResult& result) {
+                                 reportScanUpdate(result);
+                                 for(const auto& track : result.addedTracks) {
+                                     if(const auto it = newLoved.find(track.filepath());
+                                        it != newLoved.end() && track.isLoved() != it->second) {
+                                         state.lovedChanges.push_back(track);
+                                         state.lovedChanges.back().setLoved(it->second);
+                                     }
+                                 }
+                             }};
+
+    const auto removeTrack = [this, &writer](Track& track) {
+        if(track.libraryId() == m_currentLibrary.id) {
+            track.setLibraryId(-1);
+            track.setIsEnabled(false);
+            writer.updateTrack(track);
+        }
+    };
+
+    auto& page = state.page;
+    while(state.offset < page.entries.size() && !writer.shouldFlush() && !readToken.stop_requested()) {
+        auto& entry = page.entries[state.offset++];
+        if(entry.id.isEmpty()) {
+            finishSourceScan(tr("The library source returned a track without an identity."));
+            return;
+        }
+        if(!state.seen.insert(entry.id).second) {
+            continue;
+        }
+
+        Track track{entry.track};
+        track.setFilePath(librarySourceUrl(handle.info.connection.providerId, handle.info.uuid, entry.id)
+                              .toString(QUrl::FullyEncoded));
+        // A fully filtered page still advances
+        ++state.processed;
+        const auto it = state.existing.find(entry.id);
+        if(!state.config.allowsLibraryExtension(track.extension())
+           || state.config.exclusions.containsSourceTrack(track)) {
+            if(it != state.existing.end()) {
+                removeTrack(it->second);
+            }
+            continue;
+        }
+        track.setMetadataStore(m_metadataStore);
+        track.setLibraryId(m_currentLibrary.id);
+        track.setMetadataWasRead(true);
+        track.setIsEnabled(true);
+        track.generateHash();
+
+        if(it != state.existing.end()) {
+            track.setId(it->second.id());
+            track.setAddedTime(it->second.addedTime());
+            track.setStatisticsKey(it->second.statisticsKey());
+            track.setStatisticsRevision(it->second.statisticsRevision());
+
+            if(syncLoved && entry.loved && *entry.loved != it->second.isLoved()) {
+                state.lovedChanges.push_back(it->second);
+                state.lovedChanges.back().setLoved(*entry.loved);
+            }
+            track.replaceStatistics(it->second, Track::Stat::All);
+            track.mergePreservedExtraProperties(it->second);
+            if(!m_progressOnlyModified || !track.sameDataAs(it->second)) {
+                writer.updateTrack(track);
+            }
+        }
+        else {
+            if(syncLoved && entry.loved) {
+                newLoved.emplace(track.filepath(), *entry.loved);
+            }
+            track.setId(-1);
+            writer.storeTrack(track);
+        }
+    }
+
+    if(!page.entries.empty() && state.previousCount == state.processed && !readToken.stop_requested()) {
+        finishSourceScan(tr("The library source repeated a catalogue page."));
+        return;
+    }
+
+    if(page.finished && page.authoritative && state.offset == page.entries.size()) {
+        while(!state.existing.empty() && !writer.shouldFlush() && !readToken.stop_requested()) {
+            const auto node = state.existing.extract(state.existing.begin());
+            if(!state.seen.contains(node.key())) {
+                removeTrack(node.mapped());
+            }
+        }
+    }
+
+    if(readToken.stop_requested()) {
+        finishSourceScan();
+        return;
+    }
+
+    if(!writer.empty()) {
+        state.awaitingCommit = true;
+        if(const auto result = writer.flush(); !result) {
+            finishSourceScan(result.error());
+        }
+        return;
+    }
+
+    if(!state.lovedChanges.empty()) {
+        Q_EMIT sourceLovedChanged(m_requestId, state.lovedChanges);
+        state.lovedChanges.clear();
+    }
+    Q_EMIT progressChanged(
+        makeProgress(state.processed, m_currentLibrary.name, 0, ScanProgress::Phase::Enumerating, state.processed));
+
+    if(page.finished) {
+        finishSourceScan();
+    }
+    else {
+        requestSourcePage();
+    }
+}
+
+void LibraryScanner::finishSourceScan(const QString& error)
+{
+    const int processed = m_sourceScan->processed;
+    if(m_sourceScan->timedOut) {
+        Q_EMIT scanFailed(m_requestId, tr("The library source timed out while loading a catalogue page."));
+    }
+    else if(!error.isEmpty() && !m_sourceScan->cancellation.token().stop_requested()) {
+        Q_EMIT scanFailed(m_requestId, error);
+    }
+
+    clearSourceScan();
+
+    Q_EMIT progressChanged(makeProgress(processed, {}, processed, ScanProgress::Phase::Finished, processed));
+    if(state() == Paused) {
+        changeLibraryStatus(LibraryInfo::Status::Pending);
+    }
+    else {
+        changeLibraryStatus(LibraryInfo::Status::Idle);
+        setState(Idle);
+        Q_EMIT scanFinished(m_requestId);
+    }
 }
 } // namespace Fooyin
 

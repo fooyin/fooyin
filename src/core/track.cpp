@@ -21,6 +21,8 @@
 #include "internalcoresettings.h"
 
 #include <core/coresettings.h>
+#include <core/library/librarysource.h>
+#include <core/network/remotetrackregistry.h>
 #include <core/stringpool.h>
 #include <core/track.h>
 #include <core/trackmetadatastore.h>
@@ -60,20 +62,34 @@ bool isWindowsAbsolutePath(const QString& path)
         || path.startsWith(uR"(\\)"_s) || path.startsWith("//"_L1);
 }
 
-bool isRemoteTrackPath(const QString& path)
+enum class RemoteType : uint8_t
+{
+    None = 0,
+    Stream,
+    File,
+};
+
+RemoteType remoteType(const QString& path)
 {
     if(path.isEmpty() || path.startsWith(u'/') || !path.contains(u':') || isWindowsAbsolutePath(path)
        || Track::isArchivePath(path)) {
-        return false;
+        return RemoteType::None;
     }
 
     const QUrl url{path};
     if(!url.isValid() || url.scheme().isEmpty()) {
-        return false;
+        return RemoteType::None;
+    }
+    if(url.scheme() == "http"_L1 || url.scheme() == "https"_L1) {
+        return RemoteType::Stream;
     }
 
-    const QString scheme = url.scheme().toLower();
-    return scheme == "http"_L1 || scheme == "https"_L1;
+    return RemoteTrackRegistry::instance().isRemoteFile(url) ? RemoteType::File : RemoteType::None;
+}
+
+bool isRemoteTrackPath(const QString& path)
+{
+    return remoteType(path) != RemoteType::None;
 }
 
 bool isVirtualTrackPath(const QString& path)
@@ -889,6 +905,16 @@ bool Track::isRemote() const
     return isRemotePath(p->filepath);
 }
 
+bool Track::isRemoteFile() const
+{
+    return remoteType(p->filepath) == RemoteType::File;
+}
+
+bool Track::isStream() const
+{
+    return remoteType(p->filepath) == RemoteType::Stream;
+}
+
 bool Track::isVirtual() const
 {
     return isVirtualPath(p->filepath);
@@ -896,7 +922,7 @@ bool Track::isVirtual() const
 
 bool Track::isDatabaseOnlyMetadata() const
 {
-    return isRemote() || isVirtual();
+    return (isRemote() || isVirtual()) && !isLibrarySourcePath(p->filepath);
 }
 
 bool Track::isMetadataEditable(bool sourceWritable) const
@@ -1025,11 +1051,18 @@ QString Track::prettyFilepath() const
 
 QString Track::filename() const
 {
+    if(isLibrarySourcePath(p->filepath)) {
+        return QFileInfo{filenameExt()}.completeBaseName();
+    }
     return p->filename();
 }
 
 QString Track::path() const
 {
+    if(isLibrarySourcePath(p->filepath)) {
+        const QString path = extraProperties().value(QLatin1StringView{Constants::PlaybackSource::Path});
+        return path.isEmpty() ? QString{} : QFileInfo{path}.path();
+    }
     if(isRemote()) {
         return {};
     }
@@ -1047,16 +1080,28 @@ QString Track::path() const
 
 QString Track::directory() const
 {
+    if(isLibrarySourcePath(p->filepath)) {
+        const QString path = extraProperties().value(QLatin1StringView{Constants::PlaybackSource::Path});
+        return path.isEmpty() ? QString{} : QFileInfo{path}.dir().dirName();
+    }
     return p->directory();
 }
 
 QString Track::extension() const
 {
+    if(isLibrarySourcePath(p->filepath)) {
+        const auto suffix = extraProperties().value(QLatin1StringView{Constants::PlaybackSource::Suffix});
+        return suffix.isEmpty() ? QFileInfo{filenameExt()}.suffix().toLower() : suffix.toLower();
+    }
     return p->extension();
 }
 
 QString Track::filenameExt() const
 {
+    if(isLibrarySourcePath(p->filepath)) {
+        const QString path = extraProperties().value(QLatin1StringView{Constants::PlaybackSource::Path});
+        return QFileInfo{path}.fileName();
+    }
     if(isRemote()) {
         const QUrl remoteUrl{p->filepath};
         const QString filename = QFileInfo{remoteUrl.path()}.fileName();
@@ -2543,7 +2588,7 @@ void Track::setSampleFrames(uint64_t frames)
 
 void Track::setChannels(int channels)
 {
-    if(channels > 0) {
+    if(channels >= 0) {
         p->channels = channels;
     }
 }

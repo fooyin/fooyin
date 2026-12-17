@@ -464,7 +464,7 @@ FilterRowList filterRowsBySearch(const QString& search, const FilterRowList& row
     }
 
     TrackQueryFilter filter{searchOptions};
-    const TrackList filteredTracks = filter.filter(search, tracks);
+    const TrackList filteredTracks = filter.filter(search, tracks, ScriptContext{.libraries = &libraries});
     if(filteredTracks.empty()) {
         return {};
     }

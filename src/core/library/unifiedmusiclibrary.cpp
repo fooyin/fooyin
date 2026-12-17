@@ -21,13 +21,17 @@
 
 #include "internalcoresettings.h"
 #include "library/librarymanager.h"
+#include "libraryscancoordinator.h"
+#include "libraryscanner.h"
 #include "libraryscanutils.h"
-#include "librarythreadhandler.h"
+#include "librarywritecoordinator.h"
 #include "statisticsutils.h"
+#include "trackdatabasemanager.h"
 
 #include <core/coresettings.h>
 #include <core/engine/input/ratingtagpolicy.h>
 #include <core/library/libraryinfo.h>
+#include <core/library/librarysourceregistry.h>
 #include <core/library/tracksort.h>
 #include <core/network/remoteioservice.h>
 #include <core/trackmetadatastore.h>
@@ -260,7 +264,8 @@ public:
     void changeSort(const QString& sort);
     void setupLibraryWatchers();
 
-    QCoro::Task<> commitStatisticsUpdate(LibraryThreadHandler::StatisticsUpdate update,
+    void tryStartStatistics();
+    QCoro::Task<> commitStatisticsUpdate(LibraryWriteCoordinator::StatisticsUpdate update,
                                          std::shared_ptr<QPromise<PlaybackStatisticsResult>> promise);
     QCoro::Task<> commitLoadTracks(TrackList tracksToLoad);
     QCoro::Task<> commitChangeSort(QString sort);
@@ -295,17 +300,18 @@ public:
 
     UnifiedMusicLibrary* m_self;
 
-    LibraryManager* m_libraryManager;
-    DbConnectionPoolPtr m_dbPool;
+    QPointer<LibraryManager> m_libraryManager;
     SettingsManager* m_settings;
     std::shared_ptr<TrackMetadataStore> m_metadataStore;
 
-    LibraryThreadHandler m_threadHandler;
+    LibraryWriteCoordinator m_writes;
+    LibraryScanCoordinator m_scans;
     QFuture<TrackList> m_sortFuture;
 
     TrackList m_tracks;
     std::unordered_map<int, size_t> m_trackIndices;
     bool m_statisticsMaintenance{false};
+    std::function<void()> m_pendingStatistics;
     std::vector<std::pair<int, uint64_t>> m_deferredPlays;
     std::deque<CommitOperation> m_commitQueue;
     std::optional<QCoro::Task<>> m_activeCommitTask;
@@ -321,13 +327,21 @@ UnifiedMusicLibraryPrivate::UnifiedMusicLibraryPrivate(UnifiedMusicLibrary* self
                                                        SettingsManager* settings)
     : m_self{self}
     , m_libraryManager{libraryManager}
-    , m_dbPool{std::move(dbPool)}
     , m_settings{settings}
     , m_metadataStore{std::make_shared<TrackMetadataStore>()}
-    , m_threadHandler{
-          m_dbPool,  m_self, std::move(playlistLoader), m_metadataStore, std::move(audioLoader), std::move(remoteIo),
-          m_settings}
+    , m_writes{self, std::make_unique<TrackDatabaseManager>(dbPool, audioLoader, settings, m_metadataStore),
+               libraryManager->sourceRegistry(), settings}
+    , m_scans{self,
+              std::make_unique<LibraryScanner>(std::move(dbPool), std::move(playlistLoader), m_metadataStore,
+                                               std::move(audioLoader), std::move(remoteIo)),
+              libraryManager->sourceRegistry(), settings}
 {
+    m_libraryManager->setSourceScanCanceller([this](int id) { return m_scans.cancelLibraryScans(id); });
+
+    QObject::connect(&m_scans, &LibraryScanCoordinator::sourceLovedChanged, &m_writes,
+                     &LibraryWriteCoordinator::applySourceLovedChanges);
+    QObject::connect(&m_scans, &LibraryScanCoordinator::scanFinished, self, [this] { tryStartStatistics(); });
+    QObject::connect(&m_writes, &LibraryWriteCoordinator::writesFinished, self, [this] { tryStartStatistics(); });
     QObject::connect(m_libraryManager, &LibraryManager::librariesChanged, m_self,
                      [this]() { changeSort(librarySortScript()); });
 
@@ -441,7 +455,7 @@ void UnifiedMusicLibraryPrivate::setupLibraryWatchers()
     const bool monitorDirs       = m_settings->value<Settings::Core::Internal::MonitorLibraryDirectories>();
     const bool monitorTrackFiles = monitorDirs && m_settings->value<Settings::Core::Internal::MonitorTrackFiles>();
 
-    m_threadHandler.setupWatchers(m_libraryManager->allLibraries(), monitorDirs, monitorTrackFiles);
+    m_scans.setupWatchers(m_libraryManager->allLibraries(), monitorDirs, monitorTrackFiles);
 }
 
 void UnifiedMusicLibraryPrivate::processNextCommit()
@@ -490,11 +504,11 @@ void UnifiedMusicLibraryPrivate::handleTracksLoaded()
             }
 
             if(!unmanagedTracks.empty()) {
-                m_threadHandler.checkTrackAvailability(unmanagedTracks);
+                m_writes.checkTrackAvailability(unmanagedTracks);
             }
         }
         else {
-            m_threadHandler.checkTrackAvailability(m_tracks);
+            m_writes.checkTrackAvailability(m_tracks);
         }
     }
 }
@@ -507,11 +521,19 @@ void UnifiedMusicLibraryPrivate::loadTracks(TrackList tracksToLoad)
 
 void UnifiedMusicLibraryPrivate::changeSort(const QString& sort)
 {
-    enqueueCommit([this, sort]() mutable { return commitChangeSort(std::move(sort)); });
+    enqueueCommit([this, sort]() mutable { return commitChangeSort(sort); });
+}
+
+void UnifiedMusicLibraryPrivate::tryStartStatistics()
+{
+    if(m_pendingStatistics && m_scans.isIdle() && m_writes.isIdle()) {
+        m_scans.setSuspended(true);
+        std::exchange(m_pendingStatistics, {})();
+    }
 }
 
 QCoro::Task<>
-UnifiedMusicLibraryPrivate::commitStatisticsUpdate(LibraryThreadHandler::StatisticsUpdate update,
+UnifiedMusicLibraryPrivate::commitStatisticsUpdate(LibraryWriteCoordinator::StatisticsUpdate update,
                                                    std::shared_ptr<QPromise<PlaybackStatisticsResult>> promise)
 {
     const QPointer lifetime{m_self};
@@ -527,7 +549,8 @@ UnifiedMusicLibraryPrivate::commitStatisticsUpdate(LibraryThreadHandler::Statist
         co_return;
     }
 
-    m_threadHandler.finishStatisticsOperation(update);
+    m_writes.finishStatisticsOperation(update);
+    m_scans.setSuspended(false);
     m_statisticsMaintenance = false;
     const auto plays        = std::move(m_deferredPlays);
     m_deferredPlays.clear();
@@ -563,7 +586,7 @@ UnifiedMusicLibraryPrivate::commitStatisticsUpdate(LibraryThreadHandler::Statist
     }
 
     if(!playedTracks.empty()) {
-        m_threadHandler.saveUpdatedTrackStats(playedTracks, Track::Stat::Playcount);
+        m_writes.saveUpdatedTrackStats(playedTracks, Track::Stat::Playcount);
     }
 
     promise->addResult(update.result);
@@ -945,6 +968,9 @@ QCoro::Task<> UnifiedMusicLibraryPrivate::commitApplyScanResult(int id, ScanResu
     }
 
     Q_EMIT m_self->scanApplyCompleted(id);
+    if(lifetime) {
+        m_scans.acknowledgeBatch(id);
+    }
 }
 
 QCoro::Task<> UnifiedMusicLibraryPrivate::commitPublishScannedTracks(int id, TrackList tracks)
@@ -966,7 +992,7 @@ QCoro::Task<> UnifiedMusicLibraryPrivate::commitPublishScannedTracks(int id, Tra
     }
 
     Q_EMIT m_self->tracksScanned(id, sortedScannedTracks);
-    m_threadHandler.acknowledgeTracksScanned(id);
+    m_scans.acknowledgeBatch(id);
 }
 
 QCoro::Task<> UnifiedMusicLibraryPrivate::commitPublishPlaylistTracks(int id, TrackList tracks)
@@ -982,8 +1008,7 @@ QCoro::Task<> UnifiedMusicLibraryPrivate::commitPublishPlaylistTracks(int id, Tr
     }
 
     Q_EMIT m_self->tracksScanned(id, playlistTracks);
-
-    m_threadHandler.acknowledgeTracksScanned(id);
+    m_scans.acknowledgeBatch(id);
 }
 
 void UnifiedMusicLibraryPrivate::handleScanFinished(int id, const ScanRequest::Type type, const bool cancelled)
@@ -1075,60 +1100,72 @@ UnifiedMusicLibrary::UnifiedMusicLibrary(LibraryManager* libraryManager, DbConne
     , p{std::make_unique<UnifiedMusicLibraryPrivate>(this, libraryManager, std::move(dbPool), std::move(playlistLoader),
                                                      std::move(audioLoader), std::move(remoteIo), settings)}
 {
+    QObject::connect(p->m_libraryManager, &LibraryManager::librarySourceChanged, this, &MusicLibrary::rescan);
     QObject::connect(p->m_libraryManager, &LibraryManager::libraryAdded, this, &MusicLibrary::rescan);
     QObject::connect(p->m_libraryManager, &LibraryManager::libraryExclusionsChanged, this, &MusicLibrary::refresh);
     QObject::connect(p->m_libraryManager, &LibraryManager::libraryAboutToBeRemoved, this,
-                     [this](const LibraryInfo& library) { p->m_threadHandler.libraryRemoved(library.id); });
+                     [this](const LibraryInfo& library) {
+                         if(!p->m_libraryManager->sourceInfo(library.id)) {
+                             p->m_scans.cancelLibraryScans(library.id);
+                         }
+                     });
     QObject::connect(p->m_libraryManager, &LibraryManager::libraryRemoved, this,
                      [this](const LibraryInfo& library, const std::set<int>& tracksRemoved) {
                          p->removeLibrary(library, tracksRemoved);
                      });
 
-    QObject::connect(&p->m_threadHandler, &LibraryThreadHandler::progressChanged, this,
-                     &UnifiedMusicLibrary::scanProgress);
-    QObject::connect(&p->m_threadHandler, &LibraryThreadHandler::scanFailed, this,
+    QObject::connect(&p->m_scans, &LibraryScanCoordinator::progressChanged, this, &UnifiedMusicLibrary::scanProgress);
+    QObject::connect(&p->m_scans, &LibraryScanCoordinator::scanFailed, this,
                      [this](int id, ScanRequest::Type type, const QString& error) {
                          p->m_failedScans.emplace(id);
                          Q_EMIT scanFailed(id, type, error);
                      });
     QObject::connect(
-        &p->m_threadHandler, &LibraryThreadHandler::scanFinished, this,
+        &p->m_scans, &LibraryScanCoordinator::scanFinished, this,
         [this](int id, const ScanRequest::Type type, bool cancelled) { p->handleScanFinished(id, type, cancelled); });
-    QObject::connect(this, &MusicLibrary::scanApplyCompleted, &p->m_threadHandler,
-                     &LibraryThreadHandler::acknowledgeScanResultApplied);
 
-    QObject::connect(&p->m_threadHandler, &LibraryThreadHandler::statusChanged, this,
+    QObject::connect(&p->m_scans, &LibraryScanCoordinator::statusChanged, this,
                      [this](const LibraryInfo& library) { p->libraryStatusChanged(library); });
-    QObject::connect(&p->m_threadHandler, &LibraryThreadHandler::scanUpdate, this,
+    QObject::connect(&p->m_scans, &LibraryScanCoordinator::scanUpdate, this,
                      [this](int id, const ScanRequest::Type type, const ScanResult& result) {
                          p->handleScanResult(id, type, result);
                      });
-    QObject::connect(&p->m_threadHandler, &LibraryThreadHandler::scannedTracks, this,
+    QObject::connect(&p->m_scans, &LibraryScanCoordinator::scannedTracks, this,
                      [this](int id, TrackList tracks) { p->scannedTracks(id, std::move(tracks)); });
-    QObject::connect(&p->m_threadHandler, &LibraryThreadHandler::playlistLoaded, this,
+    QObject::connect(&p->m_scans, &LibraryScanCoordinator::playlistLoaded, this,
                      [this](int id, TrackList tracks) { p->playlistLoaded(id, std::move(tracks)); });
-    QObject::connect(&p->m_threadHandler, &LibraryThreadHandler::tracksUpdated, this,
+    QObject::connect(&p->m_writes, &LibraryWriteCoordinator::tracksUpdated, this,
                      [this](const TrackList& tracks) { p->updateTracksMetadata(tracks); });
-    QObject::connect(&p->m_threadHandler, &LibraryThreadHandler::tracksFilePropertiesUpdated, this,
+    QObject::connect(&p->m_writes, &LibraryWriteCoordinator::tracksFilePropertiesUpdated, this,
                      [this](const TrackList& tracks) {
                          p->enqueueCommit([this, tracks]() {
                              return p->commitUpdateTracksMetadata(
                                  p->mergeTrackUpdates(tracks, LibraryTrackUpdateType::FileProperties));
                          });
                      });
-    QObject::connect(&p->m_threadHandler, &LibraryThreadHandler::tracksAvailabilityUpdated, this,
+    QObject::connect(&p->m_writes, &LibraryWriteCoordinator::tracksAvailabilityUpdated, this,
                      [this](const TrackList& tracks) { p->updateTracksAvailability(tracks); });
-    QObject::connect(&p->m_threadHandler, &LibraryThreadHandler::tracksStatsUpdated, this,
+    QObject::connect(&p->m_writes, &LibraryWriteCoordinator::tracksStatsUpdated, this,
                      [this](const TrackList& tracks, Track::Stats stats) { p->updateTracksStats(tracks, stats); });
-    QObject::connect(&p->m_threadHandler, &LibraryThreadHandler::tracksRemoved, this,
+    QObject::connect(&p->m_writes, &LibraryWriteCoordinator::tracksRemoved, this,
                      [this](const TrackList& tracks) { p->removeTracks(tracks); });
-    QObject::connect(&p->m_threadHandler, &LibraryThreadHandler::gotTracks, this,
+    QObject::connect(&p->m_writes, &LibraryWriteCoordinator::gotTracks, this,
                      [this](TrackList tracks) { p->loadTracks(std::move(tracks)); });
 
     QObject::connect(this, &MusicLibrary::tracksLoaded, this, [this]() { p->handleTracksLoaded(); });
 }
 
-UnifiedMusicLibrary::~UnifiedMusicLibrary() = default;
+UnifiedMusicLibrary::~UnifiedMusicLibrary()
+{
+    if(p->m_libraryManager) {
+        p->m_libraryManager->setSourceScanCanceller({});
+    }
+}
+
+void UnifiedMusicLibrary::shutdownSources()
+{
+    p->m_scans.shutdownSources();
+}
 
 bool UnifiedMusicLibrary::hasLibrary() const
 {
@@ -1144,6 +1181,14 @@ std::optional<LibraryInfo> UnifiedMusicLibrary::libraryForPath(const QString& pa
 {
     const LibraryInfoMap& libraries = p->m_libraryManager->allLibraries();
     for(const auto& library : libraries | std::views::values) {
+        const QUrl root{library.path};
+        if(isLibrarySourceUrl(root)) {
+            const QUrl url{path};
+            if(isLibrarySourceUrl(url) && url.scheme() == root.scheme() && url.host() == root.host()) {
+                return library;
+            }
+            continue;
+        }
         if(Utils::File::isSamePath(path, library.path) || Utils::File::isSubdir(path, library.path)) {
             return library;
         }
@@ -1153,7 +1198,7 @@ std::optional<LibraryInfo> UnifiedMusicLibrary::libraryForPath(const QString& pa
 
 void UnifiedMusicLibrary::loadAllTracks()
 {
-    p->m_threadHandler.getAllTracks();
+    p->m_writes.getAllTracks();
 }
 
 bool UnifiedMusicLibrary::isEmpty() const
@@ -1165,7 +1210,7 @@ void UnifiedMusicLibrary::refreshAll()
 {
     const LibraryInfoMap& libraries = p->m_libraryManager->allLibraries();
     for(const auto& library : libraries | std::views::values) {
-        if(!p->m_threadHandler.hasPendingLibraryScan(library.id)) {
+        if(!p->m_scans.hasPendingLibraryScan(library.id)) {
             refresh(library);
         }
     }
@@ -1181,42 +1226,42 @@ void UnifiedMusicLibrary::rescanAll()
 
 ScanRequest UnifiedMusicLibrary::refresh(const LibraryInfo& library)
 {
-    return p->m_threadHandler.refreshLibrary(library);
+    return p->m_scans.refreshLibrary(library);
 }
 
 ScanRequest UnifiedMusicLibrary::refreshDirectory(const LibraryInfo& library, const QString& directory)
 {
-    return p->m_threadHandler.refreshDirectory(library, directory);
+    return p->m_scans.refreshDirectory(library, directory);
 }
 
 ScanRequest UnifiedMusicLibrary::rescan(const LibraryInfo& library)
 {
-    return p->m_threadHandler.scanLibrary(library);
+    return p->m_scans.scanLibrary(library);
 }
 
 void UnifiedMusicLibrary::cancelScan(int id)
 {
-    p->m_threadHandler.cancelScan(id);
+    p->m_scans.cancelScan(id);
 }
 
 ScanRequest UnifiedMusicLibrary::scanTracks(const TrackList& tracks)
 {
-    return p->m_threadHandler.scanTracks(tracks, false);
+    return p->m_scans.scanTracks(tracks, false);
 }
 
 ScanRequest UnifiedMusicLibrary::scanModifiedTracks(const TrackList& tracks)
 {
-    return p->m_threadHandler.scanTracks(tracks, true);
+    return p->m_scans.scanTracks(tracks, true);
 }
 
 ScanRequest UnifiedMusicLibrary::scanFiles(const QList<QUrl>& files)
 {
-    return p->m_threadHandler.scanFiles(files);
+    return p->m_scans.scanFiles(files);
 }
 
 ScanRequest UnifiedMusicLibrary::loadPlaylist(const QList<QUrl>& files)
 {
-    return p->m_threadHandler.loadPlaylist(files);
+    return p->m_scans.loadPlaylist(files);
 }
 
 TrackList UnifiedMusicLibrary::tracks() const
@@ -1277,27 +1322,35 @@ void UnifiedMusicLibrary::updateTracks(const TrackList& tracks)
 
 void UnifiedMusicLibrary::updateTrackMetadata(const TrackList& tracks)
 {
-    p->m_threadHandler.saveUpdatedTracks(tracks);
+    p->m_writes.saveUpdatedTracks(tracks);
 }
 
 WriteRequest UnifiedMusicLibrary::writeTrackMetadata(const TrackList& tracks)
 {
-    return p->m_threadHandler.writeUpdatedTracks(tracks);
+    return p->m_writes.writeUpdatedTracks(tracks);
 }
 
 WriteRequest UnifiedMusicLibrary::writeTrackCovers(const TrackCoverData& tracks)
 {
-    return p->m_threadHandler.writeTrackCovers(tracks);
+    return p->m_writes.writeTrackCovers(tracks);
 }
 
 PendingTrackCoverProvider* UnifiedMusicLibrary::pendingTrackCoverProvider() const
 {
-    return &p->m_threadHandler;
+    return p->m_writes.pendingTrackCoverProvider();
 }
 
 void UnifiedMusicLibrary::updateTrackStats(const TrackList& tracks, Track::Stats stats)
 {
-    p->m_threadHandler.saveUpdatedTrackStats(tracks, stats);
+    if(stats.testFlag(Track::Stat::Loved)) {
+        const auto registry = p->m_libraryManager->sourceRegistry();
+        for(const auto& track : tracks) {
+            if(const auto item = registry->item(track); item && item->source->syncLoved()) {
+                item->source->setLoved(item->id, track.isLoved());
+            }
+        }
+    }
+    p->m_writes.saveUpdatedTrackStats(tracks, stats);
 }
 
 void UnifiedMusicLibrary::updateTrackStats(const Track& track, Track::Stats stats)
@@ -1338,32 +1391,32 @@ void UnifiedMusicLibrary::trackWasPlayed(const Track& track)
         }
     }
 
-    p->m_threadHandler.saveUpdatedTrackStats(tracksToUpdate, Track::Stat::Playcount);
+    p->m_writes.saveUpdatedTrackStats(tracksToUpdate, Track::Stat::Playcount);
 }
 
 void UnifiedMusicLibrary::setActivePlaybackTrack(const Track& track)
 {
-    p->m_threadHandler.setActivePlaybackTrack(track);
+    p->m_writes.setActivePlaybackTrack(track);
 }
 
 void UnifiedMusicLibrary::flushPendingWrites()
 {
-    p->m_threadHandler.flushPendingWrites();
+    p->m_writes.flushPendingWrites();
 }
 
-void UnifiedMusicLibrary::cleanupTracks()
+void UnifiedMusicLibrary::finishDatabaseWork()
 {
-    p->m_threadHandler.cleanupTracks();
+    p->m_writes.finishDatabaseWork();
 }
 
 WriteRequest UnifiedMusicLibrary::removeUnavailbleTracks()
 {
-    return p->m_threadHandler.removeUnavailbleTracks(p->m_tracks);
+    return p->m_writes.removeUnavailableTracks(p->m_tracks);
 }
 
 WriteRequest UnifiedMusicLibrary::deleteTracks(const TrackList& tracks)
 {
-    return p->m_threadHandler.deleteTracks(tracks);
+    return p->m_writes.deleteTracks(tracks);
 }
 
 QFuture<PlaybackStatisticsResult>
@@ -1385,12 +1438,20 @@ UnifiedMusicLibrary::handlePlaybackStatistics(const PlaybackStatisticsRequest& r
     StatisticsProgress progress{promise.get()};
     progress.start(tr("Waiting for current operations…"));
 
-    p->m_threadHandler.manageStatistics(request, promise)
-        .then(this, [this, promise](LibraryThreadHandler::StatisticsUpdate update) {
-            p->enqueueCommit([this, promise, update = std::move(update)]() mutable {
-                return p->commitStatisticsUpdate(std::move(update), promise);
+    auto operation{request};
+    if(!operation.fileTagStats) {
+        operation.fileTagStats = p->m_writes.configuredFileTagStats();
+    }
+
+    p->m_pendingStatistics = [this, request = std::move(operation), promise] {
+        p->m_writes.manageStatistics(request, promise)
+            .then(this, [this, promise](LibraryWriteCoordinator::StatisticsUpdate update) {
+                p->enqueueCommit([this, promise, update = std::move(update)]() mutable {
+                    return p->commitStatisticsUpdate(std::move(update), promise);
+                });
             });
-        });
+    };
+    p->tryStartStatistics();
     return future;
 }
 } // namespace Fooyin
