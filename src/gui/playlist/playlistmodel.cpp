@@ -2045,16 +2045,16 @@ PlaylistPopulationRequest PlaylistModel::populationRequest()
         request.queueIndexes = m_playerController->playbackQueue().indexesForPlaylist(request.playlistId);
     }
 
-    request.scriptData                         = m_scriptContext->playbackContext();
-    request.scriptData.playlistData.playlistId = request.playlistId;
-    request.scriptData.playlistData.name       = m_currentPlaylist ? m_currentPlaylist->name() : QString{};
-    request.scriptData.playlistData.trackCount = request.trackCount;
+    request.scriptSnapshot                              = m_scriptContext->playbackSnapshot();
+    request.scriptSnapshot.data.playlistData.playlistId = request.playlistId;
+    request.scriptSnapshot.data.playlistData.name       = m_currentPlaylist ? m_currentPlaylist->name() : QString{};
+    request.scriptSnapshot.data.playlistData.trackCount = request.trackCount;
     request.scriptOptions = {.trackListContextPolicy = TrackListContextPolicy::Placeholder,
                              .trackListPlaceholder   = u"|Loading|"_s,
                              .escapeRichText         = true,
                              .useVariousArtists      = m_settings->value<Settings::Core::UseVariousForCompilations>(),
                              .ratingSymbols          = Gui::ratingStarSymbols(*m_settings)};
-    request.scriptData.freeze();
+    request.scriptSnapshot.data.freeze();
     return request;
 }
 

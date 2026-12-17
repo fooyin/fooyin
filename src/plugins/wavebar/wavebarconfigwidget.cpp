@@ -47,6 +47,7 @@ WaveBarConfigDialog::WaveBarConfigDialog(WaveBarWidget* waveBar, QWidget* parent
     , m_showRemainingTime{new QCheckBox(tr("Show remaining time"), this)}
     , m_showPlayedThreshold{new QCheckBox(tr("Show played threshold"), this)}
     , m_trackPreference{new QComboBox(this)}
+    , m_analyseRemoteFiles{new QCheckBox(tr("Analyse remote files"), this)}
     , m_minMax{new QCheckBox(tr("Min/Max"), this)}
     , m_rms{new QCheckBox(tr("RMS"), this)}
     , m_silence{new QCheckBox(tr("Silence"), this)}
@@ -106,6 +107,9 @@ WaveBarConfigDialog::WaveBarConfigDialog(WaveBarWidget* waveBar, QWidget* parent
                                static_cast<int>(TrackDisplayPreference::PlayingTrackBlankAtStartup));
     m_trackPreference->addItem(tr("Playing (blank when stopped)"),
                                static_cast<int>(TrackDisplayPreference::PlayingTrackBlankWhenStopped));
+    m_analyseRemoteFiles->setToolTip(
+        tr("Cached waveforms are always shown.\nGenerating a missing waveform may download "
+           "the entire track separately from playback."));
 
     auto* generalGroup       = new QGroupBox(tr("General"), displayPage);
     auto* generalGroupLayout = new QGridLayout(generalGroup);
@@ -113,6 +117,7 @@ WaveBarConfigDialog::WaveBarConfigDialog(WaveBarWidget* waveBar, QWidget* parent
     int row{0};
     generalGroupLayout->addWidget(new QLabel(tr("Preferred track") + u":"_s, this), row, 0);
     generalGroupLayout->addWidget(m_trackPreference, row++, 1);
+    generalGroupLayout->addWidget(m_analyseRemoteFiles, row++, 0, 1, 2);
     generalGroupLayout->setColumnStretch(2, 1);
 
     auto* appearanceGroup  = new QGroupBox(tr("Appearance"), displayPage);
@@ -339,6 +344,7 @@ WaveBarWidget::ConfigData WaveBarConfigDialog::config() const
         .showRemainingTime   = m_showRemainingTime->isChecked(),
         .showPlayedThreshold = m_showPlayedThreshold->isChecked(),
         .trackPreference     = m_trackPreference->currentData().toInt(),
+        .analyseRemoteFiles  = m_analyseRemoteFiles->isChecked(),
         .showCursor          = m_showCursor->isChecked(),
         .cursorWidth         = m_cursorWidth->value(),
         .mode                = static_cast<int>(mode),
@@ -404,6 +410,7 @@ void WaveBarConfigDialog::setConfig(const WaveBarWidget::ConfigData& config)
     m_showPlayedThreshold->setChecked(config.showPlayedThreshold);
     const int trackPreferenceIndex = m_trackPreference->findData(config.trackPreference);
     m_trackPreference->setCurrentIndex(trackPreferenceIndex >= 0 ? trackPreferenceIndex : 0);
+    m_analyseRemoteFiles->setChecked(config.analyseRemoteFiles);
     m_showCursor->setChecked(config.showCursor);
     m_cursorWidth->setValue(config.cursorWidth);
     m_channelScale->setValue(config.channelScale);
@@ -471,14 +478,15 @@ void WaveBarConfigDialog::mergeExternalConfig(const WaveBarWidget::ConfigData& p
 {
     mergeExternalFields(previous, current, &WaveBarWidget::ConfigData::showLabels,
                         &WaveBarWidget::ConfigData::showRemainingTime, &WaveBarWidget::ConfigData::showPlayedThreshold,
-                        &WaveBarWidget::ConfigData::trackPreference, &WaveBarWidget::ConfigData::showCursor,
-                        &WaveBarWidget::ConfigData::cursorWidth, &WaveBarWidget::ConfigData::mode,
-                        &WaveBarWidget::ConfigData::downmix, &WaveBarWidget::ConfigData::barWidth,
-                        &WaveBarWidget::ConfigData::barGap, &WaveBarWidget::ConfigData::supersampleFactor,
-                        &WaveBarWidget::ConfigData::peakDisplayMode, &WaveBarWidget::ConfigData::normaliseToPeak,
-                        &WaveBarWidget::ConfigData::decibelScale, &WaveBarWidget::ConfigData::maxScale,
-                        &WaveBarWidget::ConfigData::centreGap, &WaveBarWidget::ConfigData::channelScale,
-                        &WaveBarWidget::ConfigData::colourOptions, &WaveBarWidget::ConfigData::background);
+                        &WaveBarWidget::ConfigData::trackPreference, &WaveBarWidget::ConfigData::analyseRemoteFiles,
+                        &WaveBarWidget::ConfigData::showCursor, &WaveBarWidget::ConfigData::cursorWidth,
+                        &WaveBarWidget::ConfigData::mode, &WaveBarWidget::ConfigData::downmix,
+                        &WaveBarWidget::ConfigData::barWidth, &WaveBarWidget::ConfigData::barGap,
+                        &WaveBarWidget::ConfigData::supersampleFactor, &WaveBarWidget::ConfigData::peakDisplayMode,
+                        &WaveBarWidget::ConfigData::normaliseToPeak, &WaveBarWidget::ConfigData::decibelScale,
+                        &WaveBarWidget::ConfigData::maxScale, &WaveBarWidget::ConfigData::centreGap,
+                        &WaveBarWidget::ConfigData::channelScale, &WaveBarWidget::ConfigData::colourOptions,
+                        &WaveBarWidget::ConfigData::background);
 }
 
 void WaveBarConfigDialog::apply()

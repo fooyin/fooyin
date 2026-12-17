@@ -46,7 +46,8 @@ std::vector<int> shuffledTrackIndexes(int trackCount, int anchorIndex)
     return indexes;
 }
 
-IndexGroups groupedTrackIndexes(const TrackList& tracks, const QString& groupScript, const QString& sortScript)
+IndexGroups groupedTrackIndexes(const TrackList& tracks, const QString& groupScript, const QString& sortScript,
+                                const LibraryInfoMap& libraries)
 {
     if(tracks.empty()) {
         return {};
@@ -59,7 +60,7 @@ IndexGroups groupedTrackIndexes(const TrackList& tracks, const QString& groupScr
     groupIndexes.reserve(tracks.size());
 
     for(int index{0}; std::cmp_less(index, tracks.size()); ++index) {
-        const QString group = parser.evaluate(groupScript, tracks.at(index));
+        const QString group = parser.evaluate(groupScript, tracks.at(index), ScriptContext{.libraries = &libraries});
         auto [it, inserted] = groupIndexes.try_emplace(group, groups.size());
         if(inserted) {
             groups.emplace_back();
@@ -68,7 +69,7 @@ IndexGroups groupedTrackIndexes(const TrackList& tracks, const QString& groupScr
     }
 
     if(!sortScript.isEmpty()) {
-        TrackSorter sorter;
+        TrackSorter sorter{libraries};
         for(auto& group : groups) {
             group = sorter.calcSortTracks(sortScript, group,
                                           [&tracks](int index) -> const Track& { return tracks.at(index); });

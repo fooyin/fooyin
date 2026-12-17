@@ -1111,8 +1111,11 @@ QString PlaylistTabs::playlistTitle(const Playlist* playlist, const QString& scr
         return {};
     }
 
-    const auto parsed = m_parser.parse(script);
-    const ScriptContext context{.playlist = playlist};
+    const auto parsed    = m_parser.parse(script);
+    const auto libraries = parsed.isValid() && m_parser.dependencies(parsed).contains(ScriptSources::Libraries)
+                             ? playlist->trackLibraries()
+                             : LibraryInfoMap{};
+    const ScriptContext context{.playlist = playlist, .libraries = &libraries};
     const QString title = parsed.isValid() ? m_parser.evaluate(parsed, *playlist, context) : QString{};
     return title.trimmed().isEmpty() ? playlist->name() : title;
 }

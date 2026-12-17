@@ -123,6 +123,22 @@ TEST_F(RemoteIoServiceTest, CancelsInFlightDownload)
     EXPECT_FALSE(error.isEmpty());
 }
 
+TEST_F(RemoteIoServiceTest, DownloadErrorsExcludeSignedUrls)
+{
+    const auto network = makeFakeNetworkAccessManager(true);
+    RemoteIoService service{network, nullptr};
+    network->onRequest = [](FakeNetworkReply* reply) {
+        reply->fail(QNetworkReply::HostNotFoundError, reply->url().toString());
+    };
+
+    QString error;
+    auto handle = service.download(
+        QUrl{u"https://example.org/cover?apiKey=secret"_s}, qApp,
+        [&](const std::optional<QByteArray>&, const QString& message) { error = message; }, std::chrono::seconds{1});
+    ASSERT_TRUE(waitFor([&] { return !error.isEmpty(); }));
+    EXPECT_FALSE(error.contains(u"secret"_s));
+}
+
 TEST_F(RemoteIoServiceTest, ReportsTimeoutExplicitly)
 {
     auto network = makeFakeNetworkAccessManager(true);

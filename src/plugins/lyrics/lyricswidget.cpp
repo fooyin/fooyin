@@ -811,7 +811,7 @@ void LyricsWidget::setCurrentTime(uint64_t time)
 RichText LyricsWidget::noLyricsDisplayText(const Track& track)
 {
     const auto scriptData
-        = m_scriptContext->playbackContext(m_playlistHandler ? m_playlistHandler->activePlaylist() : nullptr);
+        = m_scriptContext->playbackSnapshot(m_playlistHandler ? m_playlistHandler->activePlaylist() : nullptr);
     const ScriptEvaluationOptions options{.trackListContextPolicy = TrackListContextPolicy::Fallback,
                                           .escapeRichText         = true,
                                           .ratingSymbols          = Gui::ratingStarSymbols(*m_settings)};

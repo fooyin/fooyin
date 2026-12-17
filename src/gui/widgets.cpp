@@ -451,7 +451,8 @@ void Widgets::registerWidgets()
     provider->registerWidget(u"SearchBar"_s,
                              [this] {
                                  return new SearchWidget(m_gui->searchController(), m_gui->playlistController(),
-                                                         m_core->library(), m_settings, m_window);
+                                                         m_core->library(), m_core->libraryManager(), m_settings,
+                                                         m_window);
                              },
                              tr("Search Bar"), {.supportsToolbar = true});
     provider->setAppearanceComponents(u"SearchBar"_s, Component::LineEdit);

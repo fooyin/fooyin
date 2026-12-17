@@ -28,10 +28,11 @@
 #include "version.h"
 
 #include <core/constants.h>
-#include <unordered_map>
-#include <unordered_set>
 #include <utils/stringutils.h>
 #include <utils/utils.h>
+
+#include <unordered_map>
+#include <unordered_set>
 
 #include <QCoreApplication>
 #include <QDateTime>
@@ -325,6 +326,8 @@ ScriptDependencies builtInVariableDependencies(VariableKind kind, const QString&
         case VariableKind::PlaylistDuration:
         case VariableKind::ListIndex:
             return {.sources = {ScriptSources::Playlist, TrackMetadata}, .unclassified = false};
+        case VariableKind::LibraryProvider:
+        case VariableKind::LibraryConnection:
         case VariableKind::LibraryName:
         case VariableKind::LibraryPath:
         case VariableKind::RelativePath:
@@ -597,6 +600,10 @@ void ScriptRegistryPrivate::addDefaultVariables()
                 makeScriptVariableInvoker<dateTimeVariable>());
     addVariable(VariableKind::LibraryName, u"LIBRARYNAME"_s, QT_TRANSLATE_NOOP("Fooyin", "Library"),
                 QT_TRANSLATE_NOOP("Fooyin", "Current library name"));
+    addVariable(VariableKind::LibraryProvider, u"LIBRARYPROVIDER"_s, QT_TRANSLATE_NOOP("Fooyin", "Library"),
+                QT_TRANSLATE_NOOP("Fooyin", "Current library provider identifier"));
+    addVariable(VariableKind::LibraryConnection, u"LIBRARYCONNECTION"_s, QT_TRANSLATE_NOOP("Fooyin", "Library"),
+                QT_TRANSLATE_NOOP("Fooyin", "Current library connection name"));
     addVariable(VariableKind::LibraryPath, u"LIBRARYPATH"_s, QT_TRANSLATE_NOOP("Fooyin", "Library"),
                 QT_TRANSLATE_NOOP("Fooyin", "Current library path"));
     addVariable(VariableKind::QueueIndex, u"QUEUE_INDEX"_s, QT_TRANSLATE_NOOP("Fooyin", "Queue"),

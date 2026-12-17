@@ -54,15 +54,18 @@ public:
         const uint64_t revision  = ++m_libraryFilterRevision;
         const QString expression = combinedExpression(m_activeLibraryFilters);
 
-        Utils::asyncExec([expression, tracks = m_self->libraryTracks()] {
+        auto tracks{m_self->libraryTracks()};
+        auto libraries = m_self->libraryInfoForTracks(tracks);
+
+        Utils::asyncExec([expression, tracks = std::move(tracks), libraries = std::move(libraries)] {
             TrackQueryFilter filter;
-            return filter.filter(expression, tracks);
-        }).then(m_self, [this, revision](TrackList tracks) {
+            return filter.filter(expression, tracks, ScriptContext{.libraries = &libraries});
+        }).then(m_self, [this, revision](TrackList visibleTracks) {
             if(revision != m_libraryFilterRevision) {
                 return;
             }
 
-            m_visibleLibraryTracks = std::move(tracks);
+            m_visibleLibraryTracks = std::move(visibleTracks);
             Q_EMIT m_self->visibleLibraryTracksChanged();
         });
     }
@@ -93,6 +96,20 @@ MusicLibrary::MusicLibrary(QObject* parent)
 }
 
 MusicLibrary::~MusicLibrary() = default;
+
+LibraryInfoMap MusicLibrary::libraryInfoForTracks(const TrackList& tracks) const
+{
+    LibraryInfoMap libraries;
+    for(const auto& track : tracks) {
+        if(const int id = track.libraryId(); !libraries.contains(id)) {
+            if(auto info = libraryInfo(id)) {
+                libraries.emplace(id, std::move(*info));
+            }
+        }
+    }
+
+    return libraries;
+}
 
 TrackList MusicLibrary::visibleLibraryTracks() const
 {

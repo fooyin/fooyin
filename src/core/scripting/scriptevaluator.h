@@ -100,8 +100,7 @@ public:
     [[nodiscard]] QString isPlaying() const;
     [[nodiscard]] QString isPaused() const;
     [[nodiscard]] QString isStopped() const;
-    [[nodiscard]] QString libraryNameVariable(const Track& track) const;
-    [[nodiscard]] QString libraryPathVariable(const Track& track) const;
+    [[nodiscard]] QString libraryVariable(const Track& track, QString LibraryInfo::* field) const;
     [[nodiscard]] QString relativePathVariable(const Track& track) const;
     [[nodiscard]] QString getBitrate(const Track& track) const;
     [[nodiscard]] QString playlistDuration(const TrackList& tracks) const;

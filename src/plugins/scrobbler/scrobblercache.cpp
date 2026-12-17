@@ -55,7 +55,7 @@ Metadata::Metadata(ScriptParser* parser, SettingsManager* settings, const Track&
     , albumArtist{parser->evaluate(settings->value<Settings::Scrobbler::AlbumArtistField>(), track)}
     , trackNum{track.trackNumber()}
     , duration{track.duration() / 1000}
-    , radio{track.isRemote()}
+    , radio{track.isStream()}
 {
     if(track.hasExtraTag(u"MUSICBRAINZ_TRACKID"_s)) {
         const auto values = track.extraTag(u"MUSICBRAINZ_TRACKID"_s);

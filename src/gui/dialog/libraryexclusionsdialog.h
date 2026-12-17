@@ -50,6 +50,7 @@ public:
     void reject() override;
 
 private:
+    void chooseSourcePaths(bool folders);
     void addPaths(const QStringList& paths, bool folders);
     void populate();
     void setEditorEnabled(bool enabled);

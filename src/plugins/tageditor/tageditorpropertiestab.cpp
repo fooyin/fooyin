@@ -40,7 +40,7 @@ namespace Fooyin::TagEditor {
 namespace {
 bool isDbOnlyMetadataTrack(const Track& track)
 {
-    return track.isRemote() && track.isInDatabase();
+    return track.isDatabaseOnlyMetadata() && track.isInDatabase();
 }
 
 bool allDbOnlyTracks(const TrackList& tracks)
@@ -164,7 +164,7 @@ void TagEditorPropertiesTab::apply()
     QMessageBox message;
     message.setIcon(QMessageBox::Warning);
     message.setText(tr("Are you sure?"));
-    message.setInformativeText(tr("Metadata in the associated files will be overwritten."));
+    message.setInformativeText(tr("The selected tracks’ metadata will be overwritten."));
 
     auto* dontAskAgain = new QCheckBox(tr("Don’t ask again"), &message);
     message.setCheckBox(dontAskAgain);

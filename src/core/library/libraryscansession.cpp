@@ -307,20 +307,6 @@ bool LibraryScanSession::scanLibrary(const LibraryInfo& library, const TrackList
 {
     reset(library);
 
-    QStringList restrictExtensions      = m_config.libraryRestrictExt;
-    const QStringList excludeExtensions = m_config.libraryExcludeExt;
-
-    if(restrictExtensions.empty()) {
-        restrictExtensions = normaliseExtensions(m_audioLoader->supportedFileExtensions());
-    }
-    if(!excludeExtensions.contains(u"cue"_s)) {
-        restrictExtensions.append(u"cue"_s);
-    }
-
-    for(const auto& extension : excludeExtensions) {
-        restrictExtensions.removeAll(extension);
-    }
-
     m_state.populateExistingTracks(tracks, {library.path}, true);
     m_state.setReportEnumeratingProgress(!onlyModified);
     m_phase = onlyModified ? ScanProgress::Phase::ReadingMetadata : ScanProgress::Phase::Enumerating;
@@ -342,7 +328,7 @@ bool LibraryScanSession::scanLibrary(const LibraryInfo& library, const TrackList
                                      }};
     enumerator.setExclusions(m_config.exclusions);
 
-    bool completed = enumerator.enumerateFiles({library.path}, restrictExtensions, {});
+    bool completed = enumerator.enumerateFiles({library.path}, libraryExtensions(), {});
     if(completed && m_parallelReader) {
         completed = m_parallelReader->drain();
     }
@@ -361,20 +347,6 @@ bool LibraryScanSession::scanDirectories(const LibraryInfo& library, const QStri
 {
     reset(library);
 
-    QStringList restrictExtensions      = m_config.libraryRestrictExt;
-    const QStringList excludeExtensions = m_config.libraryExcludeExt;
-
-    if(restrictExtensions.empty()) {
-        restrictExtensions = normaliseExtensions(m_audioLoader->supportedFileExtensions());
-    }
-    if(!excludeExtensions.contains(u"cue"_s)) {
-        restrictExtensions.append(u"cue"_s);
-    }
-
-    for(const auto& extension : excludeExtensions) {
-        restrictExtensions.removeAll(extension);
-    }
-
     m_state.populateExistingTracks(tracks, dirs, true);
     m_state.setReportEnumeratingProgress(false);
     m_phase = ScanProgress::Phase::ReadingMetadata;
@@ -390,7 +362,7 @@ bool LibraryScanSession::scanDirectories(const LibraryInfo& library, const QStri
                                      }};
     enumerator.setExclusions(m_config.exclusions);
 
-    const bool completed = enumerator.enumerateFiles(dirs, restrictExtensions, {});
+    const bool completed = enumerator.enumerateFiles(dirs, libraryExtensions(), {});
     m_resolver           = nullptr;
 
     if(completed && m_state.mayRun()) {
@@ -562,6 +534,18 @@ size_t LibraryScanSession::progressCount() const
 size_t LibraryScanSession::discoveredFiles() const
 {
     return m_state.discoveredFiles();
+}
+
+QStringList LibraryScanSession::libraryExtensions() const
+{
+    auto extensions = m_config.libraryRestrictExt.empty()
+                        ? normaliseExtensions(m_audioLoader->supportedFileExtensions())
+                        : m_config.libraryRestrictExt;
+    extensions.removeIf([this](const QString& extension) { return !m_config.allowsLibraryExtension(extension); });
+    if(!m_config.libraryExcludeExt.contains(u"cue"_s)) {
+        extensions.append(u"cue"_s);
+    }
+    return extensions;
 }
 
 void LibraryScanSession::reset(const LibraryInfo& library)

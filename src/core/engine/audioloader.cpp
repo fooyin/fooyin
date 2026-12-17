@@ -22,10 +22,13 @@
 #include "input/carrierdecoder.h"
 #include "playlist/cuemetadata.h"
 
+#include "core/library/librarysourceutils.h"
 #include <core/coresettings.h>
 #include <core/internalcoresettings.h>
+#include <core/library/librarysourceregistry.h>
 #include <core/network/remotesourceprovider.h>
 #include <core/network/remotestreamdevice.h>
+#include <core/network/remotetrackregistry.h>
 #include <core/track.h>
 #include <utils/helpers.h>
 
@@ -245,8 +248,13 @@ bool openFileSource(LoadedSource& input, const QString& filepath)
 }
 
 bool openRemoteSource(LoadedSource& input, const QString& filepath,
-                      const std::shared_ptr<RemoteSourceProvider>& provider)
+                      const std::shared_ptr<RemoteSourceProvider>& provider,
+                      const std::shared_ptr<LibrarySourceRegistry>& registry, std::stop_token token)
 {
+    if(token.stop_requested()) {
+        return false;
+    }
+
     if(!provider) {
         input.device.reset();
         input.source.filepath           = filepath;
@@ -260,11 +268,26 @@ bool openRemoteSource(LoadedSource& input, const QString& filepath,
 
     input.source.remoteStreamDevice = nullptr;
 
-    auto remoteSource = provider->createStreamSource(QUrl{filepath});
+    QUrl url{filepath};
+    auto resolve = RemoteTrackRegistry::instance().mediaResolver(url, registry.get());
+    if(resolve) {
+        url = resolve(token, std::chrono::seconds{30});
+        if(url.isEmpty()) {
+            return false;
+        }
+    }
+    auto remoteSource = provider->createStreamSource(url);
     input.device      = std::move(remoteSource.device);
     if(!input.device) {
         qCWarning(AUD_LDR) << "No remote source available for" << filepath;
         return false;
+    }
+
+    if(resolve) {
+        if(auto* device = dynamic_cast<RemoteFileControl*>(remoteSource.remoteDevice)) {
+            device->setFileModeEnabled(true);
+            device->setUrlResolver(std::move(resolve));
+        }
     }
 
     if(!input.device->isOpen() && !input.device->open(QIODevice::ReadOnly)) {
@@ -318,6 +341,11 @@ bool openArchiveSource(LoadedSource& input, const AudioLoader& loader, const QSt
 class AudioLoaderPrivate
 {
 public:
+    AudioLoaderPrivate(std::shared_ptr<RemoteSourceProvider> provider, std::shared_ptr<LibrarySourceRegistry> registry)
+        : m_remoteSourceProvider{std::move(provider)}
+        , m_librarySources{std::move(registry)}
+    { }
+
     struct DecoderCandidate
     {
         QString name;
@@ -326,6 +354,11 @@ public:
 
     [[nodiscard]] std::vector<DecoderCandidate> decoderCandidatesForFile(const QString& file) const;
 
+    bool openRemote(LoadedSource& input, const QString& filepath, std::stop_token token) const
+    {
+        return openRemoteSource(input, filepath, m_remoteSourceProvider, m_librarySources, token);
+    }
+
     std::vector<AudioLoader::LoaderEntry<DecoderCreator>> m_defaultDecoders;
     std::vector<AudioLoader::LoaderEntry<ReaderCreator>> m_defaultReaders;
 
@@ -333,7 +366,8 @@ public:
     std::vector<AudioLoader::LoaderEntry<ReaderCreator>> m_readers;
     std::vector<AudioLoader::LoaderEntry<ArchiveReaderCreator>> m_archiveReaders;
 
-    std::shared_ptr<RemoteSourceProvider> m_remoteSourceProvider;
+    const std::shared_ptr<RemoteSourceProvider> m_remoteSourceProvider;
+    const std::shared_ptr<LibrarySourceRegistry> m_librarySources;
     mutable std::shared_mutex m_mutex;
 };
 
@@ -387,14 +421,21 @@ AudioLoaderPrivate::decoderCandidatesForFile(const QString& file) const
 }
 
 AudioLoader::AudioLoader()
-    : p{std::make_unique<AudioLoaderPrivate>()}
+    : AudioLoader{nullptr, nullptr}
 { }
+
+AudioLoader::AudioLoader(std::shared_ptr<RemoteSourceProvider> provider,
+                         std::shared_ptr<LibrarySourceRegistry> registry)
+    : p{std::make_unique<AudioLoaderPrivate>(std::move(provider), std::move(registry))}
+{ }
+
+AudioLoader::~AudioLoader() = default;
 
 void AudioLoader::saveState()
 {
     FySettings settings;
 
-    auto saveLoaders = [&settings](auto& loaders, const char* state) {
+    const auto saveLoaders = [&settings](auto& loaders, const char* state) {
         QByteArray data;
         QDataStream stream{&data, QIODevice::WriteOnly};
 
@@ -416,7 +457,7 @@ void AudioLoader::restoreState()
 {
     const FySettings settings;
 
-    auto restoreLoaders = [&settings](auto& loaders, auto& defaultLoaders, const char* state) {
+    const auto restoreLoaders = [&settings](auto& loaders, auto& defaultLoaders, const char* state) {
         defaultLoaders = loaders;
         sortLoaderEntriesByPriority(defaultLoaders);
 
@@ -466,14 +507,6 @@ void AudioLoader::restoreState()
     restoreLoaders(p->m_readers, p->m_defaultReaders, ReaderState);
 }
 
-AudioLoader::~AudioLoader() = default;
-
-void AudioLoader::setRemoteSourceProvider(std::shared_ptr<RemoteSourceProvider> provider)
-{
-    const std::unique_lock lock{p->m_mutex};
-    p->m_remoteSourceProvider = std::move(provider);
-}
-
 QStringList AudioLoader::supportedFileExtensions() const
 {
     const std::shared_lock lock{p->m_mutex};
@@ -503,6 +536,12 @@ QStringList AudioLoader::supportedArchiveExtensions() const
 
 bool AudioLoader::canWriteMetadata(const Track& track) const
 {
+    if(const auto item = p->m_librarySources ? p->m_librarySources->item(track) : std::nullopt) {
+        return item->source->canWriteMetadata(item->id);
+    }
+    if(isLibrarySourcePath(track.filepath())) {
+        return false;
+    }
     if(track.hasCue()) {
         return CueMetadataIO::canWrite(*this, track);
     }
@@ -534,8 +573,17 @@ bool AudioLoader::isArchive(const QString& file) const
 LoadedDecoder AudioLoader::loadDecoderForTrack(const Track& track, AudioDecoder::DecoderOptions options,
                                                AudioDecoder::PlaybackHints hints) const
 {
+    return loadDecoderForTrack(track, options, hints, {});
+}
+
+LoadedDecoder AudioLoader::loadDecoderForTrack(const Track& track, AudioDecoder::DecoderOptions options,
+                                               AudioDecoder::PlaybackHints hints, std::stop_token token) const
+{
+    if(token.stop_requested()) {
+        return {};
+    }
     if(track.isInArchive()) {
-        return loadDecoderForArchiveTrack(track, options, hints);
+        return loadDecoderForArchiveTrack(track, options, hints, token);
     }
 
     auto decoders = p->decoderCandidatesForFile(track.filepath());
@@ -543,18 +591,20 @@ LoadedDecoder AudioLoader::loadDecoderForTrack(const Track& track, AudioDecoder:
         return {};
     }
 
+    if(track.isRemoteFile()) {
+        options.setFlag(AudioDecoder::UpdateTracks, false);
+    }
     LoadedDecoder ret;
     const bool isSchemeSource = !sourceScheme(track.filepath()).isEmpty();
 
     for(auto& candidate : decoders) {
         auto decoder = std::make_unique<CarrierDecoder>(std::move(candidate.decoder));
+        std::stop_callback abortDecoder{token, [decoderPtr = decoder.get()]() { decoderPtr->requestAbort(); }};
+        if(token.stop_requested()) {
+            return {};
+        }
         if(track.isRemote()) {
-            std::shared_ptr<RemoteSourceProvider> remoteSourceProvider;
-            {
-                const std::shared_lock lock{p->m_mutex};
-                remoteSourceProvider = p->m_remoteSourceProvider;
-            }
-            if(!openRemoteSource(ret.input, track.filepath(), remoteSourceProvider)) {
+            if(!p->openRemote(ret.input, track.filepath(), token)) {
                 return {};
             }
         }
@@ -569,6 +619,9 @@ LoadedDecoder AudioLoader::loadDecoderForTrack(const Track& track, AudioDecoder:
 
         decoder->setPlaybackHints(hints);
         ret.format = decoder->init(ret.input.source, track, options);
+        if(token.stop_requested()) {
+            return {};
+        }
         if(ret.format) {
             ret.name    = candidate.name;
             ret.decoder = std::move(decoder);
@@ -608,12 +661,7 @@ LoadedReader AudioLoader::loadReaderForTrack(const Track& track, std::stop_token
 
         LoadedReader ret;
         if(track.isRemote()) {
-            std::shared_ptr<RemoteSourceProvider> remoteSourceProvider;
-            {
-                const std::shared_lock lock{p->m_mutex};
-                remoteSourceProvider = p->m_remoteSourceProvider;
-            }
-            if(!openRemoteSource(ret.input, track.filepath(), remoteSourceProvider)) {
+            if(!p->openRemote(ret.input, track.filepath(), token)) {
                 return {};
             }
         }
@@ -664,6 +712,15 @@ LoadedReader AudioLoader::loadReaderForTrack(const Track& track, std::stop_token
 LoadedDecoder AudioLoader::loadDecoderForArchiveTrack(const Track& track, AudioDecoder::DecoderOptions options,
                                                       AudioDecoder::PlaybackHints hints) const
 {
+    return loadDecoderForArchiveTrack(track, options, hints, {});
+}
+
+LoadedDecoder AudioLoader::loadDecoderForArchiveTrack(const Track& track, AudioDecoder::DecoderOptions options,
+                                                      AudioDecoder::PlaybackHints hints, std::stop_token token) const
+{
+    if(token.stop_requested()) {
+        return {};
+    }
     auto decoders = p->decoderCandidatesForFile(track.pathInArchive());
     if(decoders.empty()) {
         return {};
@@ -676,6 +733,10 @@ LoadedDecoder AudioLoader::loadDecoderForArchiveTrack(const Track& track, AudioD
 
     for(auto& candidate : decoders) {
         auto decoder = std::make_unique<CarrierDecoder>(std::move(candidate.decoder));
+        std::stop_callback abortDecoder{token, [decoderPtr = decoder.get()]() { decoderPtr->requestAbort(); }};
+        if(token.stop_requested()) {
+            return {};
+        }
         if(ret.input.device && !ret.input.device->seek(0)
            && !openArchiveSource(ret.input, *this, track.archivePath(), track.pathInArchive())) {
             return {};
@@ -683,6 +744,9 @@ LoadedDecoder AudioLoader::loadDecoderForArchiveTrack(const Track& track, AudioD
 
         decoder->setPlaybackHints(hints);
         ret.format = decoder->init(ret.input.source, track, options);
+        if(token.stop_requested()) {
+            return {};
+        }
         if(ret.format) {
             ret.name    = candidate.name;
             ret.decoder = std::move(decoder);
@@ -830,19 +894,47 @@ bool AudioLoader::readTrackMetadata(Track& track) const
 
 bool AudioLoader::readTrackMetadata(Track& track, std::stop_token token) const
 {
-    const Track originalTrack{track};
+    if(const auto metadata = loadTrackMetadata(track, token)) {
+        track = metadata->track;
+        return true;
+    }
+    return false;
+}
 
-    const auto readers = readersForTrack(track);
-    std::shared_ptr<RemoteSourceProvider> remoteSourceProvider;
-    std::unique_ptr<MetadataReadCancellation> remoteCancellation;
-    if(track.isRemote()) {
-        const std::shared_lock lock{p->m_mutex};
-        remoteSourceProvider = p->m_remoteSourceProvider;
+std::optional<LoadedTrackMetadata> AudioLoader::loadTrackMetadata(const Track& track, std::stop_token token) const
+{
+    if(const auto item = p->m_librarySources ? p->m_librarySources->item(track) : std::nullopt) {
+        const LibrarySourceCancellation cancellation{token, item->cancellation};
+        const auto readToken = cancellation.token();
+        if(readToken.stop_requested()) {
+            return {};
+        }
+
+        const auto result = waitForLibrarySource(item->source->readTracks({item->id}, readToken), readToken);
+        if(!result || readToken.stop_requested() || !result->error.isEmpty() || result->entries.size() != 1
+           || result->entries.front().id != item->id) {
+            return {};
+        }
+
+        const auto& entry = result->entries.front();
+        LoadedTrackMetadata metadata{.track = entry.track};
+        metadata.track.setFilePath(track.filepath());
+        metadata.track.setMetadataStore(track.metadataStore());
+        metadata.track.setMetadataWasRead(true);
+        if(item->source->syncLoved()) {
+            metadata.loved = entry.loved;
+        }
+        return metadata;
+    }
+    if(isLibrarySourcePath(track.filepath())) {
+        return {};
     }
 
+    const auto readers = readersForTrack(track);
+    std::unique_ptr<MetadataReadCancellation> remoteCancellation;
     for(const auto& reader : readers) {
         if(token.stop_requested() || (remoteCancellation && remoteCancellation->token().stop_requested())) {
-            return false;
+            return {};
         }
         LoadedSource loadedSource;
         AudioSource source;
@@ -850,8 +942,8 @@ bool AudioLoader::readTrackMetadata(Track& track, std::stop_token token) const
         QFile file{track.filepath()};
 
         if(track.isRemote()) {
-            if(!openRemoteSource(loadedSource, track.filepath(), remoteSourceProvider)) {
-                return false;
+            if(!p->openRemote(loadedSource, track.filepath(), token)) {
+                return {};
             }
             source = loadedSource.source;
             if(source.remoteStreamDevice && !remoteCancellation) {
@@ -868,14 +960,14 @@ bool AudioLoader::readTrackMetadata(Track& track, std::stop_token token) const
         else if(!track.isInArchive()) {
             if(!file.open(QIODevice::ReadOnly)) {
                 qCWarning(AUD_LDR) << "Failed to open file:" << source.filepath;
-                return false;
+                return {};
             }
             source.device = &file;
         }
 
         const auto readToken = remoteCancellation ? remoteCancellation->token() : token;
         if(readToken.stop_requested()) {
-            return false;
+            return {};
         }
         if(source.remoteStreamDevice) {
             source.remoteStreamDevice->setReadCancellationToken(readToken);
@@ -887,20 +979,17 @@ bool AudioLoader::readTrackMetadata(Track& track, std::stop_token token) const
             continue;
         }
 
-        Track readTrack{originalTrack};
+        Track readTrack{track};
         if(reader->readTrack(source, readTrack) && !readToken.stop_requested()) {
             readTrack.setMetadataWasRead(true);
-            track = readTrack;
-            return true;
+            return LoadedTrackMetadata{readTrack};
         }
     }
 
     if(readers.empty()) {
         qCInfo(AUD_LDR) << "Tag reader not available for file:" << track.filepath();
-        return {};
     }
-
-    return false;
+    return {};
 }
 
 QByteArray AudioLoader::readTrackCover(const Track& track, Track::Cover cover) const
@@ -940,6 +1029,17 @@ QByteArray AudioLoader::readTrackCover(const Track& track, Track::Cover cover) c
 
 bool AudioLoader::writeTrackMetadata(const Track& track, AudioReader::WriteOptions options) const
 {
+    if(const auto item = p->m_librarySources ? p->m_librarySources->item(track) : std::nullopt) {
+        if(!options.testFlag(AudioReader::Metadata) || !item->source->canWriteMetadata(item->id)) {
+            return false;
+        }
+        const auto written = waitForLibrarySource(item->source->writeMetadata(item->id, track, item->cancellation),
+                                                  item->cancellation);
+        return written.value_or(false) && !item->cancellation.stop_requested();
+    }
+    if(isLibrarySourcePath(track.filepath())) {
+        return false;
+    }
     if(track.hasCue()) {
         return CueMetadataIO::write(*this, track, options);
     }

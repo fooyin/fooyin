@@ -35,8 +35,9 @@
 #include <QTimer>
 #include <QTimerEvent>
 
+#include <algorithm>
 #include <limits>
-#include <utility>
+#include <ranges>
 
 Q_LOGGING_CATEGORY(ENG_HANDLER, "fy.engine")
 
@@ -93,6 +94,7 @@ EngineHandler::EngineHandler(std::shared_ptr<AudioLoader> audioLoader, PlayerCon
 
     QObject::connect(m_playerController, &PlayerController::positionMoved, this, &EngineHandler::dispatchSeek);
 
+    QObject::connect(&m_engineThread, &QThread::finished, m_engine, &QObject::deleteLater);
     QObject::connect(m_engine, &AudioEngine::trackAboutToFinish, this, [this](const Track& track, uint64_t generation) {
         Q_EMIT trackAboutToFinish(Engine::AboutToFinishContext{.track = track, .generation = generation});
     });
@@ -192,10 +194,18 @@ EngineHandler::EngineHandler(std::shared_ptr<AudioLoader> audioLoader, PlayerCon
 
 EngineHandler::~EngineHandler()
 {
+    shutdown();
+}
+
+void EngineHandler::shutdown()
+{
+    if(!m_engine) {
+        return;
+    }
     m_engine->requestBlockingDecoderAbort();
-    m_engine->deleteLater();
     m_engineThread.quit();
     m_engineThread.wait();
+    m_engine = nullptr;
 }
 
 void EngineHandler::connectNotify(const QMetaMethod& signal)
@@ -1008,6 +1018,7 @@ void EngineHandler::handleSeekApplied(uint64_t positionMs, uint64_t requestId)
         .timelineEpoch   = m_positionContextWatermark.timelineEpoch,
     });
     updatePosition(positionMs);
+    Q_EMIT seekApplied(positionMs);
 
     if(hasAutoTrackEndTransitionEnabled() && m_upcomingTrack.track.isValid()) {
         dispatchCommand(&AudioEngine::setUpcomingTrackCandidate,
@@ -1211,7 +1222,7 @@ void EngineHandler::armPreparedGaplessTransition(const Track& track, uint64_t ge
 
 Engine::PlaybackState EngineHandler::engineState() const
 {
-    return m_engine->playbackState();
+    return m_engine ? m_engine->playbackState() : Engine::PlaybackState::Stopped;
 }
 
 OutputNames EngineHandler::getAllOutputs() const
@@ -1219,7 +1230,7 @@ OutputNames EngineHandler::getAllOutputs() const
     OutputNames outputs;
     outputs.reserve(m_outputs.size());
 
-    for(const auto& [name, output] : m_outputs) {
+    for(const auto& name : m_outputs | std::views::keys) {
         outputs.emplace_back(name);
     }
 
@@ -1233,9 +1244,8 @@ OutputDevices EngineHandler::getOutputDevices(const QString& output) const
         return {};
     }
 
-    if(auto out = m_outputs.at(output)()) {
-        const bool isCurrent
-            = m_engine->playbackState() != Engine::PlaybackState::Stopped && m_currentOutput.name == output;
+    if(const auto out = m_outputs.at(output)()) {
+        const bool isCurrent = engineState() != Engine::PlaybackState::Stopped && m_currentOutput.name == output;
         return out->getAllDevices(isCurrent);
     }
 

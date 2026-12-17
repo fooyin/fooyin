@@ -21,6 +21,7 @@
 
 #include "core/library/librarymanager.h"
 #include "core/library/libraryscanutils.h"
+#include "sourcepathmodel.h"
 
 #include <core/library/musiclibrary.h>
 #include <gui/widgets/hintlabel.h>
@@ -34,18 +35,36 @@
 #include <QFileInfo>
 #include <QHeaderView>
 #include <QLabel>
+#include <QLineEdit>
 #include <QMessageBox>
 #include <QPointer>
 #include <QPushButton>
+#include <QSortFilterProxyModel>
+#include <QTreeView>
 #include <QTreeWidget>
 #include <QVBoxLayout>
 
 #include <map>
+#include <set>
 
 using namespace Qt::StringLiterals;
 
 namespace Fooyin {
 namespace {
+void expandMatchingBranches(QTreeView* tree, const QString& text, const QModelIndex& parent = {})
+{
+    const auto* model = tree->model();
+    const int rows    = model->rowCount(parent);
+    for(int row{0}; row < rows; ++row) {
+        const auto index = model->index(row, 0, parent);
+        // Only expand ancestors of matches so a folder match doesn't expand its entire subtree
+        if(!index.data(Qt::UserRole).toString().contains(text, Qt::CaseInsensitive)) {
+            tree->expand(index);
+            expandMatchingBranches(tree, text, index);
+        }
+    }
+}
+
 QTreeWidget* createPathTree(QWidget* parent)
 {
     auto* paths = new QTreeWidget(parent);
@@ -64,9 +83,9 @@ QTreeWidget* createPathTree(QWidget* parent)
         QStringList selectedPaths;
         const auto items = paths->selectedItems();
         for(const auto* item : items) {
-            const QString path = item->data(1, Qt::UserRole).toString();
+            const QString path = item->toolTip(1);
             if(!path.isEmpty()) {
-                selectedPaths.push_back(QDir::toNativeSeparators(path));
+                selectedPaths.push_back(path);
             }
         }
         if(!selectedPaths.empty()) {
@@ -77,18 +96,19 @@ QTreeWidget* createPathTree(QWidget* parent)
     return paths;
 }
 
-void addPathItem(QTreeWidgetItem* item, const QString& path, const QString& root, bool folder)
+void addPathItem(QTreeWidgetItem* item, const QString& path, const LibraryInfo& library, bool folder)
 {
-    QString relativePath = QDir{root}.relativeFilePath(path);
+    const bool local     = library.providerId.isEmpty();
+    QString relativePath = local ? QDir{library.path}.relativeFilePath(path) : path;
     if(folder && relativePath == "."_L1) {
         relativePath = path;
     }
     if(folder && !relativePath.endsWith(u'/')) {
         relativePath += u'/';
     }
-    item->setText(1, QDir::toNativeSeparators(relativePath));
+    item->setText(1, local ? QDir::toNativeSeparators(relativePath) : relativePath);
     item->setData(1, Qt::UserRole, path);
-    item->setToolTip(1, QDir::toNativeSeparators(path));
+    item->setToolTip(1, local ? QDir::toNativeSeparators(path) : path);
     item->setData(0, Qt::UserRole, folder);
 }
 } // namespace
@@ -135,11 +155,19 @@ LibraryExclusionsDialog::LibraryExclusionsDialog(const LibraryInfo& libraryInfo,
     layout->addWidget(m_buttons);
 
     QObject::connect(addFiles, &QPushButton::clicked, this, [this] {
+        if(!m_libraryInfo.providerId.isEmpty()) {
+            chooseSourcePaths(false);
+            return;
+        }
         addPaths(QFileDialog::getOpenFileNames(this, tr("Exclude Files"), m_libraryInfo.path, {}, nullptr,
                                                QFileDialog::DontResolveSymlinks),
                  false);
     });
     QObject::connect(addFolder, &QPushButton::clicked, this, [this] {
+        if(!m_libraryInfo.providerId.isEmpty()) {
+            chooseSourcePaths(true);
+            return;
+        }
         const QString folder = QFileDialog::getExistingDirectory(this, tr("Exclude Folder"), m_libraryInfo.path,
                                                                  QFileDialog::DontResolveSymlinks);
         if(!folder.isEmpty()) {
@@ -184,8 +212,11 @@ void LibraryExclusionsDialog::excludeTracks(const TrackList& tracks, MusicLibrar
         if(!track.isInLibrary() || !library->libraryInfo(track.libraryId())) {
             continue;
         }
-        const QString path = physicalTrackPath(track);
-        excludedPaths[track.libraryId()].emplace(folders ? QFileInfo{path}.absolutePath() : path);
+        const auto path = LibraryExclusions::trackPath(track, folders);
+        if(path.isEmpty()) {
+            continue;
+        }
+        excludedPaths[track.libraryId()].emplace(path);
         sharedSources = sharedSources || track.hasCue() || track.isInArchive() || track.subsong() > 0;
     }
 
@@ -211,7 +242,7 @@ void LibraryExclusionsDialog::excludeTracks(const TrackList& tracks, MusicLibrar
         for(const auto& path : libraryPaths) {
             auto* item = new QTreeWidgetItem(paths);
             item->setText(0, info.name);
-            addPathItem(item, path, info.path, folders);
+            addPathItem(item, path, info, folders);
         }
     }
 
@@ -289,6 +320,65 @@ void LibraryExclusionsDialog::reject()
     }
 }
 
+void LibraryExclusionsDialog::chooseSourcePaths(bool folders)
+{
+    QDialog dialog{this};
+    auto* model = new SourcePathModel(m_library->libraryTracks(), m_libraryInfo.id, m_exclusions, folders, &dialog);
+    if(model->rowCount({}) == 0) {
+        QMessageBox::information(this, tr("Library Exclusions"),
+                                 folders ? tr("No more folders are available to exclude.")
+                                         : tr("No more files are available to exclude."));
+        return;
+    }
+
+    dialog.setWindowTitle(folders ? tr("Exclude Folders") : tr("Exclude Files"));
+    dialog.resize(620, 400);
+
+    auto* search = new QLineEdit(&dialog);
+    search->setPlaceholderText(tr("Filter paths…"));
+    search->setClearButtonEnabled(true);
+
+    auto* paths  = new QTreeView(&dialog);
+    auto* filter = new QSortFilterProxyModel(paths);
+    filter->setSourceModel(model);
+    filter->setRecursiveFilteringEnabled(true);
+    filter->setFilterCaseSensitivity(Qt::CaseInsensitive);
+    filter->setFilterRole(Qt::UserRole);
+    paths->setModel(filter);
+    paths->setHeaderHidden(true);
+    paths->setUniformRowHeights(true);
+    paths->setEditTriggers(QAbstractItemView::NoEditTriggers);
+    paths->setSelectionMode(QAbstractItemView::SingleSelection);
+
+    auto* buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &dialog);
+    auto* ok      = buttons->button(QDialogButtonBox::Ok);
+    ok->setEnabled(false);
+
+    QObject::connect(model, &QAbstractItemModel::dataChanged, ok,
+                     [model, ok] { ok->setEnabled(!model->checkedPaths().empty()); });
+
+    auto* layout = new QVBoxLayout(&dialog);
+    layout->addWidget(search);
+    layout->addWidget(paths);
+    layout->addWidget(buttons);
+
+    QObject::connect(search, &QLineEdit::textChanged, paths, [filter, paths](const QString& text) {
+        filter->setFilterFixedString(text);
+        if(!text.isEmpty()) {
+            expandMatchingBranches(paths, text);
+        }
+    });
+    QObject::connect(buttons, &QDialogButtonBox::accepted, &dialog, &QDialog::accept);
+    QObject::connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
+
+    if(dialog.exec() == Accepted) {
+        auto& excluded      = folders ? m_exclusions.folders : m_exclusions.files;
+        const auto& checked = model->checkedPaths();
+        excluded.insert(checked.begin(), checked.end());
+        populate();
+    }
+}
+
 void LibraryExclusionsDialog::addPaths(const QStringList& paths, bool folders)
 {
     const QDir root{m_libraryInfo.path};
@@ -318,7 +408,7 @@ void LibraryExclusionsDialog::populate()
         for(const auto& path : paths) {
             auto* item = new QTreeWidgetItem(m_paths);
             item->setText(0, folders ? tr("Folder") : tr("File"));
-            addPathItem(item, path, m_libraryInfo.path, folders);
+            addPathItem(item, path, m_libraryInfo, folders);
         }
     };
     append(m_exclusions.folders, true);

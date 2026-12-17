@@ -52,7 +52,9 @@ namespace Fooyin::FileOps {
 namespace {
 bool canOperateOnTracks(const TrackList& tracks)
 {
-    return !tracks.empty() && std::ranges::all_of(tracks, [](const Track& track) { return !track.isInArchive(); });
+    return !tracks.empty() && std::ranges::all_of(tracks, [](const Track& track) {
+        return !track.isInArchive() && !track.isRemote() && !track.isVirtual();
+    });
 }
 
 bool canExtractTracks(const TrackList& tracks)

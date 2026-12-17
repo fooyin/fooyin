@@ -22,6 +22,7 @@
 #include "core/library/libraryexclusions.h"
 
 #include <core/library/libraryinfo.h>
+#include <core/library/librarysource.h>
 #include <utils/database/dbmodule.h>
 
 #include <optional>
@@ -30,10 +31,20 @@ namespace Fooyin {
 class LibraryDatabase : public DbModule
 {
 public:
+    struct Connection : LibraryConnectionInfo
+    {
+        bool alternateCredentials{false};
+    };
+
     bool getAllLibraries(LibraryInfoMap& libraries);
 
-    int insertLibrary(const QString& path, const QString& name);
+    bool getConnections(std::map<QString, Connection>& connections);
+    bool getSources(std::map<int, LibrarySourceInfo>& sources);
+    bool saveConnection(const Connection& connection);
+    bool removeConnection(const QString& uuid);
+    bool saveSource(const LibrarySourceInfo& source);
 
+    int insertLibrary(const QString& path, const QString& name);
     bool removeLibrary(int id);
     bool renameLibrary(int id, const QString& name);
 

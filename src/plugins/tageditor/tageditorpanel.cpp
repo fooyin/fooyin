@@ -142,7 +142,7 @@ bool TagEditorPanel::apply()
         QMessageBox message;
         message.setIcon(QMessageBox::Warning);
         message.setText(tr("Are you sure?"));
-        message.setInformativeText(tr("Metadata in the associated files will be overwritten."));
+        message.setInformativeText(tr("The selected tracks’ metadata will be overwritten."));
 
         auto* dontAskAgain = new QCheckBox(tr("Don’t ask again"), &message);
         message.setCheckBox(dontAskAgain);

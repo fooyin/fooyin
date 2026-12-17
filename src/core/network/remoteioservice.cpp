@@ -384,36 +384,37 @@ std::shared_ptr<RemoteDownloadHandle> RemoteIoService::download(const QUrl& url,
                   reply->abort();
               });
 
-              QObject::connect(reply, &QNetworkReply::finished, reply,
-                               [reply, contextPtr, handle, timedOut, callback = std::move(callback)] mutable {
-                                   handle->clearReply();
+              QObject::connect(
+                  reply, &QNetworkReply::finished, reply,
+                  [reply, contextPtr, handle, timedOut, callback = std::move(callback)] mutable {
+                      handle->clearReply();
 
-                                   std::optional<QByteArray> data;
-                                   QString error;
+                      std::optional<QByteArray> data;
+                      QString error;
 
-                                   if(handle->isCancelled()) {
-                                       error = u"Cancelled"_s;
-                                   }
-                                   else if(timedOut->load(std::memory_order_acquire)) {
-                                       error = u"Timed out"_s;
-                                   }
-                                   else if(reply->error() == QNetworkReply::NoError) {
-                                       data = reply->readAll();
-                                   }
-                                   else {
-                                       error = reply->errorString();
-                                   }
+                      if(handle->isCancelled()) {
+                          error = u"Cancelled"_s;
+                      }
+                      else if(timedOut->load(std::memory_order_acquire)) {
+                          error = u"Timed out"_s;
+                      }
+                      else if(reply->error() == QNetworkReply::NoError) {
+                          data = reply->readAll();
+                      }
+                      else {
+                          error = u"Network error %1 (HTTP %2)"_s.arg(static_cast<int>(reply->error()))
+                                      .arg(reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt());
+                      }
 
-                                   reply->deleteLater();
+                      reply->deleteLater();
 
-                                   if(contextPtr) {
-                                       QMetaObject::invokeMethod(contextPtr, [callback = std::move(callback),
-                                                                              data     = std::move(data),
-                                                                              error    = std::move(error)] mutable {
-                                           callback(std::move(data), std::move(error));
-                                       });
-                                   }
-                               });
+                      if(contextPtr) {
+                          QMetaObject::invokeMethod(contextPtr, [callback = std::move(callback), data = std::move(data),
+                                                                 error = std::move(error)] mutable {
+                              callback(std::move(data), std::move(error));
+                          });
+                      }
+                  });
 
               timer->start(timeoutMs);
           };

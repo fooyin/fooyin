@@ -70,6 +70,7 @@ public:
 
     //! Initialise outputs/settings wiring and connect engine signal relays.
     void setup();
+    void shutdown();
 
     //! Queue next-track prep and return request id + immediate readiness snapshot.
     [[nodiscard]] Engine::NextTrackPrepareRequest prepareNextTrackForPlayback(const Track& track);
@@ -100,6 +101,9 @@ public:
 
     void restorePosition(uint64_t positionMs, bool pause) const;
 
+Q_SIGNALS:
+    void seekApplied(uint64_t positionMs);
+
 protected:
     void connectNotify(const QMetaMethod& signal) override;
     void disconnectNotify(const QMetaMethod& signal) override;
@@ -129,6 +133,9 @@ private:
     template <EngineCommandMethod Method, typename... Args>
     void dispatchCommand(Method method, Args&&... args) const
     {
+        if(!m_engine) {
+            return;
+        }
         auto params = std::make_tuple(std::decay_t<Args>(std::forward<Args>(args))...);
 
         QMetaObject::invokeMethod(

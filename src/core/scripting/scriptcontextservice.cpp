@@ -129,6 +129,7 @@ public:
 
     ScriptContextService* m_self;
     PlayerController* m_player;
+    std::shared_ptr<const LibraryInfoMap> m_libraries;
     PlaylistTrack m_playbackTrack;
     int m_queueIndex;
     std::unordered_map<ScriptDataSourceId, Source> m_sources;
@@ -402,6 +403,14 @@ void ScriptContextService::publish(ScriptDataSourceId source, const Track& track
     }
 }
 
+void ScriptContextService::publishLibraries(const LibraryInfoMap& libraries)
+{
+    Q_ASSERT(QThread::currentThread() == thread());
+
+    p->m_libraries = std::make_shared<const LibraryInfoMap>(libraries);
+    publish(ScriptSources::Libraries);
+}
+
 void ScriptContextService::capture(ScriptContextData& data) const
 {
     Q_ASSERT(QThread::currentThread() == thread());
@@ -430,6 +439,11 @@ ScriptContextData ScriptContextService::playbackContext(Playlist* playlist) cons
     auto data = makePlaybackScriptData(p->m_player, playlist);
     capture(data);
     return data;
+}
+
+ScriptSnapshot ScriptContextService::playbackSnapshot(Playlist* playlist) const
+{
+    return {.data = playbackContext(playlist), .libraries = p->m_libraries};
 }
 
 bool ScriptContextService::isCurrent(const ScriptContextData& data, const ScriptDependencies& dependencies,

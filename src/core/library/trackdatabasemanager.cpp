@@ -28,6 +28,7 @@
 #include <core/coresettings.h>
 #include <core/engine/audioloader.h>
 #include <core/engine/input/ratingtagpolicy.h>
+#include <core/library/librarysource.h>
 #include <core/library/libraryutils.h>
 #include <core/library/musiclibrary.h>
 #include <core/track.h>
@@ -248,7 +249,13 @@ void TrackDatabaseManager::updateTracks(const TrackList& tracks, bool write, int
             continue;
         }
 
-        if(write && !updatedTrack.isDatabaseOnlyMetadata()) {
+        if(write && isLibrarySourcePath(updatedTrack.filepath())) {
+            if(!m_audioLoader->writeTrackMetadata(updatedTrack, AudioReader::Metadata)) {
+                ++failedCount;
+                continue;
+            }
+        }
+        else if(write && !updatedTrack.isDatabaseOnlyMetadata()) {
             if(m_audioLoader->writeTrackMetadata(updatedTrack, options)) {
                 if(options.testFlag(AudioReader::Rating)) {
                     syncRawRatingTag(updatedTrack, m_audioLoader.get(), options);
@@ -471,7 +478,7 @@ TrackDatabaseManager::manageStatistics(const PlaybackStatisticsRequest& request,
 
     std::vector<Track*> tagTracks;
     for(auto& track : changed) {
-        if(track.isInArchive() || track.isDatabaseOnlyMetadata()) {
+        if(track.isInArchive() || track.isRemote() || track.isVirtual()) {
             continue;
         }
 
@@ -550,7 +557,8 @@ TrackDatabaseManager::TrackStatsWriteResult TrackDatabaseManager::writeTrackStat
             updatedTrack.generateHash();
         }
 
-        if(!track.isInArchive() && !updatedTrack.isDatabaseOnlyMetadata() && writeOptions != AudioReader::None) {
+        if(!track.isInArchive() && !updatedTrack.isRemote() && !updatedTrack.isVirtual()
+           && writeOptions != AudioReader::None) {
             if(m_audioLoader->writeTrackMetadata(updatedTrack, writeOptions)) {
                 ratingWritten = writeOptions.testFlag(AudioReader::Rating);
                 if(ratingWritten) {
@@ -583,7 +591,7 @@ TrackDatabaseManager::TrackStatsWriteResult TrackDatabaseManager::writeTrackStat
         if((!needsTrackUpdate || m_trackDatabase.updateTrackFileProperties(updatedTrack))
            && (batch.statisticsCommitted || m_trackDatabase.updateTrackStats(updatedTrack, batch.stats))) {
             if(!batch.writeToFiles && requestedWriteOptions.testFlag(AudioReader::Rating) && !track.isInArchive()
-               && !track.isDatabaseOnlyMetadata()) {
+               && !track.isRemote() && !track.isVirtual()) {
                 // Publish the pending value for scripts, but persist the raw tag only after the file write succeeds
                 syncRawRatingTag(updatedTrack);
             }
@@ -727,7 +735,8 @@ void TrackDatabaseManager::removeUnavailbleTracks(const TrackList& tracks, int o
             break;
         }
 
-        if(!QFileInfo::exists(track.isInArchive() ? track.archivePath() : track.filepath())) {
+        if(!track.isRemote() && !track.isVirtual()
+           && !QFileInfo::exists(track.isInArchive() ? track.archivePath() : track.filepath())) {
             trackstoRemove.push_back(track);
         }
     }

@@ -162,7 +162,7 @@ QString NowPlayingOutputService::formattedOutput()
         return {};
     }
 
-    const auto playbackContext = m_scriptContext->playbackContext();
+    const auto playbackContext = m_scriptContext->playbackSnapshot();
     return m_scriptParser.evaluate(m_script, track, playbackContext.context(),
                                    {.trackListContextPolicy = TrackListContextPolicy::Placeholder});
 }
