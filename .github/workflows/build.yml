@@ -59,12 +59,12 @@ jobs:
       signing_policy_slug: ${{ github.event_name == 'release' && vars.SIGNPATH_RELEASE_POLICY_SLUG || inputs.signing_policy_slug || '' }}
     secrets: inherit
 
-  macos:
-    name: Build macOS
-    uses: ./.github/workflows/build-macos.yml
-    with:
-      version_suffix: ${{ inputs.version_suffix || '' }}
-    secrets: inherit
+#  macos:
+#    name: Build macOS
+#    uses: ./.github/workflows/build-macos.yml
+#    with:
+#      version_suffix: ${{ inputs.version_suffix || '' }}
+#    secrets: inherit
 
   flatpak:
     name: Build Flatpak
