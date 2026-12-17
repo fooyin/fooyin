@@ -2932,7 +2932,7 @@ void PlaylistModel::handleTrackGroup(PendingData& data)
         keyPositionMap[data.containerOrder.at(i)] = i;
     }
 
-    auto cmpParentKeys = [&keyPositionMap](const UId& key1, const UId& key2) {
+    const auto cmpParentKeys = [&keyPositionMap](const UId& key1, const UId& key2) {
         if(key1 == key2) {
             return false;
         }
@@ -2942,12 +2942,11 @@ void PlaylistModel::handleTrackGroup(PendingData& data)
     using ParentItemMap = std::map<UId, PlaylistItemList, decltype(cmpParentKeys)>;
     std::map<int, ParentItemMap> itemData;
 
-    auto nodeForKey = [this, &data](const UId& key) -> PlaylistItem* {
+    const auto nodeForKey = [this, &data](const UId& key) -> PlaylistItem* {
         if(key.isNull()) {
             return rootItem();
         }
-        auto it = data.items.find(key);
-        if(it != data.items.end()) {
+        if(auto it = data.items.find(key); it != data.items.end()) {
             return &it->second;
         }
         return nullptr;
@@ -2974,7 +2973,7 @@ void PlaylistModel::handleTrackGroup(PendingData& data)
 
             const auto [beforeIndex, end] = trackIndexAtPlaylistIndex(index);
             QModelIndex targetParent{beforeIndex.parent()};
-            int row = beforeIndex.row() + (end ? 1 : 0);
+            int row = beforeIndex.isValid() ? beforeIndex.row() + (end ? 1 : 0) : 0;
 
             PlaylistItem* targetParentItem = itemForIndex(targetParent);
 
