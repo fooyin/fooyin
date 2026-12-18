@@ -29,6 +29,7 @@
 #include <QJsonObject>
 #include <QUrl>
 
+#include <chrono>
 #include <memory>
 #include <optional>
 #include <stop_token>
@@ -71,6 +72,31 @@ struct LibrarySourceDescriptor
     QString name;
     //! Keys excluded from the public library configuration, even when credentials are empty.
     std::vector<QString> credentialKeys{};
+};
+
+//! One observation of a committed playback item. Times and positions are in milliseconds.
+struct LibrarySourcePlaybackEvent
+{
+    enum class Type : uint8_t
+    {
+        Started = 0,
+        Paused,
+        Resumed,
+        Seeked,
+        Progress,
+        Stopped,
+        Finished,
+    };
+
+    Type type;
+    //! Unique within the application session, including restarts of the same player item.
+    uint64_t occurrenceId{0};
+    //! Player item ID, independent of the server’s track ID.
+    uint64_t itemId{0};
+    uint64_t positionMs{0};
+    uint64_t listeningTimeMs{0};
+    //! Start time in milliseconds since the Unix epoch.
+    qint64 startedAt{0};
 };
 
 struct LibrarySourceStatistics
@@ -159,13 +185,11 @@ public:
     virtual QFuture<RemoteMedia> resolveMedia(const QString& id, std::stop_token token)                   = 0;
     virtual QFuture<RemoteMedia> resolveArtwork(const QString& id, std::stop_token token)                 = 0;
 
-    enum class NowPlayingEvent : uint8_t
-    {
-        Started = 0,
-        PositionChanged,
-    };
-
-    virtual void nowPlaying(const QString& id, uint64_t positionMs, NowPlayingEvent event);
+    //! Called on the owning thread. Finished indicates a natural end, Stopped an interruption.
+    virtual void playbackEvent(const QString& id, const LibrarySourcePlaybackEvent& event);
+    //! Minimum listening time between progress reports. Zero disables periodic reporting.
+    [[nodiscard]] virtual std::chrono::milliseconds playbackProgressInterval() const;
+    //! Called independently when playback reaches the configured listening threshold.
     virtual void scrobble(const QString& id, qint64 startedAtMs);
 
     //! Thread-safe, non-blocking capability and configuration snapshot.

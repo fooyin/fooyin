@@ -32,6 +32,7 @@
 #include "engine/input/taglibparser.h"
 #include "internalcoresettings.h"
 #include "library/librarymanager.h"
+#include "library/librarysourceplaybackreporter.h"
 #include "library/sortingregistry.h"
 #include "library/unifiedmusiclibrary.h"
 #include "playlist/parsers/cueparser.h"
@@ -52,7 +53,6 @@
 #include <core/network/remoteioservice.h>
 #include <core/network/remotetrackregistry.h>
 #include <core/player/playbackhistoryservice.h>
-#include <core/player/playbacklisteningtracker.h>
 #include <core/player/playercontroller.h>
 #include <core/playlist/playlisthandler.h>
 #include <core/playlist/playlistloader.h>
@@ -128,6 +128,8 @@ Application::Application(QObject* parent)
                                                                         m_database->connectionPool())}
     , m_playbackQueueStore{m_database->connectionPool(), m_library, m_playlistHandler}
     , m_engine{std::make_unique<EngineHandler>(m_audioLoader, m_playerController, m_settings, m_dspRegistry.get())}
+    , m_sourcePlayback{std::make_unique<LibrarySourcePlaybackReporter>(m_playerController,
+                                                                       m_libraryManager->sourceRegistry())}
     , m_sortingRegistry{new SortingRegistry(m_settings, this)}
     , m_pluginManager{std::make_unique<PluginManager>(m_settings)}
     , m_corePluginContext{m_engine.get(),
@@ -178,42 +180,14 @@ Application::Application(QObject* parent)
     QObject::connect(m_library, &MusicLibrary::tracksUpdated, this,
                      [this](const TrackList& tracks) { tracksWereUpdated(tracks); });
 
-    const auto* listening = m_playerController->listeningTracker();
-    const auto nowPlaying
-        = [this](const ListeningSession& session, uint64_t positionMs, LibrarySource::NowPlayingEvent event) {
-              if(const auto item = m_libraryManager->sourceRegistry()->item(session.track)) {
-                  item->source->nowPlaying(item->id, positionMs, event);
-              }
-          };
-    const auto reportPosition = [this, listening, nowPlaying](uint64_t positionMs) {
-        if(m_playerController->playState() != Player::PlayState::Playing) {
-            return;
-        }
-        if(const auto session = listening->currentSession();
-           session && session->itemId == m_playerController->currentPlaybackItemId()) {
-            nowPlaying(*session, positionMs, LibrarySource::NowPlayingEvent::PositionChanged);
-        }
-    };
-
-    QObject::connect(listening, &PlaybackListeningTracker::sessionStarted, this,
-                     [this, nowPlaying](const ListeningSession& session) {
-                         nowPlaying(session, m_playerController->currentPosition(),
-                                    LibrarySource::NowPlayingEvent::Started);
-                     });
-    QObject::connect(m_engine.get(), &EngineHandler::seekApplied, this, reportPosition);
-    QObject::connect(m_playerController, &PlayerController::playStateChanged, this,
-                     [this, reportPosition](Player::PlayState state, Player::PlayState previous) {
-                         if(state == Player::PlayState::Playing && previous == Player::PlayState::Paused) {
-                             reportPosition(m_playerController->currentPosition());
-                         }
-                     });
-    QObject::connect(m_playerController, &PlayerController::trackPlayed, this, [this, listening](const Track& track) {
-        if(const auto session = listening->currentSession(); session && session->track.filepath() == track.filepath()) {
-            if(const auto item = m_libraryManager->sourceRegistry()->item(session->track)) {
-                item->source->scrobble(item->id, session->startedAt);
-            }
-        }
-    });
+    QObject::connect(m_engine.get(), &EngineHandler::trackCommitted, m_sourcePlayback.get(),
+                     &LibrarySourcePlaybackReporter::trackCommitted);
+    QObject::connect(m_engine.get(), &EngineHandler::engineStateChanged, m_sourcePlayback.get(),
+                     &LibrarySourcePlaybackReporter::stateChanged);
+    QObject::connect(m_engine.get(), &EngineHandler::seekApplied, m_sourcePlayback.get(),
+                     &LibrarySourcePlaybackReporter::seekApplied);
+    QObject::connect(m_engine.get(), &EngineHandler::playbackItemFinished, m_sourcePlayback.get(),
+                     &LibrarySourcePlaybackReporter::finished);
     QObject::connect(m_playerController, &PlayerController::trackPlayed, m_library,
                      &UnifiedMusicLibrary::trackWasPlayed);
     QObject::connect(m_playerController, &PlayerController::currentTrackChanged, m_library,
@@ -249,6 +223,7 @@ Application::Application(QObject* parent)
     QObject::connect(m_engine.get(), &EngineController::trackStatusContextChanged, this,
                      [this](const Engine::TrackStatusContext& context) {
                          if(context.status == Engine::TrackStatus::Invalid) {
+                             m_sourcePlayback->stop();
                              m_playbackHistoryService->playbackError();
                              m_playerController->pause();
                          }
@@ -275,6 +250,7 @@ void Application::completeStartup()
 void Application::shutdown()
 {
     m_shuttingDown = true;
+    m_sourcePlayback->stop();
     RemoteTrackRegistry::instance().cancelOperations();
     m_libraryManager->sourceRegistry()->cancelOperations();
     m_library->shutdownSources();

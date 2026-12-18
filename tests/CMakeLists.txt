@@ -102,6 +102,7 @@ fooyin_add_test(test_playlistchangeset core/playlist/playlistchangesettest.cpp)
 fooyin_add_test(test_playlisthandler core/playlist/playlisthandlertest.cpp)
 fooyin_add_test(test_libraryscanner core/library/libraryscannertest.cpp ${CMAKE_SOURCE_DIR}/data/data.qrc)
 fooyin_add_test(test_musiclibraryfilter core/library/musiclibraryfiltertest.cpp)
+fooyin_add_test(test_librarysourceplayback core/library/librarysourceplaybacktest.cpp ${CMAKE_SOURCE_DIR}/data/data.qrc)
 fooyin_add_test(test_unifiedmusiclibrary core/library/unifiedmusiclibrarytest.cpp ${CMAKE_SOURCE_DIR}/data/data.qrc)
 
 fooyin_add_test(test_scriptparser core/scriptparsertest.cpp)

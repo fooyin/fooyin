@@ -279,6 +279,8 @@ set(SOURCES
     library/libraryscanwriter.h
     library/librarysort.h
     library/librarysource.cpp
+    library/librarysourceplaybackreporter.cpp
+    library/librarysourceplaybackreporter.h
     library/librarysourceregistry.cpp
     library/librarysourceutils.h
     library/librarytrackresolver.cpp

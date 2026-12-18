@@ -540,6 +540,14 @@ void EngineHandler::tryPendingBoundaryAdvance()
     }
 
     clearPendingBoundaryAdvance();
+    advanceAtNaturalEnd();
+}
+
+void EngineHandler::advanceAtNaturalEnd()
+{
+    if(!m_playerController->abRepeatRange().enabled) {
+        Q_EMIT playbackItemFinished(m_playerController->currentPlaybackItemId());
+    }
     m_playerController->advance(Player::AdvanceReason::NaturalEnd);
 }
 
@@ -633,7 +641,7 @@ void EngineHandler::resumeControllerNaturalEndAdvance(const char* reason)
     }
 
     clearEngineOwnedTransition();
-    m_playerController->advance(Player::AdvanceReason::NaturalEnd);
+    advanceAtNaturalEnd();
 }
 
 void EngineHandler::clearEngineOwnedTransition()
@@ -697,11 +705,12 @@ void EngineHandler::handleTrackCommitted(const Engine::TrackCommitContext& conte
                            makePlaybackItem(context.track, context.itemId))) {
         if(!m_playerController->trackEndAutoTransitionsEnabled()) {
             clearEngineOwnedTransition();
-            m_playerController->advance(Player::AdvanceReason::NaturalEnd);
+            advanceAtNaturalEnd();
             return;
         }
 
         m_playerController->setDecoder(context.decoder);
+        Q_EMIT playbackItemFinished(m_playerController->currentPlaybackItemId());
         m_playerController->commitCurrentTrack(Player::TrackChangeRequest{
             .track        = m_upcomingTrack.track,
             .context      = {.reason = Player::AdvanceReason::NaturalEnd, .userInitiated = false},
@@ -949,6 +958,7 @@ void EngineHandler::dispatchSeek(uint64_t positionMs)
         .timelineEpoch   = m_positionContextWatermark.timelineEpoch,
     };
 
+    m_pendingSeek = PendingSeek{.requestId = requestId, .itemId = m_playerController->currentPlaybackItemId()};
     dispatchCommand(&AudioEngine::seekWithRequest, positionMs, requestId);
 }
 
@@ -1000,25 +1010,20 @@ void EngineHandler::handlePositionContext(uint64_t trackGeneration, uint64_t tim
 
 void EngineHandler::handleSeekApplied(uint64_t positionMs, uint64_t requestId)
 {
-    if(requestId == 0) {
+    if(!m_pendingSeek || m_pendingSeek->requestId != requestId
+       || m_pendingSeek->itemId != m_playerController->currentPlaybackItemId()) {
         return;
     }
 
-    if(m_positionAcceptanceFloor.has_value() && requestId < m_positionAcceptanceFloor->seekRequestId) {
-        return;
-    }
-
-    if(m_positionAcceptanceFloor.has_value() && requestId >= m_positionAcceptanceFloor->seekRequestId) {
-        m_positionAcceptanceFloor.reset();
-    }
-
+    const auto itemId = m_pendingSeek->itemId;
+    clearPositionAcceptanceFloor();
     advancePositionContextWatermark({
         .trackGeneration = m_positionContextWatermark.trackGeneration,
         .seekRequestId   = requestId,
         .timelineEpoch   = m_positionContextWatermark.timelineEpoch,
     });
     updatePosition(positionMs);
-    Q_EMIT seekApplied(positionMs);
+    Q_EMIT seekApplied(itemId, positionMs);
 
     if(hasAutoTrackEndTransitionEnabled() && m_upcomingTrack.track.isValid()) {
         dispatchCommand(&AudioEngine::setUpcomingTrackCandidate,
@@ -1029,6 +1034,7 @@ void EngineHandler::handleSeekApplied(uint64_t positionMs, uint64_t requestId)
 void EngineHandler::clearPositionAcceptanceFloor()
 {
     m_positionAcceptanceFloor.reset();
+    m_pendingSeek.reset();
 }
 
 bool EngineHandler::contextLess(const PositionContext& lhs, const PositionContext& rhs)
