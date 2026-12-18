@@ -53,7 +53,7 @@ Fooyin::WriteRequest completedWriteRequest(QObject* context, int succeeded)
 
     QMetaObject::invokeMethod(
         context,
-        [promise = std::move(promise), succeeded]() {
+        [promise = std::move(promise), succeeded] {
             promise->addResult(Fooyin::WriteResult{.succeeded = succeeded});
             promise->finish();
         },
@@ -100,7 +100,7 @@ LibraryWriteCoordinator::LibraryWriteCoordinator(MusicLibrary* library, std::uni
     QObject::connect(m_trackDatabaseManager.get(), &TrackDatabaseManager::tracksDeleted, this, finished);
 
     m_databaseThread.start();
-    postDatabaseTask([this]() { m_trackDatabaseManager->initialiseThread(); });
+    postDatabaseTask([this] { m_trackDatabaseManager->initialiseThread(); });
 }
 
 LibraryWriteCoordinator::~LibraryWriteCoordinator()
@@ -125,7 +125,7 @@ void LibraryWriteCoordinator::getAllTracks()
 
 void LibraryWriteCoordinator::saveUpdatedTracks(const TrackList& tracks)
 {
-    postDatabaseTask([this, tracks, workerToken = m_trackDatabaseManager->prepareWork()]() {
+    postDatabaseTask([this, tracks, workerToken = m_trackDatabaseManager->prepareWork()] {
         m_trackDatabaseManager->updateTracks(tracks, false, workerToken);
     });
 }
@@ -148,7 +148,7 @@ WriteRequest LibraryWriteCoordinator::writeUpdatedTracks(const TrackList& tracks
     }
 
     if(!activeTracks.empty()) {
-        postDatabaseTask([this, activeTracks, workerToken = m_trackDatabaseManager->prepareWork()]() {
+        postDatabaseTask([this, activeTracks, workerToken = m_trackDatabaseManager->prepareWork()] {
             m_trackDatabaseManager->updateTracks(activeTracks, false, workerToken);
         });
     }
@@ -160,7 +160,7 @@ WriteRequest LibraryWriteCoordinator::writeUpdatedTracks(const TrackList& tracks
     const auto operation = addWriteOperation(static_cast<int>(activeTracks.size()));
 
     postDatabaseTask([this, inactiveTracks, operationId = operation.id, stopToken = operation.stopToken,
-                      workerToken = m_trackDatabaseManager->prepareWork()]() {
+                      workerToken = m_trackDatabaseManager->prepareWork()] {
         m_trackDatabaseManager->updateTracks(inactiveTracks, true, operationId, stopToken, workerToken);
     });
 
@@ -189,7 +189,7 @@ WriteRequest LibraryWriteCoordinator::writeTrackCovers(const TrackCoverData& tra
     const auto operation = addWriteOperation(accepted);
 
     postDatabaseTask([this, inactiveWrites, operationId = operation.id, stopToken = operation.stopToken,
-                      workerToken = m_trackDatabaseManager->prepareWork()]() {
+                      workerToken = m_trackDatabaseManager->prepareWork()] {
         m_trackDatabaseManager->writeCovers(inactiveWrites, operationId, stopToken, workerToken);
     });
 
@@ -305,7 +305,7 @@ LibraryWriteCoordinator::manageStatistics(const PlaybackStatisticsRequest& reque
 
     QMetaObject::invokeMethod(m_trackDatabaseManager.get(), [this, request, promise, progress,
                                                              activeSourceKey = m_pending.activeSourceKey(),
-                                                             workerToken = m_trackDatabaseManager->prepareWork()]() {
+                                                             workerToken     = m_trackDatabaseManager->prepareWork()] {
         promise->addResult(
             m_trackDatabaseManager->manageStatistics(request, activeSourceKey, workerToken, progress.get()));
         promise->finish();
@@ -360,7 +360,7 @@ void LibraryWriteCoordinator::saveUpdatedTrackStats(const TrackList& tracks, Tra
 
 void LibraryWriteCoordinator::checkTrackAvailability(const TrackList& tracks)
 {
-    postDatabaseTask([this, tracks, workerToken = m_trackDatabaseManager->prepareWork()]() {
+    postDatabaseTask([this, tracks, workerToken = m_trackDatabaseManager->prepareWork()] {
         m_trackDatabaseManager->checkTrackAvailability(tracks, workerToken);
     });
 }
@@ -370,7 +370,7 @@ WriteRequest LibraryWriteCoordinator::removeUnavailableTracks(const TrackList& t
     const auto operation = addWriteOperation();
 
     postDatabaseTask([this, tracks, operationId = operation.id, stopToken = operation.stopToken,
-                      workerToken = m_trackDatabaseManager->prepareWork()]() {
+                      workerToken = m_trackDatabaseManager->prepareWork()] {
         m_trackDatabaseManager->removeUnavailbleTracks(tracks, operationId, stopToken, workerToken);
     });
 
@@ -382,7 +382,7 @@ WriteRequest LibraryWriteCoordinator::deleteTracks(const TrackList& tracks)
     const auto operation = addWriteOperation();
 
     postDatabaseTask([this, tracks, operationId = operation.id, stopToken = operation.stopToken,
-                      workerToken = m_trackDatabaseManager->prepareWork()]() {
+                      workerToken = m_trackDatabaseManager->prepareWork()] {
         m_trackDatabaseManager->deleteTracks(tracks, operationId, stopToken, workerToken);
     });
 
@@ -432,7 +432,7 @@ LibraryWriteCoordinator::WriteOperationToken LibraryWriteCoordinator::addWriteOp
     const auto& operation = operationIt->second;
 
     WriteRequest request;
-    request.cancel = [stopSource = operation.stopSource]() mutable {
+    request.cancel = [stopSource = operation.stopSource] mutable {
         stopSource.request_stop();
     };
     request.finished = promise->future();
@@ -647,7 +647,7 @@ void LibraryWriteCoordinator::flushTrackStatsUpdates()
     m_pendingTrackStats.clear();
 
     postDatabaseTask([this, batches = std::move(batches), revision = m_nextSourceEdit,
-                      workerToken = m_trackDatabaseManager->prepareWork()]() {
+                      workerToken = m_trackDatabaseManager->prepareWork()] {
         m_trackDatabaseManager->updateTrackStats(batches, workerToken);
         QMetaObject::invokeMethod(this, [this, revision] {
             if(revision <= m_flushedSourceEdit) {

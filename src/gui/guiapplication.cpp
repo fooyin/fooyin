@@ -1442,7 +1442,7 @@ void GuiApplication::registerActions()
         updateExclude();
         QObject::connect(m_selectionController.get(), &TrackSelectionController::selectionChanged, exclude,
                          updateExclude);
-        QObject::connect(exclude, &QAction::triggered, this, [this, folders]() {
+        QObject::connect(exclude, &QAction::triggered, this, [this, folders] {
             LibraryExclusionsDialog::excludeTracks(m_selectionController->selectedTracks(), m_core->library(),
                                                    m_core->libraryManager(), m_mainWindow.get(), folders);
         });

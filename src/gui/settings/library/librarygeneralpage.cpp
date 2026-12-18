@@ -187,27 +187,27 @@ LibraryGeneralPageWidget::LibraryGeneralPageWidget(LibraryManager* libraryManage
                      &LibraryGeneralPageWidget::updateAddMenu);
 
     m_configureSource->setText(tr("Configure…"));
-    m_configureSource->setEnabled(false);
     m_libraryView->addCustomTool(m_configureSource);
     QObject::connect(m_configureSource, &QToolButton::clicked, this, &LibraryGeneralPageWidget::configureSource);
 
     m_manageExclusions->setText(tr("Manage Exclusions…"));
     m_manageExclusions->setToolTip(tr("Manage excluded files and folders for the selected library"));
-    m_manageExclusions->setEnabled(false);
     m_libraryView->addCustomTool(m_manageExclusions);
 
     const auto updateActions = [this] {
         const auto info   = selectedLibrary();
         const bool source = isLibrarySourceUrl(QUrl{info.path});
+        m_libraryView->removeRowAction()->setEnabled(m_libraryView->selectionModel()->hasSelection());
         m_manageExclusions->setEnabled(info.id >= 0 && info.status != LibraryInfo::Status::Pending);
         m_configureSource->setEnabled(source && sourceGui(QUrl{info.path}.scheme()));
     };
     QObject::connect(m_libraryView->selectionModel(), &QItemSelectionModel::selectionChanged, this, updateActions);
     QObject::connect(m_model, &LibraryModel::dataChanged, this, updateActions);
+    QObject::connect(m_model, &LibraryModel::modelReset, this, updateActions);
     QObject::connect(m_model, &LibraryModel::processingChanged, this, updateActions);
+    updateActions();
 
-    QObject::connect(m_manageExclusions, &QToolButton::clicked, this,
-                     [this] { manageExclusions(selectedLibrary()); });
+    QObject::connect(m_manageExclusions, &QToolButton::clicked, this, [this] { manageExclusions(selectedLibrary()); });
     QObject::connect(m_libraryView, &LibraryTableView::manageExclusions, this,
                      &LibraryGeneralPageWidget::manageExclusions);
 

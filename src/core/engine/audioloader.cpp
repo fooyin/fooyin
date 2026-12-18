@@ -602,7 +602,7 @@ LoadedDecoder AudioLoader::loadDecoderForTrack(const Track& track, AudioDecoder:
 
     for(auto& candidate : decoders) {
         auto decoder = std::make_unique<CarrierDecoder>(std::move(candidate.decoder));
-        std::stop_callback abortDecoder{token, [decoderPtr = decoder.get()]() { decoderPtr->requestAbort(); }};
+        std::stop_callback abortDecoder{token, [decoderPtr = decoder.get()] { decoderPtr->requestAbort(); }};
         if(token.stop_requested()) {
             return {};
         }
@@ -736,7 +736,7 @@ LoadedDecoder AudioLoader::loadDecoderForArchiveTrack(const Track& track, AudioD
 
     for(auto& candidate : decoders) {
         auto decoder = std::make_unique<CarrierDecoder>(std::move(candidate.decoder));
-        std::stop_callback abortDecoder{token, [decoderPtr = decoder.get()]() { decoderPtr->requestAbort(); }};
+        std::stop_callback abortDecoder{token, [decoderPtr = decoder.get()] { decoderPtr->requestAbort(); }};
         if(token.stop_requested()) {
             return {};
         }

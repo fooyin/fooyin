@@ -1129,10 +1129,10 @@ TEST_F(AudioLoaderTest, CancellationInterruptsRemoteDecoderInitialisation)
         std::mutex mutex;
         std::condition_variable_any ready;
         std::unique_lock lock{mutex};
-        ready.wait_for(lock, token, std::chrono::seconds{1}, []() { return false; });
+        ready.wait_for(lock, token, std::chrono::seconds{1}, [] { return false; });
     };
     std::stop_source cancellation;
-    auto pending = std::async(std::launch::async, [&]() {
+    auto pending = std::async(std::launch::async, [&] {
         return loader.loadDecoderForTrack(track, AudioDecoder::None, AudioDecoder::NoHints, cancellation.get_token());
     });
     EXPECT_EQ(started.wait_for(std::chrono::seconds{1}), std::future_status::ready);

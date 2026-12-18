@@ -172,7 +172,7 @@ void WaveformGenerator::generate(const Track& track, int samplesPerChannel, bool
         Q_EMIT waveformGenerated(track, {}, token);
         return;
     }
-    const std::stop_callback abort{token, [&loaded]() { loaded.decoder->requestAbort(); }};
+    const std::stop_callback abort{token, [&loaded] { loaded.decoder->requestAbort(); }};
     Q_EMIT generatingWaveform();
 
     const int bpf = m_format.bytesPerFrame();

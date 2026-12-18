@@ -86,7 +86,7 @@ std::expected<T, QString> waitForLibrarySource(QFuture<T> future, std::stop_toke
     };
     auto state = std::make_shared<State>();
 
-    const auto finish = [state]() {
+    const auto finish = [state] {
         {
             const std::scoped_lock lock{state->mutex};
             state->finished = true;

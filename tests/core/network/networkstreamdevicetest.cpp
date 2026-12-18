@@ -421,7 +421,7 @@ TEST_F(NetworkStreamDeviceTest, DetectsFiniteHttpFileCapabilities)
         EXPECT_EQ(network->lastRequest.rawHeader("Range"), response.fileMode ? QByteArray{"bytes=0-"} : QByteArray{});
 
         if(response.invalidRange) {
-            auto operation = std::async(std::launch::async, [&device]() { return device.read(1); });
+            auto operation = std::async(std::launch::async, [&device] { return device.read(1); });
             std::stop_source abortSource;
             EXPECT_TRUE(finishNetworkOperation(operation, abortSource).isEmpty());
             EXPECT_EQ(device.errorString(), u"Server returned an invalid byte range."_s);

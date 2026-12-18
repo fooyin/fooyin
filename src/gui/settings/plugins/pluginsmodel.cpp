@@ -394,6 +394,9 @@ QString PluginsModel::categoryName(const QString& category)
     if(category == "Library"_L1) {
         return tr("Library");
     }
+    if(category == "Sources"_L1) {
+        return tr("Sources");
+    }
     if(category == "Tagging"_L1) {
         return tr("Tagging");
     }

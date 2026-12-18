@@ -205,7 +205,7 @@ ScanRequest LibraryScanCoordinatorPrivate::enqueue(LibraryScanRequest scan)
     if(interrupt || m_scanRequests.size() == 1) {
         execNextRequest();
     }
-    return {.type = type, .id = id, .cancel = [this, id]() { cancelScanRequest(id); }};
+    return {.type = type, .id = id, .cancel = [this, id] { cancelScanRequest(id); }};
 }
 
 ScanRequest LibraryScanCoordinatorPrivate::addChangedTrackFilesScanRequest(const LibraryInfo& libraryInfo,
@@ -328,7 +328,7 @@ void LibraryScanCoordinatorPrivate::startWatcherSetup(PendingWatcherSetup setup)
 {
     m_watcherSetupRunning = true;
     const auto stopToken  = m_monitor.prepareSetup();
-    QMetaObject::invokeMethod(&m_monitor, [this, setup = std::move(setup), stopToken]() {
+    QMetaObject::invokeMethod(&m_monitor, [this, setup = std::move(setup), stopToken] {
         m_monitor.setupWatchers(setup.libraries, setup.tracks, setup.monitorDirectories, setup.monitorTrackFiles,
                                 stopToken);
     });
@@ -453,12 +453,12 @@ void LibraryScanCoordinatorPrivate::completeScanRequest(const int id)
     if(m_heapTrimPending && m_scanRequests.empty()) {
         QMetaObject::invokeMethod(
             m_self,
-            [this]() {
+            [this] {
                 if(!m_heapTrimPending || !m_scanRequests.empty()) {
                     return;
                 }
                 m_heapTrimPending = false;
-                QMetaObject::invokeMethod(m_scanner.get(), []() { malloc_trim(0); }, Qt::QueuedConnection);
+                QMetaObject::invokeMethod(m_scanner.get(), [] { malloc_trim(0); }, Qt::QueuedConnection);
             },
             Qt::QueuedConnection);
     }
@@ -551,7 +551,7 @@ LibraryScanCoordinator::LibraryScanCoordinator(MusicLibrary* library, std::uniqu
         Q_EMIT scanUpdate(id, type, result);
     });
     QObject::connect(&p->m_monitor, &LibraryMonitor::statusChanged, this, &LibraryScanCoordinator::statusChanged);
-    QObject::connect(&p->m_monitor, &LibraryMonitor::setupFinished, this, [this]() {
+    QObject::connect(&p->m_monitor, &LibraryMonitor::setupFinished, this, [this] {
         p->m_watcherSetupRunning = false;
         p->applyPendingWatcherSetup();
     });

@@ -216,7 +216,7 @@ void Ebur128Scanner::scanTrack(Track& track, bool truePeak, std::stop_token toke
     }
 
     AudioDecoder* decoder = loadedDecoder.decoder.get();
-    const std::stop_callback abort{token, [decoder]() { decoder->requestAbort(); }};
+    const std::stop_callback abort{token, [decoder] { decoder->requestAbort(); }};
     AudioFormat format = loadedDecoder.format.value();
 
     format.setSampleFormat(SampleFormat::F64);

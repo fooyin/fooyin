@@ -1563,11 +1563,11 @@ TEST_F(UnifiedMusicLibraryTest, SourceHonoursWriteCapabilityAndPendingLovedChang
 
     QSignalSpy finished{&ctx.library, &MusicLibrary::scanFinished};
     auto added = registry->addSource(u"Test"_s, u"testcatalogue"_s, {}, {});
-    ASSERT_TRUE(waitForCondition([&]() { return added.isFinished(); }));
+    ASSERT_TRUE(waitForCondition([&] { return added.isFinished(); }));
     ASSERT_GT(added.result(), 0);
     ASSERT_FALSE(waitForSignal(finished).isEmpty());
     ASSERT_EQ(ctx.library.tracks().size(), 1);
-    ASSERT_TRUE(waitForCondition([&]() { return ctx.library.tracks().front().isLoved(); }));
+    ASSERT_TRUE(waitForCondition([&] { return ctx.library.tracks().front().isLoved(); }));
 
     auto track = ctx.library.tracks().front();
     EXPECT_FALSE(source->pending);
@@ -1583,15 +1583,15 @@ TEST_F(UnifiedMusicLibraryTest, SourceHonoursWriteCapabilityAndPendingLovedChang
 
     track.setLoved(false);
     ctx.library.updateTrackStats(track, Track::Stat::Loved);
-    ASSERT_TRUE(waitForCondition([&]() { return source->pending && !ctx.library.trackForId(track.id()).isLoved(); }));
-    const auto refresh = [&]() {
+    ASSERT_TRUE(waitForCondition([&] { return source->pending && !ctx.library.trackForId(track.id()).isLoved(); }));
+    const auto refresh = [&] {
         return ctx.library.scanTracks({ctx.library.trackForId(track.id())});
     };
     waitForSuccessfulScan(refresh, ScanRequest::Tracks);
     EXPECT_FALSE(ctx.library.trackForId(track.id()).isLoved());
     source->pending = false;
     waitForSuccessfulScan(refresh, ScanRequest::Tracks);
-    EXPECT_TRUE(waitForCondition([&]() { return ctx.library.trackForId(track.id()).isLoved(); }));
+    EXPECT_TRUE(waitForCondition([&] { return ctx.library.trackForId(track.id()).isLoved(); }));
     EXPECT_FALSE(source->pending);
 }
 
