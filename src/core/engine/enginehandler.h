@@ -102,7 +102,8 @@ public:
     void restorePosition(uint64_t positionMs, bool pause) const;
 
 Q_SIGNALS:
-    void seekApplied(uint64_t positionMs);
+    void seekApplied(uint64_t itemId, uint64_t positionMs);
+    void playbackItemFinished(uint64_t itemId);
 
 protected:
     void connectNotify(const QMetaMethod& signal) override;
@@ -110,6 +111,12 @@ protected:
     void timerEvent(QTimerEvent* event) override;
 
 private:
+    struct PendingSeek
+    {
+        uint64_t requestId{0};
+        uint64_t itemId{0};
+    };
+
     struct StartupRestoreState
     {
         Player::PlayState playState{Player::PlayState::Stopped};
@@ -165,6 +172,7 @@ private:
     void resumeControllerNaturalEndAdvance(const char* reason);
     void clearPendingBoundaryAdvance();
     void tryPendingBoundaryAdvance();
+    void advanceAtNaturalEnd();
     void clearEngineOwnedTransition();
     void handleEngineTrackChanged(const Track& track);
     void handleTrackCommitted(const Engine::TrackCommitContext& context);
@@ -235,6 +243,7 @@ private:
     bool m_lastPreparedNextTrackReady;
     uint64_t m_nextPrepareTrackRequestId;
     uint64_t m_nextSeekRequestId;
+    std::optional<PendingSeek> m_pendingSeek;
     PositionContext m_positionContextWatermark;
     std::optional<PositionContext> m_positionAcceptanceFloor;
     std::optional<StartupRestoreState> m_pendingStartupRestore;

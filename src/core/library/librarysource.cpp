@@ -29,7 +29,12 @@ LibrarySourceScan::~LibrarySourceScan() = default;
 
 LibrarySource::~LibrarySource() = default;
 
-void LibrarySource::nowPlaying(const QString& /*id*/, uint64_t /*positionMs*/, NowPlayingEvent /*event*/) { }
+void LibrarySource::playbackEvent(const QString& /*id*/, const LibrarySourcePlaybackEvent& /*event*/) { }
+
+std::chrono::milliseconds LibrarySource::playbackProgressInterval() const
+{
+    return std::chrono::milliseconds::zero();
+}
 
 void LibrarySource::scrobble(const QString& /*id*/, qint64 /*startedAtMs*/) { }
 

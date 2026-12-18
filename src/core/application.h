@@ -43,6 +43,7 @@ class DspRegistry;
 class EngineController;
 class EngineHandler;
 class LibraryManager;
+class LibrarySourcePlaybackReporter;
 class MusicLibrary;
 class NetworkAccessManager;
 class PendingTrackCoverProvider;
@@ -143,6 +144,7 @@ private:
     std::unique_ptr<PlaybackHistoryService> m_playbackHistoryService;
     PlaybackQueueStore m_playbackQueueStore;
     std::unique_ptr<EngineHandler> m_engine;
+    std::unique_ptr<LibrarySourcePlaybackReporter> m_sourcePlayback;
     SortingRegistry* m_sortingRegistry;
 
     std::unique_ptr<PluginManager> m_pluginManager;
