@@ -433,8 +433,9 @@ void LibraryScanner::scanTracks(const TrackList& tracks, const bool onlyModified
             updatedTrack.setAddedTime(track.addedTime());
             updatedTrack.setIsEnabled(track.isEnabled());
             mergeReloadedTrack(updatedTrack, track,
-                               {.overwriteRatingOnReload    = config.overwriteRatingOnReload,
-                                .overwritePlaycountOnReload = config.overwritePlaycountOnReload});
+                               {.overwriteRatingOnReload = config.overwriteRatingOnReload,
+                                .overwritePlaycountOnReload
+                                = config.overwritePlaycountOnReload && !isLibrarySourcePath(track.filepath())});
 
             const QFileInfo fileInfo{physicalTrackPath(updatedTrack)};
             if(updatedTrack.createdTime() == 0) {
@@ -745,7 +746,7 @@ void LibraryScanner::processSourceBatch()
 
     auto& page = state.page;
     while(state.offset < page.entries.size() && !writer.shouldFlush() && !readToken.stop_requested()) {
-        auto& entry = page.entries[state.offset++];
+        const auto& entry = page.entries[state.offset++];
         if(entry.id.isEmpty()) {
             finishSourceScan(tr("The library source returned a track without an identity."));
             return;
@@ -779,12 +780,10 @@ void LibraryScanner::processSourceBatch()
         if(it != state.existing.end()) {
             track.setId(it->second.id());
             track.setAddedTime(it->second.addedTime());
-            track.setStatisticsKey(it->second.statisticsKey());
-            track.setStatisticsRevision(it->second.statisticsRevision());
-
             state.statsChanges.add(it->second, stats);
-            track.replaceStatistics(it->second, Track::Stat::All);
-            track.mergePreservedExtraProperties(it->second);
+            // Ratings and loved state go through the source write coordinator separately
+            track.setRating(it->second.rating());
+            mergeReloadedTrack(track, it->second, {});
             if(!m_progressOnlyModified || !track.sameDataAs(it->second)) {
                 writer.updateTrack(track);
             }

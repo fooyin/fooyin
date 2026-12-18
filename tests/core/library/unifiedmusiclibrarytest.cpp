@@ -1227,6 +1227,7 @@ public:
 
     using PageReader = std::function<QFuture<LibrarySourcePage>(std::stop_token)>;
     PageReader readPage;
+    LibrarySourcePage reloadPage{page()};
 
     void shutdown() override { }
     std::unique_ptr<LibrarySourceScan> createScan() override
@@ -1248,7 +1249,7 @@ public:
 
     QFuture<LibrarySourcePage> readTracks(const std::vector<QString>&, std::stop_token) override
     {
-        return Utils::makeReadyFuture(page());
+        return Utils::makeReadyFuture(reloadPage);
     }
 
     QFuture<RemoteMedia> resolveMedia(const QString&, std::stop_token) override
@@ -1662,6 +1663,69 @@ TEST_F(UnifiedMusicLibraryTest, SourceRatingsRespectGranularityAndIndependentPen
     ctx.library.updateTrackStats(track, Track::Stat::Rating);
     ASSERT_TRUE(waitForCondition([&] { return current().ratingStars() == 7; }));
     EXPECT_FALSE(source->pendingRating);
+}
+
+TEST_F(UnifiedMusicLibraryTest, SourcePlaybackStatisticsMergeIndependentlyOnRescanAndReload)
+{
+    auto& ctx               = context();
+    const auto registry     = ctx.libraryManager.sourceRegistry();
+    const auto source       = std::make_shared<TestCatalogue>();
+    const auto playbackPage = [](int count, uint64_t lastPlayed) {
+        auto page   = TestCatalogue::page();
+        auto& entry = page.entries.front();
+        entry.loved.reset();
+        entry.track.setPlayCount(count);
+        entry.track.setLastPlayed(lastPlayed);
+        return page;
+    };
+    source->readPage = [playbackPage](std::stop_token) {
+        return Utils::makeReadyFuture(playbackPage(5, 2000));
+    };
+    ASSERT_TRUE(registry->registerProvider(&ctx.libraryManager, {u"playbacktest"_s, u"Test"_s},
+                                           [source](const auto&, const auto&) { return source; }));
+
+    QSignalSpy finished{&ctx.library, &MusicLibrary::scanFinished};
+    const auto added = registry->addSource(u"Test"_s, u"playbacktest"_s, {}, {});
+    ASSERT_TRUE(waitForCondition([&] { return added.isFinished() && !finished.empty(); }));
+    const auto info = ctx.libraryManager.libraryInfo(added.result());
+    ASSERT_TRUE(info);
+    ASSERT_EQ(ctx.library.tracks().size(), 1);
+    auto track         = ctx.library.tracks().front();
+    const auto current = [&] {
+        return ctx.library.trackForId(track.id());
+    };
+    EXPECT_EQ(track.playCount(), 5);
+    EXPECT_EQ(track.lastPlayed(), 2000U);
+    EXPECT_EQ(track.firstPlayed(), 0U);
+
+    track.setFirstPlayed(1000);
+    track.setLastPlayed(3000);
+    track.setPlayCount(6);
+    ctx.library.updateTrackStats(track, Track::Stat::Playcount);
+    ASSERT_TRUE(waitForCondition([&] { return current().playCount() == 6; }));
+
+    const auto rescan = [&] {
+        return ctx.library.rescan(*info);
+    };
+    waitForSuccessfulScan(rescan);
+    EXPECT_EQ(current().playCount(), 6);
+    EXPECT_EQ(current().lastPlayed(), 3000U);
+    EXPECT_EQ(current().firstPlayed(), 1000U);
+
+    ctx.settings.set<Settings::Core::OverwritePlaycountOnReload>(true);
+    source->reloadPage = playbackPage(4, 4000);
+    waitForSuccessfulScan([&] { return ctx.library.scanTracks({current()}); }, ScanRequest::Tracks);
+    EXPECT_EQ(current().playCount(), 6);
+    EXPECT_EQ(current().lastPlayed(), 4000U);
+    EXPECT_EQ(current().firstPlayed(), 1000U);
+
+    source->readPage = [playbackPage](std::stop_token) {
+        return Utils::makeReadyFuture(playbackPage(8, 2500));
+    };
+    waitForSuccessfulScan(rescan);
+    EXPECT_EQ(current().playCount(), 8);
+    EXPECT_EQ(current().lastPlayed(), 4000U);
+    EXPECT_EQ(current().firstPlayed(), 1000U);
 }
 
 TEST_F(UnifiedMusicLibraryTest, SourceWaitsForBatchPublicationBeforeRequestingAnotherPage)
