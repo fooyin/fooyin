@@ -19,6 +19,7 @@
 
 #include "inlinetrackeditors.h"
 
+#include <core/library/musiclibrary.h>
 #include <gui/guisettings.h>
 #include <gui/guiutils.h>
 #include <gui/iconloader.h>
@@ -32,6 +33,23 @@
 using namespace Qt::StringLiterals;
 
 namespace Fooyin {
+void RatingSelection::update(const MusicLibrary* library, QItemSelectionModel* selection, const TrackList& tracks)
+{
+    m_library   = library;
+    m_selection = tracks.size() > 1 ? selection : nullptr;
+    if(m_library && m_selection) {
+        m_steps = m_library->ratingSteps(tracks);
+    }
+}
+
+int RatingSelection::steps(const QModelIndex& index, const Track& track) const
+{
+    if(m_selection && m_selection->isSelected(index)) {
+        return m_steps;
+    }
+    return m_library ? m_library->ratingSteps(track) : 10;
+}
+
 QSize InlineTrackEditors::size(InlineTrackEditor type) const
 {
     if(type == InlineTrackEditor::Love) {
@@ -52,7 +70,8 @@ void InlineTrackEditors::setTrack(const Track& track)
 void InlineTrackEditorHover::update(const QModelIndex& nextIndex, const InlineTrackEditorHit& hit, const QPoint& pos,
                                     const InlineTrackEditors& editors)
 {
-    if(hit.type == InlineTrackEditor::None) {
+    if(hit.type == InlineTrackEditor::None
+       || (hit.type == InlineTrackEditor::Rating && editors.rating.ratingSteps() == 0)) {
         clear();
         return;
     }
@@ -223,7 +242,7 @@ QVariant inlineTrackEditorValue(const InlineTrackEditorHit& hit, const QPoint& p
         return QVariant::fromValue(love);
     }
 
-    if(hit.type != InlineTrackEditor::Rating) {
+    if(hit.type != InlineTrackEditor::Rating || editors.rating.ratingSteps() == 0) {
         return {};
     }
 

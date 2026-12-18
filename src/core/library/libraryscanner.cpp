@@ -51,6 +51,42 @@ Q_LOGGING_CATEGORY(LIB_SCANNER, "fy.scanner")
 constexpr auto ProgressUpdateInterval = 100;
 
 namespace Fooyin {
+namespace {
+struct SourceStats
+{
+    std::optional<bool> loved;
+    std::optional<float> rating;
+};
+
+struct SourceStatsChanges
+{
+    TrackList loved;
+    TrackList ratings;
+
+    void add(const Track& track, const SourceStats& stats)
+    {
+        if(stats.loved && *stats.loved != track.isLoved()) {
+            loved.emplace_back(track).setLoved(*stats.loved);
+        }
+        if(stats.rating && *stats.rating != track.rating()) {
+            ratings.emplace_back(track).setRating(*stats.rating);
+        }
+    }
+
+    void publish(LibraryScanner* scanner, int requestId)
+    {
+        if(!loved.empty()) {
+            Q_EMIT scanner->sourceStatsChanged(requestId, loved, Track::Stat::Loved);
+            loved.clear();
+        }
+        if(!ratings.empty()) {
+            Q_EMIT scanner->sourceStatsChanged(requestId, ratings, Track::Stat::Rating);
+            ratings.clear();
+        }
+    }
+};
+} // namespace
+
 struct LibraryScanner::SourceScan : QObject
 {
     SourceScan(LibraryScanner* scanner, LibrarySourceHandle source, std::stop_token worker)
@@ -80,7 +116,7 @@ struct LibraryScanner::SourceScan : QObject
     std::map<QString, Track> existing;
     std::set<QString> seen;
     std::set<QString> continuations;
-    TrackList lovedChanges;
+    SourceStatsChanges statsChanges;
     int processed{0};
     int previousCount{0};
     bool awaitingCommit{false};
@@ -352,7 +388,7 @@ void LibraryScanner::scanTracks(const TrackList& tracks, const bool onlyModified
 
     TrackList tracksToAdd;
     TrackList tracksToUpdate;
-    TrackList lovedChanges;
+    SourceStatsChanges statsChanges;
     int processedTracks{0};
 
     TrackList cueTracksToReload;
@@ -389,10 +425,9 @@ void LibraryScanner::scanTracks(const TrackList& tracks, const bool onlyModified
 
         const Track input = track.isRemote() ? track : Track{track.filepath(), track.subsong(), track.metadataStore()};
         if(auto metadata = m_audioLoader->loadTrackMetadata(input, token)) {
-            auto& [updatedTrack, loved] = *metadata;
-            if(track.isInDatabase() && loved && *loved != track.isLoved()) {
-                lovedChanges.push_back(track);
-                lovedChanges.back().setLoved(*loved);
+            auto& [updatedTrack, loved, rating] = *metadata;
+            if(track.isInDatabase()) {
+                statsChanges.add(track, {loved, rating});
             }
             updatedTrack.setLibraryId(track.libraryId());
             updatedTrack.setAddedTime(track.addedTime());
@@ -471,9 +506,7 @@ void LibraryScanner::scanTracks(const TrackList& tracks, const bool onlyModified
             }
             if(!tracksToUpdate.empty()) {
                 Q_EMIT scanUpdate(m_requestId, {.addedTracks = {}, .updatedTracks = tracksToUpdate});
-                if(!lovedChanges.empty()) {
-                    Q_EMIT sourceLovedChanged(m_requestId, lovedChanges);
-                }
+                statsChanges.publish(this, m_requestId);
             }
         }
         else {
@@ -687,21 +720,17 @@ void LibraryScanner::processSourceBatch()
         return;
     }
 
-    if(!state.lovedChanges.empty()) {
-        Q_EMIT sourceLovedChanged(m_requestId, state.lovedChanges);
-        state.lovedChanges.clear();
-    }
+    state.statsChanges.publish(this, m_requestId);
 
-    const auto& handle   = state.handle;
-    const bool syncLoved = handle.source->syncLoved();
-    std::map<QString, bool> newLoved;
+    const auto& handle     = state.handle;
+    const bool syncLoved   = handle.source->syncLoved();
+    const bool syncRatings = handle.source->syncRatings();
+    std::map<QString, SourceStats> newStats;
     LibraryScanWriter writer{&m_trackDatabase, [&](const ScanResult& result) {
                                  reportScanUpdate(result);
                                  for(const auto& track : result.addedTracks) {
-                                     if(const auto it = newLoved.find(track.filepath());
-                                        it != newLoved.end() && track.isLoved() != it->second) {
-                                         state.lovedChanges.push_back(track);
-                                         state.lovedChanges.back().setLoved(it->second);
+                                     if(const auto it = newStats.find(track.filepath()); it != newStats.end()) {
+                                         state.statsChanges.add(track, it->second);
                                      }
                                  }
                              }};
@@ -744,16 +773,16 @@ void LibraryScanner::processSourceBatch()
         track.setIsEnabled(true);
         track.generateHash();
 
+        const SourceStats stats{.loved  = syncLoved ? entry.loved : std::nullopt,
+                                .rating = syncRatings ? entry.rating : std::nullopt};
+
         if(it != state.existing.end()) {
             track.setId(it->second.id());
             track.setAddedTime(it->second.addedTime());
             track.setStatisticsKey(it->second.statisticsKey());
             track.setStatisticsRevision(it->second.statisticsRevision());
 
-            if(syncLoved && entry.loved && *entry.loved != it->second.isLoved()) {
-                state.lovedChanges.push_back(it->second);
-                state.lovedChanges.back().setLoved(*entry.loved);
-            }
+            state.statsChanges.add(it->second, stats);
             track.replaceStatistics(it->second, Track::Stat::All);
             track.mergePreservedExtraProperties(it->second);
             if(!m_progressOnlyModified || !track.sameDataAs(it->second)) {
@@ -761,8 +790,8 @@ void LibraryScanner::processSourceBatch()
             }
         }
         else {
-            if(syncLoved && entry.loved) {
-                newLoved.emplace(track.filepath(), *entry.loved);
+            if(stats.loved || stats.rating) {
+                newStats.emplace(track.filepath(), stats);
             }
             track.setId(-1);
             writer.storeTrack(track);
@@ -796,10 +825,7 @@ void LibraryScanner::processSourceBatch()
         return;
     }
 
-    if(!state.lovedChanges.empty()) {
-        Q_EMIT sourceLovedChanged(m_requestId, state.lovedChanges);
-        state.lovedChanges.clear();
-    }
+    state.statsChanges.publish(this, m_requestId);
     Q_EMIT progressChanged(
         makeProgress(state.processed, m_currentLibrary.name, 0, ScanProgress::Phase::Enumerating, state.processed));
 

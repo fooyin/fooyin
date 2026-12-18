@@ -25,13 +25,28 @@
 #include <utils/starrating.h>
 
 #include <QIcon>
+#include <QItemSelectionModel>
 #include <QPersistentModelIndex>
+#include <QPointer>
 
 class QPainter;
 class QStyleOptionViewItem;
 
 namespace Fooyin {
 class SettingsManager;
+class MusicLibrary;
+
+class RatingSelection
+{
+public:
+    void update(const MusicLibrary* library, QItemSelectionModel* selection, const TrackList& tracks);
+    [[nodiscard]] int steps(const QModelIndex& index, const Track& track) const;
+
+private:
+    const MusicLibrary* m_library{nullptr};
+    QPointer<QItemSelectionModel> m_selection;
+    int m_steps{10};
+};
 
 constexpr auto InlineLoveEditorMarker   = u'\uE001';
 constexpr auto InlineRatingEditorMarker = u'\uE002';

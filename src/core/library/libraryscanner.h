@@ -72,7 +72,7 @@ public:
                     bool onlyModified, const LibraryScanConfig& config, std::stop_token token, int requestId);
 
 Q_SIGNALS:
-    void sourceLovedChanged(int requestId, const Fooyin::TrackList& tracks);
+    void sourceStatsChanged(int requestId, const Fooyin::TrackList& tracks, Fooyin::Track::Stats stats);
     void scanFinished(int requestId);
     void scanFailed(int requestId, const QString& error);
     void progressChanged(const Fooyin::ScanProgress& progress);

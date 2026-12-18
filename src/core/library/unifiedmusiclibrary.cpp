@@ -48,6 +48,7 @@
 #include <QPointer>
 #include <QPromise>
 
+#include <cmath>
 #include <deque>
 #include <functional>
 #include <limits>
@@ -338,8 +339,8 @@ UnifiedMusicLibraryPrivate::UnifiedMusicLibraryPrivate(UnifiedMusicLibrary* self
 {
     m_libraryManager->setSourceScanCanceller([this](int id) { return m_scans.cancelLibraryScans(id); });
 
-    QObject::connect(&m_scans, &LibraryScanCoordinator::sourceLovedChanged, &m_writes,
-                     &LibraryWriteCoordinator::applySourceLovedChanges);
+    QObject::connect(&m_scans, &LibraryScanCoordinator::sourceStatsChanged, &m_writes,
+                     &LibraryWriteCoordinator::applySourceStatsChanges);
     QObject::connect(&m_scans, &LibraryScanCoordinator::scanFinished, self, [this] { tryStartStatistics(); });
     QObject::connect(&m_writes, &LibraryWriteCoordinator::writesFinished, self, [this] { tryStartStatistics(); });
     QObject::connect(m_libraryManager, &LibraryManager::librariesChanged, m_self,
@@ -1096,7 +1097,7 @@ UnifiedMusicLibrary::UnifiedMusicLibrary(LibraryManager* libraryManager, DbConne
                                          std::shared_ptr<AudioLoader> audioLoader,
                                          std::shared_ptr<RemoteIoService> remoteIo, SettingsManager* settings,
                                          QObject* parent)
-    : MusicLibrary{parent}
+    : MusicLibrary{libraryManager->sourceRegistry(), parent}
     , p{std::make_unique<UnifiedMusicLibraryPrivate>(this, libraryManager, std::move(dbPool), std::move(playlistLoader),
                                                      std::move(audioLoader), std::move(remoteIo), settings)}
 {
@@ -1342,15 +1343,42 @@ PendingTrackCoverProvider* UnifiedMusicLibrary::pendingTrackCoverProvider() cons
 
 void UnifiedMusicLibrary::updateTrackStats(const TrackList& tracks, Track::Stats stats)
 {
-    if(stats.testFlag(Track::Stat::Loved)) {
-        const auto registry = p->m_libraryManager->sourceRegistry();
-        for(const auto& track : tracks) {
-            if(const auto item = registry->item(track); item && item->source->syncLoved()) {
+    if(!(stats & (Track::Stat::Loved | Track::Stat::Rating))) {
+        p->m_writes.saveUpdatedTrackStats(tracks, stats);
+        return;
+    }
+
+    const auto registry = p->m_libraryManager->sourceRegistry();
+
+    TrackList updates;
+    updates.reserve(tracks.size());
+    for(auto track : tracks) {
+        if(const auto item = registry->item(track)) {
+            if(stats.testFlag(Track::Stat::Loved) && item->source->syncLoved()) {
                 item->source->setLoved(item->id, track.isLoved());
             }
+            if(stats.testFlag(Track::Stat::Rating) && item->source->syncRatings()) {
+                const auto [steps, writable] = item->source->ratingCapabilities();
+                if(steps > 0 && !writable) {
+                    if(const auto other = stats & ~Track::Stats{Track::Stat::Rating}) {
+                        p->m_writes.saveUpdatedTrackStats({track}, other);
+                    }
+                    continue;
+                }
+                if(steps > 0) {
+                    if(track.rating() > 0) {
+                        const auto ratingSteps = static_cast<float>(steps);
+                        track.setRating(std::max(1.0F, std::round(track.rating() * ratingSteps)) / ratingSteps);
+                    }
+                    item->source->setRating(item->id, track.rating());
+                }
+            }
         }
+        updates.push_back(std::move(track));
     }
-    p->m_writes.saveUpdatedTrackStats(tracks, stats);
+    if(!updates.empty()) {
+        p->m_writes.saveUpdatedTrackStats(updates, stats);
+    }
 }
 
 void UnifiedMusicLibrary::updateTrackStats(const Track& track, Track::Stats stats)

@@ -195,31 +195,34 @@ PendingTrackCoverProvider* LibraryWriteCoordinator::pendingTrackCoverProvider()
     return &m_pending;
 }
 
-void LibraryWriteCoordinator::applySourceLovedChanges(const TrackList& tracks)
+void LibraryWriteCoordinator::applySourceStatsChanges(const TrackList& tracks, Track::Stats stats)
 {
     TrackList changes;
 
     for(const auto& track : tracks) {
         const auto item = m_sourceRegistry->item(track);
-        if(!item || !item->source->syncLoved()) {
+        if(!item) {
             continue;
         }
 
         const auto pending = m_pendingTrackStats.find(QString::number(track.id()));
-        if((pending != m_pendingTrackStats.end() && pending->second.stats.testFlag(Track::Stat::Loved))
-           || item->source->hasPendingLovedChange(item->id)) {
+        if((pending != m_pendingTrackStats.end() && (pending->second.stats & stats))
+           || (stats.testFlag(Track::Stat::Loved)
+               && (!item->source->syncLoved() || item->source->hasPendingLovedChange(item->id)))
+           || (stats.testFlag(Track::Stat::Rating)
+               && (!item->source->syncRatings() || item->source->hasPendingRatingChange(item->id)))) {
             continue;
         }
 
         const Track current = m_library->trackForId(track.id());
-        if(current.isValid() && current.filepath() == track.filepath() && current.isLoved() != track.isLoved()
+        if(current.isValid() && current.filepath() == track.filepath()
            && current.statisticsRevision() == track.statisticsRevision()) {
             changes.push_back(track);
         }
     }
 
     if(!changes.empty()) {
-        saveUpdatedTrackStats(changes, Track::Stat::Loved);
+        saveUpdatedTrackStats(changes, stats);
     }
 }
 

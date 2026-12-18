@@ -463,8 +463,11 @@ void PlaylistView::mousePressEvent(QMouseEvent* event)
 
     if(column == m_ratingColumn) {
         const auto starRating = index.data().value<StarRating>();
-        const auto align      = static_cast<Qt::Alignment>(index.data(Qt::TextAlignmentRole).toInt());
-        const auto rating     = StarEditor::ratingAtPosition(
+        if(starRating.ratingSteps() == 0) {
+            return;
+        }
+        const auto align  = static_cast<Qt::Alignment>(index.data(Qt::TextAlignmentRole).toInt());
+        const auto rating = StarEditor::ratingAtPosition(
             event->pos(), StarDelegate::contentRect(visualRect(index), viewport()), starRating, align);
 
         auto modelRating{starRating};
@@ -812,8 +815,11 @@ QModelIndexList PlaylistView::selectedTrackRows() const
 
 void PlaylistView::editTrackStat(const QModelIndex& index, const QVariant& value, Track::Stat stat)
 {
-    QModelIndexList indexes;
+    if(!value.isValid()) {
+        return;
+    }
 
+    QModelIndexList indexes;
     if(selectedIndexes().contains(index)) {
         const auto selectedRows = selectedTrackRows();
         for(const QModelIndex& selectedIndex : selectedRows) {

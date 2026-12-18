@@ -56,7 +56,7 @@ TagEditorPanel::TagEditorPanel(ActionManager* actionManager, TagEditorFieldRegis
     , m_audioLoader{std::move(audioLoader)}
     , m_selectionController{selectionController}
     , m_settings{settings}
-    , m_editor{new TagEditorEditor(actionManager, registry, m_audioLoader, settings, this)}
+    , m_editor{new TagEditorEditor(actionManager, registry, m_audioLoader, library, settings, this)}
     , m_applyButton{new QPushButton(tr("Apply"), this)}
 {
     setObjectName(TagEditorPanel::name());

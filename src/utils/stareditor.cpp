@@ -23,6 +23,9 @@
 #include <QKeyEvent>
 #include <QPainter>
 
+#include <algorithm>
+#include <cmath>
+
 namespace Fooyin {
 StarEditor::StarEditor(Qt::Alignment align, QWidget* parent)
     : QWidget{parent}
@@ -54,8 +57,10 @@ float StarEditor::ratingAtPosition(const QPoint& pos, const QRect& rect, const S
 {
     const bool vertical     = rating.orientation() == Qt::Vertical;
     const auto ratingLength = static_cast<float>(vertical ? rating.sizeHint().height() : rating.sizeHint().width());
-    const auto maxStars     = static_cast<float>(rating.maxStarCount());
-    const auto starLength   = ratingLength / maxStars;
+    const auto steps        = static_cast<float>(rating.ratingSteps());
+    if(steps == 0 || ratingLength <= 0) {
+        return rating.rating();
+    }
 
     const auto rectStart  = static_cast<float>(vertical ? rect.y() : rect.x());
     const auto rectLength = static_cast<float>(vertical ? rect.height() : rect.width());
@@ -77,12 +82,8 @@ float StarEditor::ratingAtPosition(const QPoint& pos, const QRect& rect, const S
         return 0;
     }
 
-    float starIndex = position / starLength;
-    starIndex       = std::clamp(starIndex, 0.0F, maxStars);
-
-    const float halfStarRating = std::round(starIndex * 2) / 2;
-
-    return halfStarRating / maxStars;
+    const float fraction = std::clamp(position / ratingLength, 0.0F, 1.0F);
+    return std::round(fraction * steps) / steps;
 }
 
 QSize StarEditor::sizeHint() const
@@ -133,23 +134,17 @@ void StarEditor::mouseReleaseEvent(QMouseEvent* /*event*/)
 
 void StarEditor::keyPressEvent(QKeyEvent* event)
 {
-    const float rating = m_rating.rating();
-    const int key      = event->key();
-
+    const int key = event->key();
     if(key == Qt::Key_Return || key == Qt::Key_Enter || key == Qt::Key_Escape) {
         Q_EMIT editingFinished();
     }
-    else if(key == Qt::Key_Left) {
-        if(rating > 0) {
-            m_rating.setRating(rating - 0.1F);
-            update();
-        }
+    else if(key == Qt::Key_Left || key == Qt::Key_Right) {
+        m_rating.setRating(m_rating.steppedRating(key == Qt::Key_Left ? -1 : 1));
+        update();
     }
-    else if(key == Qt::Key_Right) {
-        if(rating < static_cast<float>(m_rating.maxStarCount())) {
-            m_rating.setRating(rating + 0.1F);
-            update();
-        }
+    else if((key == Qt::Key_Delete || key == Qt::Key_0) && m_rating.ratingSteps() > 0) {
+        m_rating.setRating(0);
+        update();
     }
     else {
         QWidget::keyPressEvent(event);

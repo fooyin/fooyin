@@ -179,9 +179,12 @@ void TagEditorView::mousePressEvent(QMouseEvent* event)
         }
 
         if(index.data().canConvert<StarRating>()) {
-            auto starRating   = qvariant_cast<StarRating>(index.data());
+            auto starRating = qvariant_cast<StarRating>(index.data());
+            if(starRating.ratingSteps() == 0) {
+                return;
+            }
             const auto rating = StarEditor::ratingAtPosition(
-                event->pos(), m_starDelegate->contentRect(visualRect(index), viewport()), starRating);
+                event->pos(), StarDelegate::contentRect(visualRect(index), viewport()), starRating);
             starRating.setRating(rating);
 
             model()->setData(index, QVariant::fromValue(starRating));

@@ -45,6 +45,23 @@ bool LibrarySource::syncLoved() const
     return false;
 }
 
+LibrarySourceRating LibrarySource::ratingCapabilities() const
+{
+    return {};
+}
+
+bool LibrarySource::syncRatings() const
+{
+    return false;
+}
+
+bool LibrarySource::hasPendingRatingChange(const QString& /*id*/) const
+{
+    return false;
+}
+
+void LibrarySource::setRating(const QString& /*id*/, float /*rating*/) { }
+
 bool LibrarySource::canWriteMetadata(const QString& /*id*/) const
 {
     return false;
