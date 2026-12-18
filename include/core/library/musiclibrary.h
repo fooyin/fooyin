@@ -215,6 +215,8 @@ public:
     [[nodiscard]] int ratingSteps(const Track& track) const;
     //! Returns the finest rating granularity shared by the selection.
     [[nodiscard]] int ratingSteps(const TrackList& tracks) const;
+    //! Returns the statistics that may be edited locally or sent to the source.
+    [[nodiscard]] Track::Stats writableStats(const Track& track) const;
 
     /** Updates the track @p track in the library.  */
     virtual void updateTrack(const Track& track) = 0;
@@ -272,6 +274,7 @@ Q_SIGNALS:
     void tracksUpdated(const Fooyin::TrackList& tracks);
     /** Emitted after changed playback statistics have been committed to the database and library. */
     void tracksStatsChanged(const Fooyin::TrackList& tracks, Fooyin::Track::Stats stats);
+    void sourceWriteFailed(const QString& message);
     void tracksDeleted(const Fooyin::TrackList& tracks);
     void tracksSorted(const Fooyin::TrackList& tracks);
 

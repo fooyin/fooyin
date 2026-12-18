@@ -162,10 +162,14 @@ void MusicLibrary::clearActiveLibraryFilters()
 int MusicLibrary::ratingSteps(const Track& track) const
 {
     if(const auto registry = p->m_sources.lock()) {
-        if(const auto item = registry->item(track); item && item->source->syncRatings()) {
-            if(const auto capabilities = item->source->ratingCapabilities(); capabilities.steps > 0) {
-                return capabilities.writable ? capabilities.steps : 0;
+        if(const auto item = registry->item(track)) {
+            const auto capabilities = item->source->statistics();
+            if(capabilities.synchronised.testFlag(Track::Stat::Rating)) {
+                return capabilities.editable().testFlag(Track::Stat::Rating) ? capabilities.ratingSteps : 0;
             }
+        }
+        else if(isLibrarySourcePath(track.filepath())) {
+            return 0;
         }
     }
     return 10;
@@ -182,6 +186,20 @@ int MusicLibrary::ratingSteps(const TrackList& tracks) const
         steps = std::gcd(steps, count);
     }
     return steps;
+}
+
+Track::Stats MusicLibrary::writableStats(const Track& track) const
+{
+    if(const auto registry = p->m_sources.lock()) {
+        if(const auto item = registry->item(track)) {
+            const auto capabilities = item->source->statistics();
+            return capabilities.editable();
+        }
+        if(isLibrarySourcePath(track.filepath())) {
+            return Track::Stat::Playcount;
+        }
+    }
+    return Track::Stat::All;
 }
 
 QFuture<PlaybackStatisticsResult> MusicLibrary::managePlaybackStatistics(const PlaybackStatisticsRequest& request)

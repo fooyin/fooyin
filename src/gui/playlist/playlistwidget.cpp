@@ -1167,7 +1167,7 @@ PlaylistWidget::PlaylistWidget(ActionManager* actionManager, PlaylistInteractor*
     m_header->setDefaultAlignment(Qt::AlignLeft | Qt::AlignVCenter);
 
     m_playlistView->setModel(m_model);
-    m_model->setRatingSelection(m_playlistView->selectionModel(), {});
+    m_model->setInlineEditorSelection(m_playlistView->selectionModel(), {});
     m_playlistView->setHeader(m_header);
     m_playlistView->setItemDelegate(m_delgate);
 

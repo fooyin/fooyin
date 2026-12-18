@@ -48,7 +48,6 @@
 #include <QPointer>
 #include <QPromise>
 
-#include <cmath>
 #include <deque>
 #include <functional>
 #include <limits>
@@ -1343,42 +1342,7 @@ PendingTrackCoverProvider* UnifiedMusicLibrary::pendingTrackCoverProvider() cons
 
 void UnifiedMusicLibrary::updateTrackStats(const TrackList& tracks, Track::Stats stats)
 {
-    if(!(stats & (Track::Stat::Loved | Track::Stat::Rating))) {
-        p->m_writes.saveUpdatedTrackStats(tracks, stats);
-        return;
-    }
-
-    const auto registry = p->m_libraryManager->sourceRegistry();
-
-    TrackList updates;
-    updates.reserve(tracks.size());
-    for(auto track : tracks) {
-        if(const auto item = registry->item(track)) {
-            if(stats.testFlag(Track::Stat::Loved) && item->source->syncLoved()) {
-                item->source->setLoved(item->id, track.isLoved());
-            }
-            if(stats.testFlag(Track::Stat::Rating) && item->source->syncRatings()) {
-                const auto [steps, writable] = item->source->ratingCapabilities();
-                if(steps > 0 && !writable) {
-                    if(const auto other = stats & ~Track::Stats{Track::Stat::Rating}) {
-                        p->m_writes.saveUpdatedTrackStats({track}, other);
-                    }
-                    continue;
-                }
-                if(steps > 0) {
-                    if(track.rating() > 0) {
-                        const auto ratingSteps = static_cast<float>(steps);
-                        track.setRating(std::max(1.0F, std::round(track.rating() * ratingSteps)) / ratingSteps);
-                    }
-                    item->source->setRating(item->id, track.rating());
-                }
-            }
-        }
-        updates.push_back(std::move(track));
-    }
-    if(!updates.empty()) {
-        p->m_writes.saveUpdatedTrackStats(updates, stats);
-    }
+    p->m_writes.editTrackStats(tracks, stats);
 }
 
 void UnifiedMusicLibrary::updateTrackStats(const Track& track, Track::Stats stats)

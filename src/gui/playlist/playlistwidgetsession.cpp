@@ -126,7 +126,7 @@ void PlaylistWidgetSession::selectionChanged(PlaylistWidgetSessionHost& host)
         }
     }
 
-    host.playlistModel()->setRatingSelection(host.playlistView()->selectionModel(), tracks);
+    host.playlistModel()->setInlineEditorSelection(host.playlistView()->selectionModel(), tracks);
     auto selection = this->selection(host.playlistController()->currentPlaylist(), tracks, trackIndexes, firstTrack);
     if(firstTrack.isValid()) {
         const auto primaryIndex = std::ranges::find_if(indexes, [&firstTrack](const QModelIndex& index) {

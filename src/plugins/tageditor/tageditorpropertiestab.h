@@ -19,6 +19,8 @@
 
 #pragma once
 
+#include "tageditoreditor.h"
+
 #include <gui/propertiesdialog.h>
 
 #include <QPointer>
@@ -32,7 +34,6 @@ class MusicLibrary;
 class SettingsManager;
 
 namespace TagEditor {
-class TagEditorEditor;
 class TagEditorFieldRegistry;
 struct FillValuesResult;
 
@@ -53,12 +54,8 @@ public:
     void setTrackScope(const TrackList& tracks) override;
     [[nodiscard]] bool hasPendingScopeChanges() const override;
     bool commitPendingChanges() override;
-    void apply() override;
+    bool apply() override;
     void updateTracks(const TrackList& tracks) override;
-
-Q_SIGNALS:
-    void trackMetadataChanged(const Fooyin::TrackList& tracks);
-    void trackStatsChanged(const Fooyin::TrackList& tracks, Fooyin::Track::Stats stats);
 
 private:
     void autoFillValues();
@@ -75,10 +72,8 @@ private:
     SettingsManager* m_settings;
     PropertiesDialogSession* m_session;
     TrackList m_tracks;
-    TrackList m_pendingTracks;
+    TagEdits m_pending;
     int m_activeTrackIndex;
-    bool m_hasPendingMetadataChanges;
-    Track::Stats m_pendingStats;
     QPointer<QDialog> m_fillDialog;
     TagEditorEditor* m_editor;
 };

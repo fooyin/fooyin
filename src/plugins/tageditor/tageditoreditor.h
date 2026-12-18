@@ -22,6 +22,7 @@
 #include "tageditorfield.h"
 #include "tageditorpopulator.h"
 
+#include <core/library/musiclibrary.h>
 #include <core/track.h>
 
 #include <QBasicTimer>
@@ -29,11 +30,12 @@
 #include <QThread>
 #include <QWidget>
 
+#include <map>
+
 class QComboBox;
 
 namespace Fooyin {
 class AudioLoader;
-class MusicLibrary;
 class ActionManager;
 class AutoHeaderView;
 class HeartDelegate;
@@ -48,6 +50,14 @@ class TagEditorAutocompleteDelegate;
 class TagEditorModel;
 class TagEditorView;
 struct FillValuesResult;
+
+struct TagEdit
+{
+    Track track;
+    bool metadata{false};
+    Track::Stats stats;
+};
+using TagEdits = std::map<QString, TagEdit>;
 
 class TagEditorEditor : public QWidget
 {
@@ -67,6 +77,8 @@ public:
     [[nodiscard]] Track::Stats changedStats() const;
     [[nodiscard]] TrackList tracks() const;
     TrackList applyChanges();
+    bool confirmChanges(const TagEdits& edits);
+    void submit(const TagEdits& edits);
 
     void addTool(QWidget* widget);
 
@@ -76,6 +88,7 @@ protected:
     void timerEvent(QTimerEvent* event) override;
 
 Q_SIGNALS:
+    void writeRequestStarted(Fooyin::WriteRequest request);
     void pendingChangesStateChanged();
     void autoFillValuesRequested();
     void saveAvailabilityChanged(bool available);

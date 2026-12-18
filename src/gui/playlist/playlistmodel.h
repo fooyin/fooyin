@@ -139,7 +139,7 @@ public:
 
     [[nodiscard]] Qt::Alignment columnAlignment(int column) const;
     void changeColumnAlignment(int column, Qt::Alignment alignment);
-    void setRatingSelection(QItemSelectionModel* selection, const TrackList& tracks);
+    void setInlineEditorSelection(QItemSelectionModel* selection, const TrackList& tracks);
     void resetColumnAlignment(int column);
     void resetColumnAlignments();
 
@@ -318,7 +318,7 @@ private:
 
     AudioLoader* m_audioLoader;
     MusicLibrary* m_library;
-    RatingSelection m_ratingSelection;
+    InlineEditorSelection m_inlineEditorSelection;
     PlayerController* m_playerController;
     ScriptContextService* m_scriptContext;
     SettingsManager* m_settings;

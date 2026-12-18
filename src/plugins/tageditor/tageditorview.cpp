@@ -147,7 +147,8 @@ void TagEditorView::mouseMoveEvent(QMouseEvent* event)
 {
     if(m_starDelegate) {
         const QModelIndex index = indexAt(event->pos());
-        if(index.isValid() && index.row() == m_ratingRow && index.column() == 1) {
+        if(index.isValid() && index.row() == m_ratingRow && index.column() == 1
+           && index.flags().testFlag(Qt::ItemIsEditable)) {
             ratingHoverIn(index, event->pos());
         }
         else if(m_starDelegate->hoveredIndex().isValid()) {
@@ -157,7 +158,8 @@ void TagEditorView::mouseMoveEvent(QMouseEvent* event)
 
     if(m_heartDelegate) {
         const QModelIndex index = indexAt(event->pos());
-        if(index.isValid() && index.row() == m_lovedRow && index.column() == 1) {
+        if(index.isValid() && index.row() == m_lovedRow && index.column() == 1
+           && index.flags().testFlag(Qt::ItemIsEditable)) {
             lovedHoverIn(index);
         }
         else if(m_heartDelegate->hoveredIndex().isValid()) {
@@ -173,7 +175,7 @@ void TagEditorView::mousePressEvent(QMouseEvent* event)
     const QModelIndex index = indexAt(event->pos());
 
     if(event->button() == Qt::LeftButton) {
-        if(!index.isValid() || index.column() != 1) {
+        if(!index.isValid() || index.column() != 1 || !index.flags().testFlag(Qt::ItemIsEditable)) {
             ExtendableTableView::mousePressEvent(event);
             return;
         }

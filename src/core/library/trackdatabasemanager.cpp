@@ -390,6 +390,7 @@ void TrackDatabaseManager::updateTrackStats(const std::vector<TrackStatsBatch>& 
 
     TrackList tracksUpdated;
     Track::Stats updatedStats;
+    bool sourceSaveFailed{false};
 
     for(const auto& batch : batches) {
         if(!mayRun()) {
@@ -397,6 +398,7 @@ void TrackDatabaseManager::updateTrackStats(const std::vector<TrackStatsBatch>& 
         }
 
         auto result = writeTrackStats(batch);
+        sourceSaveFailed |= result.sourceSaveFailed;
         if(!result.tracks.empty()) {
             updatedStats |= batch.stats;
             std::ranges::move(result.tracks, std::back_inserter(tracksUpdated));
@@ -430,6 +432,9 @@ void TrackDatabaseManager::updateTrackStats(const std::vector<TrackStatsBatch>& 
         }
 
         Q_EMIT updatedTracksStats(tracksUpdated, updatedStats);
+    }
+    if(sourceSaveFailed) {
+        Q_EMIT sourceStatsSaveFailed();
     }
 
     setState(Idle);
@@ -535,6 +540,7 @@ TrackDatabaseManager::TrackStatsWriteResult TrackDatabaseManager::writeTrackStat
             }
         }
         else if(!m_trackDatabase.refreshStaleStatistics(updatedTrack)) {
+            result.sourceSaveFailed |= isLibrarySourcePath(track.filepath());
             continue;
         }
 
@@ -586,6 +592,7 @@ TrackDatabaseManager::TrackStatsWriteResult TrackDatabaseManager::writeTrackStat
             result.tracks.push_back(updatedTrack);
         }
         else {
+            result.sourceSaveFailed |= !batch.statisticsCommitted && isLibrarySourcePath(track.filepath());
             qCWarning(TRK_DBMAN) << "Failed to update track playback statistics:" << updatedTrack.filepath();
         }
     }

@@ -28,12 +28,14 @@
 #include <QThread>
 
 #include <functional>
+#include <map>
 #include <memory>
 #include <optional>
 #include <stop_token>
 #include <unordered_map>
 
 namespace Fooyin {
+struct LibrarySourceItem;
 class LibrarySourceRegistry;
 class TrackDatabaseManager;
 class SettingsManager;
@@ -57,6 +59,7 @@ public:
 
     [[nodiscard]] PendingTrackCoverProvider* pendingTrackCoverProvider();
 
+    void editTrackStats(const TrackList& tracks, Track::Stats stats);
     void applySourceStatsChanges(const TrackList& tracks, Track::Stats stats);
 
     [[nodiscard]] Track::Stats configuredFileTagStats() const;
@@ -94,6 +97,14 @@ private:
         Track::Stats stats;
     };
 
+    struct SourceEdit
+    {
+        Track confirmed;
+        std::stop_token cancellation;
+        uint64_t revision{0};
+        uint64_t confirmedRevision{0};
+    };
+
     struct WriteOperation
     {
         std::stop_source stopSource;
@@ -112,6 +123,8 @@ private:
     void finishWriteOperation(int operationId, int succeeded, int failed, bool cancelled);
     void cancelWriteOperations();
 
+    void queueTrackStats(const Track& track, Track::Stats stats);
+    void sendSourceEdit(const LibrarySourceItem& item, const Track& track, Track::Stat field);
     void postDatabaseTask(std::function<void()> task);
     [[nodiscard]] Track applyTrackStatsUpdate(const PendingTrackStatsUpdate& pendingUpdate) const;
     void flushTrackStatsUpdates();
@@ -129,6 +142,9 @@ private:
     std::optional<Track::Stats> m_statsFileTagStats;
     std::vector<std::function<void()>> m_deferredDatabaseTasks;
     std::unordered_map<QString, PendingTrackStatsUpdate> m_pendingTrackStats;
+    std::map<std::pair<QString, Track::Stat>, SourceEdit> m_sourceEdits;
+    uint64_t m_nextSourceEdit{0};
+    uint64_t m_flushedSourceEdit{0};
     int m_nextWriteOperationId{0};
     std::unordered_map<int, WriteOperation> m_writeOperations;
 };

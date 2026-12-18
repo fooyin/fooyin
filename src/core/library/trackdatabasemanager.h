@@ -67,6 +67,7 @@ Q_SIGNALS:
     void updatedTracks(const Fooyin::TrackList& tracks);
     void updatedTracksFileProperties(const Fooyin::TrackList& tracks);
     void availabilityChecked(const Fooyin::TrackList& tracks);
+    void sourceStatsSaveFailed();
     void updatedTracksStats(const Fooyin::TrackList& tracks, Fooyin::Track::Stats stats);
     void removedTracks(const Fooyin::TrackList& tracks);
     void trackWriteCompleted(int operationId, const Fooyin::TrackList& tracks, int failed, bool cancelled);
@@ -100,6 +101,7 @@ private:
     {
         TrackList tracks;
         int failedTagWrites{0};
+        bool sourceSaveFailed{false};
     };
     TrackStatsWriteResult writeTrackStats(const TrackStatsBatch& batch);
 

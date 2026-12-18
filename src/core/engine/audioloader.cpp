@@ -924,10 +924,13 @@ std::optional<LoadedTrackMetadata> AudioLoader::loadTrackMetadata(const Track& t
         metadata.track.setFilePath(track.filepath());
         metadata.track.setMetadataStore(track.metadataStore());
         metadata.track.setMetadataWasRead(true);
-        if(item->source->syncLoved()) {
+
+        const auto statsInfo = item->source->statistics();
+        const auto imported  = statsInfo.readable & statsInfo.synchronised;
+        if(imported.testFlag(Track::Stat::Loved)) {
             metadata.loved = entry.loved;
         }
-        if(item->source->syncRatings()) {
+        if(imported.testFlag(Track::Stat::Rating)) {
             metadata.rating = entry.rating;
         }
         return metadata;
@@ -1041,7 +1044,8 @@ bool AudioLoader::writeTrackMetadata(const Track& track, AudioReader::WriteOptio
         }
         const auto written = waitForLibrarySource(item->source->writeMetadata(item->id, track, item->cancellation),
                                                   item->cancellation);
-        return written.value_or(false) && !item->cancellation.stop_requested();
+        return written && written->status == LibrarySourceWriteResult::Status::Success
+            && !item->cancellation.stop_requested();
     }
     if(isLibrarySourcePath(track.filepath())) {
         return false;

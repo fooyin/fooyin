@@ -80,7 +80,8 @@ public:
     [[nodiscard]] virtual bool canApply() const;
 
     virtual void load();
-    virtual void apply();
+    //! Return false to retain the staged edits and keep the dialog open.
+    virtual bool apply();
     virtual void finish();
 
     virtual void setSession(PropertiesDialogSession* session);

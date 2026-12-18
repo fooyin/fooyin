@@ -29,7 +29,7 @@
 #include <core/constants.h>
 #include <core/coresettings.h>
 #include <core/engine/audioloader.h>
-#include <core/library/musiclibrary.h>
+#include <core/library/librarysource.h>
 #include <core/playlist/cuemetadata.h>
 #include <gui/widgets/autoheaderview.h>
 #include <gui/widgets/multilinedelegate.h>
@@ -40,16 +40,20 @@
 #include <utils/settings/settingsmanager.h>
 #include <utils/stardelegate.h>
 
+#include <QCheckBox>
 #include <QComboBox>
 #include <QHBoxLayout>
 #include <QHeaderView>
 #include <QLabel>
 #include <QMenu>
+#include <QMessageBox>
 #include <QSignalBlocker>
 #include <QStandardItemModel>
 #include <QTimer>
 #include <QTimerEvent>
 #include <QVBoxLayout>
+
+#include <ranges>
 
 using namespace Qt::StringLiterals;
 
@@ -170,7 +174,9 @@ void TagEditorEditor::setTracks(const TrackList& tracks)
         m_cueDestination->setCurrentIndex(0);
     }
 
-    m_model->setRatingSteps(m_library->ratingSteps(tracks));
+    const bool loveWritable = std::ranges::all_of(
+        tracks, [this](const Track& track) { return m_library->writableStats(track).testFlag(Track::Stat::Loved); });
+    m_model->setStatCapabilities(m_library->ratingSteps(tracks), loveWritable);
     m_tracks = tracks;
     for(auto& track : m_tracks) {
         CueMetadataIO::setEditDestination(track, CueEditDestination::Automatic);
@@ -231,6 +237,73 @@ TrackList TagEditorEditor::applyChanges()
     m_model->applyChanges();
     updatePendingScopeState();
     return m_model->tracks();
+}
+
+bool TagEditorEditor::confirmChanges(const TagEdits& edits)
+{
+    static constexpr auto DontAskAgain = "TagEditor/DontAskAgain";
+
+    const bool overwrite = std::ranges::any_of(edits, [](const auto& entry) {
+        return entry.second.metadata
+            && !(entry.second.track.isDatabaseOnlyMetadata() && entry.second.track.isInDatabase());
+    });
+    if(overwrite && !m_settings->fileValue(DontAskAgain).toBool()) {
+        QMessageBox message;
+        message.setIcon(QMessageBox::Warning);
+        message.setText(tr("Are you sure?"));
+        message.setInformativeText(tr("The selected tracks’ metadata will be overwritten."));
+
+        auto* dontAskAgain = new QCheckBox(tr("Don’t ask again"), &message);
+        message.setCheckBox(dontAskAgain);
+
+        message.setStandardButtons(QMessageBox::Yes | QMessageBox::No);
+        message.setDefaultButton(QMessageBox::No);
+
+        if(message.exec() != QMessageBox::Yes) {
+            return false;
+        }
+        if(dontAskAgain->isChecked()) {
+            m_settings->fileSet(DontAskAgain, true);
+        }
+    }
+
+    // The source may have changed while the dialog was open
+    for(const auto& edit : edits | std::views::values) {
+        const auto& track = edit.track;
+        if((edit.stats & m_library->writableStats(track)) != edit.stats
+           || (edit.metadata && !track.isMetadataEditable(m_audioLoader->canWriteMetadata(track)))) {
+            QMessageBox::warning(this, tr("Tag Editor"), tr("Some of the selected fields are no longer writable."));
+            return false;
+        }
+    }
+    return true;
+}
+
+void TagEditorEditor::submit(const TagEdits& edits)
+{
+    TrackList metadata;
+    std::map<Track::Stats, TrackList> statistics;
+    for(const auto& edit : edits | std::views::values) {
+        const auto& track = edit.track;
+        const bool source = isLibrarySourcePath(track.filepath());
+        if(edit.metadata) {
+            auto& updated = metadata.emplace_back(track);
+            // Source statistics are written independently of the metadata request
+            if(source && track.isInDatabase()) {
+                updated.replaceStatistics(m_library->trackForId(track.id()), Track::Stat::All);
+            }
+        }
+        if(edit.stats && (source || !edit.metadata)) {
+            statistics[edit.stats].push_back(track);
+        }
+    }
+
+    if(!metadata.empty()) {
+        Q_EMIT writeRequestStarted(m_library->writeTrackMetadata(metadata));
+    }
+    for(const auto& [stats, tracks] : statistics) {
+        m_library->updateTrackStats(tracks, stats);
+    }
 }
 
 void TagEditorEditor::addTool(QWidget* widget)
