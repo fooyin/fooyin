@@ -722,9 +722,9 @@ void LibraryScanner::processSourceBatch()
 
     state.statsChanges.publish(this, m_requestId);
 
-    const auto& handle     = state.handle;
-    const bool syncLoved   = handle.source->syncLoved();
-    const bool syncRatings = handle.source->syncRatings();
+    const auto& handle   = state.handle;
+    const auto statsInfo = handle.source->statistics();
+    const auto imported  = statsInfo.readable & statsInfo.synchronised;
     std::map<QString, SourceStats> newStats;
     LibraryScanWriter writer{&m_trackDatabase, [&](const ScanResult& result) {
                                  reportScanUpdate(result);
@@ -773,8 +773,8 @@ void LibraryScanner::processSourceBatch()
         track.setIsEnabled(true);
         track.generateHash();
 
-        const SourceStats stats{.loved  = syncLoved ? entry.loved : std::nullopt,
-                                .rating = syncRatings ? entry.rating : std::nullopt};
+        const SourceStats stats{.loved  = imported.testFlag(Track::Stat::Loved) ? entry.loved : std::nullopt,
+                                .rating = imported.testFlag(Track::Stat::Rating) ? entry.rating : std::nullopt};
 
         if(it != state.existing.end()) {
             track.setId(it->second.id());

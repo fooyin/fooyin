@@ -1261,19 +1261,37 @@ public:
         return Utils::makeReadyFuture(RemoteMedia{});
     }
 
-    void setLoved(const QString&, bool) override
+    LibrarySourceStatistics statistics() const override
+    {
+        Track::Stats enabled{Track::Stat::Loved};
+        enabled.setFlag(Track::Stat::Rating, ratingsEnabled);
+        auto fields{enabled};
+        fields.setFlag(Track::Stat::Rating, ratingsEnabled && ratingsWritable);
+        fields.setFlag(Track::Stat::Loved, lovedWritable);
+        return {.readable = enabled, .writable = fields, .synchronised = enabled, .ratingSteps = 5};
+    }
+
+    Track::Stats pendingStatistics(const QString&) const override
+    {
+        Track::Stats fields;
+        fields.setFlag(Track::Stat::Loved, pending);
+        fields.setFlag(Track::Stat::Rating, pendingRating.has_value());
+        return fields;
+    }
+
+    QFuture<LibrarySourceWriteResult> setLoved(const QString&, bool) override
     {
         pending = true;
+        return Utils::makeReadyFuture(LibrarySourceWriteResult{});
     }
 
-    bool hasPendingLovedChange(const QString&) const override
+    QFuture<LibrarySourceWriteResult> setRating(const QString&, float value) override
     {
-        return pending;
-    }
-
-    bool syncLoved() const override
-    {
-        return true;
+        if(writeRating) {
+            return writeRating(value);
+        }
+        pendingRating = value;
+        return Utils::makeReadyFuture(LibrarySourceWriteResult{});
     }
 
     bool canWriteMetadata(const QString& id) const override
@@ -1281,32 +1299,14 @@ public:
         return writable && id == u"42"_s;
     }
 
-    QFuture<bool> writeMetadata(const QString&, const Track& track, std::stop_token) override
+    QFuture<LibrarySourceWriteResult> writeMetadata(const QString&, const Track& track, std::stop_token) override
     {
         writtenTitle = track.title();
-        return Utils::makeReadyFuture(true);
+        return Utils::makeReadyFuture(LibrarySourceWriteResult{});
     }
 
-    LibrarySourceRating ratingCapabilities() const override
-    {
-        return {5, ratingsWritable};
-    }
-
-    bool syncRatings() const override
-    {
-        return ratingsEnabled;
-    }
-
-    void setRating(const QString&, float value) override
-    {
-        pendingRating = value;
-    }
-
-    bool hasPendingRatingChange(const QString&) const override
-    {
-        return pendingRating.has_value();
-    }
-
+    std::function<QFuture<LibrarySourceWriteResult>(float)> writeRating;
+    bool lovedWritable{true};
     bool ratingsEnabled{false};
     bool ratingsWritable{true};
     std::optional<float> pendingRating;

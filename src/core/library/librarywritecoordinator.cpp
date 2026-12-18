@@ -24,10 +24,12 @@
 #include <core/library/librarysourceregistry.h>
 #include <utils/settings/settingsmanager.h>
 
+#include <QFutureWatcher>
 #include <QLoggingCategory>
 #include <QPromise>
 #include <QTimerEvent>
 
+#include <cmath>
 #include <ranges>
 
 using namespace std::chrono_literals;
@@ -80,6 +82,10 @@ LibraryWriteCoordinator::LibraryWriteCoordinator(MusicLibrary* library, std::uni
                      &LibraryWriteCoordinator::tracksFilePropertiesUpdated);
     QObject::connect(m_trackDatabaseManager.get(), &TrackDatabaseManager::availabilityChecked, this,
                      &LibraryWriteCoordinator::tracksAvailabilityUpdated);
+    QObject::connect(m_trackDatabaseManager.get(), &TrackDatabaseManager::sourceStatsSaveFailed, this, [this] {
+        Q_EMIT m_library->sourceWriteFailed(
+            tr("Could not save source statistics locally. Rescan the library to refresh them."));
+    });
     QObject::connect(m_trackDatabaseManager.get(), &TrackDatabaseManager::updatedTracksStats, this,
                      &LibraryWriteCoordinator::tracksStatsUpdated);
     QObject::connect(m_trackDatabaseManager.get(), &TrackDatabaseManager::removedTracks, this,
@@ -195,6 +201,44 @@ PendingTrackCoverProvider* LibraryWriteCoordinator::pendingTrackCoverProvider()
     return &m_pending;
 }
 
+void LibraryWriteCoordinator::editTrackStats(const TrackList& tracks, Track::Stats stats)
+{
+    if(!(stats & (Track::Stat::Loved | Track::Stat::Rating))) {
+        saveUpdatedTrackStats(tracks, stats);
+        return;
+    }
+
+    for(auto track : tracks) {
+        auto fields{stats};
+        if(const auto item = m_sourceRegistry->item(track)) {
+            const auto capabilities = item->source->statistics();
+            fields &= capabilities.editable();
+
+            const auto outgoing = fields & capabilities.synchronised;
+            if(outgoing.testFlag(Track::Stat::Loved)) {
+                sendSourceEdit(*item, track, Track::Stat::Loved);
+            }
+            if(outgoing.testFlag(Track::Stat::Rating)) {
+                if(track.rating() > 0) {
+                    const auto steps = static_cast<float>(capabilities.ratingSteps);
+                    track.setRating(std::max(1.0F, std::round(track.rating() * steps)) / steps);
+                }
+                sendSourceEdit(*item, track, Track::Stat::Rating);
+            }
+        }
+        else if(isLibrarySourcePath(track.filepath())) {
+            fields &= Track::Stat::Playcount;
+        }
+
+        if(fields) {
+            queueTrackStats(track, fields);
+        }
+    }
+    if(!m_pendingTrackStats.empty()) {
+        m_statsTimer.start(StatsUpdateInterval, this);
+    }
+}
+
 void LibraryWriteCoordinator::applySourceStatsChanges(const TrackList& tracks, Track::Stats stats)
 {
     TrackList changes;
@@ -205,12 +249,20 @@ void LibraryWriteCoordinator::applySourceStatsChanges(const TrackList& tracks, T
             continue;
         }
 
-        const auto pending = m_pendingTrackStats.find(QString::number(track.id()));
+        const auto pending      = m_pendingTrackStats.find(QString::number(track.id()));
+        const auto capabilities = item->source->statistics();
         if((pending != m_pendingTrackStats.end() && (pending->second.stats & stats))
-           || (stats.testFlag(Track::Stat::Loved)
-               && (!item->source->syncLoved() || item->source->hasPendingLovedChange(item->id)))
-           || (stats.testFlag(Track::Stat::Rating)
-               && (!item->source->syncRatings() || item->source->hasPendingRatingChange(item->id)))) {
+           || (stats & capabilities.readable & capabilities.synchronised) != stats
+           || (item->source->pendingStatistics(item->id) & stats)) {
+            continue;
+        }
+
+        const auto outstanding = [&](Track::Stat field) {
+            const auto edit = m_sourceEdits.find({track.filepath(), field});
+            return stats.testFlag(field) && edit != m_sourceEdits.end()
+                && edit->second.cancellation == item->cancellation;
+        };
+        if(outstanding(Track::Stat::Rating) || outstanding(Track::Stat::Loved)) {
             continue;
         }
 
@@ -300,21 +352,7 @@ void LibraryWriteCoordinator::flushPendingWrites()
 void LibraryWriteCoordinator::saveUpdatedTrackStats(const TrackList& tracks, Track::Stats stats)
 {
     for(const Track& track : tracks) {
-        const QString key   = track.id() >= 0 ? QString::number(track.id()) : track.uniqueFilepath();
-        auto [pendingIt, _] = m_pendingTrackStats.try_emplace(key);
-        auto& pendingUpdate = pendingIt->second;
-
-        Track mergedTrack{track};
-        if(pendingUpdate.track.isValid()) {
-            mergeTrackStats(mergedTrack, pendingUpdate.track, pendingUpdate.stats & ~stats);
-        }
-        pendingUpdate.track = mergedTrack;
-        pendingUpdate.stats |= stats;
-
-        qCDebug(LIB_WRITES) << "Queued track stats update:" << "key=" << key << "id=" << track.id()
-                            << "path=" << track.uniqueFilepath() << "rating=" << track.rating()
-                            << "playCount=" << track.playCount() << "firstPlayed=" << track.firstPlayed()
-                            << "lastPlayed=" << track.lastPlayed() << "stats=" << stats.toInt();
+        queueTrackStats(track, stats);
     }
 
     m_statsTimer.start(StatsUpdateInterval, this);
@@ -430,7 +468,7 @@ void LibraryWriteCoordinator::finishWriteOperation(int operationId, int succeede
 
 void LibraryWriteCoordinator::cancelWriteOperations()
 {
-    for(auto& [id, operation] : m_writeOperations) {
+    for(auto& operation : m_writeOperations | std::views::values) {
         operation.stopSource.request_stop();
         if(operation.promise) {
             operation.promise->addResult(WriteResult{.state = WriteState::Cancelled});
@@ -439,6 +477,103 @@ void LibraryWriteCoordinator::cancelWriteOperations()
     }
 
     m_writeOperations.clear();
+}
+
+void LibraryWriteCoordinator::queueTrackStats(const Track& track, Track::Stats stats)
+{
+    const QString key   = track.id() >= 0 ? QString::number(track.id()) : track.uniqueFilepath();
+    auto [pendingIt, _] = m_pendingTrackStats.try_emplace(key);
+    auto& pendingUpdate = pendingIt->second;
+
+    Track mergedTrack{track};
+    if(pendingUpdate.track.isValid()) {
+        mergeTrackStats(mergedTrack, pendingUpdate.track, pendingUpdate.stats & ~stats);
+    }
+    pendingUpdate.track = mergedTrack;
+    pendingUpdate.stats |= stats;
+
+    qCDebug(LIB_WRITES) << "Queued track stats update:" << "key=" << key << "id=" << track.id()
+                        << "path=" << track.uniqueFilepath() << "rating=" << track.rating()
+                        << "playCount=" << track.playCount() << "firstPlayed=" << track.firstPlayed()
+                        << "lastPlayed=" << track.lastPlayed() << "stats=" << stats.toInt();
+}
+
+void LibraryWriteCoordinator::sendSourceEdit(const LibrarySourceItem& item, const Track& track, Track::Stat field)
+{
+    const auto key = std::pair{track.filepath(), field};
+    auto& edit     = m_sourceEdits[key];
+    if(!edit.revision || edit.cancellation != item.cancellation) {
+        edit = {.confirmed         = m_library->trackForId(track.id()),
+                .cancellation      = item.cancellation,
+                .confirmedRevision = m_nextSourceEdit};
+    }
+    const auto revision = edit.revision = ++m_nextSourceEdit;
+
+    using Result = LibrarySourceWriteResult;
+
+    auto* watcher = new QFutureWatcher<Result>(this);
+    QObject::connect(watcher, &QFutureWatcher<Result>::progressTextChanged, this,
+                     [this, key, revision](const QString& text) {
+                         const auto it = m_sourceEdits.find(key);
+                         if(!text.isEmpty() && it != m_sourceEdits.end() && it->second.revision == revision
+                            && !it->second.cancellation.stop_requested()) {
+                             Q_EMIT m_library->sourceWriteFailed(text);
+                         }
+                     });
+    QObject::connect(watcher, &QFutureWatcher<Result>::finished, this, [this, watcher, key, revision, track] {
+        watcher->deleteLater();
+
+        const auto it = m_sourceEdits.find(key);
+        if(it == m_sourceEdits.end()) {
+            return;
+        }
+
+        auto& pending     = it->second;
+        const bool latest = pending.revision == revision;
+        if(pending.cancellation.stop_requested() || watcher->isCanceled()) {
+            if(latest) {
+                m_sourceEdits.erase(it);
+            }
+            return;
+        }
+
+        const auto result
+            = watcher->future().resultCount() ? watcher->result() : Result{.status = Result::Status::Rejected};
+        if(result.status == Result::Status::Success) {
+            // The next edit may be rejected before this value reaches the db
+            if(latest && revision <= m_flushedSourceEdit) {
+                m_sourceEdits.erase(it);
+            }
+            else if(pending.confirmedRevision < revision) {
+                pending.confirmed         = track;
+                pending.confirmedRevision = revision;
+            }
+            return;
+        }
+
+        if(!latest) {
+            return;
+        }
+
+        const Track confirmed = pending.confirmed;
+        m_sourceEdits.erase(it);
+
+        const auto current = m_library->trackForId(track.id());
+        if(!current.isValid() || current.filepath() != key.first) {
+            return;
+        }
+
+        if((result.status == Result::Status::Rejected || result.status == Result::Status::NotFound)
+           && (confirmed.isValid() && confirmed.filepath() == key.first)) {
+            saveUpdatedTrackStats({confirmed}, key.second);
+        }
+
+        Q_EMIT m_library->sourceWriteFailed(result.error.isEmpty() ? tr("Could not synchronise track statistics.")
+                                                                   : result.error);
+    });
+
+    watcher->setFuture(field == Track::Stat::Loved ? item.source->setLoved(item.id, track.isLoved())
+                                                   : item.source->setRating(item.id, track.rating()));
 }
 
 void LibraryWriteCoordinator::postDatabaseTask(std::function<void()> task)
@@ -511,8 +646,19 @@ void LibraryWriteCoordinator::flushTrackStatsUpdates()
 
     m_pendingTrackStats.clear();
 
-    postDatabaseTask([this, batches = std::move(batches), workerToken = m_trackDatabaseManager->prepareWork()]() {
+    postDatabaseTask([this, batches = std::move(batches), revision = m_nextSourceEdit,
+                      workerToken = m_trackDatabaseManager->prepareWork()]() {
         m_trackDatabaseManager->updateTrackStats(batches, workerToken);
+        QMetaObject::invokeMethod(this, [this, revision] {
+            if(revision <= m_flushedSourceEdit) {
+                return;
+            }
+            m_flushedSourceEdit = revision;
+            std::erase_if(m_sourceEdits, [revision](const auto& entry) {
+                const auto& edit = entry.second;
+                return edit.revision <= revision && edit.confirmedRevision == edit.revision;
+            });
+        });
     });
 }
 

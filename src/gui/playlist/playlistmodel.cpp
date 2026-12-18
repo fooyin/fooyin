@@ -1296,9 +1296,9 @@ void PlaylistModel::changeColumnAlignment(int column, Qt::Alignment alignment)
     m_columnAlignments[column] = alignment;
 }
 
-void PlaylistModel::setRatingSelection(QItemSelectionModel* selection, const TrackList& tracks)
+void PlaylistModel::setInlineEditorSelection(QItemSelectionModel* selection, const TrackList& tracks)
 {
-    m_ratingSelection.update(m_library, selection, tracks);
+    m_inlineEditorSelection.update(m_library, selection, tracks);
 }
 
 void PlaylistModel::resetColumnAlignment(int column)
@@ -1933,7 +1933,8 @@ PlaylistModel::editableTrackContext(const QModelIndex& index) const
 bool PlaylistModel::canEditTrack(const Track& track, const EditableTrackContext& context) const
 {
     if(context.ratingField || context.loveField) {
-        return true;
+        return !m_library
+            || m_library->writableStats(track).testFlag(context.ratingField ? Track::Stat::Rating : Track::Stat::Loved);
     }
 
     if(track.isInArchive() || track.hasCue()) {
@@ -2457,7 +2458,7 @@ QVariant PlaylistModel::trackData(PlaylistItem* item, const QModelIndex& index, 
                           m_editorAppearance.ratingStarColours,
                           m_editorAppearance.unratedStarColour,
                           m_editorAppearance.ratingSymbols};
-        rating.setRatingSteps(m_ratingSelection.steps(index, track));
+        rating.setRatingSteps(m_inlineEditorSelection.ratingSteps(index, track));
         rating.setSymbolFont(m_editorAppearance.ratingSymbolFont);
         return rating;
     };
@@ -2672,6 +2673,7 @@ QVariant PlaylistModel::trackData(PlaylistItem* item, const QModelIndex& index, 
             return QVariant::fromValue(
                 InlineTrackEditors{.love            = loveForTrack(),
                                    .rating          = ratingForTrack(),
+                                   .canLove         = m_inlineEditorSelection.canLove(index, track),
                                    .hideEmptyLove   = m_editorAppearance.loveEditorOnlyOnHover,
                                    .hideEmptyRating = m_editorAppearance.ratingEditorOnlyOnHover});
         case PlaylistItem::Role::PlayingIcon: {

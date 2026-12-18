@@ -73,11 +73,38 @@ struct LibrarySourceDescriptor
     std::vector<QString> credentialKeys{};
 };
 
-struct LibrarySourceRating
+struct LibrarySourceStatistics
 {
-    //! Number of evenly spaced non-zero ratings. Zero means unsupported.
-    int steps{0};
-    bool writable{false};
+    Track::Stats readable;
+    Track::Stats writable;
+    //! Only these fields are owned by the server. Other statistics remain local.
+    Track::Stats synchronised;
+    //! Number of evenly spaced non-zero ratings.
+    int ratingSteps{0};
+
+    [[nodiscard]] Track::Stats editable() const
+    {
+        auto result = Track::Stats{Track::Stat::All} & (~synchronised | writable);
+        if(synchronised.testFlag(Track::Stat::Rating) && ratingSteps <= 0) {
+            result.setFlag(Track::Stat::Rating, false);
+        }
+        return result;
+    }
+};
+
+struct LibrarySourceWriteResult
+{
+    enum class Status : uint8_t
+    {
+        Success = 0,
+        TemporaryFailure,
+        Rejected,
+        NotFound,
+        AuthenticationRequired,
+    };
+
+    Status status{Status::Success};
+    QString error{};
 };
 
 struct LibrarySourceEntry
@@ -140,22 +167,21 @@ public:
 
     virtual void nowPlaying(const QString& id, uint64_t positionMs, NowPlayingEvent event);
     virtual void scrobble(const QString& id, qint64 startedAtMs);
-    [[nodiscard]] virtual bool hasPendingLovedChange(const QString& id) const;
-    virtual void setLoved(const QString& id, bool loved);
 
-    //! When enabled, scan entries supply the server’s loved status. Thread-safe.
-    [[nodiscard]] virtual bool syncLoved() const;
-    //! Both queries must be thread-safe and non-blocking.
-    [[nodiscard]] virtual LibrarySourceRating ratingCapabilities() const;
-    [[nodiscard]] virtual bool syncRatings() const;
-    [[nodiscard]] virtual bool hasPendingRatingChange(const QString& id) const;
+    //! Thread-safe, non-blocking capability and configuration snapshot.
+    [[nodiscard]] virtual LibrarySourceStatistics statistics() const;
+    //! Unconfirmed changes retained by the source, including retries restored after restart.
+    [[nodiscard]] virtual Track::Stats pendingStatistics(const QString& id) const;
+    //! Called on the owning thread. Cancel superseded requests and finish outstanding futures on shutdown.
+    virtual QFuture<LibrarySourceWriteResult> setLoved(const QString& id, bool loved);
     //! Queue a normalised rating, or -1 to clear it.
-    virtual void setRating(const QString& id, float rating);
+    virtual QFuture<LibrarySourceWriteResult> setRating(const QString& id, float rating);
 
     //! The capability check must be thread-safe and non-blocking.
     [[nodiscard]] virtual bool canWriteMetadata(const QString& id) const;
     //! Writes run from a worker and must finish on cancellation or shutdown.
-    virtual QFuture<bool> writeMetadata(const QString& id, const Track& track, std::stop_token token);
+    virtual QFuture<LibrarySourceWriteResult> writeMetadata(const QString& id, const Track& track,
+                                                            std::stop_token token);
 };
 
 //! An instance lease remains valid until its source is changed, removed, or shut down.

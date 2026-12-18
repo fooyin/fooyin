@@ -58,7 +58,8 @@ QVariant ExpansionTrackModel::data(const QModelIndex& index, int role) const
         case InlineEditorsRole: {
             auto editors{row.inlineEditors};
             if(node->track >= 0) {
-                editors.rating.setRatingSteps(m_ratingSelection.steps(index, m_tracks.at(node->track)));
+                editors.canLove = m_inlineEditorSelection.canLove(index, m_tracks.at(node->track));
+                editors.rating.setRatingSteps(m_inlineEditorSelection.ratingSteps(index, m_tracks.at(node->track)));
             }
             return QVariant::fromValue(editors);
         }
@@ -256,10 +257,10 @@ bool ExpansionTrackModel::updateContent(const ExpansionResult& result)
     return resized;
 }
 
-void ExpansionTrackModel::setRatingSelection(const MusicLibrary* library, QItemSelectionModel* selection,
-                                             const TrackList& tracks)
+void ExpansionTrackModel::setInlineEditorSelection(const MusicLibrary* library, QItemSelectionModel* selection,
+                                                   const TrackList& tracks)
 {
-    m_ratingSelection.update(library, selection, tracks);
+    m_inlineEditorSelection.update(library, selection, tracks);
 }
 
 void ExpansionTrackModel::rebuildItems()

@@ -838,6 +838,8 @@ void GuiApplication::initialise()
 
 void GuiApplication::setupConnections()
 {
+    QObject::connect(m_library, &MusicLibrary::sourceWriteFailed, this,
+                     [](const QString& message) { StatusEvent::post(message); });
     QObject::connect(m_library, &MusicLibrary::tracksMetadataChanged, this, &GuiApplication::removeExpiredCovers);
     QObject::connect(m_library, &MusicLibrary::tracksMetadataChanged, m_selectionController.get(),
                      &TrackSelectionController::tracksUpdated);

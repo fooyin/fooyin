@@ -162,7 +162,7 @@ FilterExpansionWidget::FilterExpansionWidget(TrackSelectionController* selection
     setSizePolicy(policy);
 
     m_tracks->setModel(m_model);
-    m_model->setRatingSelection(m_library, m_tracks->selectionModel(), {});
+    m_model->setInlineEditorSelection(m_library, m_tracks->selectionModel(), {});
     m_tracks->viewport()->installEventFilter(this);
 
     m_close->setAutoRaise(true);
@@ -777,7 +777,7 @@ void FilterExpansionWidget::updateSelection()
         selection.tracks.push_back(tracks.at(track));
     }
 
-    m_model->setRatingSelection(m_library, m_tracks->selectionModel(), selection.tracks);
+    m_model->setInlineEditorSelection(m_library, m_tracks->selectionModel(), selection.tracks);
 
     if(!selectedTracks.empty()) {
         const int primaryTrack = *selectedTracks.begin();

@@ -49,7 +49,7 @@ public:
 
     void setEditDestination(CueEditDestination destination);
     void setRatingRow(int row);
-    void setRatingSteps(int steps);
+    void setStatCapabilities(int ratingSteps, bool loveWritable);
     void setLoveRow(int row);
 
     void capitaliseRows(const QModelIndexList& rows);

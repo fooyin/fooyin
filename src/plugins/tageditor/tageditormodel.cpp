@@ -164,6 +164,7 @@ public:
     std::vector<TagEditorField> m_fields;
     int m_ratingRow{-1};
     int m_ratingSteps{10};
+    bool m_loveWritable{true};
     int m_loveRow{-1};
 
     TagEditorItem m_root;
@@ -322,9 +323,10 @@ void TagEditorModel::setRatingRow(int row)
     p->m_ratingRow = row;
 }
 
-void TagEditorModel::setRatingSteps(int steps)
+void TagEditorModel::setStatCapabilities(int ratingSteps, bool loveWritable)
 {
-    p->m_ratingSteps = steps;
+    p->m_ratingSteps  = ratingSteps;
+    p->m_loveWritable = loveWritable;
 }
 
 void TagEditorModel::updateTracks(const TrackList& tracks)
@@ -618,7 +620,8 @@ Qt::ItemFlags TagEditorModel::flags(const QModelIndex& index) const
     }
 
     auto flags = ExtendableTableModel::flags(index);
-    if(index.row() == p->m_ratingRow && p->m_ratingSteps == 0) {
+    if((index.row() == p->m_ratingRow && p->m_ratingSteps == 0)
+       || (index.row() == p->m_loveRow && !p->m_loveWritable)) {
         return flags & ~Qt::ItemIsEditable;
     }
 
@@ -761,6 +764,9 @@ bool TagEditorModel::setData(const QModelIndex& index, const QVariant& value, in
             QString setValue = value.toString();
 
             if(index.row() == p->m_loveRow) {
+                if(!p->m_loveWritable) {
+                    return false;
+                }
                 setValue = value.canConvert<HeartValue>() ? QString::number(value.value<HeartValue>().loved())
                                                           : value.toString();
             }

@@ -33,43 +33,35 @@ void LibrarySource::nowPlaying(const QString& /*id*/, uint64_t /*positionMs*/, N
 
 void LibrarySource::scrobble(const QString& /*id*/, qint64 /*startedAtMs*/) { }
 
-void LibrarySource::setLoved(const QString& /*id*/, bool /*loved*/) { }
-
-bool LibrarySource::hasPendingLovedChange(const QString& /*id*/) const
-{
-    return false;
-}
-
-bool LibrarySource::syncLoved() const
-{
-    return false;
-}
-
-LibrarySourceRating LibrarySource::ratingCapabilities() const
+LibrarySourceStatistics LibrarySource::statistics() const
 {
     return {};
 }
 
-bool LibrarySource::syncRatings() const
+Track::Stats LibrarySource::pendingStatistics(const QString& /*id*/) const
 {
-    return false;
+    return {};
 }
 
-bool LibrarySource::hasPendingRatingChange(const QString& /*id*/) const
+QFuture<LibrarySourceWriteResult> LibrarySource::setLoved(const QString& /*id*/, bool /*loved*/)
 {
-    return false;
+    return Utils::makeReadyFuture(LibrarySourceWriteResult{.status = LibrarySourceWriteResult::Status::Rejected});
 }
 
-void LibrarySource::setRating(const QString& /*id*/, float /*rating*/) { }
+QFuture<LibrarySourceWriteResult> LibrarySource::setRating(const QString& /*id*/, float /*rating*/)
+{
+    return Utils::makeReadyFuture(LibrarySourceWriteResult{.status = LibrarySourceWriteResult::Status::Rejected});
+}
 
 bool LibrarySource::canWriteMetadata(const QString& /*id*/) const
 {
     return false;
 }
 
-QFuture<bool> LibrarySource::writeMetadata(const QString& /*id*/, const Track& /*track*/, std::stop_token /*token*/)
+QFuture<LibrarySourceWriteResult> LibrarySource::writeMetadata(const QString& /*id*/, const Track& /*track*/,
+                                                               std::stop_token /*token*/)
 {
-    return Utils::makeReadyFuture(false);
+    return Utils::makeReadyFuture(LibrarySourceWriteResult{.status = LibrarySourceWriteResult::Status::Rejected});
 }
 
 QUrl librarySourceUrl(const QString& providerId, const QString& uuid, const QString& itemId)
