@@ -147,7 +147,7 @@ bool LibraryDatabase::saveConnection(const Connection& connection)
     query.bindValue(u":config"_s, QJsonDocument{connection.configuration}.toJson(QJsonDocument::Compact));
     query.bindValue(u":version"_s, connection.configurationVersion);
     query.bindValue(u":slot"_s, static_cast<int>(connection.alternateCredentials));
-    return query.exec();
+    return query.execSensitive();
 }
 
 bool LibraryDatabase::removeConnection(const QString& uuid)
@@ -166,7 +166,7 @@ bool LibraryDatabase::saveSource(const LibrarySourceInfo& source)
     query.bindValue(u":uuid"_s, source.connection.uuid);
     query.bindValue(u":remote"_s, source.remoteId.isEmpty() ? u""_s : source.remoteId);
     query.bindValue(u":config"_s, QJsonDocument{source.configuration}.toJson(QJsonDocument::Compact));
-    return query.exec() && query.numRowsAffected() == 1;
+    return query.execSensitive() && query.numRowsAffected() == 1;
 }
 
 int LibraryDatabase::insertLibrary(const QString& path, const QString& name)
