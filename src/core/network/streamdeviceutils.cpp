@@ -53,4 +53,13 @@ void appendReplyData(BufferState& streamBuffer, QNetworkReply* reply)
     streamBuffer.bytesReceived += static_cast<quint64>(data.size());
     streamBuffer.data.append(data);
 }
+
+QNetworkRequest mediaRequest(const RemoteMedia& media, NetworkRequestOptions options)
+{
+    auto request = makeNetworkRequest(media.url, options | NetworkRequestOption::Private);
+    for(const auto& [name, value] : media.headers) {
+        request.setRawHeader(name, value);
+    }
+    return request;
+}
 } // namespace Fooyin::StreamUtils

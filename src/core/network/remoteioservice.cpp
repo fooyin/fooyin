@@ -22,9 +22,9 @@
 #include "hlsstreamdevice.h"
 #include "internalcoresettings.h"
 #include "networkstreamdevice.h"
+#include "streamdeviceutils.h"
 
 #include <core/network/networkutils.h>
-
 #include <utils/settings/settingsmanager.h>
 
 #include <QBasicTimer>
@@ -359,65 +359,99 @@ std::shared_ptr<RemoteDownloadHandle> RemoteIoService::download(const QUrl& url,
                                                                 DownloadCallback callback,
                                                                 std::chrono::milliseconds timeout)
 {
+    return downloadRequest(makeNetworkRequest(url), {}, context, std::move(callback), timeout);
+}
+
+std::shared_ptr<RemoteDownloadHandle> RemoteIoService::downloadMedia(const RemoteMedia& media,
+                                                                     std::stop_token cancellation, QObject* context,
+                                                                     DownloadCallback callback,
+                                                                     std::chrono::milliseconds timeout)
+{
+    return downloadRequest(StreamUtils::mediaRequest(media), cancellation, context, std::move(callback), timeout);
+}
+
+std::shared_ptr<RemoteDownloadHandle> RemoteIoService::downloadRequest(const QNetworkRequest& request,
+                                                                       std::stop_token cancellation, QObject* context,
+                                                                       DownloadCallback callback,
+                                                                       std::chrono::milliseconds timeout)
+{
     auto handle = std::make_shared<RemoteDownloadHandle>();
 
     const auto timeoutMs = static_cast<int>(std::clamp(timeout, 1ms, std::chrono::milliseconds{INT_MAX}).count());
 
-    const QPointer contextPtr{context};
-    auto startRequest
-        = [network = m_networkManager, url, timeoutMs, contextPtr, handle, callback = std::move(callback)]() mutable {
-              if(handle->isCancelled()) {
-                  return;
-              }
+    auto deliver = [context  = QPointer{context}, cancellation,
+                    callback = std::move(callback)](std::optional<QByteArray> data, QString error) mutable {
+        if(context) {
+            QMetaObject::invokeMethod(
+                context,
+                [callback = std::move(callback), data = std::move(data), cancellation,
+                 error = std::move(error)]() mutable {
+                    if(cancellation.stop_requested()) {
+                        callback({}, u"Cancelled"_s);
+                    }
+                    else {
+                        callback(std::move(data), std::move(error));
+                    }
+                },
+                Qt::QueuedConnection);
+        }
+    };
 
-              const QNetworkRequest req = makeNetworkRequest(url);
+    auto startRequest = [network = m_networkManager, request, cancellation, timeoutMs, handle,
+                         deliver = std::move(deliver)]() mutable {
+        if(handle->isCancelled()) {
+            return;
+        }
+        if(cancellation.stop_requested()) {
+            deliver({}, {});
+            return;
+        }
 
-              auto* reply = network->get(req);
-              handle->setReply(reply);
+        auto* reply = network->get(request);
+        handle->setReply(reply);
 
-              auto* timer = new QTimer(reply);
-              timer->setSingleShot(true);
-              const auto timedOut = std::make_shared<std::atomic_bool>(false);
-
-              QObject::connect(timer, &QTimer::timeout, reply, [reply, timedOut] {
-                  timedOut->store(true, std::memory_order_release);
-                  reply->abort();
+        const auto revoke
+            = std::make_shared<std::stop_callback<std::function<void()>>>(cancellation, [network, handle] {
+                  QMetaObject::invokeMethod(network.get(), [handle] { handle->cancel(); }, Qt::QueuedConnection);
               });
 
-              QObject::connect(
-                  reply, &QNetworkReply::finished, reply,
-                  [reply, contextPtr, handle, timedOut, callback = std::move(callback)]() mutable {
-                      handle->clearReply();
+        auto* timer = new QTimer(reply);
+        timer->setSingleShot(true);
+        const auto timedOut = std::make_shared<std::atomic_bool>(false);
 
-                      std::optional<QByteArray> data;
-                      QString error;
+        QObject::connect(timer, &QTimer::timeout, reply, [reply, timedOut] {
+            timedOut->store(true, std::memory_order_release);
+            reply->abort();
+        });
 
-                      if(handle->isCancelled()) {
-                          error = u"Cancelled"_s;
-                      }
-                      else if(timedOut->load(std::memory_order_acquire)) {
-                          error = u"Timed out"_s;
-                      }
-                      else if(reply->error() == QNetworkReply::NoError) {
-                          data = reply->readAll();
-                      }
-                      else {
-                          error = u"Network error %1 (HTTP %2)"_s.arg(static_cast<int>(reply->error()))
-                                      .arg(reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt());
-                      }
+        QObject::connect(reply, &QNetworkReply::finished, reply,
+                         [reply, handle, timedOut, revoke, deliver = std::move(deliver)]() mutable {
+                             handle->clearReply();
 
-                      reply->deleteLater();
+                             std::optional<QByteArray> data;
+                             QString error;
 
-                      if(contextPtr) {
-                          QMetaObject::invokeMethod(contextPtr, [callback = std::move(callback), data = std::move(data),
-                                                                 error = std::move(error)]() mutable {
-                              callback(std::move(data), std::move(error));
-                          });
-                      }
-                  });
+                             if(handle->isCancelled()) {
+                                 error = u"Cancelled"_s;
+                             }
+                             else if(timedOut->load(std::memory_order_acquire)) {
+                                 error = u"Timed out"_s;
+                             }
+                             else if(reply->error() == QNetworkReply::NoError) {
+                                 data = reply->readAll();
+                             }
+                             else {
+                                 error = u"Network error %1 (HTTP %2)"_s.arg(static_cast<int>(reply->error()))
+                                             .arg(reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt());
+                             }
 
-              timer->start(timeoutMs);
-          };
+                             reply->deleteLater();
+
+                             deliver(std::move(data), std::move(error));
+                         });
+
+        timer->start(timeoutMs);
+    };
 
     QMetaObject::invokeMethod(m_networkManager.get(), std::move(startRequest));
     return handle;

@@ -436,6 +436,11 @@ TEST_F(NetworkStreamDeviceTest, SeeksUsingValidatedHttpRanges)
     network->onRequest = [&audio](FakeNetworkReply* reply) {
         EXPECT_TRUE(reply->request().rawHeader("Icy-MetaData").isEmpty());
         EXPECT_FALSE(reply->request().rawHeader("Range").isEmpty());
+        EXPECT_EQ(reply->request().rawHeader("Authorization"),
+                  reply->url().query().isEmpty() ? "Bearer old" : "Bearer new");
+        EXPECT_EQ(reply->request().attribute(QNetworkRequest::RedirectPolicyAttribute).toInt(),
+                  QNetworkRequest::SameOriginRedirectPolicy);
+        EXPECT_FALSE(reply->request().attribute(QNetworkRequest::CacheSaveControlAttribute, true).toBool());
         if(reply->request().rawHeader("Range") == "bytes=8-" && reply->url().query().isEmpty()) {
             reply->setResponseStatus(403);
             reply->finish("Expired URL");
@@ -444,9 +449,11 @@ TEST_F(NetworkStreamDeviceTest, SeeksUsingValidatedHttpRanges)
         serveHttpFile(reply, audio, false);
     };
     NetworkStreamDevice device{network, QUrl{u"https://example.com/track.mp3"_s}, 64 * 1024};
-    device.setFileModeEnabled(true);
-    device.setUrlResolver(
-        [](std::stop_token, std::chrono::milliseconds) { return QUrl{u"https://example.com/track.mp3?renewed"_s}; });
+    device.setMedia({.url = QUrl{u"https://example.com/track.mp3"_s}, .headers = {{"Authorization", "Bearer old"}}}, {},
+                    [](std::stop_token, std::chrono::milliseconds) {
+                        return RemoteMedia{.url     = QUrl{u"https://example.com/track.mp3?renewed"_s},
+                                           .headers = {{"Authorization", "Bearer new"}}};
+                    });
     std::stop_source abortSource;
     ASSERT_TRUE(device.open(QIODevice::ReadOnly));
     device.setReadCancellationToken(abortSource.get_token());
@@ -492,12 +499,12 @@ TEST_F(NetworkStreamDeviceTest, ExpiredInitialUrlRenewsBeforeFFmpegChoosesSeekSu
     };
 
     NetworkStreamDevice device{network, QUrl{u"https://example.org/track.wav"_s}, 64 * 1024};
-    device.setFileModeEnabled(true);
-    device.setUrlResolver([](std::stop_token, std::chrono::milliseconds remaining) {
-        EXPECT_GT(remaining.count(), 0);
-        EXPECT_LE(remaining.count(), 1000);
-        return QUrl{u"https://example.org/track.wav?new"_s};
-    });
+    device.setMedia({.url = QUrl{u"https://example.org/track.wav"_s}}, {},
+                    [](std::stop_token, std::chrono::milliseconds remaining) {
+                        EXPECT_GT(remaining.count(), 0);
+                        EXPECT_LE(remaining.count(), 1000);
+                        return RemoteMedia{.url = QUrl{u"https://example.org/track.wav?new"_s}};
+                    });
     ASSERT_TRUE(device.open(QIODevice::ReadOnly));
 
     const Track track{u"https://example.org/track.wav"_s};

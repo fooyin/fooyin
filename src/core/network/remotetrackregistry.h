@@ -42,7 +42,13 @@ public:
 
     [[nodiscard]] bool isLibraryUrl(const QUrl& url) const;
     [[nodiscard]] bool isRemoteFile(const QUrl& url) const;
-    [[nodiscard]] RemoteFileControl::UrlResolver mediaResolver(const QUrl& url, LibrarySourceRegistry* registry) const;
+
+    struct MediaResolver
+    {
+        RemoteMediaControl::Resolver resolve;
+        std::stop_token cancellation;
+    };
+    [[nodiscard]] MediaResolver mediaResolver(const QUrl& url, LibrarySourceRegistry* registry) const;
 
     void cancelOperations();
     void shutdown();

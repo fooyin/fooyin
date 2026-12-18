@@ -50,7 +50,8 @@ using namespace Qt::StringLiterals;
 
 namespace {
 class FakeRemoteStreamDevice : public QBuffer,
-                               public Fooyin::RemoteStreamDevice
+                               public Fooyin::RemoteStreamDevice,
+                               public Fooyin::RemoteMediaControl
 {
 public:
     bool readWouldBlock() const override
@@ -73,6 +74,14 @@ public:
         readCancellationToken = std::move(token);
     }
 
+    void setMedia(Fooyin::RemoteMedia media, std::stop_token cancellation, Resolver) override
+    {
+        resolvedMedia      = std::move(media);
+        sourceCancellation = cancellation;
+    }
+
+    Fooyin::RemoteMedia resolvedMedia;
+    std::stop_token sourceCancellation;
     bool nonBlockingReadsEnabled{false};
     std::stop_token readCancellationToken;
 };
@@ -1182,7 +1191,8 @@ TEST_F(AudioLoaderTest, ResolvesMediaWithoutReplacingTheTrackIdentity)
         {
             EXPECT_EQ(url, QUrl{u"musicservice://track/42"_s});
             EXPECT_FALSE(token.stop_requested());
-            return Utils::makeReadyFuture(RemoteMedia{.url = QUrl{u"https://example.com/signed"_s}});
+            return Utils::makeReadyFuture(RemoteMedia{.url     = QUrl{u"https://example.com/signed"_s},
+                                                      .headers = {{"Authorization", "Bearer test"}}});
         }
     };
     Resolver resolver;
@@ -1196,7 +1206,10 @@ TEST_F(AudioLoaderTest, ResolvesMediaWithoutReplacingTheTrackIdentity)
     RemoteTrackRegistry::instance().shutdown();
     ASSERT_TRUE(resolved.decoder);
     EXPECT_EQ(decoder->lastSourcePath, stable.filepath());
-    ASSERT_NE(resolved.input.device, nullptr);
+    const auto* device = dynamic_cast<FakeRemoteStreamDevice*>(resolved.input.device.get());
+    ASSERT_NE(device, nullptr);
+    EXPECT_EQ(device->resolvedMedia.headers.at("Authorization"), "Bearer test");
+    EXPECT_TRUE(device->sourceCancellation.stop_requested());
     EXPECT_EQ(resolved.input.device->readAll(), "https://example.com/signed");
 }
 

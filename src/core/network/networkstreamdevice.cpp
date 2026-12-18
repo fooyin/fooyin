@@ -98,6 +98,7 @@ struct NetworkStreamDeviceState
     bool acceptsRanges{false};
     bool rangeRequest{false};
     bool headersReady{false};
+    StreamUtils::MediaSource source;
     bool fileModeEnabled{false};
     bool refreshRequired{false};
     bool refreshed{false};
@@ -558,25 +559,28 @@ void startNetworkStreamRequestOnNetworkThread(const std::shared_ptr<QNetworkAcce
                                               qint64 offset)
 {
     bool fileModeEnabled{false};
+    QNetworkRequest req;
     {
         const std::scoped_lock lock{state->mutex};
         if(requestId != state->requestId || state->aborted || state->finished || state->reply) {
             return;
         }
+
         fileModeEnabled = state->fileModeEnabled;
+        if(state->source.media) {
+            req = StreamUtils::mediaRequest(*state->source.media, NetworkRequestOption::AcceptAny);
+        }
+        else {
+            auto options = NetworkRequestOption::AlwaysNetwork | NetworkRequestOption::AcceptAny
+                         | NetworkRequestOption::UserVerifiedRedirects;
+            if(!fileModeEnabled) {
+                options |= NetworkRequestOption::IcyMetadata;
+            }
+            req = makeNetworkRequest(url, options);
+        }
     }
-
-    auto options = NetworkRequestOption::AlwaysNetwork | NetworkRequestOption::AcceptAny
-                 | NetworkRequestOption::UserVerifiedRedirects;
-    if(!fileModeEnabled) {
-        options |= NetworkRequestOption::IcyMetadata;
-    }
-    else if(offset < 0) {
-        offset = 0;
-    }
-
-    QNetworkRequest req = makeNetworkRequest(url, options);
     if(fileModeEnabled) {
+        offset = std::max<qint64>(0, offset);
         req.setTransferTimeout(30000);
     }
     req.setRawHeader("Accept-Encoding", "identity");
@@ -609,8 +613,8 @@ void startNetworkStreamRequestOnNetworkThread(const std::shared_ptr<QNetworkAcce
     QObject::connect(reply, &QNetworkReply::redirected, reply, [state, reply](const QUrl&) {
         {
             const std::scoped_lock lock{state->mutex};
-            if(reply == state->reply && !state->aborted) {
-                reply->redirectAllowed();
+            if(reply == state->reply && !state->aborted && !state->source.media) {
+                Q_EMIT reply->redirectAllowed();
             }
         }
     });
@@ -767,8 +771,10 @@ void NetworkStreamDevice::setFileModeEnabled(bool enabled)
     }
 }
 
-void NetworkStreamDevice::setUrlResolver(UrlResolver resolver)
+void NetworkStreamDevice::setMedia(RemoteMedia media, std::stop_token cancellation, Resolver resolver)
 {
+    setFileModeEnabled(true);
+    m_state->source.attach(m_state, std::move(media), cancellation);
     m_resolver = std::move(resolver);
 }
 
@@ -795,6 +801,9 @@ bool NetworkStreamDevice::open(OpenMode mode)
     {
         const std::scoped_lock lock{m_state->mutex};
         m_state->streamBuffer.maxBytes = StreamUtils::clampedBufferBytes(m_state->streamBuffer.maxBytes);
+        if(m_state->source.cancellation.stop_requested()) {
+            return false;
+        }
         m_state->resetForOpen();
     }
 
@@ -979,7 +988,7 @@ qint64 NetworkStreamDevice::readData(char* data, qint64 maxSize)
         hasData = m_state->ready.wait(lock, cancellationToken, hasReadableState);
     }
 
-    if(cancellationToken.stop_requested()) {
+    if(cancellationToken.stop_requested() || m_state->aborted) {
         return -1;
     }
 
@@ -1046,20 +1055,21 @@ bool NetworkStreamDevice::refreshUrl(std::unique_lock<std::mutex>& lock, std::ch
 
     // Resolve on the decoder worker, outside the lock
     lock.unlock();
-    const QUrl url = m_resolver(token, timeout);
+    auto media = m_resolver(token, timeout);
     lock.lock();
-    if(url.isEmpty() || token.stop_requested() || m_state->aborted || m_state->requestId != requestId) {
+    if(media.url.isEmpty() || token.stop_requested() || m_state->aborted || m_state->requestId != requestId) {
         return false;
     }
 
-    m_url              = url;
-    m_state->refreshed = true;
-    m_state->finished  = false;
+    m_url                 = media.url;
+    m_state->source.media = std::move(media);
+    m_state->refreshed    = true;
+    m_state->finished     = false;
     m_state->error.clear();
 
     const auto offset = m_state->requestOffset;
     lock.unlock();
-    startNetworkStreamRequest(m_network, url, m_state, requestId, offset);
+    startNetworkStreamRequest(m_network, m_url, m_state, requestId, offset);
     lock.lock();
     return true;
 }
