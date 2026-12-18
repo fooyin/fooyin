@@ -404,7 +404,6 @@ void AudioPipeline::stop()
     }
 
     m_threadHost.setShutdownRequested(true);
-    m_threadHost.wake();
 
     if(m_threadHost.joinable()) {
         m_threadHost.join();

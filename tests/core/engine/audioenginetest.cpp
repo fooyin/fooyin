@@ -1782,9 +1782,7 @@ FOOYIN_AUDIOENGINE_SENSITIVE_TEST(AudioEngineTest, ZeroVbrIntervalDisablesLiveBi
     Track track = makeTrack(createDummyAudioFile(tempDir, u"vbr-disabled.fyt"_s), 0, 120000);
     track.setBitrate(0);
 
-    std::vector<int> updates;
-    const auto bitrateConn = QObject::connect(&engine, &AudioEngine::bitrateChanged, &engine,
-                                              [&updates](int bitrate) { updates.push_back(bitrate); });
+    const QSignalSpy updates{&engine, &AudioEngine::bitrateChanged};
 
     engine.loadTrack(makePlaybackItem(track, 1), false);
     ASSERT_TRUE(pumpUntil([&engine]() { return engine.trackStatus() == Engine::TrackStatus::Loaded; }));
@@ -1793,7 +1791,6 @@ FOOYIN_AUDIOENGINE_SENSITIVE_TEST(AudioEngineTest, ZeroVbrIntervalDisablesLiveBi
     ASSERT_TRUE(pumpUntil([&engine]() { return engine.playbackState() == Engine::PlaybackState::Playing; }));
 
     EXPECT_FALSE(pumpUntil([&updates]() { return !updates.empty(); }, 300ms));
-    QObject::disconnect(bitrateConn);
     engine.stopImmediate();
 }
 
@@ -1819,9 +1816,7 @@ FOOYIN_AUDIOENGINE_SENSITIVE_TEST(AudioEngineTest, PositiveVbrIntervalAllowsLive
     Track track = makeTrack(createDummyAudioFile(tempDir, u"vbr-enabled.fyt"_s), 0, 120000);
     track.setBitrate(0);
 
-    std::vector<int> updates;
-    const auto bitrateConn = QObject::connect(&engine, &AudioEngine::bitrateChanged, &engine,
-                                              [&updates](int bitrate) { updates.push_back(bitrate); });
+    const QSignalSpy updates{&engine, &AudioEngine::bitrateChanged};
 
     engine.loadTrack(makePlaybackItem(track, 1), false);
     ASSERT_TRUE(pumpUntil([&engine]() { return engine.trackStatus() == Engine::TrackStatus::Loaded; }));
@@ -1830,8 +1825,7 @@ FOOYIN_AUDIOENGINE_SENSITIVE_TEST(AudioEngineTest, PositiveVbrIntervalAllowsLive
     ASSERT_TRUE(pumpUntil([&engine]() { return engine.playbackState() == Engine::PlaybackState::Playing; }));
 
     ASSERT_TRUE(pumpUntil([&updates]() { return !updates.empty(); }, 1000ms));
-    EXPECT_EQ(updates.back(), 192);
-    QObject::disconnect(bitrateConn);
+    EXPECT_EQ(updates.back().front().toInt(), 192);
     engine.stopImmediate();
 }
 
@@ -1857,9 +1851,7 @@ FOOYIN_AUDIOENGINE_SENSITIVE_TEST(AudioEngineTest, DisablingVbrUpdatesRestoresSt
     Track track = makeTrack(createDummyAudioFile(tempDir, u"vbr-disable-restores-static.fyt"_s), 0, 120000);
     track.setBitrate(320);
 
-    std::vector<int> updates;
-    const auto bitrateConn = QObject::connect(&engine, &AudioEngine::bitrateChanged, &engine,
-                                              [&updates](int bitrate) { updates.push_back(bitrate); });
+    const QSignalSpy updates{&engine, &AudioEngine::bitrateChanged};
 
     engine.loadTrack(makePlaybackItem(track, 1), false);
     ASSERT_TRUE(pumpUntil([&engine]() { return engine.trackStatus() == Engine::TrackStatus::Loaded; }));
@@ -1867,12 +1859,11 @@ FOOYIN_AUDIOENGINE_SENSITIVE_TEST(AudioEngineTest, DisablingVbrUpdatesRestoresSt
     engine.play();
     ASSERT_TRUE(pumpUntil([&engine]() { return engine.playbackState() == Engine::PlaybackState::Playing; }));
 
-    ASSERT_TRUE(pumpUntil([&updates]() { return !updates.empty() && updates.back() == 192; }, 1000ms));
+    ASSERT_TRUE(pumpUntil([&updates]() { return !updates.empty() && updates.back().front().toInt() == 192; }, 1000ms));
 
     settings.set<Settings::Core::Internal::VBRUpdateInterval>(0);
-    ASSERT_TRUE(pumpUntil([&updates]() { return !updates.empty() && updates.back() == 320; }, 1000ms));
+    ASSERT_TRUE(pumpUntil([&updates]() { return !updates.empty() && updates.back().front().toInt() == 320; }, 1000ms));
 
-    QObject::disconnect(bitrateConn);
     engine.stopImmediate();
 }
 

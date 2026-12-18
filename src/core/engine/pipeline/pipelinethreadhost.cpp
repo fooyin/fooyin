@@ -27,8 +27,6 @@ PipelineThreadHost::PipelineThreadHost()
     , m_audioThreadReady{false}
     , m_running{false}
     , m_shutdownRequested{false}
-    , m_wakeSequence{0}
-    , m_queuedCommandCount{0}
 { }
 
 bool PipelineThreadHost::isRunning() const
@@ -48,7 +46,13 @@ bool PipelineThreadHost::isShutdownRequested() const
 
 void PipelineThreadHost::setShutdownRequested(bool shutdownRequested)
 {
-    m_shutdownRequested.store(shutdownRequested, std::memory_order_relaxed);
+    {
+        const std::scoped_lock lock{m_commandMutex};
+        m_shutdownRequested.store(shutdownRequested, std::memory_order_relaxed);
+    }
+    if(shutdownRequested) {
+        m_wakeCondition.notify_one();
+    }
 }
 
 void PipelineThreadHost::markAudioThreadReady(uint64_t threadIdHash)
@@ -77,20 +81,15 @@ void PipelineThreadHost::join()
 
 bool PipelineThreadHost::enqueueCommand(PipelineCommand cmd, size_t maxQueuedCommands) const
 {
-    if(!m_running.load(std::memory_order_relaxed) || m_shutdownRequested.load(std::memory_order_relaxed)) {
-        return false;
-    }
-
     {
         const std::scoped_lock lock{m_commandMutex};
-        if(m_commandQueue.size() >= maxQueuedCommands) {
+        if(!isRunning() || isShutdownRequested() || m_commandQueue.size() >= maxQueuedCommands) {
             return false;
         }
         m_commandQueue.push_back(std::move(cmd));
-        m_queuedCommandCount.fetch_add(1, std::memory_order_relaxed);
     }
 
-    wake();
+    m_wakeCondition.notify_one();
     return true;
 }
 
@@ -105,9 +104,6 @@ bool PipelineThreadHost::dequeueCommands(std::deque<PipelineCommand>& commandsOu
             commandsOut.push_back(std::move(m_commandQueue.front()));
             m_commandQueue.pop_front();
         }
-        if(commandCount > 0) {
-            m_queuedCommandCount.fetch_sub(commandCount, std::memory_order_relaxed);
-        }
 
         hasMoreCommands = !m_commandQueue.empty();
     }
@@ -119,13 +115,6 @@ void PipelineThreadHost::clearCommands()
 {
     const std::scoped_lock lock{m_commandMutex};
     m_commandQueue.clear();
-    m_queuedCommandCount.store(0, std::memory_order_relaxed);
-}
-
-void PipelineThreadHost::wake() const
-{
-    m_wakeSequence.fetch_add(1, std::memory_order_relaxed);
-    m_wakeCondition.notify_one();
 }
 
 uint64_t PipelineThreadHost::currentThreadIdHash()

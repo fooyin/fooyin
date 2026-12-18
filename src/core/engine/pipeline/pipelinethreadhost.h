@@ -60,18 +60,12 @@ public:
     [[nodiscard]] bool dequeueCommands(std::deque<PipelineCommand>& commandsOut, size_t maxCommandsPerCycle);
 
     void clearCommands();
-    void wake() const;
 
     template <typename Rep, typename Period>
     void waitFor(const std::chrono::duration<Rep, Period>& duration)
     {
-        const uint64_t wakeSnapshot = m_wakeSequence.load(std::memory_order_relaxed);
-        std::unique_lock lock{m_wakeMutex};
-        m_wakeCondition.wait_for(lock, duration, [this, wakeSnapshot]() {
-            return m_shutdownRequested.load(std::memory_order_relaxed)
-                || m_wakeSequence.load(std::memory_order_relaxed) != wakeSnapshot
-                || m_queuedCommandCount.load(std::memory_order_relaxed) > 0;
-        });
+        std::unique_lock lock{m_commandMutex};
+        m_wakeCondition.wait_for(lock, duration, [this]() { return isShutdownRequested() || !m_commandQueue.empty(); });
     }
 
     static uint64_t currentThreadIdHash();
@@ -83,12 +77,9 @@ private:
     std::atomic<bool> m_audioThreadReady;
     std::atomic<bool> m_running;
     std::atomic<bool> m_shutdownRequested;
-    mutable std::atomic<uint64_t> m_wakeSequence;
 
     mutable std::mutex m_commandMutex;
-    std::mutex m_wakeMutex;
     mutable std::condition_variable m_wakeCondition;
     mutable std::deque<PipelineCommand> m_commandQueue;
-    mutable std::atomic<size_t> m_queuedCommandCount;
 };
 } // namespace Fooyin
