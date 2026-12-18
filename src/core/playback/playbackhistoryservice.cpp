@@ -199,9 +199,8 @@ PlaybackHistoryServicePrivate::PlaybackHistoryServicePrivate(PlaybackHistoryServ
                              currentEvent->lastCheckpointAt = currentTimeMs();
                          }
                      });
-    QObject::connect(playerController, &PlayerController::trackPlayed, self, [this](const Track& track) {
-        if(trackingMode == ListeningHistoryMode::FullHistory && currentEvent && !track.isRemote()
-           && !currentEvent->playedAt) {
+    QObject::connect(playerController, &PlayerController::trackPlayed, self, [this](const Track&) {
+        if(trackingMode == ListeningHistoryMode::FullHistory && currentEvent && !currentEvent->playedAt) {
             currentEvent->playedAt = currentTimeMs();
             checkpointEvent();
         }
@@ -210,7 +209,7 @@ PlaybackHistoryServicePrivate::PlaybackHistoryServicePrivate(PlaybackHistoryServ
                      [this](Player::PlayState state) { handlePlayState(state); });
     QObject::connect(tracker, &PlaybackListeningTracker::metadataChanged, self,
                      [this](const ListeningSession& listeningSession) {
-                         if(currentEvent && listeningSession.track.isRemote()) {
+                         if(currentEvent && listeningSession.track.isStream()) {
                              updateStreamMetadata(listeningSession.track, true);
                          }
                      });
@@ -237,7 +236,7 @@ std::optional<PlaybackEvent> PlaybackHistoryService::currentEvent() const
 
 PlaybackSourceKind PlaybackHistoryService::currentSourceKind() const
 {
-    return p->playerController->currentTrack().isRemote() ? PlaybackSourceKind::RemoteStream
+    return p->playerController->currentTrack().isStream() ? PlaybackSourceKind::RemoteStream
                                                           : PlaybackSourceKind::LocalTrack;
 }
 
@@ -425,7 +424,7 @@ QFuture<bool> PlaybackHistoryService::clearHistory()
         request->reset = std::move(reset);
 
         const auto track = p->playerController->currentTrack();
-        if(p->trackingMode == ListeningHistoryMode::FullHistory && track.isRemote()) {
+        if(p->trackingMode == ListeningHistoryMode::FullHistory && track.isStream()) {
             StreamMetadataSpan span;
             span.rawStreamTitle  = rawStreamTitle(track);
             span.title           = track.title();
@@ -612,7 +611,7 @@ void PlaybackHistoryServicePrivate::startEvent(uint64_t itemId, const Track& tra
 
     notifyHistoryWrite(write(session, event, Write::Start));
 
-    if(track.isRemote()) {
+    if(track.isStream()) {
         updateStreamMetadata(track);
     }
 }
@@ -656,7 +655,7 @@ void PlaybackHistoryServicePrivate::updateCheckpointTime()
 
 void PlaybackHistoryServicePrivate::updateStreamMetadata(const Track& track, bool allowTitleOnly)
 {
-    if(trackingMode != ListeningHistoryMode::FullHistory || !currentEvent || !track.isRemote()) {
+    if(trackingMode != ListeningHistoryMode::FullHistory || !currentEvent || !track.isStream()) {
         return;
     }
 
@@ -731,8 +730,8 @@ QFuture<PlaybackEvent> PlaybackHistoryServicePrivate::write(const std::shared_pt
 
             if(target->mode == ListeningHistoryMode::TotalsOnly) {
                 const auto delta      = event.listeningTimeMs - std::min(event.listeningTimeMs, target->checkpointMs);
-                const auto sourceKind = Track::isRemotePath(event.filepath) ? PlaybackSourceKind::RemoteStream
-                                                                            : PlaybackSourceKind::LocalTrack;
+                const auto sourceKind = Track{event.filepath}.isStream() ? PlaybackSourceKind::RemoteStream
+                                                                         : PlaybackSourceKind::LocalTrack;
                 if(!database.addListeningTime(sourceKind, event.lastCheckpointAt, delta)) {
                     return {};
                 }

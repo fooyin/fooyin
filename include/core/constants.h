@@ -36,6 +36,8 @@ namespace PlaybackSource {
 constexpr auto Provider    = "_STREAM_PROVIDER";
 constexpr auto ExternalId  = "_FY_SOURCE_ID";
 constexpr auto OriginalUri = "_FY_SOURCE_ORIGINAL_URI";
+constexpr auto Path        = "_FY_SOURCE_PATH";
+constexpr auto Suffix      = "_FY_SOURCE_SUFFIX";
 } // namespace PlaybackSource
 
 namespace MetaData {

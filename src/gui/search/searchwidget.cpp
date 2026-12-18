@@ -26,6 +26,7 @@
 #include "searchcontroller.h"
 
 #include <core/coresettings.h>
+#include <core/library/librarymanager.h>
 #include <core/library/musiclibrary.h>
 #include <core/playlist/playlisthandler.h>
 #include <core/scripting/trackqueryfilter.h>
@@ -52,12 +53,13 @@ constexpr auto QuickSearchState = "Searching/QuickSearchState";
 
 namespace Fooyin {
 SearchWidget::SearchWidget(SearchController* controller, PlaylistController* playlistController, MusicLibrary* library,
-                           SettingsManager* settings, QWidget* parent)
+                           LibraryManager* libraryManager, SettingsManager* settings, QWidget* parent)
     : FyWidget{parent}
     , m_searchController{controller}
     , m_playlistController{playlistController}
     , m_playlistHandler{m_playlistController->playlistHandler()}
     , m_library{library}
+    , m_libraryManager{libraryManager}
     , m_settings{settings}
     , m_searchBox{new QLineEdit(this)}
     , m_defaultPlaceholder{tr("Search library…")}
@@ -585,12 +587,13 @@ void SearchWidget::searchChanged(bool enterKey)
     const auto request          = currentSearchRequest();
     const uint64_t requestToken = ++m_searchRequestToken;
 
-    Utils::asyncExec([search = request.text, emptyMode = request.emptyMode, tracks = getTracksToSearch(mode)]() {
+    Utils::asyncExec([search = request.text, emptyMode = request.emptyMode, tracks = getTracksToSearch(mode),
+                      libraries = m_libraryManager->allLibraries()]() {
         if(search.isEmpty()) {
             return emptyMode == EmptySearchMode::ShowAll ? tracks : PlaylistTrackList{};
         }
         TrackQueryFilter filter;
-        return filter.filter(search, tracks);
+        return filter.filter(search, tracks, ScriptContext{.libraries = &libraries});
     }).then(this, [this, mode, request, requestToken, enterKey](const PlaylistTrackList& filteredTracks) {
         const SearchRequest currentRequest = currentSearchRequest();
         if(requestToken != m_searchRequestToken || currentRequest.text != request.text

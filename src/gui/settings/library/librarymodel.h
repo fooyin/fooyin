@@ -19,11 +19,17 @@
 
 #pragma once
 
+#include "fygui_export.h"
+
 #include <core/library/libraryinfo.h>
+#include <gui/plugins/librarysourceguiplugin.h>
 #include <gui/widgets/extendabletableview.h>
 #include <utils/treestatusitem.h>
 
+#include <QJsonObject>
+
 #include <optional>
+#include <set>
 
 namespace Fooyin {
 class LibraryManager;
@@ -42,7 +48,7 @@ private:
     LibraryInfo m_info;
 };
 
-class LibraryModel : public ExtendableTableModel
+class FYGUI_EXPORT LibraryModel : public ExtendableTableModel
 {
     Q_OBJECT
 
@@ -57,6 +63,10 @@ public:
 
     void populate();
     void markForAddition(const LibraryInfo& info);
+    [[nodiscard]] LibrarySourceSetupContext setupContext(const QString& providerId,
+                                                         const LibraryInfo& library = {}) const;
+    void stageSources(LibrarySourceSetupResult result, const LibraryInfo& library = {});
+    void removeUnusedConnection(const QString& uuid);
     void processQueue();
 
     void setScanProgress(const ScanProgress& progress);
@@ -77,9 +87,11 @@ public:
 
 Q_SIGNALS:
     void requestAddLibrary();
+    void lastLibraryRemoved(const QString& uuid, const QString& name);
     void processingChanged(bool processing);
 
 private:
+    void processRemovals();
     void finishOperation(const QString& path, std::optional<int> id);
     void updateLibraryRow(const QString& path, const QList<int>& roles = {});
 
@@ -87,11 +99,12 @@ private:
 
     bool m_processing;
     size_t m_pendingOperations;
-
     LibraryItem m_root;
     std::unordered_map<QString, LibraryItem> m_nodes;
-    std::vector<LibraryInfo> m_librariesToAdd;
-
+    std::map<QString, LibrarySourceSetupResult> m_pendingSources;
+    std::set<QString> m_removeConnections;
+    std::vector<LibraryInfo> m_removals;
+    std::set<QString> m_saveFailures;
     std::unordered_map<int, QString> m_scanStatusText;
     std::unordered_map<int, int> m_scanRequestIds;
 };

@@ -31,6 +31,7 @@ set(SOURCES
     ${CMAKE_SOURCE_DIR}/include/gui/plugins/dspguiplugin.h
     ${CMAKE_SOURCE_DIR}/include/gui/plugins/guiplugin.h
     ${CMAKE_SOURCE_DIR}/include/gui/plugins/guiplugincontext.h
+    ${CMAKE_SOURCE_DIR}/include/gui/plugins/librarysourceguiplugin.h
     ${CMAKE_SOURCE_DIR}/include/gui/plugins/pluginconfigguiplugin.h
     ${CMAKE_SOURCE_DIR}/include/gui/plugins/pluginsettingsprovider.h
     ${CMAKE_SOURCE_DIR}/include/gui/propertiesdialog.h
@@ -211,6 +212,8 @@ set(SOURCES
     dialog/saveplaylistsdialog.h
     dialog/searchdialog.cpp
     dialog/searchdialog.h
+    dialog/sourcepathmodel.cpp
+    dialog/sourcepathmodel.h
     dialog/statisticsdialog.cpp
     dialog/statisticsdialog.h
     dirbrowser/dirbrowser.cpp

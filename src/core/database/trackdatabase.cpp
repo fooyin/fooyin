@@ -23,6 +23,7 @@
 #include "library/statisticsutils.h"
 
 #include <core/constants.h>
+#include <core/library/librarysource.h>
 #include <core/track.h>
 #include <core/trackmetadatastore.h>
 #include <utils/database/dbquery.h>
@@ -852,7 +853,8 @@ std::expected<Track, QSqlError> TrackDatabase::updateTrack(Track track, Playback
         return std::unexpected{query.lastError()};
     }
 
-    const auto committed = statistics.updateStats(track, Track::Stat::All, current, overwritePlaycount);
+    const bool overwrite = overwritePlaycount && !isLibrarySourcePath(track.filepath());
+    const auto committed = statistics.updateStats(track, Track::Stat::All, current, overwrite);
     if(!committed) {
         return std::unexpected{committed.error()};
     }

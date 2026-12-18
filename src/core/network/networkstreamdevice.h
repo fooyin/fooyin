@@ -29,13 +29,15 @@
 
 #include <functional>
 #include <memory>
+#include <mutex>
 
 namespace Fooyin {
 struct NetworkStreamDeviceState;
 
 class FYCORE_EXPORT NetworkStreamDevice : public QIODevice,
                                           public RemoteStreamDevice,
-                                          public RemoteFileDevice
+                                          public RemoteFileDevice,
+                                          public RemoteMediaControl
 {
     Q_OBJECT
 
@@ -56,6 +58,9 @@ public:
     void setReconnectOnFinishedEnabled(bool enabled) override;
     void setReadCancellationToken(std::stop_token token) override;
     void setOpenTimeout(std::chrono::milliseconds timeout);
+    //! Before opening, select finite-file requests without ICY metadata and probe byte-range support.
+    void setFileModeEnabled(bool enabled);
+    void setMedia(RemoteMedia media, std::stop_token cancellation, Resolver resolver) override;
     void setOpenCallback(std::function<void(QString)> callback);
 
     bool open(OpenMode mode) override;
@@ -68,9 +73,11 @@ protected:
     qint64 writeData(const char* data, qint64 maxSize) override;
 
 private:
-    std::shared_ptr<QNetworkAccessManager> m_network;
+    bool refreshUrl(std::unique_lock<std::mutex>& lock, std::chrono::milliseconds timeout);
 
+    std::shared_ptr<QNetworkAccessManager> m_network;
     QUrl m_url;
+    Resolver m_resolver;
     std::shared_ptr<NetworkStreamDeviceState> m_state;
 };
 } // namespace Fooyin

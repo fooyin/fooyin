@@ -67,6 +67,8 @@ public:
     void setContent(const ExpansionResult& result);
     bool updateContent(const ExpansionResult& result);
 
+    void setInlineEditorSelection(const MusicLibrary* library, QItemSelectionModel* selection, const TrackList& tracks);
+
 private:
     void rebuildItems();
 
@@ -77,6 +79,7 @@ private:
     static QSize rowSize(const ExpansionRow& row);
     static ExpansionRow headerRow(const RichTextLayout& layout);
 
+    InlineEditorSelection m_inlineEditorSelection;
     TrackList m_tracks;
     ExpansionRow m_header;
     ExpansionTrackItem* m_headerItem{nullptr};

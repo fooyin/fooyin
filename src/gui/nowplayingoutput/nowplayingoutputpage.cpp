@@ -273,7 +273,7 @@ void NowPlayingOutputPageWidget::updatePreview()
         return;
     }
 
-    const auto playbackContext = m_scriptContext->playbackContext();
+    const auto playbackContext = m_scriptContext->playbackSnapshot();
     m_preview->setPlainText(m_scriptParser.evaluate(m_script->toPlainText(), track, playbackContext.context(),
                                                     {.trackListContextPolicy = TrackListContextPolicy::Placeholder}));
 }

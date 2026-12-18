@@ -19,6 +19,7 @@
 
 #include "ratingcontrol.h"
 
+#include <core/library/musiclibrary.h>
 #include <core/player/playercontroller.h>
 #include <gui/guisettings.h>
 #include <gui/guiutils.h>
@@ -177,12 +178,12 @@ void RatingControlEditor::mouseReleaseEvent(QMouseEvent* event)
 void RatingControlEditor::keyPressEvent(QKeyEvent* event)
 {
     if(isEnabled() && (event->key() == Qt::Key_Left || event->key() == Qt::Key_Down)) {
-        setCurrentRating(std::max(0.0F, m_rating.rating() - 0.1F));
+        setCurrentRating(m_rating.steppedRating(-1));
         event->accept();
         return;
     }
     if(isEnabled() && (event->key() == Qt::Key_Right || event->key() == Qt::Key_Up)) {
-        setCurrentRating(std::min(1.0F, std::max(0.0F, m_rating.rating()) + 0.1F));
+        setCurrentRating(m_rating.steppedRating(1));
         event->accept();
         return;
     }
@@ -219,9 +220,11 @@ void RatingControlEditor::setCurrentRating(float rating)
     Q_EMIT ratingChanged(rating);
 }
 
-RatingControl::RatingControl(PlayerController* playerController, SettingsManager* settings, QWidget* parent)
+RatingControl::RatingControl(PlayerController* playerController, MusicLibrary* library, SettingsManager* settings,
+                             QWidget* parent)
     : FyWidget{parent}
     , m_playerController{playerController}
+    , m_library{library}
     , m_settings{settings}
     , m_editor{new RatingControlEditor(this)}
     , m_orientation{Qt::Horizontal}
@@ -232,6 +235,7 @@ RatingControl::RatingControl(PlayerController* playerController, SettingsManager
     layout->addWidget(m_editor);
 
     QObject::connect(m_editor, &RatingControlEditor::ratingChanged, this, &RatingControl::changeRating);
+    QObject::connect(m_library, &MusicLibrary::tracksSorted, this, &RatingControl::updateAppearance);
     QObject::connect(m_playerController, &PlayerController::currentTrackChanged, this, &RatingControl::updateTrack);
     QObject::connect(m_playerController, &PlayerController::currentTrackUpdated, this, &RatingControl::updateTrack);
     QObject::connect(m_playerController, &PlayerController::playStateChanged, this,
@@ -334,9 +338,11 @@ void RatingControl::updateTrack(const Track& track)
                           appearance.ratingStarColours,
                           appearance.unratedStarColour,
                           appearance.ratingSymbols};
+    starRating.setRatingSteps(m_library->ratingSteps(track));
     starRating.setSymbolFont(appearance.ratingSymbolFont);
     m_editor->setRating(starRating);
-    m_editor->setInteractive(track.isValid() && m_playerController->playState() != Player::PlayState::Stopped);
+    m_editor->setInteractive(starRating.ratingSteps() > 0 && track.isValid()
+                             && m_playerController->playState() != Player::PlayState::Stopped);
     updateOrientation();
 }
 

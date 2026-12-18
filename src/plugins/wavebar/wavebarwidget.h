@@ -69,6 +69,7 @@ public:
         bool showRemainingTime{false};
         bool showPlayedThreshold{false};
         int trackPreference{static_cast<int>(TrackDisplayPreference::PlayingTrack)};
+        bool analyseRemoteFiles{false};
         bool showCursor{true};
         int cursorWidth{3};
         int mode{Default};

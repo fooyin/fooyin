@@ -82,6 +82,14 @@ public:
         setRawHeader(name, value);
     }
 
+    void fail(QNetworkReply::NetworkError error, const QString& message)
+    {
+        setAttribute(QNetworkRequest::HttpStatusCodeAttribute, {});
+        setError(error, message);
+        Q_EMIT errorOccurred(error);
+        emitFinished();
+    }
+
     void setResponseStatus(int status)
     {
         setAttribute(QNetworkRequest::HttpStatusCodeAttribute, status);

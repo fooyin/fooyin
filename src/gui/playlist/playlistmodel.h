@@ -23,6 +23,7 @@
 #include "playlistitem.h"
 #include "playlistpopulator.h"
 #include "playlistpreset.h"
+#include "scripting/inlinetrackeditors.h"
 
 #include <core/player/playerdefs.h>
 #include <core/playlist/playlist.h>
@@ -138,6 +139,7 @@ public:
 
     [[nodiscard]] Qt::Alignment columnAlignment(int column) const;
     void changeColumnAlignment(int column, Qt::Alignment alignment);
+    void setInlineEditorSelection(QItemSelectionModel* selection, const TrackList& tracks);
     void resetColumnAlignment(int column);
     void resetColumnAlignments();
 
@@ -316,6 +318,7 @@ private:
 
     AudioLoader* m_audioLoader;
     MusicLibrary* m_library;
+    InlineEditorSelection m_inlineEditorSelection;
     PlayerController* m_playerController;
     ScriptContextService* m_scriptContext;
     SettingsManager* m_settings;

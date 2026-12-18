@@ -19,6 +19,7 @@
 
 #include "inlinetrackeditors.h"
 
+#include <core/library/musiclibrary.h>
 #include <gui/guisettings.h>
 #include <gui/guiutils.h>
 #include <gui/iconloader.h>
@@ -32,6 +33,33 @@
 using namespace Qt::StringLiterals;
 
 namespace Fooyin {
+void InlineEditorSelection::update(const MusicLibrary* library, QItemSelectionModel* selection, const TrackList& tracks)
+{
+    m_library   = library;
+    m_selection = tracks.size() > 1 ? selection : nullptr;
+    if(m_library && m_selection) {
+        m_ratingSteps = m_library->ratingSteps(tracks);
+        m_canLove     = std::ranges::all_of(
+            tracks, [this](const auto& track) { return m_library->writableStats(track).testFlag(Track::Stat::Loved); });
+    }
+}
+
+bool InlineEditorSelection::canLove(const QModelIndex& index, const Track& track) const
+{
+    if(m_selection && m_selection->isSelected(index)) {
+        return m_canLove;
+    }
+    return !m_library || m_library->writableStats(track).testFlag(Track::Stat::Loved);
+}
+
+int InlineEditorSelection::ratingSteps(const QModelIndex& index, const Track& track) const
+{
+    if(m_selection && m_selection->isSelected(index)) {
+        return m_ratingSteps;
+    }
+    return m_library ? m_library->ratingSteps(track) : 10;
+}
+
 QSize InlineTrackEditors::size(InlineTrackEditor type) const
 {
     if(type == InlineTrackEditor::Love) {
@@ -52,7 +80,8 @@ void InlineTrackEditors::setTrack(const Track& track)
 void InlineTrackEditorHover::update(const QModelIndex& nextIndex, const InlineTrackEditorHit& hit, const QPoint& pos,
                                     const InlineTrackEditors& editors)
 {
-    if(hit.type == InlineTrackEditor::None) {
+    if(hit.type == InlineTrackEditor::None || (hit.type == InlineTrackEditor::Love && !editors.canLove)
+       || (hit.type == InlineTrackEditor::Rating && editors.rating.ratingSteps() == 0)) {
         clear();
         return;
     }
@@ -217,13 +246,13 @@ InlineTrackEditorHit inlineTrackEditorAt(const std::vector<InlineTrackEditorHit>
 
 QVariant inlineTrackEditorValue(const InlineTrackEditorHit& hit, const QPoint& pos, const InlineTrackEditors& editors)
 {
-    if(hit.type == InlineTrackEditor::Love) {
+    if(hit.type == InlineTrackEditor::Love && editors.canLove) {
         auto love{editors.love};
         love.setLoved(!love.loved());
         return QVariant::fromValue(love);
     }
 
-    if(hit.type != InlineTrackEditor::Rating) {
+    if(hit.type != InlineTrackEditor::Rating || editors.rating.ratingSteps() == 0) {
         return {};
     }
 

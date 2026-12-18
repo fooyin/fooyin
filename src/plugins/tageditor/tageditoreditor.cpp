@@ -29,6 +29,7 @@
 #include <core/constants.h>
 #include <core/coresettings.h>
 #include <core/engine/audioloader.h>
+#include <core/library/librarysource.h>
 #include <core/playlist/cuemetadata.h>
 #include <gui/widgets/autoheaderview.h>
 #include <gui/widgets/multilinedelegate.h>
@@ -39,25 +40,31 @@
 #include <utils/settings/settingsmanager.h>
 #include <utils/stardelegate.h>
 
+#include <QCheckBox>
 #include <QComboBox>
 #include <QHBoxLayout>
 #include <QHeaderView>
 #include <QLabel>
 #include <QMenu>
+#include <QMessageBox>
 #include <QSignalBlocker>
 #include <QStandardItemModel>
 #include <QTimer>
 #include <QTimerEvent>
 #include <QVBoxLayout>
 
+#include <ranges>
+
 using namespace Qt::StringLiterals;
 
 namespace Fooyin::TagEditor {
 TagEditorEditor::TagEditorEditor(ActionManager* actionManager, TagEditorFieldRegistry* registry,
-                                 std::shared_ptr<AudioLoader> audioLoader, SettingsManager* settings, QWidget* parent)
+                                 std::shared_ptr<AudioLoader> audioLoader, MusicLibrary* library,
+                                 SettingsManager* settings, QWidget* parent)
     : QWidget{parent}
     , m_registry{registry}
     , m_audioLoader{std::move(audioLoader)}
+    , m_library{library}
     , m_settings{settings}
     , m_readOnly{false}
     , m_loading{false}
@@ -133,7 +140,7 @@ TagEditorEditor::TagEditorEditor(ActionManager* actionManager, TagEditorFieldReg
     QObject::connect(m_model, &QAbstractItemModel::rowsRemoved, this, &TagEditorEditor::updatePendingScopeState);
     QObject::connect(m_view->selectionModel(), &QItemSelectionModel::selectionChanged, this, [this]() {
         const QModelIndexList selected = m_view->selectionModel()->selectedIndexes();
-        m_view->removeRowAction()->setEnabled(canSave() && !selected.empty());
+        m_view->removeRowAction()->setEnabled(!m_readOnly && m_destinationWritable && !m_loading && !selected.empty());
     });
     QObject::connect(m_autoTrackNum, &QAction::triggered, m_model, &TagEditorModel::autoNumberTracks);
     QObject::connect(m_autoFillValuesAction, &QAction::triggered, this, &TagEditorEditor::autoFillValuesRequested);
@@ -166,6 +173,10 @@ void TagEditorEditor::setTracks(const TrackList& tracks)
         const QSignalBlocker blocker{m_cueDestination};
         m_cueDestination->setCurrentIndex(0);
     }
+
+    const bool loveWritable = std::ranges::all_of(
+        tracks, [this](const Track& track) { return m_library->writableStats(track).testFlag(Track::Stat::Loved); });
+    m_model->setStatCapabilities(m_library->ratingSteps(tracks), loveWritable);
     m_tracks = tracks;
     for(auto& track : m_tracks) {
         CueMetadataIO::setEditDestination(track, CueEditDestination::Automatic);
@@ -198,7 +209,8 @@ bool TagEditorEditor::hasChanges() const
 
 bool TagEditorEditor::canSave() const
 {
-    return !m_readOnly && m_destinationWritable && !m_loading;
+    return !m_readOnly && !m_loading
+        && (m_destinationWritable || (hasOnlyStatChanges() && std::ranges::all_of(m_tracks, &Track::isInDatabase)));
 }
 
 bool TagEditorEditor::hasOnlyStatChanges() const
@@ -225,6 +237,73 @@ TrackList TagEditorEditor::applyChanges()
     m_model->applyChanges();
     updatePendingScopeState();
     return m_model->tracks();
+}
+
+bool TagEditorEditor::confirmChanges(const TagEdits& edits)
+{
+    static constexpr auto DontAskAgain = "TagEditor/DontAskAgain";
+
+    const bool overwrite = std::ranges::any_of(edits, [](const auto& entry) {
+        return entry.second.metadata
+            && !(entry.second.track.isDatabaseOnlyMetadata() && entry.second.track.isInDatabase());
+    });
+    if(overwrite && !m_settings->fileValue(DontAskAgain).toBool()) {
+        QMessageBox message;
+        message.setIcon(QMessageBox::Warning);
+        message.setText(tr("Are you sure?"));
+        message.setInformativeText(tr("The selected tracks’ metadata will be overwritten."));
+
+        auto* dontAskAgain = new QCheckBox(tr("Don’t ask again"), &message);
+        message.setCheckBox(dontAskAgain);
+
+        message.setStandardButtons(QMessageBox::Yes | QMessageBox::No);
+        message.setDefaultButton(QMessageBox::No);
+
+        if(message.exec() != QMessageBox::Yes) {
+            return false;
+        }
+        if(dontAskAgain->isChecked()) {
+            m_settings->fileSet(DontAskAgain, true);
+        }
+    }
+
+    // The source may have changed while the dialog was open
+    for(const auto& edit : edits | std::views::values) {
+        const auto& track = edit.track;
+        if((edit.stats & m_library->writableStats(track)) != edit.stats
+           || (edit.metadata && !track.isMetadataEditable(m_audioLoader->canWriteMetadata(track)))) {
+            QMessageBox::warning(this, tr("Tag Editor"), tr("Some of the selected fields are no longer writable."));
+            return false;
+        }
+    }
+    return true;
+}
+
+void TagEditorEditor::submit(const TagEdits& edits)
+{
+    TrackList metadata;
+    std::map<Track::Stats, TrackList> statistics;
+    for(const auto& edit : edits | std::views::values) {
+        const auto& track = edit.track;
+        const bool source = isLibrarySourcePath(track.filepath());
+        if(edit.metadata) {
+            auto& updated = metadata.emplace_back(track);
+            // Source statistics are written independently of the metadata request
+            if(source && track.isInDatabase()) {
+                updated.replaceStatistics(m_library->trackForId(track.id()), Track::Stat::All);
+            }
+        }
+        if(edit.stats && (source || !edit.metadata)) {
+            statistics[edit.stats].push_back(track);
+        }
+    }
+
+    if(!metadata.empty()) {
+        Q_EMIT writeRequestStarted(m_library->writeTrackMetadata(metadata));
+    }
+    for(const auto& [stats, tracks] : statistics) {
+        m_library->updateTrackStats(tracks, stats);
+    }
 }
 
 void TagEditorEditor::addTool(QWidget* widget)
@@ -335,7 +414,7 @@ void TagEditorEditor::populationFinished(TagEditorDataPtr result)
 
 void TagEditorEditor::updateEditState()
 {
-    const bool readOnly                = !canSave();
+    const bool readOnly                = m_readOnly || !m_destinationWritable || m_loading;
     const bool editValuesOnSingleClick = m_settings->value(SettingsKeys::EditValuesOnSingleClick).toBool();
 
     QAbstractItemView::EditTriggers triggers{QAbstractItemView::NoEditTriggers};
@@ -432,6 +511,7 @@ void TagEditorEditor::updateDestination()
 
 void TagEditorEditor::updatePendingScopeState()
 {
+    Q_EMIT saveAvailabilityChanged(canSave());
     Q_EMIT pendingChangesStateChanged();
 }
 } // namespace Fooyin::TagEditor

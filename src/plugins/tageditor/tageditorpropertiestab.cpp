@@ -20,45 +20,27 @@
 #include "tageditorpropertiestab.h"
 
 #include "core/coresettings.h"
-#include "tageditoreditor.h"
 #include "tagfilldialog.h"
 
 #include <gui/widgets/autoheaderview.h>
 #include <utils/settings/settingsmanager.h>
 
-#include <QCheckBox>
 #include <QDialog>
-#include <QMessageBox>
 #include <QVBoxLayout>
 
 using namespace Qt::StringLiterals;
 
-constexpr auto DontAskAgain = "TagEditor/DontAskAgain";
-constexpr auto HeaderState  = "TagEditor/HeaderState";
+constexpr auto HeaderState = "TagEditor/HeaderState";
 
 namespace Fooyin::TagEditor {
-namespace {
-bool isDbOnlyMetadataTrack(const Track& track)
-{
-    return track.isRemote() && track.isInDatabase();
-}
-
-bool allDbOnlyTracks(const TrackList& tracks)
-{
-    return std::ranges::all_of(tracks, isDbOnlyMetadataTrack);
-}
-} // namespace
-
 TagEditorPropertiesTab::TagEditorPropertiesTab(ActionManager* actionManager, TagEditorFieldRegistry* registry,
-                                               std::shared_ptr<AudioLoader> audioLoader, SettingsManager* settings,
-                                               QWidget* parent)
+                                               std::shared_ptr<AudioLoader> audioLoader, MusicLibrary* library,
+                                               SettingsManager* settings, QWidget* parent)
     : PropertiesTabWidget{parent}
     , m_settings{settings}
     , m_session{nullptr}
     , m_activeTrackIndex{-1}
-    , m_hasPendingMetadataChanges{false}
-    , m_hasPendingStatChanges{false}
-    , m_editor{new TagEditorEditor(actionManager, registry, std::move(audioLoader), settings, this)}
+    , m_editor{new TagEditorEditor(actionManager, registry, std::move(audioLoader), library, settings, this)}
 {
     setObjectName(u"TagEditorPropertiesTab"_s);
     setMinimumSize(300, 400);
@@ -72,6 +54,7 @@ TagEditorPropertiesTab::TagEditorPropertiesTab(ActionManager* actionManager, Tag
     QObject::connect(m_editor, &TagEditorEditor::autoFillValuesRequested, this,
                      &TagEditorPropertiesTab::autoFillValues);
 
+    QObject::connect(m_editor, &TagEditorEditor::writeRequestStarted, this, &PropertiesTabWidget::writeRequestStarted);
     restoreState();
 }
 
@@ -83,10 +66,8 @@ TagEditorPropertiesTab::~TagEditorPropertiesTab()
 void TagEditorPropertiesTab::setTracks(const TrackList& tracks)
 {
     m_tracks = tracks;
-    m_pendingTracks.clear();
-    m_activeTrackIndex          = tracks.size() == 1 ? 0 : -1;
-    m_hasPendingMetadataChanges = false;
-    m_hasPendingStatChanges     = false;
+    m_pending.clear();
+    m_activeTrackIndex = tracks.size() == 1 ? 0 : -1;
     refreshTrackScope();
 }
 
@@ -127,57 +108,14 @@ bool TagEditorPropertiesTab::commitPendingChanges()
     return true;
 }
 
-void TagEditorPropertiesTab::apply()
+bool TagEditorPropertiesTab::apply()
 {
-    if(m_editor->hasChanges() && !m_editor->canSave()) {
-        return;
+    if(!commitPendingChanges() || !m_editor->confirmChanges(m_pending)) {
+        return false;
     }
-
-    const TrackList changedTracks = commitCurrentScopeEdits();
-    if(!changedTracks.empty()) {
-        Q_EMIT tracksChanged(changedTracks);
-    }
-
-    if(m_pendingTracks.empty()) {
-        return;
-    }
-
-    const bool updateStats = m_hasPendingStatChanges && !m_hasPendingMetadataChanges;
-
-    auto applyChanges = [this, updateStats]() {
-        if(updateStats) {
-            Q_EMIT trackStatsChanged(m_pendingTracks);
-        }
-        else {
-            Q_EMIT trackMetadataChanged(m_pendingTracks);
-        }
-        m_pendingTracks.clear();
-        m_hasPendingMetadataChanges = false;
-        m_hasPendingStatChanges     = false;
-    };
-
-    if(m_settings->fileValue(DontAskAgain).toBool() || allDbOnlyTracks(m_pendingTracks)) {
-        applyChanges();
-        return;
-    }
-
-    QMessageBox message;
-    message.setIcon(QMessageBox::Warning);
-    message.setText(tr("Are you sure?"));
-    message.setInformativeText(tr("Metadata in the associated files will be overwritten."));
-
-    auto* dontAskAgain = new QCheckBox(tr("Don’t ask again"), &message);
-    message.setCheckBox(dontAskAgain);
-
-    message.setStandardButtons(QMessageBox::Yes | QMessageBox::No);
-    message.setDefaultButton(QMessageBox::No);
-
-    if(message.exec() == QMessageBox::Yes) {
-        if(dontAskAgain->isChecked()) {
-            m_settings->fileSet(DontAskAgain, true);
-        }
-        applyChanges();
-    }
+    m_editor->submit(m_pending);
+    m_pending.clear();
+    return true;
 }
 
 void TagEditorPropertiesTab::updateTracks(const TrackList& tracks)
@@ -222,7 +160,7 @@ void TagEditorPropertiesTab::handleFillDialogAccepted(const FillValuesResult& re
     }
 
     if(!result.tracks.empty()) {
-        stageTrackChanges(result.tracks, true);
+        stageTrackChanges(result.tracks);
         refreshTrackScope();
     }
 }
@@ -234,39 +172,34 @@ TrackList TagEditorPropertiesTab::commitCurrentScopeEdits()
     }
 
     const bool statOnly           = m_editor->hasOnlyStatChanges();
+    const auto stats              = m_editor->changedStats();
     const TrackList changedTracks = m_editor->applyChanges();
 
     if(!m_session) {
         mergeTracks(m_tracks, changedTracks);
     }
-    mergeTracks(m_pendingTracks, changedTracks);
-
-    if(statOnly) {
-        m_hasPendingStatChanges = true;
-    }
-    else {
-        m_hasPendingMetadataChanges = true;
+    for(const auto& track : changedTracks) {
+        auto& edit = m_pending[track.identityKey()];
+        edit.track = track;
+        edit.metadata |= !statOnly;
+        edit.stats |= stats;
     }
 
     return changedTracks;
 }
 
-void TagEditorPropertiesTab::stageTrackChanges(const TrackList& tracks, bool metadataChanges)
+void TagEditorPropertiesTab::stageTrackChanges(const TrackList& tracks)
 {
     if(tracks.empty()) {
         return;
     }
 
     mergeTracks(m_tracks, tracks);
-    mergeTracks(m_pendingTracks, tracks);
-
-    if(metadataChanges) {
-        m_hasPendingMetadataChanges = true;
+    for(const auto& track : tracks) {
+        auto& edit    = m_pending[track.identityKey()];
+        edit.track    = track;
+        edit.metadata = true;
     }
-    else {
-        m_hasPendingStatChanges = true;
-    }
-
     Q_EMIT tracksChanged(tracks);
 }
 

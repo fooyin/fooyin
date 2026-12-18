@@ -26,6 +26,8 @@
 #include <set>
 
 namespace Fooyin {
+class Track;
+
 struct FYCORE_EXPORT LibraryExclusions
 {
     std::set<QString> files;
@@ -33,6 +35,12 @@ struct FYCORE_EXPORT LibraryExclusions
 
     bool operator==(const LibraryExclusions& other) const = default;
 
+    static QString sourceTrackPath(const Track& track, bool folder);
+    static QString trackPath(const Track& track, bool folder);
     [[nodiscard]] bool contains(const QString& path) const;
+    [[nodiscard]] bool containsSourceTrack(const Track& track) const;
+
+private:
+    [[nodiscard]] bool matchesPath(const QString& path) const;
 };
 } // namespace Fooyin

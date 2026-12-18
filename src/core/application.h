@@ -43,6 +43,7 @@ class DspRegistry;
 class EngineController;
 class EngineHandler;
 class LibraryManager;
+class LibrarySourcePlaybackReporter;
 class MusicLibrary;
 class NetworkAccessManager;
 class PendingTrackCoverProvider;
@@ -128,13 +129,13 @@ private:
     Database* m_database;
     CoreSettings m_coreSettings;
     TranslationLoader m_translations;
-    std::shared_ptr<AudioLoader> m_audioLoader;
     std::unique_ptr<AudioEncoderRegistry> m_audioEncoderRegistry;
     std::unique_ptr<DspRegistry> m_dspRegistry;
     std::unique_ptr<DspChainStore> m_dspChainStore;
     std::shared_ptr<NetworkAccessManager> m_networkManager;
     std::shared_ptr<RemoteIoService> m_remoteIo;
     LibraryManager* m_libraryManager;
+    std::shared_ptr<AudioLoader> m_audioLoader;
     std::shared_ptr<PlaylistLoader> m_playlistLoader;
     UnifiedMusicLibrary* m_library;
     PlaylistHandler* m_playlistHandler;
@@ -143,6 +144,7 @@ private:
     std::unique_ptr<PlaybackHistoryService> m_playbackHistoryService;
     PlaybackQueueStore m_playbackQueueStore;
     std::unique_ptr<EngineHandler> m_engine;
+    std::unique_ptr<LibrarySourcePlaybackReporter> m_sourcePlayback;
     SortingRegistry* m_sortingRegistry;
 
     std::unique_ptr<PluginManager> m_pluginManager;

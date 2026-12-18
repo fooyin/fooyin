@@ -32,6 +32,7 @@
 #include "engine/input/taglibparser.h"
 #include "internalcoresettings.h"
 #include "library/librarymanager.h"
+#include "library/librarysourceplaybackreporter.h"
 #include "library/sortingregistry.h"
 #include "library/unifiedmusiclibrary.h"
 #include "playlist/parsers/cueparser.h"
@@ -47,13 +48,16 @@
 #include <core/engine/dsp/dspplugin.h>
 #include <core/engine/encoderplugin.h>
 #include <core/engine/outputplugin.h>
+#include <core/library/librarysourceregistry.h>
 #include <core/network/networkaccessmanager.h>
 #include <core/network/remoteioservice.h>
+#include <core/network/remotetrackregistry.h>
 #include <core/player/playbackhistoryservice.h>
 #include <core/player/playercontroller.h>
 #include <core/playlist/playlisthandler.h>
 #include <core/playlist/playlistloader.h>
 #include <core/plugins/coreplugin.h>
+#include <core/plugins/librarysourceplugin.h>
 #include <core/scripting/scriptcontextservice.h>
 #include <core/scripting/scriptregistry.h>
 #include <utils/fileutils.h>
@@ -107,13 +111,13 @@ Application::Application(QObject* parent)
     , m_settings{new SettingsManager(Core::settingsPath(), this)}
     , m_database{new Database(this)}
     , m_coreSettings{m_settings, m_database->connectionPool()}
-    , m_audioLoader{std::make_shared<AudioLoader>()}
     , m_audioEncoderRegistry{std::make_unique<AudioEncoderRegistry>()}
     , m_dspRegistry{std::make_unique<DspRegistry>()}
     , m_dspChainStore{std::make_unique<DspChainStore>(m_settings, m_dspRegistry.get())}
     , m_networkManager{std::make_shared<NetworkAccessManager>(m_settings)}
     , m_remoteIo{std::make_shared<RemoteIoService>(m_networkManager, m_settings)}
     , m_libraryManager{new LibraryManager(m_database->connectionPool(), m_settings, this)}
+    , m_audioLoader{std::make_shared<AudioLoader>(m_remoteIo, m_libraryManager->sourceRegistry())}
     , m_playlistLoader{std::make_shared<PlaylistLoader>()}
     , m_library{new UnifiedMusicLibrary(m_libraryManager, m_database->connectionPool(), m_playlistLoader, m_audioLoader,
                                         m_remoteIo, m_settings, this)}
@@ -124,6 +128,8 @@ Application::Application(QObject* parent)
                                                                         m_database->connectionPool())}
     , m_playbackQueueStore{m_database->connectionPool(), m_library, m_playlistHandler}
     , m_engine{std::make_unique<EngineHandler>(m_audioLoader, m_playerController, m_settings, m_dspRegistry.get())}
+    , m_sourcePlayback{std::make_unique<LibrarySourcePlaybackReporter>(m_playerController,
+                                                                       m_libraryManager->sourceRegistry())}
     , m_sortingRegistry{new SortingRegistry(m_settings, this)}
     , m_pluginManager{std::make_unique<PluginManager>(m_settings)}
     , m_corePluginContext{m_engine.get(),
@@ -142,7 +148,6 @@ Application::Application(QObject* parent)
     , m_playbackQueueChanged{false}
     , m_shuttingDown{false}
 {
-    m_audioLoader->setRemoteSourceProvider(m_remoteIo);
     m_translations.initialiseTranslations(m_settings->value<Settings::Core::Language>());
     loadDatabaseSettings();
 
@@ -174,6 +179,15 @@ Application::Application(QObject* parent)
                      [this](const TrackList& tracks) { tracksWereUpdated(tracks); });
     QObject::connect(m_library, &MusicLibrary::tracksUpdated, this,
                      [this](const TrackList& tracks) { tracksWereUpdated(tracks); });
+
+    QObject::connect(m_engine.get(), &EngineHandler::trackCommitted, m_sourcePlayback.get(),
+                     &LibrarySourcePlaybackReporter::trackCommitted);
+    QObject::connect(m_engine.get(), &EngineHandler::engineStateChanged, m_sourcePlayback.get(),
+                     &LibrarySourcePlaybackReporter::stateChanged);
+    QObject::connect(m_engine.get(), &EngineHandler::seekApplied, m_sourcePlayback.get(),
+                     &LibrarySourcePlaybackReporter::seekApplied);
+    QObject::connect(m_engine.get(), &EngineHandler::playbackItemFinished, m_sourcePlayback.get(),
+                     &LibrarySourcePlaybackReporter::finished);
     QObject::connect(m_playerController, &PlayerController::trackPlayed, m_library,
                      &UnifiedMusicLibrary::trackWasPlayed);
     QObject::connect(m_playerController, &PlayerController::currentTrackChanged, m_library,
@@ -184,8 +198,13 @@ Application::Application(QObject* parent)
                              m_library->flushPendingWrites();
                          }
                      });
-    QObject::connect(m_libraryManager, &LibraryManager::librariesChanged, this,
-                     [this]() { m_scriptContext->publish(ScriptSources::Libraries); });
+
+    const auto publishLibraries = [this]() {
+        m_scriptContext->publishLibraries(m_libraryManager->allLibraries());
+    };
+    publishLibraries();
+    QObject::connect(m_libraryManager, &LibraryManager::librariesChanged, this, publishLibraries);
+
     QObject::connect(m_libraryManager, &LibraryManager::libraryAboutToBeRemoved, m_playlistHandler,
                      &PlaylistHandler::savePlaylists);
     QObject::connect(m_engine.get(), &EngineHandler::trackChanged, this, [this](const Track& track) {
@@ -194,7 +213,7 @@ Application::Application(QObject* parent)
             m_library->updateTrackMetadata({track});
         }
 
-        auto currentTrack = m_playerController->currentPlaylistTrack();
+        const auto currentTrack = m_playerController->currentPlaylistTrack();
         if(!sameTrackIdentity(track, currentTrack.track)) {
             return;
         }
@@ -204,6 +223,7 @@ Application::Application(QObject* parent)
     QObject::connect(m_engine.get(), &EngineController::trackStatusContextChanged, this,
                      [this](const Engine::TrackStatusContext& context) {
                          if(context.status == Engine::TrackStatus::Invalid) {
+                             m_sourcePlayback->stop();
                              m_playbackHistoryService->playbackError();
                              m_playerController->pause();
                          }
@@ -230,6 +250,10 @@ void Application::completeStartup()
 void Application::shutdown()
 {
     m_shuttingDown = true;
+    m_sourcePlayback->stop();
+    RemoteTrackRegistry::instance().cancelOperations();
+    m_libraryManager->sourceRegistry()->cancelOperations();
+    m_library->shutdownSources();
     m_libraryManager->finishPendingUpdates();
     m_playlistHandler->finishPendingUpdates();
     m_playbackHistoryService->shutdown();
@@ -248,11 +272,13 @@ void Application::shutdown()
     m_playlistHandler->savePlaylists();
     m_scriptContext->shutdown();
     ScriptRegistry::instance().shutdown();
+    m_engine->shutdown();
+    m_library->finishDatabaseWork();
+    RemoteTrackRegistry::instance().shutdown();
+    m_libraryManager->sourceRegistry()->shutdown();
     m_pluginManager->unloadPlugins();
     m_audioLoader->saveState();
     m_settings->storeSettings();
-    m_library->flushPendingWrites();
-    m_library->cleanupTracks();
     m_database->executor().shutdown();
 }
 
@@ -555,10 +581,16 @@ void Application::loadPlugins()
 
     m_pluginManager->initialisePlugins<CorePlugin>(
         [this](CorePlugin* plugin) { plugin->initialise(m_corePluginContext); });
-
+    m_pluginManager->initialisePlugins<LibrarySourcePlugin>([this](LibrarySourcePlugin* plugin) {
+        plugin->initialiseSources(*m_libraryManager->sourceRegistry(), m_corePluginContext);
+    });
+    m_pluginManager->initialisePlugins<RemoteTrackProvider>([](RemoteTrackProvider* provider) {
+        if(!RemoteTrackRegistry::instance().registerProvider(provider)) {
+            qCWarning(APP) << "Invalid or conflicting remote track schemes" << provider->schemes();
+        }
+    });
     m_pluginManager->initialisePlugins<OutputPlugin>(
         [this](OutputPlugin* plugin) { m_engine->addOutput(plugin->name(), plugin->creator()); });
-
     m_pluginManager->initialisePlugins<InputPlugin>([this](InputPlugin* plugin) {
         const auto creator = plugin->inputCreator();
         if(creator.decoder) {
@@ -571,13 +603,11 @@ void Application::loadPlugins()
             m_audioLoader->addArchiveReader(plugin->inputName(), creator.archiveReader, creator.priority);
         }
     });
-
     m_pluginManager->initialisePlugins<EncoderPlugin>([this](EncoderPlugin* plugin) {
         if(const auto creator = plugin->encoderCreator()) {
             m_audioEncoderRegistry->addEncoderBackend(plugin->encoderName(), plugin->encoderName(), creator);
         }
     });
-
     m_pluginManager->initialisePlugins<DspPlugin>([this](DspPlugin* plugin) {
         const auto dsps = plugin->dspCreators();
         for(const auto& creator : dsps) {

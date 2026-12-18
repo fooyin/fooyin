@@ -19,6 +19,8 @@
 
 #pragma once
 
+#include "tageditoreditor.h"
+
 #include <gui/propertiesdialog.h>
 
 #include <QPointer>
@@ -28,10 +30,10 @@ class QDialog;
 namespace Fooyin {
 class ActionManager;
 class AudioLoader;
+class MusicLibrary;
 class SettingsManager;
 
 namespace TagEditor {
-class TagEditorEditor;
 class TagEditorFieldRegistry;
 struct FillValuesResult;
 
@@ -41,8 +43,8 @@ class TagEditorPropertiesTab : public PropertiesTabWidget
 
 public:
     explicit TagEditorPropertiesTab(ActionManager* actionManager, TagEditorFieldRegistry* registry,
-                                    std::shared_ptr<AudioLoader> audioLoader, SettingsManager* settings,
-                                    QWidget* parent = nullptr);
+                                    std::shared_ptr<AudioLoader> audioLoader, MusicLibrary* library,
+                                    SettingsManager* settings, QWidget* parent = nullptr);
     ~TagEditorPropertiesTab() override;
 
     void setTracks(const TrackList& tracks);
@@ -52,18 +54,14 @@ public:
     void setTrackScope(const TrackList& tracks) override;
     [[nodiscard]] bool hasPendingScopeChanges() const override;
     bool commitPendingChanges() override;
-    void apply() override;
+    bool apply() override;
     void updateTracks(const TrackList& tracks) override;
-
-Q_SIGNALS:
-    void trackMetadataChanged(const Fooyin::TrackList& tracks);
-    void trackStatsChanged(const Fooyin::TrackList& tracks);
 
 private:
     void autoFillValues();
     void handleFillDialogAccepted(const FillValuesResult& result);
     TrackList commitCurrentScopeEdits();
-    void stageTrackChanges(const TrackList& tracks, bool metadataChanges);
+    void stageTrackChanges(const TrackList& tracks);
     void refreshTrackScope();
     [[nodiscard]] TrackList activeTracks() const;
     static void mergeTracks(TrackList& destination, const TrackList& source);
@@ -74,10 +72,8 @@ private:
     SettingsManager* m_settings;
     PropertiesDialogSession* m_session;
     TrackList m_tracks;
-    TrackList m_pendingTracks;
+    TagEdits m_pending;
     int m_activeTrackIndex;
-    bool m_hasPendingMetadataChanges;
-    bool m_hasPendingStatChanges;
     QPointer<QDialog> m_fillDialog;
     TagEditorEditor* m_editor;
 };

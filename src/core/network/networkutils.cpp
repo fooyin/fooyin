@@ -39,11 +39,18 @@ bool isHlsStreamUrl(const QUrl& url)
 QNetworkRequest makeNetworkRequest(const QUrl& url, NetworkRequestOptions options)
 {
     QNetworkRequest request{url};
-    request.setAttribute(QNetworkRequest::RedirectPolicyAttribute,
-                         options.testFlag(NetworkRequestOption::UserVerifiedRedirects)
-                             ? QNetworkRequest::UserVerifiedRedirectPolicy
-                             : QNetworkRequest::NoLessSafeRedirectPolicy);
     request.setRawHeader("User-Agent", networkUserAgent());
+
+    auto redirectPolicy{QNetworkRequest::NoLessSafeRedirectPolicy};
+    if(options.testFlag(NetworkRequestOption::Private)) {
+        redirectPolicy = QNetworkRequest::SameOriginRedirectPolicy;
+        request.setAttribute(QNetworkRequest::CacheSaveControlAttribute, false);
+        options |= NetworkRequestOption::AlwaysNetwork;
+    }
+    else if(options.testFlag(NetworkRequestOption::UserVerifiedRedirects)) {
+        redirectPolicy = QNetworkRequest::UserVerifiedRedirectPolicy;
+    }
+    request.setAttribute(QNetworkRequest::RedirectPolicyAttribute, redirectPolicy);
 
     if(options.testFlag(NetworkRequestOption::AlwaysNetwork)) {
         request.setAttribute(QNetworkRequest::CacheLoadControlAttribute, QNetworkRequest::AlwaysNetwork);

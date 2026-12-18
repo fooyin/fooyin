@@ -522,4 +522,26 @@
             ALTER TABLE Libraries ADD COLUMN ExcludedFolders BLOB;
         </sql>
     </revision>
+    <revision version="26">
+        <description>
+            Store shared connections and per-library settings for plugin-provided libraries.
+        </description>
+        <sql>
+            CREATE TABLE LibraryConnections (
+                ConnectionID INTEGER PRIMARY KEY,
+                UUID TEXT NOT NULL UNIQUE,
+                Name TEXT NOT NULL,
+                ProviderID TEXT NOT NULL,
+                Configuration BLOB NOT NULL,
+                ConfigurationVersion INTEGER NOT NULL DEFAULT 1,
+                CredentialSlot INTEGER NOT NULL DEFAULT 0 CHECK (CredentialSlot IN (0, 1))
+            );
+
+            ALTER TABLE Libraries ADD COLUMN ConnectionID INTEGER REFERENCES LibraryConnections(ConnectionID);
+            ALTER TABLE Libraries ADD COLUMN RemoteID TEXT;
+            ALTER TABLE Libraries ADD COLUMN Configuration BLOB;
+
+            CREATE UNIQUE INDEX UniqueRemoteLibrary ON Libraries(ConnectionID, RemoteID);
+        </sql>
+    </revision>
 </schema>

@@ -23,6 +23,7 @@
 #include <gui/fywidget.h>
 
 namespace Fooyin {
+class MusicLibrary;
 class PlayerController;
 class RatingControlEditor;
 class SettingsManager;
@@ -32,7 +33,8 @@ class RatingControl : public FyWidget
     Q_OBJECT
 
 public:
-    RatingControl(PlayerController* playerController, SettingsManager* settings, QWidget* parent = nullptr);
+    RatingControl(PlayerController* playerController, MusicLibrary* library, SettingsManager* settings,
+                  QWidget* parent = nullptr);
 
     [[nodiscard]] QString name() const override;
     [[nodiscard]] QString layoutName() const override;
@@ -55,6 +57,7 @@ private:
     void changeRating(float rating);
 
     PlayerController* m_playerController;
+    MusicLibrary* m_library;
     SettingsManager* m_settings;
     RatingControlEditor* m_editor;
     Qt::Orientation m_orientation;

@@ -22,12 +22,15 @@
 #include "tageditorfield.h"
 #include "tageditorpopulator.h"
 
+#include <core/library/musiclibrary.h>
 #include <core/track.h>
 
 #include <QBasicTimer>
 #include <QString>
 #include <QThread>
 #include <QWidget>
+
+#include <map>
 
 class QComboBox;
 
@@ -48,13 +51,21 @@ class TagEditorModel;
 class TagEditorView;
 struct FillValuesResult;
 
+struct TagEdit
+{
+    Track track;
+    bool metadata{false};
+    Track::Stats stats;
+};
+using TagEdits = std::map<QString, TagEdit>;
+
 class TagEditorEditor : public QWidget
 {
     Q_OBJECT
 
 public:
     explicit TagEditorEditor(ActionManager* actionManager, TagEditorFieldRegistry* registry,
-                             std::shared_ptr<AudioLoader> audioLoader, SettingsManager* settings,
+                             std::shared_ptr<AudioLoader> audioLoader, MusicLibrary* library, SettingsManager* settings,
                              QWidget* parent = nullptr);
     ~TagEditorEditor() override;
 
@@ -66,6 +77,8 @@ public:
     [[nodiscard]] Track::Stats changedStats() const;
     [[nodiscard]] TrackList tracks() const;
     TrackList applyChanges();
+    bool confirmChanges(const TagEdits& edits);
+    void submit(const TagEdits& edits);
 
     void addTool(QWidget* widget);
 
@@ -75,6 +88,7 @@ protected:
     void timerEvent(QTimerEvent* event) override;
 
 Q_SIGNALS:
+    void writeRequestStarted(Fooyin::WriteRequest request);
     void pendingChangesStateChanged();
     void autoFillValuesRequested();
     void saveAvailabilityChanged(bool available);
@@ -90,6 +104,7 @@ private:
 
     TagEditorFieldRegistry* m_registry;
     std::shared_ptr<AudioLoader> m_audioLoader;
+    MusicLibrary* m_library;
     SettingsManager* m_settings;
 
     bool m_readOnly;

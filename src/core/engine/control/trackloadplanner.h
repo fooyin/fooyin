@@ -42,6 +42,7 @@ struct TrackLoadContext
     bool hasPendingTransportFade{false};
     bool involvesRemoteStream{false};
     bool isContiguousSameFileSegment{false};
+    bool supportsRemoteTransitions{false};
 };
 
 struct LoadPlan

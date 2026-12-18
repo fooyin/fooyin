@@ -40,10 +40,12 @@
 class QIODevice;
 class QNetworkAccessManager;
 class QNetworkReply;
+class QNetworkRequest;
 
 namespace Fooyin {
 class SettingsManager;
 struct PendingRemoteStreamState;
+struct RemoteMedia;
 
 /*!
  * Prepares a remote source without exposing its device until its access capabilities are known.
@@ -133,7 +135,16 @@ public:
     download(const QUrl& url, QObject* context, DownloadCallback callback,
              std::chrono::milliseconds timeout = std::chrono::seconds{30});
 
+    //! Download plugin-resolved media until the originating source is revoked.
+    [[nodiscard]] std::shared_ptr<RemoteDownloadHandle>
+    downloadMedia(const RemoteMedia& media, std::stop_token cancellation, QObject* context, DownloadCallback callback,
+                  std::chrono::milliseconds timeout = std::chrono::seconds{30});
+
 private:
+    std::shared_ptr<RemoteDownloadHandle> downloadRequest(const QNetworkRequest& request, std::stop_token cancellation,
+                                                          QObject* context, DownloadCallback callback,
+                                                          std::chrono::milliseconds timeout);
+
     std::shared_ptr<QNetworkAccessManager> m_networkManager;
     SettingsManager* m_settings;
 };

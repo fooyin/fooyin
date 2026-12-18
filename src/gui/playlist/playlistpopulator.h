@@ -24,7 +24,7 @@
 #include "playlistpreset.h"
 
 #include <core/player/playbackqueue.h>
-#include <core/scripting/scripttypes.h>
+#include <core/scripting/scriptcontextservice.h>
 
 #include <core/track.h>
 #include <utils/crypto.h>
@@ -55,7 +55,7 @@ struct PlaylistPopulationRequest
     PlaylistColumnList columns;
     QFont font;
     int preloadCount{2000};
-    ScriptContextData scriptData;
+    ScriptSnapshot scriptSnapshot;
     ScriptEvaluationOptions scriptOptions;
     PlaylistTrack playingTrack;
     int stopAfterIndex{-1};

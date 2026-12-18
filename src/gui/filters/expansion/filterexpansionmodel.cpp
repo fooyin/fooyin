@@ -55,8 +55,14 @@ QVariant ExpansionTrackModel::data(const QModelIndex& index, int role) const
             return row.playingIcon != ScriptPlayingIcon::None
                      ? QVariant::fromValue(BrushSource{Gui::defaultPlayingRowColour()})
                      : QVariant{};
-        case InlineEditorsRole:
-            return QVariant::fromValue(row.inlineEditors);
+        case InlineEditorsRole: {
+            auto editors{row.inlineEditors};
+            if(node->track >= 0) {
+                editors.canLove = m_inlineEditorSelection.canLove(index, m_tracks.at(node->track));
+                editors.rating.setRatingSteps(m_inlineEditorSelection.ratingSteps(index, m_tracks.at(node->track)));
+            }
+            return QVariant::fromValue(editors);
+        }
         case LayoutRole:
             return QVariant::fromValue(row.layout);
         case PlayingIconRole:
@@ -161,6 +167,10 @@ bool ExpansionTrackModel::changesStructure(const ExpansionResult& result) const
 TrackList ExpansionTrackModel::editTrackStat(const QModelIndex& index, const QModelIndexList& selected,
                                              const QVariant& value, InlineTrackEditor type)
 {
+    if(!value.isValid()) {
+        return {};
+    }
+
     const auto rows = selected.contains(index) ? selectedTracks(selected) : std::set{trackIndex(index)};
 
     TrackList tracks;
@@ -245,6 +255,12 @@ bool ExpansionTrackModel::updateContent(const ExpansionResult& result)
     }
 
     return resized;
+}
+
+void ExpansionTrackModel::setInlineEditorSelection(const MusicLibrary* library, QItemSelectionModel* selection,
+                                                   const TrackList& tracks)
+{
+    m_inlineEditorSelection.update(library, selection, tracks);
 }
 
 void ExpansionTrackModel::rebuildItems()

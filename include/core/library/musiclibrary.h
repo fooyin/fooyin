@@ -30,6 +30,7 @@
 #include <QObject>
 
 namespace Fooyin {
+class LibrarySourceRegistry;
 class MusicLibraryPrivate;
 class PendingTrackCoverProvider;
 class TrackMetadataStore;
@@ -191,6 +192,8 @@ public:
     [[nodiscard]] virtual TrackList tracks() const = 0;
     /** Returns all tracks that belong to a music library. */
     [[nodiscard]] virtual TrackList libraryTracks() const = 0;
+    //! Capture information for the libraries referenced by @p tracks.
+    [[nodiscard]] LibraryInfoMap libraryInfoForTracks(const TrackList& tracks) const;
     /** Returns library tracks constrained by the active global library filter. */
     [[nodiscard]] TrackList visibleLibraryTracks() const;
     /** Returns @c true if one or more global library filters are active. */
@@ -207,6 +210,13 @@ public:
     [[nodiscard]] virtual TrackList tracksForIds(const TrackIds& ids) const = 0;
     /** Returns the metadata store used by resident library tracks. */
     [[nodiscard]] virtual std::shared_ptr<TrackMetadataStore> metadataStore() const = 0;
+
+    //! Returns the number of editable rating steps, or zero for a read-only rating.
+    [[nodiscard]] int ratingSteps(const Track& track) const;
+    //! Returns the finest rating granularity shared by the selection.
+    [[nodiscard]] int ratingSteps(const TrackList& tracks) const;
+    //! Returns the statistics that may be edited locally or sent to the source.
+    [[nodiscard]] Track::Stats writableStats(const Track& track) const;
 
     /** Updates the track @p track in the library.  */
     virtual void updateTrack(const Track& track) = 0;
@@ -264,6 +274,7 @@ Q_SIGNALS:
     void tracksUpdated(const Fooyin::TrackList& tracks);
     /** Emitted after changed playback statistics have been committed to the database and library. */
     void tracksStatsChanged(const Fooyin::TrackList& tracks, Fooyin::Track::Stats stats);
+    void sourceWriteFailed(const QString& message);
     void tracksDeleted(const Fooyin::TrackList& tracks);
     void tracksSorted(const Fooyin::TrackList& tracks);
 
@@ -278,6 +289,11 @@ Q_SIGNALS:
      * The lists have equal lengths, with each original matched to the replacement at the same index.
      */
     void tracksReplaced(const Fooyin::TrackList& originals, const Fooyin::TrackList& replacements);
+
+protected:
+    // TODO (1.0): Make ratingSteps(const Track&) virtual, move the registry lookup to UnifiedMusicLibrary
+    // and remove this constructor.
+    MusicLibrary(std::shared_ptr<LibrarySourceRegistry> sources, QObject* parent);
 
 private:
     std::unique_ptr<MusicLibraryPrivate> p;

@@ -163,6 +163,8 @@ public:
     QString m_defaultFieldtext{u"<input field name>"_s};
     std::vector<TagEditorField> m_fields;
     int m_ratingRow{-1};
+    int m_ratingSteps{10};
+    bool m_loveWritable{true};
     int m_loveRow{-1};
 
     TagEditorItem m_root;
@@ -319,6 +321,12 @@ void TagEditorModel::setLoveRow(int row)
 void TagEditorModel::setRatingRow(int row)
 {
     p->m_ratingRow = row;
+}
+
+void TagEditorModel::setStatCapabilities(int ratingSteps, bool loveWritable)
+{
+    p->m_ratingSteps  = ratingSteps;
+    p->m_loveWritable = loveWritable;
 }
 
 void TagEditorModel::updateTracks(const TrackList& tracks)
@@ -612,6 +620,10 @@ Qt::ItemFlags TagEditorModel::flags(const QModelIndex& index) const
     }
 
     auto flags = ExtendableTableModel::flags(index);
+    if((index.row() == p->m_ratingRow && p->m_ratingSteps == 0)
+       || (index.row() == p->m_loveRow && !p->m_loveWritable)) {
+        return flags & ~Qt::ItemIsEditable;
+    }
 
     const QString field = index.data(TagEditorItem::ScriptField).toString();
     if(field.compare(QLatin1StringView{Constants::MetaData::TrackNumber}, Qt::CaseInsensitive) == 0
@@ -689,6 +701,7 @@ QVariant TagEditorModel::data(const QModelIndex& index, int role) const
                 appearance.ratingStarColours,
                 appearance.unratedStarColour,
                 appearance.ratingSymbols};
+            rating.setRatingSteps(p->m_ratingSteps);
             rating.setSymbolFont(appearance.ratingSymbolFont);
             return QVariant::fromValue(std::move(rating));
         }
@@ -751,10 +764,16 @@ bool TagEditorModel::setData(const QModelIndex& index, const QVariant& value, in
             QString setValue = value.toString();
 
             if(index.row() == p->m_loveRow) {
+                if(!p->m_loveWritable) {
+                    return false;
+                }
                 setValue = value.canConvert<HeartValue>() ? QString::number(value.value<HeartValue>().loved())
                                                           : value.toString();
             }
             else if(index.row() == p->m_ratingRow) {
+                if(p->m_ratingSteps == 0) {
+                    return false;
+                }
                 const auto rating = value.value<StarRating>();
                 setValue          = rating.rating() == 0 ? QString{} : QString::number(rating.rating());
             }

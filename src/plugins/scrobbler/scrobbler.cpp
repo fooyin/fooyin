@@ -96,7 +96,7 @@ Scrobbler::Scrobbler(PlayerController* playerController, MusicLibrary* library,
     });
     QObject::connect(tracker, &PlaybackListeningTracker::metadataChanged, this,
                      [this](const ListeningSession& session) {
-                         if(session.track.isRemote()) {
+                         if(session.track.isStream()) {
                              updateStreamSong(session);
                          }
                          else {
@@ -120,7 +120,7 @@ Scrobbler::Scrobbler(PlayerController* playerController, MusicLibrary* library,
                          }
                      });
     QObject::connect(m_playerController, &PlayerController::currentTrackChanged, this, [this](const Track& track) {
-        if(!track.isRemote()) {
+        if(!track.isStream()) {
             updateNowPlaying(track);
         }
     });
@@ -262,7 +262,7 @@ void Scrobbler::timerEvent(QTimerEvent* event)
 
 void Scrobbler::updateStreamSong(const ListeningSession& session)
 {
-    if(!session.track.isRemote()) {
+    if(!session.track.isStream()) {
         return;
     }
 
@@ -297,7 +297,7 @@ void Scrobbler::finishStreamSong()
     m_streamSong.reset();
 
     for(auto& service : m_services) {
-        if(m_playerController->currentTrack().isRemote()) {
+        if(m_playerController->currentTrack().isStream()) {
             service->restartScrobbleSession({});
         }
     }
@@ -352,7 +352,7 @@ void Scrobbler::handlePlayStateChanged(Player::PlayState state, Player::PlayStat
 {
     if(previous == Player::PlayState::Stopped && state == Player::PlayState::Playing) {
         const Track track = m_playerController->currentTrack();
-        if(!track.isRemote()) {
+        if(!track.isStream()) {
             for(auto& service : m_services) {
                 service->restartScrobbleSession(track);
             }
@@ -440,7 +440,7 @@ int Scrobbler::nextNowPlayingRefreshDelay() const
         return 0;
     }
 
-    if(m_playerController->currentTrack().isRemote()) {
+    if(m_playerController->currentTrack().isStream()) {
         return m_streamSong
                     && m_settings->value<Settings::Scrobbler::StreamMode>()
                            != static_cast<int>(StreamScrobbleMode::Disabled)
@@ -577,7 +577,7 @@ void Scrobbler::updateNowPlaying(const Track& track)
         if(service->isEnabled()) {
             service->updateNowPlaying(track);
 
-            if(!track.isRemote() && m_settings->value<Settings::Scrobbler::SyncPlaybackStats>()
+            if(!track.isStream() && m_settings->value<Settings::Scrobbler::SyncPlaybackStats>()
                && service->supportsTrackStatsSync() && service->details().syncPlaybackStats
                && service->isAuthenticated()) {
                 const QString key   = trackStatsSyncKey(service.get(), track);

@@ -19,6 +19,7 @@
 
 #pragma once
 
+#include <core/library/libraryinfo.h>
 #include <core/track.h>
 
 #include <QString>
@@ -30,6 +31,7 @@ using IndexGroup  = std::vector<int>;
 using IndexGroups = std::vector<IndexGroup>;
 
 std::vector<int> shuffledTrackIndexes(int trackCount, int anchorIndex = -1);
-IndexGroups groupedTrackIndexes(const TrackList& tracks, const QString& groupScript, const QString& sortScript);
+IndexGroups groupedTrackIndexes(const TrackList& tracks, const QString& groupScript, const QString& sortScript,
+                                const LibraryInfoMap& libraries);
 IndexGroups shuffledTrackGroups(IndexGroups groups, int anchorIndex = -1);
 } // namespace Fooyin::PlaybackOrder

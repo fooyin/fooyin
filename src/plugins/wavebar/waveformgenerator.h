@@ -41,6 +41,13 @@ class WaveformGenerator : public Worker
     Q_OBJECT
 
 public:
+    enum class Mode : uint8_t
+    {
+        CacheOnly = 0,
+        GenerateMissing,
+        Regenerate,
+    };
+
     explicit WaveformGenerator(std::shared_ptr<AudioLoader> audioLoader, std::shared_ptr<WaveBarCache> cache,
                                QObject* parent = nullptr);
 
@@ -50,14 +57,13 @@ Q_SIGNALS:
                            std::stop_token token);
 
 public Q_SLOTS:
-    void generate(const Fooyin::Track& track, int samplesPerChannel, bool render, bool update, uint64_t cacheGeneration,
+    void generate(const Fooyin::Track& track, int samplesPerChannel, bool render, Mode mode, uint64_t cacheGeneration,
                   std::stop_token token);
 
 private:
-    QString setup(const Track& track, int samplesPerChannel);
+    QString setup(LoadedDecoder& loaded, const Track& track, int samplesPerChannel, std::stop_token token);
 
     std::shared_ptr<AudioLoader> m_audioLoader;
-    LoadedDecoder m_loadedDecoder;
     std::shared_ptr<WaveBarCache> m_cache;
 
     Track m_track;

@@ -83,9 +83,11 @@ PlaybackPropertiesTab::PlaybackPropertiesTab(MusicLibrary* library, TrackList tr
     refreshControls();
 }
 
-void PlaybackPropertiesTab::apply()
+bool PlaybackPropertiesTab::apply()
 {
-    commitPendingChanges();
+    if(!commitPendingChanges()) {
+        return false;
+    }
 
     TrackList changedTracks;
     const TrackList& tracks = m_session ? m_session->workingTracks() : m_tracks;
@@ -100,6 +102,7 @@ void PlaybackPropertiesTab::apply()
         m_library->updateTrackMetadata(changedTracks);
     }
     m_pendingChanges.clear();
+    return true;
 }
 
 void PlaybackPropertiesTab::setSession(PropertiesDialogSession* session)

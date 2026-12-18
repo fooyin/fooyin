@@ -50,6 +50,7 @@ private:
     QComboBox* m_channelMode;
     QComboBox* m_presentationMode;
     QComboBox* m_trackPreference;
+    QCheckBox* m_analyseRemoteFiles;
     QCheckBox* m_showTopLabels;
     QCheckBox* m_showBottomLabels;
     QCheckBox* m_showLeftLabels;

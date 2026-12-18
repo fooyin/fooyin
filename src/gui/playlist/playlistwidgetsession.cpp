@@ -20,8 +20,10 @@
 #include "playlistwidgetsession.h"
 
 #include "playlistcontroller.h"
+#include "playlistmodel.h"
 #include "playlistview.h"
 
+#include <core/library/librarymanager.h>
 #include <core/library/musiclibrary.h>
 #include <core/player/playercontroller.h>
 #include <core/playlist/playlisthandler.h>
@@ -124,6 +126,7 @@ void PlaylistWidgetSession::selectionChanged(PlaylistWidgetSessionHost& host)
         }
     }
 
+    host.playlistModel()->setInlineEditorSelection(host.playlistView()->selectionModel(), tracks);
     auto selection = this->selection(host.playlistController()->currentPlaylist(), tracks, trackIndexes, firstTrack);
     if(firstTrack.isValid()) {
         const auto primaryIndex = std::ranges::find_if(indexes, [&firstTrack](const QModelIndex& index) {
@@ -248,9 +251,9 @@ void PlaylistWidgetSession::searchEvent(PlaylistWidgetSessionHost& host, const S
 
     auto* receiver = host.sessionWidget();
 
-    Utils::asyncExec([search = request.text, sourceTracks]() {
+    Utils::asyncExec([search = request.text, sourceTracks, libraries = host.libraryManager()->allLibraries()]() {
         TrackQueryFilter filter;
-        return filter.filter(search, sourceTracks);
+        return filter.filter(search, sourceTracks, ScriptContext{.libraries = &libraries});
     })
         .then(receiver,
               [this, search = request.text, requestToken, hostPtr = &host](const PlaylistTrackList& filteredTracks) {

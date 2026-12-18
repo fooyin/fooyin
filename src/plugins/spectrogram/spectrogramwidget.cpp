@@ -43,6 +43,7 @@ using namespace Qt::StringLiterals;
 
 constexpr auto ChannelModeKey           = u"Spectrogram/ChannelMode";
 constexpr auto TrackPreferenceKey       = u"Spectrogram/TrackPreference";
+constexpr auto AnalyseRemoteFilesKey    = u"Spectrogram/AnalyseRemoteFiles";
 constexpr auto PresentationModeKey      = u"Spectrogram/PresentationMode";
 constexpr auto LogFrequencyKey          = u"Spectrogram/LogFrequency";
 constexpr auto ClearOnTrackChangeKey    = u"Spectrogram/ClearOnTrackChange";
@@ -220,6 +221,7 @@ SpectrogramConfig SpectrogramWidget::defaultConfig() const
     config.presentationMode    = normalisePresentationMode(static_cast<PresentationMode>(
         m_settings->fileValue(PresentationModeKey, static_cast<int>(config.presentationMode)).toInt()));
     config.trackPreference     = m_settings->fileValue(TrackPreferenceKey, config.trackPreference).toInt();
+    config.analyseRemoteFiles  = m_settings->fileValue(AnalyseRemoteFilesKey, config.analyseRemoteFiles).toBool();
     config.logFrequency        = m_settings->fileValue(LogFrequencyKey, config.logFrequency).toBool();
     config.clearOnTrackChange  = m_settings->fileValue(ClearOnTrackChangeKey, config.clearOnTrackChange).toBool();
     config.showTopLabels       = m_settings->fileValue(ShowTopLabelsKey, config.showTopLabels).toBool();
@@ -283,6 +285,7 @@ void SpectrogramWidget::saveDefaults(const SpectrogramConfig& config) const
     validated.gradient       = normaliseGradient(validated.gradient);
 
     m_settings->fileSet(TrackPreferenceKey, validated.trackPreference);
+    m_settings->fileSet(AnalyseRemoteFilesKey, validated.analyseRemoteFiles);
     m_settings->fileSet(ChannelModeKey, static_cast<int>(validated.channelMode));
     m_settings->fileSet(PresentationModeKey, static_cast<int>(validated.presentationMode));
     m_settings->fileSet(LogFrequencyKey, validated.logFrequency);
@@ -320,6 +323,7 @@ void SpectrogramWidget::saveDefaults(const SpectrogramConfig& config) const
 void SpectrogramWidget::clearSavedDefaults() const
 {
     m_settings->fileRemove(TrackPreferenceKey);
+    m_settings->fileRemove(AnalyseRemoteFilesKey);
     m_settings->fileRemove(ChannelModeKey);
     m_settings->fileRemove(PresentationModeKey);
     m_settings->fileRemove(LogFrequencyKey);
@@ -393,7 +397,8 @@ SpectrogramConfig SpectrogramWidget::configFromLayout(const QJsonObject& layout)
 {
     SpectrogramConfig config{defaultConfig()};
 
-    config.trackPreference = layout.value("TrackPreference"_L1).toInt(config.trackPreference);
+    config.trackPreference    = layout.value("TrackPreference"_L1).toInt(config.trackPreference);
+    config.analyseRemoteFiles = layout.value("AnalyseRemoteFiles"_L1).toBool(config.analyseRemoteFiles);
 
     config.channelMode
         = static_cast<ChannelMode>(layout.value("ChannelMode"_L1).toInt(static_cast<int>(config.channelMode)));
@@ -448,6 +453,7 @@ SpectrogramConfig SpectrogramWidget::configFromLayout(const QJsonObject& layout)
 void SpectrogramWidget::saveConfigToLayout(const SpectrogramConfig& config, QJsonObject& layout) const
 {
     layout["TrackPreference"_L1]    = config.trackPreference;
+    layout["AnalyseRemoteFiles"_L1] = config.analyseRemoteFiles;
     layout["ChannelMode"_L1]        = static_cast<int>(config.channelMode);
     layout["PresentationMode"_L1]   = static_cast<int>(config.presentationMode);
     layout["LogFrequency"_L1]       = config.logFrequency;

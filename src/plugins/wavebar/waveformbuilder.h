@@ -44,7 +44,7 @@ public:
     ~WaveformBuilder() override;
 
     void generate(const Track& track, bool update = false);
-    void generateAndScale(const Track& track, bool update = false);
+    void generateAndScale(const Track& track, WaveformGenerator::Mode mode);
     void rescale(int width);
 
     void setSampleWidth(int width);

@@ -121,9 +121,10 @@ private:
 };
 
 FilterExpansionWidget::FilterExpansionWidget(TrackSelectionController* selection, CoverRepository* coverRepo,
-                                             QWidget* parent)
+                                             MusicLibrary* library, QWidget* parent)
     : QWidget{parent}
     , m_selection{selection}
+    , m_library{library}
     , m_coverProvider{coverRepo ? new CoverProvider(coverRepo, this) : nullptr}
     , m_backgroundSource{new BackgroundImageSource(coverRepo ? new CoverProvider(coverRepo, this) : nullptr, this)}
     , m_background{new WidgetBackground(this)}
@@ -161,6 +162,7 @@ FilterExpansionWidget::FilterExpansionWidget(TrackSelectionController* selection
     setSizePolicy(policy);
 
     m_tracks->setModel(m_model);
+    m_model->setInlineEditorSelection(m_library, m_tracks->selectionModel(), {});
     m_tracks->viewport()->installEventFilter(this);
 
     m_close->setAutoRaise(true);
@@ -774,6 +776,8 @@ void FilterExpansionWidget::updateSelection()
     for(const int track : selectedTracks) {
         selection.tracks.push_back(tracks.at(track));
     }
+
+    m_model->setInlineEditorSelection(m_library, m_tracks->selectionModel(), selection.tracks);
 
     if(!selectedTracks.empty()) {
         const int primaryTrack = *selectedTracks.begin();

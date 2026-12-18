@@ -103,7 +103,7 @@ bool metadataEqual(const Track& lhs, const Track& rhs)
 
 bool statEqual(const Track& lhs, const Track& rhs)
 {
-    return qFuzzyCompare(lhs.rating(), rhs.rating());
+    return qFuzzyCompare(lhs.rating(), rhs.rating()) && lhs.isLoved() == rhs.isLoved();
 }
 
 bool editorEqual(const Track& lhs, const Track& rhs)
@@ -351,7 +351,7 @@ public:
     void setScopePanelVisible(bool visible, bool updatePreference = true);
 
 private:
-    void apply();
+    bool apply();
     void addWriteRequest(WriteRequest request);
     void updateTracks(const TrackList& tracks);
     void refreshTracks(const TrackList& tracks);
@@ -564,7 +564,10 @@ void PropertiesDialogWidget::done(int value)
 
 void PropertiesDialogWidget::accept()
 {
-    apply();
+    if(!apply()) {
+        return;
+    }
+
     m_closing = true;
     for(PropertiesTab& tab : m_tabs) {
         tab.finish();
@@ -581,23 +584,31 @@ void PropertiesDialogWidget::reject()
     done(Rejected);
 }
 
-void PropertiesDialogWidget::apply()
+bool PropertiesDialogWidget::apply()
 {
     if(m_writeProgress) {
         m_writeProgress->beginCollecting();
     }
 
     auto visitedTabs = std::views::filter(m_tabs, [&](const PropertiesTab& tab) { return tab.hasVisited(); });
+
+    bool accepted{true};
     for(PropertiesTab& tab : visitedTabs) {
-        tab.apply();
+        if(auto* widget = tab.widget(m_session.workingTracks()); widget && !widget->apply()) {
+            accepted = false;
+            break;
+        }
     }
 
     if(m_writeProgress) {
         m_writeProgress->finishCollecting();
     }
 
-    m_session.acceptChanges();
-    refreshScopePanel();
+    if(accepted) {
+        m_session.acceptChanges();
+        refreshScopePanel();
+    }
+    return accepted;
 }
 
 void PropertiesDialogWidget::addWriteRequest(WriteRequest request)
@@ -1188,7 +1199,10 @@ bool PropertiesTabWidget::canApply() const
 
 void PropertiesTabWidget::load() { }
 
-void PropertiesTabWidget::apply() { }
+bool PropertiesTabWidget::apply()
+{
+    return true;
+}
 
 void PropertiesTabWidget::finish() { }
 

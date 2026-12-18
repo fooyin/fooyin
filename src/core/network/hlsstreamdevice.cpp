@@ -93,6 +93,7 @@ public:
     QString error;
     bool finished{false};
     bool aborted{false};
+    StreamUtils::MediaSource source;
     bool metadataProbeComplete{false};
     std::stop_token readCancellationToken;
     QByteArray metadataProbe;
@@ -479,8 +480,29 @@ void HlsRequestScheduler::startRequest(const QUrl& url, HlsStreamDeviceState::Re
             return;
         }
 
-        const QNetworkRequest request
-            = makeNetworkRequest(url, NetworkRequestOption::AlwaysNetwork | NetworkRequestOption::AcceptAny);
+        const auto& source = scheduler.m_state->source;
+        if(source.cancellation.stop_requested()) {
+            return;
+        }
+
+        QNetworkRequest request;
+        if(source.media) {
+            // A playlist can point at an unrelated host without a HTTP redirect
+            const auto& origin = source.media->url;
+            const int port     = origin.scheme() == "https"_L1 ? 443 : 80;
+            if(url.scheme() != origin.scheme() || url.host() != origin.host() || url.port(port) != origin.port(port)) {
+                const std::scoped_lock lock{scheduler.m_state->mutex};
+                scheduler.m_state->error = u"Cross-origin HLS request rejected."_s;
+                scheduler.m_state->ready.notify_all();
+                return;
+            }
+            request = StreamUtils::mediaRequest(*source.media, NetworkRequestOption::AcceptAny);
+            request.setUrl(url);
+        }
+        else {
+            request = makeNetworkRequest(url, NetworkRequestOption::AlwaysNetwork | NetworkRequestOption::AcceptAny);
+        }
+
         auto* reply = scheduler.m_network->get(request);
         reply->setReadBufferSize(static_cast<qint64>(scheduler.m_state->streamBuffer.maxBytes));
 
@@ -525,7 +547,8 @@ void HlsRequestScheduler::startRequest(const QUrl& url, HlsStreamDeviceState::Re
                 }
                 if(reply->error() != QNetworkReply::NoError && !scheduler.m_state->aborted
                    && scheduler.m_state->error.isEmpty()) {
-                    scheduler.m_state->error = reply->errorString();
+                    scheduler.m_state->error
+                        = scheduler.m_state->source.media ? u"HLS request failed."_s : reply->errorString();
                 }
                 else if(replyKind == HlsStreamDeviceState::ReplyKind::Playlist) {
                     playlistData = reply->readAll();
@@ -647,6 +670,11 @@ void HlsStreamDevice::setReadCancellationToken(std::stop_token token)
     m_state->ready.notify_all();
 }
 
+void HlsStreamDevice::setMedia(RemoteMedia media, std::stop_token cancellation, Resolver /*resolver*/)
+{
+    m_state->source.attach(m_state, std::move(media), cancellation);
+}
+
 bool HlsStreamDevice::open(OpenMode mode)
 {
     if(isOpen()) {
@@ -661,10 +689,13 @@ bool HlsStreamDevice::open(OpenMode mode)
     {
         const std::scoped_lock lock{m_state->mutex};
         m_state->streamBuffer.maxBytes = StreamUtils::clampedBufferBytes(m_state->streamBuffer.maxBytes);
+        if(m_state->source.cancellation.stop_requested()) {
+            return false;
+        }
         m_state->resetForOpen(m_url);
     }
 
-    QIODevice::open(mode);
+    QIODevice::open(m_state->source.media ? mode | Unbuffered : mode);
     HlsRequestScheduler{m_network.get(), m_state}.startPlaylistRequest();
     return true;
 }
@@ -725,7 +756,7 @@ qint64 HlsStreamDevice::readData(char* data, qint64 maxSize)
         hasData = m_state->ready.wait(lock, cancellationToken, hasReadableState);
     }
 
-    if(cancellationToken.stop_requested()) {
+    if(cancellationToken.stop_requested() || m_state->aborted) {
         return -1;
     }
 
