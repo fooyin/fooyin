@@ -33,6 +33,7 @@ class QComboBox;
 
 namespace Fooyin {
 class AudioLoader;
+class MusicLibrary;
 class ActionManager;
 class AutoHeaderView;
 class HeartDelegate;
@@ -54,7 +55,7 @@ class TagEditorEditor : public QWidget
 
 public:
     explicit TagEditorEditor(ActionManager* actionManager, TagEditorFieldRegistry* registry,
-                             std::shared_ptr<AudioLoader> audioLoader, SettingsManager* settings,
+                             std::shared_ptr<AudioLoader> audioLoader, MusicLibrary* library, SettingsManager* settings,
                              QWidget* parent = nullptr);
     ~TagEditorEditor() override;
 
@@ -90,6 +91,7 @@ private:
 
     TagEditorFieldRegistry* m_registry;
     std::shared_ptr<AudioLoader> m_audioLoader;
+    MusicLibrary* m_library;
     SettingsManager* m_settings;
 
     bool m_readOnly;

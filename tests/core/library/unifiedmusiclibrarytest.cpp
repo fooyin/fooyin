@@ -1287,6 +1287,29 @@ public:
         return Utils::makeReadyFuture(true);
     }
 
+    LibrarySourceRating ratingCapabilities() const override
+    {
+        return {5, ratingsWritable};
+    }
+
+    bool syncRatings() const override
+    {
+        return ratingsEnabled;
+    }
+
+    void setRating(const QString&, float value) override
+    {
+        pendingRating = value;
+    }
+
+    bool hasPendingRatingChange(const QString&) const override
+    {
+        return pendingRating.has_value();
+    }
+
+    bool ratingsEnabled{false};
+    bool ratingsWritable{true};
+    std::optional<float> pendingRating;
     bool pending{false};
     bool writable{false};
     QString writtenTitle;
@@ -1569,6 +1592,76 @@ TEST_F(UnifiedMusicLibraryTest, SourceHonoursWriteCapabilityAndPendingLovedChang
     waitForSuccessfulScan(refresh, ScanRequest::Tracks);
     EXPECT_TRUE(waitForCondition([&]() { return ctx.library.trackForId(track.id()).isLoved(); }));
     EXPECT_FALSE(source->pending);
+}
+
+TEST_F(UnifiedMusicLibraryTest, SourceRatingsRespectGranularityAndIndependentPendingChanges)
+{
+    auto& ctx              = context();
+    const auto registry    = ctx.libraryManager.sourceRegistry();
+    const auto source      = std::make_shared<TestCatalogue>();
+    source->ratingsEnabled = true;
+    source->readPage       = [](std::stop_token) {
+        auto page                   = TestCatalogue::page();
+        page.entries.front().rating = 0.6F;
+        return Utils::makeReadyFuture(std::move(page));
+    };
+    ASSERT_TRUE(registry->registerProvider(&ctx.libraryManager, {u"ratingtest"_s, u"Test"_s},
+                                           [source](const auto&, const auto&) { return source; }));
+    QSignalSpy finished{&ctx.library, &MusicLibrary::scanFinished};
+    const auto added = registry->addSource(u"Test"_s, u"ratingtest"_s, {}, {});
+    ASSERT_TRUE(waitForCondition([&] { return added.isFinished() && !finished.empty(); }));
+    ASSERT_EQ(ctx.library.tracks().size(), 1);
+    const int id       = ctx.library.tracks().front().id();
+    const auto current = [&] {
+        return ctx.library.trackForId(id);
+    };
+    ASSERT_TRUE(waitForCondition([&] { return current().ratingStars() == 6 && current().isLoved(); }));
+    EXPECT_FALSE(source->pendingRating);
+    EXPECT_FALSE(source->pending);
+    const Track local{u"/tmp/local.flac"_s};
+    EXPECT_EQ(ctx.library.ratingSteps(local), 10);
+    EXPECT_EQ(ctx.library.ratingSteps(current()), 5);
+    EXPECT_EQ(ctx.library.ratingSteps(TrackList{local, current()}), 5);
+
+    auto track = current();
+    track.setRatingStars(7);
+    track.setLoved(false);
+    ctx.library.updateTrackStats(track, Track::Stat::Rating | Track::Stat::Loved);
+    ASSERT_TRUE(source->pendingRating);
+    EXPECT_FLOAT_EQ(*source->pendingRating, 0.8F);
+    ASSERT_TRUE(waitForCondition([&] { return current().ratingStars() == 8 && !current().isLoved(); }));
+
+    const auto info = ctx.libraryManager.libraryInfo(added.result());
+    ASSERT_TRUE(info);
+    const auto refresh = [&] {
+        return ctx.library.rescan(*info);
+    };
+    source->pending = false;
+    waitForSuccessfulScan(refresh);
+    ASSERT_TRUE(waitForCondition([&] { return current().isLoved(); }));
+    EXPECT_EQ(current().ratingStars(), 8);
+
+    source->pendingRating.reset();
+    waitForSuccessfulScan([&] { return ctx.library.scanTracks({current()}); }, ScanRequest::Tracks);
+    EXPECT_EQ(current().ratingStars(), 8);
+    source->readPage = [](std::stop_token) {
+        auto page                   = TestCatalogue::page();
+        page.entries.front().rating = -1.0F;
+        return Utils::makeReadyFuture(std::move(page));
+    };
+    waitForSuccessfulScan(refresh);
+    ASSERT_TRUE(waitForCondition([&] { return current().rating() < 0; }));
+    EXPECT_FALSE(source->pendingRating);
+
+    source->ratingsWritable = false;
+    EXPECT_EQ(ctx.library.ratingSteps(current()), 0);
+    ctx.library.updateTrackStats(track, Track::Stat::Rating);
+    EXPECT_FALSE(source->pendingRating);
+    source->ratingsEnabled = false;
+    EXPECT_EQ(ctx.library.ratingSteps(current()), 10);
+    ctx.library.updateTrackStats(track, Track::Stat::Rating);
+    ASSERT_TRUE(waitForCondition([&] { return current().ratingStars() == 7; }));
+    EXPECT_FALSE(source->pendingRating);
 }
 
 TEST_F(UnifiedMusicLibraryTest, SourceWaitsForBatchPublicationBeforeRequestingAnotherPage)

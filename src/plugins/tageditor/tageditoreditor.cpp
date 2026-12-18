@@ -29,6 +29,7 @@
 #include <core/constants.h>
 #include <core/coresettings.h>
 #include <core/engine/audioloader.h>
+#include <core/library/musiclibrary.h>
 #include <core/playlist/cuemetadata.h>
 #include <gui/widgets/autoheaderview.h>
 #include <gui/widgets/multilinedelegate.h>
@@ -54,10 +55,12 @@ using namespace Qt::StringLiterals;
 
 namespace Fooyin::TagEditor {
 TagEditorEditor::TagEditorEditor(ActionManager* actionManager, TagEditorFieldRegistry* registry,
-                                 std::shared_ptr<AudioLoader> audioLoader, SettingsManager* settings, QWidget* parent)
+                                 std::shared_ptr<AudioLoader> audioLoader, MusicLibrary* library,
+                                 SettingsManager* settings, QWidget* parent)
     : QWidget{parent}
     , m_registry{registry}
     , m_audioLoader{std::move(audioLoader)}
+    , m_library{library}
     , m_settings{settings}
     , m_readOnly{false}
     , m_loading{false}
@@ -133,7 +136,7 @@ TagEditorEditor::TagEditorEditor(ActionManager* actionManager, TagEditorFieldReg
     QObject::connect(m_model, &QAbstractItemModel::rowsRemoved, this, &TagEditorEditor::updatePendingScopeState);
     QObject::connect(m_view->selectionModel(), &QItemSelectionModel::selectionChanged, this, [this] {
         const QModelIndexList selected = m_view->selectionModel()->selectedIndexes();
-        m_view->removeRowAction()->setEnabled(canSave() && !selected.empty());
+        m_view->removeRowAction()->setEnabled(!m_readOnly && m_destinationWritable && !m_loading && !selected.empty());
     });
     QObject::connect(m_autoTrackNum, &QAction::triggered, m_model, &TagEditorModel::autoNumberTracks);
     QObject::connect(m_autoFillValuesAction, &QAction::triggered, this, &TagEditorEditor::autoFillValuesRequested);
@@ -166,6 +169,8 @@ void TagEditorEditor::setTracks(const TrackList& tracks)
         const QSignalBlocker blocker{m_cueDestination};
         m_cueDestination->setCurrentIndex(0);
     }
+
+    m_model->setRatingSteps(m_library->ratingSteps(tracks));
     m_tracks = tracks;
     for(auto& track : m_tracks) {
         CueMetadataIO::setEditDestination(track, CueEditDestination::Automatic);
@@ -198,7 +203,8 @@ bool TagEditorEditor::hasChanges() const
 
 bool TagEditorEditor::canSave() const
 {
-    return !m_readOnly && m_destinationWritable && !m_loading;
+    return !m_readOnly && !m_loading
+        && (m_destinationWritable || (hasOnlyStatChanges() && std::ranges::all_of(m_tracks, &Track::isInDatabase)));
 }
 
 bool TagEditorEditor::hasOnlyStatChanges() const
@@ -335,7 +341,7 @@ void TagEditorEditor::populationFinished(TagEditorDataPtr result)
 
 void TagEditorEditor::updateEditState()
 {
-    const bool readOnly                = !canSave();
+    const bool readOnly                = m_readOnly || !m_destinationWritable || m_loading;
     const bool editValuesOnSingleClick = m_settings->value(SettingsKeys::EditValuesOnSingleClick).toBool();
 
     QAbstractItemView::EditTriggers triggers{QAbstractItemView::NoEditTriggers};
@@ -432,6 +438,7 @@ void TagEditorEditor::updateDestination()
 
 void TagEditorEditor::updatePendingScopeState()
 {
+    Q_EMIT saveAvailabilityChanged(canSave());
     Q_EMIT pendingChangesStateChanged();
 }
 } // namespace Fooyin::TagEditor

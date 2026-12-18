@@ -69,6 +69,8 @@ struct LoadedTrackMetadata
     Track track;
     //! Absent when the source supplies no loved status or synchronisation is disabled.
     std::optional<bool> loved{};
+    //! Normalised rating, -1 for unrated, or absent when no authoritative rating is supplied.
+    std::optional<float> rating{};
 };
 
 struct LoadedReader
@@ -189,7 +191,8 @@ public:
     //! Read and apply metadata tags to `track`.
     [[nodiscard]] bool readTrackMetadata(Track& track) const;
     [[nodiscard]] bool readTrackMetadata(Track& track, std::stop_token token) const;
-    //! Returns the updated track and any loved status without modifying @p track. Empty on failure or cancellation.
+    //! Returns the updated track and any synchronised statistics without modifying @p track. Empty on failure or
+    //! cancellation.
     [[nodiscard]] std::optional<LoadedTrackMetadata> loadTrackMetadata(const Track& track,
                                                                        std::stop_token token = {}) const;
     //! Read cover image from `track` source.

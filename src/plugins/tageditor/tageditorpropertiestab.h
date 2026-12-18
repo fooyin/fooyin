@@ -28,6 +28,7 @@ class QDialog;
 namespace Fooyin {
 class ActionManager;
 class AudioLoader;
+class MusicLibrary;
 class SettingsManager;
 
 namespace TagEditor {
@@ -41,8 +42,8 @@ class TagEditorPropertiesTab : public PropertiesTabWidget
 
 public:
     explicit TagEditorPropertiesTab(ActionManager* actionManager, TagEditorFieldRegistry* registry,
-                                    std::shared_ptr<AudioLoader> audioLoader, SettingsManager* settings,
-                                    QWidget* parent = nullptr);
+                                    std::shared_ptr<AudioLoader> audioLoader, MusicLibrary* library,
+                                    SettingsManager* settings, QWidget* parent = nullptr);
     ~TagEditorPropertiesTab() override;
 
     void setTracks(const TrackList& tracks);
@@ -57,13 +58,13 @@ public:
 
 Q_SIGNALS:
     void trackMetadataChanged(const Fooyin::TrackList& tracks);
-    void trackStatsChanged(const Fooyin::TrackList& tracks);
+    void trackStatsChanged(const Fooyin::TrackList& tracks, Fooyin::Track::Stats stats);
 
 private:
     void autoFillValues();
     void handleFillDialogAccepted(const FillValuesResult& result);
     TrackList commitCurrentScopeEdits();
-    void stageTrackChanges(const TrackList& tracks, bool metadataChanges);
+    void stageTrackChanges(const TrackList& tracks);
     void refreshTrackScope();
     [[nodiscard]] TrackList activeTracks() const;
     static void mergeTracks(TrackList& destination, const TrackList& source);
@@ -77,7 +78,7 @@ private:
     TrackList m_pendingTracks;
     int m_activeTrackIndex;
     bool m_hasPendingMetadataChanges;
-    bool m_hasPendingStatChanges;
+    Track::Stats m_pendingStats;
     QPointer<QDialog> m_fillDialog;
     TagEditorEditor* m_editor;
 };

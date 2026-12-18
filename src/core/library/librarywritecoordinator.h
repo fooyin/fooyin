@@ -57,7 +57,7 @@ public:
 
     [[nodiscard]] PendingTrackCoverProvider* pendingTrackCoverProvider();
 
-    void applySourceLovedChanges(const TrackList& tracks);
+    void applySourceStatsChanges(const TrackList& tracks, Track::Stats stats);
 
     [[nodiscard]] Track::Stats configuredFileTagStats() const;
     using StatisticsUpdate = PlaybackStatisticsDatabase::MaintenanceResult;

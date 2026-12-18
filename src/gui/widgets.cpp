@@ -341,7 +341,7 @@ void Widgets::registerWidgets()
     provider->registerWidget(
         u"RatingControl"_s,
         [this] {
-            auto* control = new RatingControl(m_core->playerController(), m_settings, m_window);
+            auto* control = new RatingControl(m_core->playerController(), m_core->library(), m_settings, m_window);
             auto* library = m_core->library();
             QObject::connect(control, &RatingControl::trackRated, library,
                              [library](const Track& track) { library->updateTrackStats(track, Track::Stat::Rating); });

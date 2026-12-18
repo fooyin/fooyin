@@ -522,13 +522,13 @@ LibraryScanCoordinator::LibraryScanCoordinator(MusicLibrary* library, std::uniqu
             }
         }
     });
-    QObject::connect(p->m_scanner.get(), &LibraryScanner::sourceLovedChanged, this,
-                     [this](int id, const TrackList& tracks) {
+    QObject::connect(p->m_scanner.get(), &LibraryScanner::sourceStatsChanged, this,
+                     [this](int id, const TrackList& tracks, Track::Stats stats) {
                          const auto* request = p->request(id);
                          if(!request || request->cancelled) {
                              return;
                          }
-                         Q_EMIT sourceLovedChanged(tracks);
+                         Q_EMIT sourceStatsChanged(tracks, stats);
                      });
     QObject::connect(p->m_scanner.get(), &LibraryScanner::scanFinished, this,
                      [this](int id) { p->finishScanRequest(id); });

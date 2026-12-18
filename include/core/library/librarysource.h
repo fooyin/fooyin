@@ -73,12 +73,21 @@ struct LibrarySourceDescriptor
     std::vector<QString> credentialKeys{};
 };
 
+struct LibrarySourceRating
+{
+    //! Number of evenly spaced non-zero ratings. Zero means unsupported.
+    int steps{0};
+    bool writable{false};
+};
+
 struct LibrarySourceEntry
 {
     QString id;
     Track track;
     //! Absent when the server supplies no authoritative loved state.
     std::optional<bool> loved{};
+    //! Normalised rating, -1 for unrated, or absent when no authoritative rating is supplied.
+    std::optional<float> rating{};
 };
 
 struct LibrarySourcePage
@@ -136,6 +145,13 @@ public:
 
     //! When enabled, scan entries supply the server’s loved status. Thread-safe.
     [[nodiscard]] virtual bool syncLoved() const;
+    //! Both queries must be thread-safe and non-blocking.
+    [[nodiscard]] virtual LibrarySourceRating ratingCapabilities() const;
+    [[nodiscard]] virtual bool syncRatings() const;
+    [[nodiscard]] virtual bool hasPendingRatingChange(const QString& id) const;
+    //! Queue a normalised rating, or -1 to clear it.
+    virtual void setRating(const QString& id, float rating);
+
     //! The capability check must be thread-safe and non-blocking.
     [[nodiscard]] virtual bool canWriteMetadata(const QString& id) const;
     //! Writes run from a worker and must finish on cancellation or shutdown.

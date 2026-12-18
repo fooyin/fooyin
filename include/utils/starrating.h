@@ -65,11 +65,15 @@ public:
     StarRating& operator=(StarRating&& other) noexcept;
 
     [[nodiscard]] float rating() const;
+    //! Number of non-zero rating choices, or zero for a read-only rating.
+    [[nodiscard]] int ratingSteps() const;
+    [[nodiscard]] float steppedRating(int delta) const;
     [[nodiscard]] int maxStarCount() const;
     [[nodiscard]] int starScale() const;
     [[nodiscard]] Qt::Orientation orientation() const;
 
     void setRating(float rating);
+    void setRatingSteps(int steps);
     void setMaxStarCount(int maxStarCount);
     void setStarScale(int scale);
     void setOrientation(Qt::Orientation orientation);

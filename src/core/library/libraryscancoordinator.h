@@ -68,7 +68,7 @@ Q_SIGNALS:
     void scanFailed(int id, Fooyin::ScanRequest::Type type, const QString& error);
     void statusChanged(const Fooyin::LibraryInfo& library);
     void scanUpdate(int id, Fooyin::ScanRequest::Type type, const Fooyin::ScanResult& result);
-    void sourceLovedChanged(const Fooyin::TrackList& tracks);
+    void sourceStatsChanged(const Fooyin::TrackList& tracks, Fooyin::Track::Stats stats);
 
 protected:
     void timerEvent(QTimerEvent* event) override;

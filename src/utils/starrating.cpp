@@ -86,6 +86,7 @@ public:
 
     float m_rating{0.0};
     int m_maxCount{5};
+    int m_steps{10};
     int m_scale{17};
     RatingStarColours m_colours;
     std::optional<RatingStarSymbols> m_ratingSymbols;
@@ -98,6 +99,7 @@ StarRatingPrivate::StarRatingPrivate(float rating, int maxStarCount, int scale, 
                                      const QColor& unratedColour, std::optional<RatingStarSymbols> symbols)
     : m_rating{rating}
     , m_maxCount{maxStarCount}
+    , m_steps{maxStarCount * 2}
     , m_scale{scale}
     , m_colours{colours}
     , m_ratingSymbols{std::move(symbols)}
@@ -282,6 +284,23 @@ float StarRating::rating() const
     return p->m_rating;
 }
 
+int StarRating::ratingSteps() const
+{
+    return p->m_steps;
+}
+
+float StarRating::steppedRating(int delta) const
+{
+    if(p->m_steps == 0) {
+        return rating();
+    }
+
+    const auto steps    = static_cast<float>(p->m_steps);
+    const float current = std::max(0.0F, rating()) * steps;
+    const float next    = (delta > 0 ? std::floor(current) : std::ceil(current)) + static_cast<float>(delta);
+    return std::clamp(next, 0.0F, steps) / steps;
+}
+
 int StarRating::maxStarCount() const
 {
     return p->m_maxCount;
@@ -302,8 +321,14 @@ void StarRating::setRating(float rating)
     p->m_rating = rating;
 }
 
+void StarRating::setRatingSteps(int steps)
+{
+    p->m_steps = std::max(0, steps);
+}
+
 void StarRating::setMaxStarCount(int maxStarCount)
 {
+    p->m_steps    = maxStarCount * 2;
     p->m_maxCount = maxStarCount;
 }
 

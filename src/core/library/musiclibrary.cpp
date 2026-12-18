@@ -19,11 +19,14 @@
 
 #include <core/library/musiclibrary.h>
 
+#include <core/library/librarysourceregistry.h>
 #include <core/scripting/trackqueryfilter.h>
 #include <utils/async.h>
 
 #include <QPromise>
 #include <QStringList>
+
+#include <numeric>
 
 using namespace Qt::StringLiterals;
 
@@ -71,6 +74,7 @@ public:
     }
 
     MusicLibrary* m_self;
+    std::weak_ptr<LibrarySourceRegistry> m_sources;
     LibraryFilterList m_activeLibraryFilters;
     TrackList m_visibleLibraryTracks;
     uint64_t m_libraryFilterRevision{0};
@@ -155,6 +159,31 @@ void MusicLibrary::clearActiveLibraryFilters()
     setActiveLibraryFilters({});
 }
 
+int MusicLibrary::ratingSteps(const Track& track) const
+{
+    if(const auto registry = p->m_sources.lock()) {
+        if(const auto item = registry->item(track); item && item->source->syncRatings()) {
+            if(const auto capabilities = item->source->ratingCapabilities(); capabilities.steps > 0) {
+                return capabilities.writable ? capabilities.steps : 0;
+            }
+        }
+    }
+    return 10;
+}
+
+int MusicLibrary::ratingSteps(const TrackList& tracks) const
+{
+    int steps{0};
+    for(const auto& track : tracks) {
+        const int count = ratingSteps(track);
+        if(count == 0) {
+            return 0;
+        }
+        steps = std::gcd(steps, count);
+    }
+    return steps;
+}
+
 QFuture<PlaybackStatisticsResult> MusicLibrary::managePlaybackStatistics(const PlaybackStatisticsRequest& request)
 {
     if(auto* provider = dynamic_cast<PlaybackStatisticsProvider*>(this)) {
@@ -170,6 +199,12 @@ QFuture<PlaybackStatisticsResult> MusicLibrary::managePlaybackStatistics(const P
     promise.finish();
 
     return promise.future();
+}
+
+MusicLibrary::MusicLibrary(std::shared_ptr<LibrarySourceRegistry> sources, QObject* parent)
+    : MusicLibrary{parent}
+{
+    p->m_sources = sources;
 }
 } // namespace Fooyin
 

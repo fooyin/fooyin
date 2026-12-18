@@ -924,6 +924,9 @@ std::optional<LoadedTrackMetadata> AudioLoader::loadTrackMetadata(const Track& t
         if(item->source->syncLoved()) {
             metadata.loved = entry.loved;
         }
+        if(item->source->syncRatings()) {
+            metadata.rating = entry.rating;
+        }
         return metadata;
     }
     if(isLibrarySourcePath(track.filepath())) {

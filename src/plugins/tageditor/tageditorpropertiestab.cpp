@@ -50,15 +50,14 @@ bool allDbOnlyTracks(const TrackList& tracks)
 } // namespace
 
 TagEditorPropertiesTab::TagEditorPropertiesTab(ActionManager* actionManager, TagEditorFieldRegistry* registry,
-                                               std::shared_ptr<AudioLoader> audioLoader, SettingsManager* settings,
-                                               QWidget* parent)
+                                               std::shared_ptr<AudioLoader> audioLoader, MusicLibrary* library,
+                                               SettingsManager* settings, QWidget* parent)
     : PropertiesTabWidget{parent}
     , m_settings{settings}
     , m_session{nullptr}
     , m_activeTrackIndex{-1}
     , m_hasPendingMetadataChanges{false}
-    , m_hasPendingStatChanges{false}
-    , m_editor{new TagEditorEditor(actionManager, registry, std::move(audioLoader), settings, this)}
+    , m_editor{new TagEditorEditor(actionManager, registry, std::move(audioLoader), library, settings, this)}
 {
     setObjectName(u"TagEditorPropertiesTab"_s);
     setMinimumSize(300, 400);
@@ -86,7 +85,7 @@ void TagEditorPropertiesTab::setTracks(const TrackList& tracks)
     m_pendingTracks.clear();
     m_activeTrackIndex          = tracks.size() == 1 ? 0 : -1;
     m_hasPendingMetadataChanges = false;
-    m_hasPendingStatChanges     = false;
+    m_pendingStats              = {};
     refreshTrackScope();
 }
 
@@ -142,21 +141,21 @@ void TagEditorPropertiesTab::apply()
         return;
     }
 
-    const bool updateStats = m_hasPendingStatChanges && !m_hasPendingMetadataChanges;
+    const bool updateStats = m_pendingStats && !m_hasPendingMetadataChanges;
 
-    auto applyChanges = [this, updateStats] {
+    const auto applyChanges = [this, updateStats] {
         if(updateStats) {
-            Q_EMIT trackStatsChanged(m_pendingTracks);
+            Q_EMIT trackStatsChanged(m_pendingTracks, m_pendingStats);
         }
         else {
             Q_EMIT trackMetadataChanged(m_pendingTracks);
         }
         m_pendingTracks.clear();
         m_hasPendingMetadataChanges = false;
-        m_hasPendingStatChanges     = false;
+        m_pendingStats              = {};
     };
 
-    if(m_settings->fileValue(DontAskAgain).toBool() || allDbOnlyTracks(m_pendingTracks)) {
+    if(updateStats || m_settings->fileValue(DontAskAgain).toBool() || allDbOnlyTracks(m_pendingTracks)) {
         applyChanges();
         return;
     }
@@ -222,7 +221,7 @@ void TagEditorPropertiesTab::handleFillDialogAccepted(const FillValuesResult& re
     }
 
     if(!result.tracks.empty()) {
-        stageTrackChanges(result.tracks, true);
+        stageTrackChanges(result.tracks);
         refreshTrackScope();
     }
 }
@@ -234,6 +233,7 @@ TrackList TagEditorPropertiesTab::commitCurrentScopeEdits()
     }
 
     const bool statOnly           = m_editor->hasOnlyStatChanges();
+    const auto stats              = m_editor->changedStats();
     const TrackList changedTracks = m_editor->applyChanges();
 
     if(!m_session) {
@@ -242,7 +242,7 @@ TrackList TagEditorPropertiesTab::commitCurrentScopeEdits()
     mergeTracks(m_pendingTracks, changedTracks);
 
     if(statOnly) {
-        m_hasPendingStatChanges = true;
+        m_pendingStats |= stats;
     }
     else {
         m_hasPendingMetadataChanges = true;
@@ -251,7 +251,7 @@ TrackList TagEditorPropertiesTab::commitCurrentScopeEdits()
     return changedTracks;
 }
 
-void TagEditorPropertiesTab::stageTrackChanges(const TrackList& tracks, bool metadataChanges)
+void TagEditorPropertiesTab::stageTrackChanges(const TrackList& tracks)
 {
     if(tracks.empty()) {
         return;
@@ -260,13 +260,7 @@ void TagEditorPropertiesTab::stageTrackChanges(const TrackList& tracks, bool met
     mergeTracks(m_tracks, tracks);
     mergeTracks(m_pendingTracks, tracks);
 
-    if(metadataChanges) {
-        m_hasPendingMetadataChanges = true;
-    }
-    else {
-        m_hasPendingStatChanges = true;
-    }
-
+    m_hasPendingMetadataChanges = true;
     Q_EMIT tracksChanged(tracks);
 }
 
