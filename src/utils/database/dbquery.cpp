@@ -104,21 +104,38 @@ void DbQuery::bindValue(const QString& placeholder, const QVariant& value)
     m_query.bindValue(placeholder, value);
 }
 
-QString DbQuery::executedQuery() const
+bool DbQuery::exec()
 {
-    return m_query.executedQuery();
+    return execImpl(false);
 }
 
-bool DbQuery::exec()
+bool DbQuery::execSensitive()
+{
+    return execImpl(true);
+}
+
+bool DbQuery::execImpl(bool sensitive)
 {
     if(m_query.exec()) {
         m_status = Status::Success;
         return true;
     }
 
-    qCWarning(DB_QRY) << "Failed to execute" << lastExecutedQuery(m_query) << ":" << lastError();
+    if(sensitive) {
+        qCWarning(DB_QRY) << "Failed to execute" << m_query.lastQuery()
+                          << "error code:" << lastError().nativeErrorCode();
+    }
+    else {
+        qCWarning(DB_QRY) << "Failed to execute" << lastExecutedQuery(m_query) << ":" << lastError();
+    }
+
     m_status = Status::Error;
     return false;
+}
+
+QString DbQuery::executedQuery() const
+{
+    return m_query.executedQuery();
 }
 
 int DbQuery::numRowsAffected() const

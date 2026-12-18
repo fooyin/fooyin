@@ -123,7 +123,7 @@ bool WaveBarDatabase::storeInCache(const QString& key, const QByteArray& data) c
     query.bindValue(u":trackKey"_s, key);
     query.bindValue(u":data"_s, data);
 
-    return query.exec();
+    return query.execSensitive();
 }
 
 bool WaveBarDatabase::removeFromCache(const QString& key) const

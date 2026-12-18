@@ -393,7 +393,9 @@ std::optional<PlaybackSource> PlaybackHistoryDatabase::sourceByStableKey(const Q
 
     DbQuery query{db(), statement};
     query.bindValue(u":stableKey"_s, stableKey);
-    if(!query.exec() || !query.next()) {
+
+    const bool success = stableKey.startsWith("remote:"_L1) ? query.execSensitive() : query.exec();
+    if(!success || !query.next()) {
         return {};
     }
 
@@ -420,7 +422,9 @@ qint64 PlaybackHistoryDatabase::upsertSource(const PlaybackSource& source) const
     query.bindValue(u":stableKey"_s, source.stableKey);
     query.bindValue(u":displayName"_s, source.displayName);
     query.bindValue(u":originalUri"_s, source.originalUri);
-    if(!query.exec()) {
+
+    const bool success = source.kind == PlaybackSourceKind::RemoteStream ? query.execSensitive() : query.exec();
+    if(!success) {
         return -1;
     }
 
@@ -472,7 +476,9 @@ qint64 PlaybackHistoryDatabase::insertEvent(const PlaybackEvent& event) const
     query.bindValue(u":bitrate"_s, event.bitrate);
     query.bindValue(u":bitDepth"_s, event.bitDepth);
     query.bindValue(u":sampleRate"_s, event.sampleRate);
-    if(!query.exec()) {
+
+    const bool success = Track::isRemotePath(event.filepath) ? query.execSensitive() : query.exec();
+    if(!success) {
         return -1;
     }
 

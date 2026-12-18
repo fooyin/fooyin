@@ -63,7 +63,7 @@ bool AccountDatabase::save(const QString& account, const QString& value) const
     query.bindValue(u":name"_s, QString{u"Accounts/"_s + account});
     query.bindValue(u":value"_s, value);
 
-    if(!query.exec()) {
+    if(!query.execSensitive()) {
         qCWarning(ACCOUNT_DB) << "Unable to save account:" << account;
         return false;
     }

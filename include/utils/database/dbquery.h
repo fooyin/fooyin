@@ -47,15 +47,20 @@ public:
     [[nodiscard]] QSqlError lastError() const;
 
     void bindValue(const QString& placeholder, const QVariant& value);
-    [[nodiscard]] QString executedQuery() const;
-    bool exec();
 
+    bool exec();
+    //! Logs only the statement template and native error code on failure.
+    bool execSensitive();
+
+    [[nodiscard]] QString executedQuery() const;
     [[nodiscard]] int numRowsAffected() const;
     [[nodiscard]] QVariant lastInsertId() const;
     [[nodiscard]] bool next();
     [[nodiscard]] QVariant value(int index) const;
 
 private:
+    bool execImpl(bool sensitive);
+
     QSqlQuery m_query;
     Status m_status;
 };

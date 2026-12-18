@@ -162,6 +162,11 @@ BindingsMap trackBindings(const Track& track)
             {u":rgAlbumPeak"_s, track.rgAlbumPeak()},
             {u":createdDate"_s, static_cast<quint64>(track.createdTime())}};
 }
+bool execTrackQuery(DbQuery& query, const Track& track)
+{
+    return track.isRemote() ? query.execSensitive() : query.exec();
+}
+
 QString trackColumns()
 {
     static const QString columns = u"TrackID,"

@@ -129,7 +129,7 @@ Track PlaylistDatabase::ensureTrack(Track track) const
         insertQuery.bindValue(name, value);
     }
 
-    if(!insertQuery.exec()) {
+    if(!Database::execTrackQuery(insertQuery, track)) {
         return track;
     }
 
@@ -146,7 +146,7 @@ Track PlaylistDatabase::ensureTrack(Track track) const
     idQuery.bindValue(u":offset"_s, static_cast<quint64>(track.offset()));
     idQuery.bindValue(u":subsong"_s, track.subsong());
 
-    if(!idQuery.exec() || !idQuery.next()) {
+    if(!Database::execTrackQuery(idQuery, track) || !idQuery.next()) {
         return track;
     }
 

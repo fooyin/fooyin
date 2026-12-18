@@ -277,7 +277,7 @@ int TrackDatabase::idForTrack(Track& track) const
     query.bindValue(u":offset"_s, static_cast<quint64>(track.offset()));
     query.bindValue(u":subsong"_s, track.subsong());
 
-    if(!query.exec()) {
+    if(!Database::execTrackQuery(query, track)) {
         return -1;
     }
 
@@ -721,7 +721,7 @@ bool TrackDatabase::insertTrack(Track& track, bool ignoreDuplicates) const
         query.bindValue(name, value);
     }
 
-    if(!query.exec()) {
+    if(!Database::execTrackQuery(query, track)) {
         return false;
     }
 
@@ -848,7 +848,7 @@ std::expected<Track, QSqlError> TrackDatabase::updateTrack(Track track, Playback
     }
     query.bindValue(u":statisticsKey"_s, track.statisticsKey());
 
-    if(!query.exec()) {
+    if(!Database::execTrackQuery(query, track)) {
         return std::unexpected{query.lastError()};
     }
 

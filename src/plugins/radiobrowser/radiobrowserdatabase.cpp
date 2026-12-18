@@ -191,7 +191,7 @@ bool RadioBrowserDatabase::replaceSavedStations(const std::vector<StationEntry>&
     for(int i{0}; const auto& [key, station] : stations) {
         DbQuery insert{db(), statement};
         bindStation(insert, key, station, i++);
-        if(!insert.exec()) {
+        if(!insert.execSensitive()) {
             return false;
         }
     }
@@ -208,7 +208,7 @@ bool RadioBrowserDatabase::updateStationStats(const QString& stationKey, const R
     query.bindValue(u":playCount"_s, station.playCount);
     query.bindValue(u":lastPlayed"_s, station.lastPlayed);
 
-    return query.exec();
+    return stationKey.startsWith("url:"_L1) ? query.execSensitive() : query.exec();
 }
 
 bool RadioBrowserDatabase::replaceSavedSearches(const RadioSavedSearchList& searches) const
