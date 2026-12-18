@@ -616,7 +616,8 @@ public:
     void finishActivePixmapRequest(const CoverRequestKey& requestKey, const CoverLoader& result);
     void finishPixmapRequestFromLocalLoad(const CoverRequestKey& requestKey, const CoverLoader& loader);
     void requestRemoteArtwork(const CoverRequestKey& requestKey, const CoverLoader& loader,
-                              const CoverLoader& remoteLoader, std::vector<QUrl> urls, size_t index = 0);
+                              const CoverLoader& remoteLoader, std::vector<QUrl> urls, size_t index = 0,
+                              const RemoteMedia* resolved = nullptr, std::stop_token cancellation = {});
     void requestFallbackRemoteArtwork(const CoverRequestKey& requestKey, const CoverLoader& loader,
                                       const CoverLoader& fallback);
     void processPixmapQueue();
@@ -690,7 +691,7 @@ CoverRepositoryPrivate::CoverRepositoryPrivate(CoverRepository* self, std::share
 {
     m_thumbnailCachePool.setMaxThreadCount(2);
 
-    auto updateCache = [this](const int sizeMb) {
+    const auto updateCache = [this](const int sizeMb) {
         m_coverCache.setMaxCost(sizeMb * 1024LL * 1024LL);
     };
 
@@ -989,7 +990,8 @@ void CoverRepositoryPrivate::finishPixmapRequestFromLocalLoad(const CoverRequest
 }
 
 void CoverRepositoryPrivate::requestRemoteArtwork(const CoverRequestKey& requestKey, const CoverLoader& loader,
-                                                  const CoverLoader& remoteLoader, std::vector<QUrl> urls, size_t index)
+                                                  const CoverLoader& remoteLoader, std::vector<QUrl> urls, size_t index,
+                                                  const RemoteMedia* resolved, std::stop_token cancellation)
 {
     const auto pendingIt = m_pendingPixmapRequests.find(requestKey);
     if(pendingIt == m_pendingPixmapRequests.end() || pendingIt->second.sequence != loader.requestSequence) {
@@ -1003,7 +1005,7 @@ void CoverRepositoryPrivate::requestRemoteArtwork(const CoverRequestKey& request
     }
 
     const QUrl url = urls.at(index);
-    if(url.scheme() != "http"_L1 && url.scheme() != "https"_L1) {
+    if(!resolved && url.scheme() != "http"_L1 && url.scheme() != "https"_L1) {
         const auto item = m_librarySources ? m_librarySources->item(url) : std::nullopt;
         if(!item) {
             requestRemoteArtwork(requestKey, loader, remoteLoader, std::move(urls), index + 1);
@@ -1018,41 +1020,41 @@ void CoverRepositoryPrivate::requestRemoteArtwork(const CoverRequestKey& request
                           requestRemoteArtwork(requestKey, loader, remoteLoader, std::move(urls), index + 1);
                           return;
                       }
-                      urls.at(index) = media.url;
-                      requestRemoteArtwork(requestKey, loader, remoteLoader, std::move(urls), index);
+                      requestRemoteArtwork(requestKey, loader, remoteLoader, std::move(urls), index, &media,
+                                           item->cancellation);
                   })
             .onCanceled(m_self, [this, requestKey, loader] { finishActivePixmapRequest(requestKey, loader); })
             .onFailed(m_self, [this, requestKey, loader] { finishActivePixmapRequest(requestKey, loader); });
         return;
     }
 
-    auto handle = m_remoteIo->download(
-        url, m_self,
-        [this, requestKey, loader, remoteLoader, urls = std::move(urls), index](std::optional<QByteArray> data,
-                                                                                const QString& error) mutable {
-            const auto pending = m_pendingPixmapRequests.find(requestKey);
-            if(pending == m_pendingPixmapRequests.end() || pending->second.sequence != loader.requestSequence) {
-                finishActivePixmapRequest(requestKey, loader);
+    auto callback = [this, requestKey, loader, remoteLoader, urls = std::move(urls),
+                     index](std::optional<QByteArray> data, const QString& error) mutable {
+        const auto pending = m_pendingPixmapRequests.find(requestKey);
+        if(pending == m_pendingPixmapRequests.end() || pending->second.sequence != loader.requestSequence) {
+            finishActivePixmapRequest(requestKey, loader);
+            return;
+        }
+
+        if(data) {
+            CoverLoader result{loader};
+            result.cover = loadImageFromRemoteArtworkData(remoteLoader, coverThumbnailPath(loader.key), data.value());
+            if(!result.cover.isNull()) {
+                result.pendingCover = remoteLoader.pendingCover;
+                finishActivePixmapRequest(requestKey, result);
                 return;
             }
+        }
+        else if(!error.isEmpty()) {
+            qCDebug(COV_REPO) << "Could not download remote cover artwork:" << error;
+        }
 
-            if(data) {
-                CoverLoader result{loader};
-                result.cover
-                    = loadImageFromRemoteArtworkData(remoteLoader, coverThumbnailPath(loader.key), data.value());
-                if(!result.cover.isNull()) {
-                    result.pendingCover = remoteLoader.pendingCover;
-                    finishActivePixmapRequest(requestKey, result);
-                    return;
-                }
-            }
-            else if(!error.isEmpty()) {
-                qCDebug(COV_REPO) << "Could not download remote cover artwork:" << error;
-            }
+        requestRemoteArtwork(requestKey, loader, remoteLoader, std::move(urls), index + 1);
+    };
 
-            requestRemoteArtwork(requestKey, loader, remoteLoader, std::move(urls), index + 1);
-        },
-        std::chrono::seconds{10});
+    static constexpr auto timeout = std::chrono::seconds{10};
+    auto handle = resolved ? m_remoteIo->downloadMedia(*resolved, cancellation, m_self, std::move(callback), timeout)
+                           : m_remoteIo->download(url, m_self, std::move(callback), timeout);
 
     pendingIt->second.downloads.emplace_back(std::move(handle));
 }
@@ -1236,7 +1238,7 @@ QPixmap CoverRepositoryPrivate::loadCachedCover(const QString& key, ThumbnailSiz
                                                 const std::optional<PendingTrackCover>& pendingCover)
 {
     const QString cacheKey = size == ThumbnailSize::None ? key : generateThumbCoverKey(key, size);
-    if(auto* cover = m_coverCache.object(cacheKey);
+    if(const auto* cover = m_coverCache.object(cacheKey);
        cover && pendingCoverCacheMatches(cover->pendingCoverRevision, pendingCover)) {
         return cover->cover;
     }
@@ -1363,11 +1365,11 @@ void CoverRepositoryPrivate::rebuildPinnedThumbnails()
         if(m_pinnedThumbnails.contains(key)) {
             continue;
         }
-        if(auto* cover = m_coverCache.object(key)) {
+        if(const auto* cover = m_coverCache.object(key)) {
             if(m_pinnedThumbnails.size() >= MaxPinnedThumbnailCount) {
                 evictLeastRecentlyUsedPinnedThumbnail();
             }
-            auto result = m_pinnedThumbnails.emplace(
+            const auto result = m_pinnedThumbnails.emplace(
                 key, PinnedThumbnail{.cover = cover->cover, .pendingCoverRevision = cover->pendingCoverRevision});
             touchPinnedThumbnail(result.first);
         }
@@ -1644,7 +1646,7 @@ void CoverRepository::removeFromCache(const Track& track, const SettingsManager&
         group = track.albumHash();
     }
 
-    auto removeKey = [this](const QString& key) {
+    const auto removeKey = [this](const QString& key) {
         QDir cache{Gui::coverPath()};
         cache.remove(coverThumbnailPath(key));
         p->m_noCoverKeys.erase(key);

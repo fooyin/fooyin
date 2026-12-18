@@ -269,10 +269,12 @@ bool openRemoteSource(LoadedSource& input, const QString& filepath,
     input.source.remoteStreamDevice = nullptr;
 
     QUrl url{filepath};
-    auto resolve = RemoteTrackRegistry::instance().mediaResolver(url, registry.get());
+    auto [resolve, cancellation] = RemoteTrackRegistry::instance().mediaResolver(url, registry.get());
+    RemoteMedia media;
     if(resolve) {
-        url = resolve(token, std::chrono::seconds{30});
-        if(url.isEmpty()) {
+        media = resolve(token, std::chrono::seconds{30});
+        url   = media.url;
+        if(url.isEmpty() || cancellation.stop_requested()) {
             return false;
         }
     }
@@ -284,10 +286,11 @@ bool openRemoteSource(LoadedSource& input, const QString& filepath,
     }
 
     if(resolve) {
-        if(auto* device = dynamic_cast<RemoteFileControl*>(remoteSource.remoteDevice)) {
-            device->setFileModeEnabled(true);
-            device->setUrlResolver(std::move(resolve));
+        auto* device = dynamic_cast<RemoteMediaControl*>(remoteSource.remoteDevice);
+        if(!device) {
+            return false;
         }
+        device->setMedia(std::move(media), cancellation, std::move(resolve));
     }
 
     if(!input.device->isOpen() && !input.device->open(QIODevice::ReadOnly)) {

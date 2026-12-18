@@ -30,6 +30,8 @@
 #include <stop_token>
 
 namespace Fooyin {
+struct RemoteMedia;
+
 struct NetworkStreamMetadata
 {
     QString streamName;
@@ -67,16 +69,15 @@ public:
     [[nodiscard]] virtual RemoteFileInfo remoteFileInfo() const = 0;
 };
 
-//! Optional controls for plugin-resolved files, configured before opening.
-class FYCORE_EXPORT RemoteFileControl
+//! Optional controls for plugin-resolved streams, configured before opening.
+class FYCORE_EXPORT RemoteMediaControl
 {
 public:
-    using UrlResolver = std::function<QUrl(std::stop_token, std::chrono::milliseconds)>;
+    using Resolver = std::function<RemoteMedia(std::stop_token, std::chrono::milliseconds)>;
 
-    virtual ~RemoteFileControl() = default;
+    virtual ~RemoteMediaControl() = default;
 
-    virtual void setFileModeEnabled(bool enabled)     = 0;
-    virtual void setUrlResolver(UrlResolver resolver) = 0;
+    virtual void setMedia(RemoteMedia media, std::stop_token cancellation, Resolver resolver) = 0;
 };
 
 //! Optional radio station metadata

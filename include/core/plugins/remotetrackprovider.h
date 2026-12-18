@@ -24,6 +24,7 @@
 #include <QUrl>
 #include <QtPlugin>
 
+#include <map>
 #include <stop_token>
 
 namespace Fooyin {
@@ -31,6 +32,8 @@ struct RemoteMedia
 {
     QUrl url{};
     QString error{};
+    //! HTTP headers for this URL, including any required authorisation.
+    std::map<QByteArray, QByteArray> headers{};
 };
 
 /*!

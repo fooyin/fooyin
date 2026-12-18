@@ -34,6 +34,8 @@ enum class NetworkRequestOption : uint8_t
     AcceptAny             = 1 << 1,
     IcyMetadata           = 1 << 2,
     UserVerifiedRedirects = 1 << 3,
+    //! Restrict redirects to the same origin and bypass the shared network cache.
+    Private = 1 << 4,
 };
 Q_DECLARE_FLAGS(NetworkRequestOptions, NetworkRequestOption)
 

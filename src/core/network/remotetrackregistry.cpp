@@ -108,8 +108,8 @@ bool RemoteTrackRegistry::isRemoteFile(const QUrl& url) const
     return lookup(url).kind != Kind::Unknown;
 }
 
-RemoteFileControl::UrlResolver RemoteTrackRegistry::mediaResolver(const QUrl& url,
-                                                                  LibrarySourceRegistry* registry) const
+RemoteTrackRegistry::MediaResolver RemoteTrackRegistry::mediaResolver(const QUrl& url,
+                                                                      LibrarySourceRegistry* registry) const
 {
     const auto scheme = lookup(url);
     if(scheme.kind == Kind::Unknown) {
@@ -122,9 +122,9 @@ RemoteFileControl::UrlResolver RemoteTrackRegistry::mediaResolver(const QUrl& ur
         item = registry->item(url).value_or(LibrarySourceItem{});
     }
 
-    return [url, remote, source = std::weak_ptr{item.source}, id = std::move(item.id),
-            cancellation = remote ? remote->cancellation.get_token() : item.cancellation](
-               std::stop_token worker, std::chrono::milliseconds timeout) -> QUrl {
+    const auto cancellation = remote ? remote->cancellation.get_token() : item.cancellation;
+    auto resolve            = [url, remote, source = std::weak_ptr{item.source}, id = std::move(item.id),
+                               cancellation](std::stop_token worker, std::chrono::milliseconds timeout) -> RemoteMedia {
         const LibrarySourceCancellation stop{worker, cancellation};
         const auto token = stop.token();
         if(token.stop_requested()) {
@@ -147,13 +147,14 @@ RemoteFileControl::UrlResolver RemoteTrackRegistry::mediaResolver(const QUrl& ur
             return {};
         }
 
-        const auto media = waitForLibrarySource(future, token, timeout);
+        auto media = waitForLibrarySource(future, token, timeout);
         if(!media || token.stop_requested() || !media->error.isEmpty() || !media->url.isValid()
            || media->url.host().isEmpty() || (media->url.scheme() != "http"_L1 && media->url.scheme() != "https"_L1)) {
             return {};
         }
-        return media->url;
+        return std::move(*media);
     };
+    return {.resolve = std::move(resolve), .cancellation = cancellation};
 }
 
 void RemoteTrackRegistry::cancelOperations()
