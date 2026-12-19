@@ -3189,6 +3189,7 @@ void PlaylistModel::mergeHeaders()
                                      right->children())) {
                     break;
                 }
+                removePlaylistRows(row + 1, 1, rightIndex.parent());
             }
             parents.push(left);
         }
@@ -3461,7 +3462,6 @@ void PlaylistModel::refreshScriptData(const ScriptChanges& changes)
                 if(persistentTrackForIndex(index).track.sameIdentityAs(change.track)) {
                     addRow(index.data(PlaylistItem::Index).toInt());
                 }
-                removePlaylistRows(row + 1, 1, rightIndex.parent());
             }
         }
         else {
