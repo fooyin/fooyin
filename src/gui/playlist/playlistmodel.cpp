@@ -47,6 +47,7 @@
 #include <utils/modelutils.h>
 #include <utils/settings/settingsmanager.h>
 #include <utils/starrating.h>
+#include <utils/stringutils.h>
 #include <utils/utils.h>
 
 #include <QApplication>
@@ -54,6 +55,7 @@
 #include <QMimeData>
 
 #include <algorithm>
+#include <cmath>
 #include <optional>
 #include <queue>
 #include <ranges>
@@ -70,6 +72,11 @@ constexpr auto LoadingTextTrackThreshold = 10000;
 
 namespace Fooyin {
 namespace {
+bool isListIndexColumn(const PlaylistColumn& column)
+{
+    return column.field.compare("%list_index%"_L1, Qt::CaseInsensitive) == 0;
+}
+
 int loadingTextClearTrackCount(const SettingsManager& settings, qsizetype trackCount)
 {
     if(trackCount <= LoadingTextTrackThreshold) {
@@ -115,8 +122,9 @@ bool isRatingWriteField(const QString& field)
 
 QList<int> playlistTrackChangedRoles()
 {
-    return {PlaylistItem::Role::Column, Qt::DisplayRole,    Qt::EditRole,
-            Qt::DecorationRole,         Qt::BackgroundRole, Qt::SizeHintRole};
+    return {
+        PlaylistItem::Role::Column, PlaylistItem::Role::Left, PlaylistItem::Role::Right, Qt::DisplayRole, Qt::EditRole,
+        Qt::DecorationRole,         Qt::BackgroundRole,       Qt::SizeHintRole};
 }
 
 Data mergeUpdatedItemData(const Data& currentData, const Data& updatedData, const std::set<int>& columnsUpdated)
@@ -130,7 +138,8 @@ Data mergeUpdatedItemData(const Data& currentData, const Data& updatedData, cons
     PlaylistTrackItem mergedTrack{*currentTrack};
     mergedTrack.setTrack(updatedTrack->track());
     mergedTrack.setPlayingIcon(updatedTrack->playingIcon());
-    mergedTrack.setIndex(updatedTrack->index());
+    // A queued refresh may predate an insertion or removal
+    mergedTrack.setIndex(currentTrack->index());
     mergedTrack.setRowHeight(updatedTrack->rowHeight());
     mergedTrack.setDepth(updatedTrack->depth());
 
@@ -622,6 +631,7 @@ PlaylistModel::PlaylistModel(PlaylistInteractor* playlistInteractor, AudioLoader
     , m_playingFont{settings->value<Settings::Gui::Internal::PlaylistPlayingRowFont>()}
     , m_disabledColour{disabledRowColor()}
     , m_populationGeneration{0}
+    , m_pendingTrackGroups{0}
     , m_playlistLoaded{false}
     , m_loadingTextPending{false}
     , m_pixmapPadding{0}
@@ -677,18 +687,21 @@ PlaylistModel::PlaylistModel(PlaylistInteractor* playlistInteractor, AudioLoader
         }
         Q_EMIT playlistLoaded();
 
-        const auto changes = std::exchange(m_pendingScriptChanges, {});
-        if(!changes.empty()) {
-            refreshScriptData(changes);
-        }
+        flushPendingScriptChanges();
     });
 
     QObject::connect(m_scriptSubscription, &ScriptSubscription::changed, this, &PlaylistModel::refreshScriptData);
 
     QObject::connect(&m_populator, &PlaylistPopulator::populated, this,
                      [this](PendingDataPtr data) { populateModel(std::move(*data)); });
-    QObject::connect(&m_populator, &PlaylistPopulator::populatedTrackGroup, this,
-                     [this](PendingDataPtr data) { populateTrackGroup(std::move(*data)); });
+    QObject::connect(&m_populator, &PlaylistPopulator::populatedTrackGroup, this, [this](PendingDataPtr data) {
+        const auto generation = data->generation;
+        populateTrackGroup(std::move(*data));
+        if(generation == m_populationGeneration) {
+            --m_pendingTrackGroups;
+            flushPendingScriptChanges();
+        }
+    });
     QObject::connect(
         &m_populator, &PlaylistPopulator::headersUpdated, this,
         [this](uint64_t generation, const ScriptContextData& context, const ItemKeyMap& data) {
@@ -1361,6 +1374,8 @@ void PlaylistModel::reset(const PlaylistTrackList& tracks)
 {
     m_populator.stopThread();
     ++m_populationGeneration;
+    m_pendingTrackGroups = 0;
+    m_pendingScriptChanges.clear();
     m_indexesPendingRemoval.clear();
 
     const bool loadingTextVisible = shouldShowLoadingText();
@@ -1536,6 +1551,7 @@ QModelIndexList PlaylistModel::indexesOfTrackId(int id)
 void PlaylistModel::insertTracks(const TrackGroups& tracks)
 {
     if(m_currentPlaylist) {
+        ++m_pendingTrackGroups;
         QMetaObject::invokeMethod(&m_populator, [populator = &m_populator, request = populationRequest(), tracks] {
             populator->runTracks(request, tracks);
         });
@@ -1662,10 +1678,8 @@ void PlaylistModel::removeTracks(const QModelIndexList& indexes)
 {
     tracksAboutToBeChanged();
 
-    const auto indexesToRemove = optimiseSelection(this, indexes);
-
+    const auto indexesToRemove              = optimiseSelection(this, indexes);
     const ParentChildRangesList indexGroups = determineRowGroups(indexesToRemove);
-
     for(const auto& [parent, groups] : indexGroups) {
         for(const auto& children : groups | std::views::reverse) {
             removePlaylistRows(children.first, children.count(), parent);
@@ -1694,13 +1708,6 @@ void PlaylistModel::removeTracks(const TrackGroups& groups)
     }
 
     removeTracks(rows);
-
-    const auto columnsToUpdate = columnsNeedUpdating();
-    if(!columnsToUpdate.empty()) {
-        std::vector<int> indexes(m_currentPlaylist->trackCount());
-        std::iota(indexes.begin(), indexes.end(), 0);
-        refreshTracks(indexes, columnsToUpdate);
-    }
 }
 
 void PlaylistModel::setHeaderText(QString text)
@@ -2080,8 +2087,9 @@ void PlaylistModel::populateModel(PendingData data)
         for(const auto& childRow : children) {
             PlaylistItem* child = &m_nodes.at(childRow);
             parent->appendChild(child);
-            child->setPending(false);
         }
+        // The populator has already evaluated the header for this batch
+        parent->setState(PlaylistItem::State::None);
 
         if(!m_resetting) {
             endInsertRows();
@@ -2140,6 +2148,7 @@ void PlaylistModel::populateTrackGroup(PendingData data)
             }
         }
         m_indexesPendingRemoval.clear();
+        updateTrackIndexes();
     }
 
     if(m_nodes.empty()) {
@@ -2153,13 +2162,6 @@ void PlaylistModel::populateTrackGroup(PendingData data)
     handleTrackGroup(data);
 
     tracksChanged();
-
-    const auto columnsToUpdate = columnsNeedUpdating();
-    if(!columnsToUpdate.empty()) {
-        std::vector<int> indexes(m_currentPlaylist->trackCount());
-        std::iota(indexes.begin(), indexes.end(), 0);
-        refreshTracks(indexes, columnsToUpdate);
-    }
 
     Q_EMIT trackGroupApplied();
 }
@@ -2524,6 +2526,22 @@ QVariant PlaylistModel::trackData(PlaylistItem* item, const QModelIndex& index, 
         }
 
         return editStringForTrack(track, writeField);
+    }
+
+    if((role == PlaylistItem::Role::Column || role == Qt::ToolTipRole) && !singleColumnMode
+       && isListIndexColumn(m_columns.at(column)) && m_currentPlaylist && !m_trackIndexes.empty()
+       && std::cmp_equal(m_trackIndexes.size(), m_currentPlaylist->trackCount()) && item->index() >= 0) {
+        const auto digits = static_cast<int>(std::log10(m_trackIndexes.size())) + 1;
+        auto number       = Utils::addLeadingZero(item->index() + 1, digits);
+        if(role == Qt::ToolTipRole) {
+            return number;
+        }
+
+        auto text = trackItem.column(column);
+        if(!text.empty()) {
+            text.blocks.front().text = std::move(number);
+        }
+        return text;
     }
 
     if(role == Qt::DisplayRole && !m_columns.empty()) {
@@ -2923,8 +2941,6 @@ PlaylistModel::MergeResult PlaylistModel::canBeMerged(PlaylistItem*& currTarget,
 
 void PlaylistModel::handleTrackGroup(PendingData& data)
 {
-    updateTrackIndexes();
-
     std::unordered_map<UId, size_t, UId::UIdHash> keyPositionMap;
     keyPositionMap.reserve(data.containerOrder.size());
     const size_t containerCount = data.containerOrder.size();
@@ -3131,7 +3147,7 @@ void PlaylistModel::cleanupHeaders()
 void PlaylistModel::removeEmptyHeaders()
 {
     ItemPtrSet headersToRemove;
-    for(auto& [_, node] : m_nodes) {
+    for(auto& node : m_nodes | std::views::values) {
         if(node.state() == PlaylistItem::State::Delete) {
             headersToRemove.emplace(&node);
         }
@@ -3142,8 +3158,7 @@ void PlaylistModel::removeEmptyHeaders()
     }
 
     const ItemPtrSet topLevelHeaders = optimiseSelection(headersToRemove);
-
-    for(PlaylistItem* item : topLevelHeaders) {
+    for(const PlaylistItem* item : topLevelHeaders) {
         const QModelIndex index = indexOfItem(item);
         removePlaylistRows(index.row(), 1, index.parent());
     }
@@ -3151,61 +3166,31 @@ void PlaylistModel::removeEmptyHeaders()
 
 void PlaylistModel::mergeHeaders()
 {
-    std::deque<PlaylistItem*> headers;
-    headers.emplace_back(rootItem());
+    std::queue<PlaylistItem*> parents;
+    parents.push(rootItem());
 
-    auto addChildren = [&headers](PlaylistItem* parent) {
-        const auto children = parent->children();
-        for(PlaylistItem* child : children) {
-            headers.emplace_back(child);
-        }
-    };
+    while(!parents.empty()) {
+        const auto* parent = parents.front();
+        parents.pop();
 
-    while(!headers.empty()) {
-        const PlaylistItem* parent = headers.front();
-        headers.pop_front();
-
-        if(!parent || parent->childCount() < 1) {
-            continue;
-        }
-
-        int row{0};
-        const int childCount = parent->childCount();
-
-        while(row < childCount) {
-            PlaylistItem* leftSibling  = parent->child(row);
-            PlaylistItem* rightSibling = parent->child(row + 1);
-
-            if(leftSibling) {
-                headers.emplace_back(leftSibling);
-                addChildren(leftSibling);
-            }
-
-            if(!leftSibling || !rightSibling) {
-                ++row;
+        for(int row{0}; row < parent->childCount(); ++row) {
+            auto* left = parent->child(row);
+            if(left->type() == PlaylistItem::Track) {
                 continue;
             }
 
-            const QModelIndex leftIndex  = indexOfItem(leftSibling);
-            const QModelIndex rightIndex = indexOfItem(rightSibling);
+            while(const auto* right = parent->child(row + 1)) {
+                if(right->type() == PlaylistItem::Track || left->baseKey() != right->baseKey()) {
+                    break;
+                }
 
-            const bool bothHeaders
-                = leftSibling->type() != PlaylistItem::Track && rightSibling->type() != PlaylistItem::Track;
-
-            if(bothHeaders && leftIndex != rightIndex && leftSibling->baseKey() == rightSibling->baseKey()) {
-                const auto rightChildren = rightSibling->children();
-                const int targetRow      = leftSibling->childCount();
-                const int lastRow        = rightSibling->childCount() - 1;
-
-                if(movePlaylistRows(rightIndex, 0, lastRow, leftIndex, targetRow, rightChildren)) {
-                    rightSibling->clearChildren();
-                    std::erase(headers, rightSibling);
-                    removePlaylistRows(rightSibling->row(), 1, rightIndex.parent());
+                const auto rightIndex = indexOfItem(right);
+                if(!movePlaylistRows(rightIndex, 0, right->childCount() - 1, indexOfItem(left), left->childCount(),
+                                     right->children())) {
+                    break;
                 }
             }
-            else {
-                ++row;
-            }
+            parents.push(left);
         }
     }
 
@@ -3261,13 +3246,18 @@ void PlaylistModel::updateHeaders()
 
 void PlaylistModel::sendHeaderUpdates(const std::vector<PlaylistItem*>& headers)
 {
-    HeaderUpdateList updatedHeaders;
+    if(headers.empty()) {
+        return;
+    }
 
+    HeaderUpdateList updatedHeaders;
+    updatedHeaders.reserve(headers.size());
     for(PlaylistItem* header : headers) {
         updatedHeaders.emplace_back(*header, collectHeaderTracks(header));
     }
 
-    QMetaObject::invokeMethod(&m_populator, [populator = &m_populator, request = populationRequest(), updatedHeaders] {
+    QMetaObject::invokeMethod(&m_populator, [populator = &m_populator, request = populationRequest(),
+                                             updatedHeaders = std::move(updatedHeaders)] {
         populator->updateHeaders(request, updatedHeaders);
     });
 }
@@ -3364,20 +3354,6 @@ std::vector<int> PlaylistModel::pixmapColumns() const
     return columns;
 }
 
-std::set<int> PlaylistModel::columnsNeedUpdating() const
-{
-    std::set<int> columns;
-
-    for(int i{0}; const auto& column : m_columns) {
-        if(column.field == "%list_index%"_L1) {
-            columns.emplace(i);
-        }
-        ++i;
-    }
-
-    return columns;
-}
-
 void PlaylistModel::updateScriptDependencies()
 {
     m_columnDependencies.clear();
@@ -3397,7 +3373,12 @@ void PlaylistModel::updateScriptDependencies()
     }
     else {
         for(const auto& column : m_columns) {
-            m_columnDependencies.push_back(addScript(column.field));
+            if(isListIndexColumn(column)) {
+                m_columnDependencies.push_back({.unclassified = false});
+            }
+            else {
+                m_columnDependencies.push_back(addScript(column.field));
+            }
         }
     }
 
@@ -3445,9 +3426,16 @@ void PlaylistModel::refreshPlaybackRows(const std::vector<int>& indexes, std::sp
     }
 }
 
+void PlaylistModel::flushPendingScriptChanges()
+{
+    if(m_playlistLoaded && m_pendingTrackGroups == 0 && !m_pendingScriptChanges.empty()) {
+        refreshScriptData(std::exchange(m_pendingScriptChanges, {}));
+    }
+}
+
 void PlaylistModel::refreshScriptData(const ScriptChanges& changes)
 {
-    if(!m_playlistLoaded) {
+    if(!m_playlistLoaded || m_pendingTrackGroups > 0) {
         m_pendingScriptChanges.insert(m_pendingScriptChanges.end(), changes.begin(), changes.end());
         return;
     }
@@ -3473,6 +3461,7 @@ void PlaylistModel::refreshScriptData(const ScriptChanges& changes)
                 if(persistentTrackForIndex(index).track.sameIdentityAs(change.track)) {
                     addRow(index.data(PlaylistItem::Index).toInt());
                 }
+                removePlaylistRows(row + 1, 1, rightIndex.parent());
             }
         }
         else {
@@ -3524,28 +3513,28 @@ void PlaylistModel::refreshScriptData(const ScriptChanges& changes)
         };
 
         if(std::ranges::any_of(changes, matchesSource)) {
-            const auto tracks = collectHeaderTracks(item);
+            auto tracks = collectHeaderTracks(item);
             if(std::ranges::any_of(changes, [&tracks, &matchesSource](const ScriptChange& change) {
                    return matchesSource(change)
                        && (!change.track.isValid() || std::ranges::any_of(tracks, [&change](const Track& track) {
                               return track.sameIdentityAs(change.track);
                           }));
                })) {
-                headers.emplace_back(*item, tracks);
+                headers.emplace_back(*item, std::move(tracks));
             }
         }
     }
 
     if(!headers.empty()) {
-        QMetaObject::invokeMethod(&m_populator, [populator = &m_populator, request = populationRequest(), headers] {
-            populator->updateHeaders(request, headers);
-        });
+        QMetaObject::invokeMethod(&m_populator,
+                                  [populator = &m_populator, request = populationRequest(),
+                                   headers = std::move(headers)] { populator->updateHeaders(request, headers); });
     }
 }
 
 void PlaylistModel::coverUpdated(const Track& track)
 {
-    for(PlaylistItem* header : currentHeadersOfTrack(track.id())) {
+    for(const PlaylistItem* header : currentHeadersOfTrack(track.id())) {
         if(header->type() == PlaylistItem::Header) {
             const QModelIndex nodeIndex = indexOfItem(header);
             Q_EMIT dataChanged(nodeIndex, nodeIndex.siblingAtColumn(columnCount(nodeIndex) - 1), {Qt::DecorationRole});
@@ -3556,7 +3545,7 @@ void PlaylistModel::coverUpdated(const Track& track)
         return;
     }
 
-    for(PlaylistItem* item : trackItemsForId(track.id())) {
+    for(const PlaylistItem* item : trackItemsForId(track.id())) {
         const QModelIndex nodeIndex = indexOfItem(item);
         for(const int col : m_pixmapColumns) {
             Q_EMIT dataChanged(nodeIndex.siblingAtColumn(col), nodeIndex.sibling(rowCount(nodeIndex.parent()) - 1, col),
@@ -3589,7 +3578,7 @@ std::set<PlaylistItem*> PlaylistModel::currentHeadersOfTrack(int trackId)
 {
     std::set<PlaylistItem*> headers;
 
-    for(PlaylistItem* item : trackItemsForId(trackId)) {
+    for(const PlaylistItem* item : trackItemsForId(trackId)) {
         for(PlaylistItem* parent = item->parent(); parent && parent->type() != PlaylistItem::Root;
             parent               = parent->parent()) {
             headers.insert(parent);
@@ -3601,7 +3590,7 @@ std::set<PlaylistItem*> PlaylistModel::currentHeadersOfTrack(int trackId)
 
 PlaylistTrack PlaylistModel::persistentTrackForIndex(const QModelIndex& index) const
 {
-    auto* item = itemForIndex(index);
+    const auto* item = itemForIndex(index);
     if(!item || item->type() != PlaylistItem::Track) {
         return {};
     }

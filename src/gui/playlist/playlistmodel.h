@@ -278,8 +278,8 @@ private:
     [[nodiscard]] static QModelIndex topLevelContainerIndex(const QModelIndex& index);
     [[nodiscard]] QModelIndex firstLeafIndex(const QModelIndex& index) const;
     std::vector<int> pixmapColumns() const;
-    std::set<int> columnsNeedUpdating() const;
     void updateScriptDependencies();
+    void flushPendingScriptChanges();
     void refreshScriptData(const ScriptChanges& changes);
     void refreshPlaybackRows(const std::vector<int>& indexes, std::span<const ScriptDataSourceId> sources = {});
     [[nodiscard]] std::set<int> scriptColumns(std::span<const ScriptDataSourceId> sources) const;
@@ -334,6 +334,7 @@ private:
     QThread m_populatorThread;
     PlaylistPopulator m_populator;
     uint64_t m_populationGeneration;
+    int m_pendingTrackGroups;
 
     bool m_playlistLoaded;
     bool m_loadingTextPending;

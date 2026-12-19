@@ -322,9 +322,11 @@ void PlaylistTrackItem::setColumns(const std::vector<RichText>& columns)
 
 void PlaylistTrackItem::setLeftRight(const RichText& left, const RichText& right)
 {
-    if(std::exchange(m_left, left) == left && std::exchange(m_right, right) == right) {
+    if(m_left == left && m_right == right) {
         return;
     }
+    m_left  = left;
+    m_right = right;
     m_sizes.clear();
     m_inlineEditorSize.reset();
 }

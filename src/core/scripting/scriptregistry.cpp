@@ -324,7 +324,6 @@ ScriptDependencies builtInVariableDependencies(VariableKind kind, const QString&
         case VariableKind::PlaylistSize:
         case VariableKind::PlaylistDuration:
         case VariableKind::ListIndex:
-        case VariableKind::Depth:
             return {.sources = {ScriptSources::Playlist, TrackMetadata}, .unclassified = false};
         case VariableKind::LibraryName:
         case VariableKind::LibraryPath:
