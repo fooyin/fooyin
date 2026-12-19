@@ -473,9 +473,9 @@ SeekBar::SeekBar(ActionManager* actionManager, PlayerController* playerControlle
 
     QObject::connect(m_slider, &TrackSlider::sliderDropped, playerController, &PlayerController::seek);
     QObject::connect(m_slider, &TrackSlider::seekForward, this,
-                     [this]() { m_playerController->seekForward(m_settings->value<Settings::Gui::SeekStepSmall>()); });
+                     [this] { m_playerController->seekForward(m_settings->value<Settings::Gui::SeekStepSmall>()); });
     QObject::connect(m_slider, &TrackSlider::seekBackward, this,
-                     [this]() { m_playerController->seekBackward(m_settings->value<Settings::Gui::SeekStepSmall>()); });
+                     [this] { m_playerController->seekBackward(m_settings->value<Settings::Gui::SeekStepSmall>()); });
 
     QObject::connect(m_playerController, &PlayerController::playStateChanged, this, &SeekBar::stateChanged);
     QObject::connect(m_playerController, &PlayerController::currentTrackChanged, this, &SeekBar::trackChanged);

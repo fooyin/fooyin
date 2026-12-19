@@ -241,18 +241,18 @@ LyricsWidget::LyricsWidget(const CorePluginContext& core, LyricsPlaybackService*
         }
     });
     QObject::connect(m_lyricsView->verticalScrollBar(), &QScrollBar::rangeChanged, this,
-                     [this]() { syncAutoScroll(m_playerController->currentPosition()); });
+                     [this] { syncAutoScroll(m_playerController->currentPosition()); });
 
     QObject::connect(m_lyricsView->verticalScrollBar(), &QScrollBar::sliderPressed, this,
-                     [this]() { m_isUserScrolling = true; });
+                     [this] { m_isUserScrolling = true; });
     QObject::connect(m_lyricsView->verticalScrollBar(), &QScrollBar::sliderReleased, this,
-                     [this]() { m_isUserScrolling = false; });
-    QObject::connect(m_lyricsView->verticalScrollBar(), &QScrollBar::valueChanged, this, [this]() {
+                     [this] { m_isUserScrolling = false; });
+    QObject::connect(m_lyricsView->verticalScrollBar(), &QScrollBar::valueChanged, this, [this] {
         if(m_isUserScrolling && m_scrollAnim) {
             m_scrollAnim->stop();
         }
     });
-    QObject::connect(m_lyricsView, &LyricsView::userScrolling, this, [this]() {
+    QObject::connect(m_lyricsView, &LyricsView::userScrolling, this, [this] {
         m_isUserScrolling = true;
         if(m_scrollAnim) {
             m_scrollAnim->stop();
@@ -270,7 +270,7 @@ LyricsWidget::LyricsWidget(const CorePluginContext& core, LyricsPlaybackService*
     auto* subscription = m_scriptContext->subscribe(this);
     subscription->setDependencies({.sources = {m_lyricsService->dataSource()}, .unclassified = false});
 
-    m_styleProvider->subscribe(this, [this]() {
+    m_styleProvider->subscribe(this, [this] {
         m_model->setColours(m_config.colours.isValid() ? m_config.colours.value<Colours>() : Colours{});
         m_model->setFonts(m_config.baseFont, m_config.lineFont, m_config.wordLineFont, m_config.wordFont);
         updateViewportPadding();
@@ -613,7 +613,7 @@ void LyricsWidget::contextMenuEvent(QContextMenuEvent* event)
         for(const auto& lyric : candidates) {
             const auto actionTitle = u"%1 - %2 (%3)"_s.arg(lyric.metadata.artist, lyric.metadata.title, lyric.source);
             auto* lyricAction      = new QAction(actionTitle, selectLyrics);
-            QObject::connect(lyricAction, &QAction::triggered, this, [this, lyric]() { changeLyrics(lyric); });
+            QObject::connect(lyricAction, &QAction::triggered, this, [this, lyric] { changeLyrics(lyric); });
             selectLyrics->addAction(lyricAction);
         }
         menu->addMenu(selectLyrics);
@@ -621,7 +621,7 @@ void LyricsWidget::contextMenuEvent(QContextMenuEvent* event)
 
     auto* searchLyrics = new QAction(tr("Auto-search for lyrics"), menu);
     searchLyrics->setStatusTip(tr("Search for lyrics for the current track"));
-    QObject::connect(searchLyrics, &QAction::triggered, this, [this]() { m_lyricsService->search(); });
+    QObject::connect(searchLyrics, &QAction::triggered, this, [this] { m_lyricsService->search(); });
     menu->addAction(searchLyrics);
 
     auto* searchLyricsDialog = new QAction(tr("Search for lyrics…"), menu);
@@ -632,7 +632,7 @@ void LyricsWidget::contextMenuEvent(QContextMenuEvent* event)
 
     auto* editLyrics = new QAction(tr("Edit lyrics"), menu);
     editLyrics->setStatusTip(tr("Open editor for the current lyrics"));
-    QObject::connect(editLyrics, &QAction::triggered, this, [this]() { openEditor(m_currentLyrics); });
+    QObject::connect(editLyrics, &QAction::triggered, this, [this] { openEditor(m_currentLyrics); });
     editLyrics->setEnabled(!m_currentTrack.isInArchive());
     menu->addAction(editLyrics);
 
@@ -640,7 +640,7 @@ void LyricsWidget::contextMenuEvent(QContextMenuEvent* event)
         auto* saveLyrics = new QAction(tr("Save lyrics"), menu);
         saveLyrics->setStatusTip(tr("Save lyrics using current settings"));
         QObject::connect(saveLyrics, &QAction::triggered, this,
-                         [this]() { m_lyricsSaver->saveLyrics(m_currentLyrics, m_currentTrack); });
+                         [this] { m_lyricsSaver->saveLyrics(m_currentLyrics, m_currentTrack); });
         saveLyrics->setEnabled(!m_currentTrack.isInArchive());
         menu->addAction(saveLyrics);
     }
@@ -678,9 +678,9 @@ void LyricsWidget::contextMenuEvent(QContextMenuEvent* event)
         applyConfig(config);
     };
 
-    QObject::connect(alignCenter, &QAction::triggered, this, [changeAlignment]() { changeAlignment(Qt::AlignCenter); });
-    QObject::connect(alignLeft, &QAction::triggered, this, [changeAlignment]() { changeAlignment(Qt::AlignLeft); });
-    QObject::connect(alignRight, &QAction::triggered, this, [changeAlignment]() { changeAlignment(Qt::AlignRight); });
+    QObject::connect(alignCenter, &QAction::triggered, this, [changeAlignment] { changeAlignment(Qt::AlignCenter); });
+    QObject::connect(alignLeft, &QAction::triggered, this, [changeAlignment] { changeAlignment(Qt::AlignLeft); });
+    QObject::connect(alignRight, &QAction::triggered, this, [changeAlignment] { changeAlignment(Qt::AlignRight); });
 
     alignMenu->addAction(alignCenter);
     alignMenu->addAction(alignLeft);
@@ -691,7 +691,7 @@ void LyricsWidget::contextMenuEvent(QContextMenuEvent* event)
     menu->addSeparator();
 
     auto* lyricsSettings = new QAction(tr("Lyrics settings…"), menu);
-    QObject::connect(lyricsSettings, &QAction::triggered, this, [this]() {
+    QObject::connect(lyricsSettings, &QAction::triggered, this, [this] {
         if(m_settings && m_settings->settingsDialog()) {
             m_settings->settingsDialog()->openAtPage(Constants::Page::LyricsGeneral);
         }

@@ -74,8 +74,8 @@ PlaylistControl::PlaylistControl(PlayerController* playerController, SettingsMan
 
     QObject::connect(playerController, &PlayerController::playModeChanged, this, &PlaylistControl::setMode);
 
-    settings->subscribe<Settings::Gui::IconTheme>(this, [this]() { setMode(m_playerController->playMode()); });
-    settings->subscribe<Settings::Gui::ResolvedAppStyle>(this, [this]() { setMode(m_playerController->playMode()); });
+    settings->subscribe<Settings::Gui::IconTheme>(this, [this] { setMode(m_playerController->playMode()); });
+    settings->subscribe<Settings::Gui::ResolvedAppStyle>(this, [this] { setMode(m_playerController->playMode()); });
 }
 
 QString PlaylistControl::name() const
@@ -180,13 +180,11 @@ void PlaylistControl::setupMenus()
             (pMode & ~(Playlist::RepeatTrack | Playlist::RepeatAlbum | Playlist::RepeatPlaylist)) | newMode);
     };
 
-    QObject::connect(defaultAction, &QAction::triggered, this, [setRepeatMode]() { setRepeatMode(Playlist::Default); });
-    QObject::connect(repeatAlbum, &QAction::triggered, this,
-                     [setRepeatMode]() { setRepeatMode(Playlist::RepeatAlbum); });
+    QObject::connect(defaultAction, &QAction::triggered, this, [setRepeatMode] { setRepeatMode(Playlist::Default); });
+    QObject::connect(repeatAlbum, &QAction::triggered, this, [setRepeatMode] { setRepeatMode(Playlist::RepeatAlbum); });
     QObject::connect(repeatPlaylist, &QAction::triggered, this,
-                     [setRepeatMode]() { setRepeatMode(Playlist::RepeatPlaylist); });
-    QObject::connect(repeatTrack, &QAction::triggered, this,
-                     [setRepeatMode]() { setRepeatMode(Playlist::RepeatTrack); });
+                     [setRepeatMode] { setRepeatMode(Playlist::RepeatPlaylist); });
+    QObject::connect(repeatTrack, &QAction::triggered, this, [setRepeatMode] { setRepeatMode(Playlist::RepeatTrack); });
 
     repeatMenu->addAction(defaultAction);
     repeatMenu->addAction(repeatPlaylist);
@@ -209,7 +207,7 @@ void PlaylistControl::setupMenus()
     shuffleAlbums->setCheckable(true);
     random->setCheckable(true);
 
-    const auto clearShuffleMode = [this]() {
+    const auto clearShuffleMode = [this] {
         const auto pMode = m_playerController->playMode();
         m_playerController->setPlayMode(pMode
                                         & ~(Playlist::ShuffleTracks | Playlist::ShuffleAlbums | Playlist::Random));
@@ -220,12 +218,12 @@ void PlaylistControl::setupMenus()
             (pMode & ~(Playlist::ShuffleTracks | Playlist::ShuffleAlbums | Playlist::Random)) | newMode);
     };
 
-    QObject::connect(offAction, &QAction::triggered, this, [clearShuffleMode]() { clearShuffleMode(); });
+    QObject::connect(offAction, &QAction::triggered, this, [clearShuffleMode] { clearShuffleMode(); });
     QObject::connect(shuffleTracks, &QAction::triggered, this,
-                     [setShuffleMode]() { setShuffleMode(Playlist::ShuffleTracks); });
+                     [setShuffleMode] { setShuffleMode(Playlist::ShuffleTracks); });
     QObject::connect(shuffleAlbums, &QAction::triggered, this,
-                     [setShuffleMode]() { setShuffleMode(Playlist::ShuffleAlbums); });
-    QObject::connect(random, &QAction::triggered, this, [setShuffleMode]() { setShuffleMode(Playlist::Random); });
+                     [setShuffleMode] { setShuffleMode(Playlist::ShuffleAlbums); });
+    QObject::connect(random, &QAction::triggered, this, [setShuffleMode] { setShuffleMode(Playlist::Random); });
 
     shuffleMenu->addAction(offAction);
     shuffleMenu->addAction(shuffleTracks);
@@ -235,7 +233,7 @@ void PlaylistControl::setupMenus()
     m_shuffle->setMenu(shuffleMenu);
 
     const auto updateActions = [repeatPlaylist, repeatAlbum, repeatTrack, defaultAction, shuffleTracks, shuffleAlbums,
-                                random, offAction, this]() {
+                                random, offAction, this] {
         auto playMode = m_playerController->playMode();
 
         if(playMode & Playlist::RepeatPlaylist) {

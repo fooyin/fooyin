@@ -2044,7 +2044,7 @@ void Track::setComment(const QString& comment)
 
 void Track::setDate(const QString& date)
 {
-    const auto clearDerivedDateFields = [this]() {
+    const auto clearDerivedDateFields = [this] {
         p->year           = -1;
         p->dateSinceEpoch = 0;
         p->yearSinceEpoch = 0;

@@ -768,9 +768,9 @@ bool AlsaOutput::attemptRecovery(snd_pcm_status_t* status)
     bool autoRecoverAttempted{false};
     snd_pcm_state_t pcmst{SND_PCM_STATE_DISCONNECTED};
 
-    const auto requestReinit = [this]() {
+    const auto requestReinit = [this] {
         m_reinitRequested = true;
-        QMetaObject::invokeMethod(this, [this]() { Q_EMIT this->stateChanged(State::Disconnected); });
+        QMetaObject::invokeMethod(this, [this] { Q_EMIT this->stateChanged(State::Disconnected); });
     };
 
     // Give ALSA a number of chances to recover

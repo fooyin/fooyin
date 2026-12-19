@@ -193,12 +193,11 @@ void Widgets::registerWidgets()
 
     auto* provider = m_gui->widgetProvider();
 
-    provider->registerWidget(u"Dummy"_s, [this]() { return new Dummy(m_settings, m_window); }, tr("Dummy"));
+    provider->registerWidget(u"Dummy"_s, [this] { return new Dummy(m_settings, m_window); }, tr("Dummy"));
     provider->setIsHidden(u"Dummy"_s, true);
 
     provider->registerWidget(
-        u"SplitterVertical"_s,
-        [this, provider]() { return new VerticalSplitterWidget(provider, m_settings, m_window); },
+        u"SplitterVertical"_s, [this, provider] { return new VerticalSplitterWidget(provider, m_settings, m_window); },
         tr("Splitter (Top/Bottom)"));
     provider->setAppearanceComponents(u"SplitterVertical"_s, Component::Splitter | Component::RubberBand);
     provider->setSubMenus(u"SplitterVertical"_s, {tr("Splitters")});
@@ -206,7 +205,7 @@ void Widgets::registerWidgets()
 
     provider->registerWidget(
         u"SplitterHorizontal"_s,
-        [this]() { return new HorizontalSplitterWidget(m_gui->widgetProvider(), m_settings, m_window); },
+        [this] { return new HorizontalSplitterWidget(m_gui->widgetProvider(), m_settings, m_window); },
         tr("Splitter (Left/Right)"));
     provider->setAppearanceComponents(u"SplitterHorizontal"_s, Component::Splitter | Component::RubberBand);
     provider->setSubMenus(u"SplitterHorizontal"_s, {tr("Splitters")});
@@ -214,7 +213,7 @@ void Widgets::registerWidgets()
 
     provider->registerWidget(
         u"PlaylistSwitcher"_s,
-        [this]() {
+        [this] {
             auto* playlistBox = new PlaylistBox(m_gui->actionManager(), m_playlistController, m_window);
             QObject::connect(playlistBox, &PlaylistBox::newAutoPlaylistRequested, m_gui,
                              &GuiApplication::createNewAutoPlaylist);
@@ -228,7 +227,7 @@ void Widgets::registerWidgets()
 
     provider->registerWidget(
         u"PlaylistTabs"_s,
-        [this]() {
+        [this] {
             auto* playlistTabs = new PlaylistTabs(m_gui->actionManager(), m_gui->widgetProvider(), m_playlistController,
                                                   m_gui->trackSelection(), m_settings, m_window);
             QObject::connect(playlistTabs, &PlaylistTabs::filesDropped, m_playlistInteractor,
@@ -251,7 +250,7 @@ void Widgets::registerWidgets()
 
     provider->registerWidget(
         u"PlaylistOrganiser"_s,
-        [this]() {
+        [this] {
             auto* organiser = new PlaylistOrganiser(m_gui->actionManager(), m_playlistInteractor,
                                                     m_gui->trackSelection(), m_coverRepository, m_settings, m_window);
             QObject::connect(organiser, &PlaylistOrganiser::newAutoPlaylistRequested, m_gui,
@@ -267,7 +266,7 @@ void Widgets::registerWidgets()
 
     provider->registerWidget(
         u"PlaylistManager"_s,
-        [this]() {
+        [this] {
             auto* playlistManager
                 = new PlaylistManagerWidget(m_gui->actionManager(), m_playlistController, m_playlistInteractor,
                                             m_gui->trackSelection(), m_coverRepository, m_settings, m_window);
@@ -287,7 +286,7 @@ void Widgets::registerWidgets()
 
     provider->registerWidget(
         u"PlaybackQueue"_s,
-        [this]() {
+        [this] {
             return new QueueViewer(m_core, m_gui->actionManager(), m_playlistInteractor, m_gui->trackSelection(),
                                    m_coverRepository, m_window);
         },
@@ -296,19 +295,19 @@ void Widgets::registerWidgets()
                                                               | Component::RubberBand | Component::Frame);
 
     provider->registerWidget(
-        u"TabStack"_s, [this, provider]() { return new TabStackWidget(provider, m_settings, m_window); },
+        u"TabStack"_s, [this, provider] { return new TabStackWidget(provider, m_settings, m_window); },
         tr("Tab Stack"));
     provider->setAppearanceComponents(u"TabStack"_s, Component::Tab | Component::ToolButton | Component::LineEdit);
     provider->setSubMenus(u"TabStack"_s, {tr("Splitters")});
     provider->setCanSplit(u"TabStack"_s, true);
 
-    provider->registerWidget(u"LibraryTree"_s, [this]() { return createLibraryTree(m_window); }, tr("Library Tree"));
+    provider->registerWidget(u"LibraryTree"_s, [this] { return createLibraryTree(m_window); }, tr("Library Tree"));
     provider->setAppearanceComponents(u"LibraryTree"_s, Component::ItemView | Component::Header | Component::ScrollBar
                                                             | Component::ComboBox | Component::LineEdit
                                                             | Component::Frame);
 
     provider->registerWidget(u"CommandButton"_s,
-                             [this]() {
+                             [this] {
                                  return new CommandButton(m_gui->actionManager(), m_core->playerController(),
                                                           m_scriptCommandHandler, m_settings, m_window);
                              },
@@ -317,7 +316,7 @@ void Widgets::registerWidgets()
     provider->setAppearanceComponents(u"CommandButton"_s, Component::ToolButton);
 
     provider->registerWidget(u"MainMenuButton"_s,
-                             [this]() {
+                             [this] {
                                  auto* command = m_gui->actionManager()->command(Constants::Actions::ShowMainMenu);
                                  return new MainMenuButton(m_gui->mainMenuBar(), command->action(), m_settings,
                                                            m_window);
@@ -326,24 +325,22 @@ void Widgets::registerWidgets()
     provider->setSubMenus(u"MainMenuButton"_s, {tr("Controls")});
     provider->setAppearanceComponents(u"MainMenuButton"_s, Component::ToolButton);
 
-    provider->registerWidget(u"PlayerControls"_s,
-                             [this]() {
-                                 return new PlayerControl(m_gui->actionManager(), m_core->playerController(),
-                                                          m_settings, m_window);
-                             },
-                             tr("Player Controls"), {.supportsToolbar = true, .toolbarAreas = Qt::AllToolBarAreas});
+    provider->registerWidget(
+        u"PlayerControls"_s,
+        [this] { return new PlayerControl(m_gui->actionManager(), m_core->playerController(), m_settings, m_window); },
+        tr("Player Controls"), {.supportsToolbar = true, .toolbarAreas = Qt::AllToolBarAreas});
     provider->setSubMenus(u"PlayerControls"_s, {tr("Controls")});
     provider->setAppearanceComponents(u"PlayerControls"_s, Component::ToolButton);
 
     provider->registerWidget(u"PlaylistControls"_s,
-                             [this]() { return new PlaylistControl(m_core->playerController(), m_settings, m_window); },
+                             [this] { return new PlaylistControl(m_core->playerController(), m_settings, m_window); },
                              tr("Playlist Controls"), {.supportsToolbar = true, .toolbarAreas = Qt::AllToolBarAreas});
     provider->setSubMenus(u"PlaylistControls"_s, {tr("Controls")});
     provider->setAppearanceComponents(u"PlaylistControls"_s, Component::ToolButton);
 
     provider->registerWidget(
         u"RatingControl"_s,
-        [this]() {
+        [this] {
             auto* control = new RatingControl(m_core->playerController(), m_settings, m_window);
             auto* library = m_core->library();
             QObject::connect(control, &RatingControl::trackRated, library,
@@ -355,7 +352,7 @@ void Widgets::registerWidgets()
 
     provider->registerWidget(
         u"LoveControl"_s,
-        [this]() {
+        [this] {
             auto* control = new LoveControl(m_core->playerController(), m_settings, m_window);
             auto* library = m_core->library();
             QObject::connect(control, &LoveControl::trackLoved, library,
@@ -366,40 +363,40 @@ void Widgets::registerWidgets()
     provider->setSubMenus(u"LoveControl"_s, {tr("Controls")});
 
     provider->registerWidget(u"VolumeControls"_s,
-                             [this]() { return new VolumeControl(m_gui->actionManager(), m_settings, m_window); },
+                             [this] { return new VolumeControl(m_gui->actionManager(), m_settings, m_window); },
                              tr("Volume Controls"), {.supportsToolbar = true, .toolbarAreas = Qt::AllToolBarAreas});
     provider->setSubMenus(u"VolumeControls"_s, {tr("Controls")});
     provider->setAppearanceComponents(u"VolumeControls"_s, Component::Slider | Component::ToolButton);
 
     provider->registerWidget(
         u"SeekBar"_s,
-        [this]() { return new SeekBar(m_gui->actionManager(), m_core->playerController(), m_settings, m_window); },
+        [this] { return new SeekBar(m_gui->actionManager(), m_core->playerController(), m_settings, m_window); },
         tr("Seekbar"), {.supportsToolbar = true, .toolbarAreas = Qt::AllToolBarAreas});
     provider->setSubMenus(u"SeekBar"_s, {tr("Controls")});
     provider->setAppearanceComponents(u"SeekBar"_s, Component::Slider);
 
     provider->registerWidget(u"OutputSelector"_s,
-                             [this]() { return new OutputSelector(m_outputProfileManager, m_settings, m_window); },
+                             [this] { return new OutputSelector(m_outputProfileManager, m_settings, m_window); },
                              tr("Output Selector"), {.supportsToolbar = true});
     provider->setSubMenus(u"OutputSelector"_s, {tr("Controls")});
     provider->setAppearanceComponents(u"OutputSelector"_s, Component::ComboBox);
 
     provider->registerWidget(
-        u"ReplayGainMode"_s, [this]() { return new ReplayGainModeSelector(m_settings, m_window); },
+        u"ReplayGainMode"_s, [this] { return new ReplayGainModeSelector(m_settings, m_window); },
         tr("ReplayGain Mode"));
     provider->setSubMenus(u"ReplayGainMode"_s, {tr("Controls")});
     provider->setAppearanceComponents(u"ReplayGainMode"_s, Component::ComboBox);
 
     provider->registerWidget(
         u"DspSelector"_s,
-        [this]() { return new DspChainSelector(m_core->dspChainStore(), m_dspPresetRegistry, m_settings, m_window); },
+        [this] { return new DspChainSelector(m_core->dspChainStore(), m_dspPresetRegistry, m_settings, m_window); },
         tr("DSP Selector"), {.supportsToolbar = true});
     provider->setSubMenus(u"DspSelector"_s, {tr("Controls")});
     provider->setAppearanceComponents(u"DspSelector"_s, Component::ComboBox);
 
     provider->registerWidget(
         u"SelectionInfo"_s,
-        [this]() {
+        [this] {
             return new InfoWidget(m_core, m_gui->actionManager(), m_gui->trackSelection(), m_selectionInfoFieldRegistry,
                                   m_window);
         },
@@ -409,7 +406,7 @@ void Widgets::registerWidgets()
 
     provider->registerWidget(
         u"ArtworkPanel"_s,
-        [this]() {
+        [this] {
             auto* coverWidget = new CoverWidget(m_gui->actionManager(), m_core->playerController(),
                                                 m_core->playlistHandler(), m_gui->trackSelection(),
                                                 m_core->audioLoader(), m_coverRepository, m_settings, m_window);
@@ -426,7 +423,7 @@ void Widgets::registerWidgets()
 
     provider->registerWidget(
         u"Playlist"_s,
-        [this]() {
+        [this] {
             return PlaylistWidget::createMainPlaylist(m_gui->actionManager(), m_playlistInteractor,
                                                       m_gui->trackSelection(), m_coverProvider, m_core, m_styleProvider,
                                                       m_window);
@@ -438,12 +435,12 @@ void Widgets::registerWidgets()
     provider->setSubMenus(u"Playlist"_s, {tr("Playlist")});
     provider->setLimit(u"Playlist"_s, 1);
 
-    provider->registerWidget(u"Spacer"_s, [this]() { return new Spacer(m_window); }, tr("Spacer"),
+    provider->registerWidget(u"Spacer"_s, [this] { return new Spacer(m_window); }, tr("Spacer"),
                              {.supportsToolbar = true});
 
     provider->registerWidget(
         u"StatusBar"_s,
-        [this]() {
+        [this] {
             auto* statusWidget = new StatusWidget(m_core, m_playlistController, m_gui->trackSelection(), m_window);
             m_window->installStatusWidget(statusWidget);
             return statusWidget;
@@ -452,35 +449,35 @@ void Widgets::registerWidgets()
     provider->setLimit(u"StatusBar"_s, 1);
 
     provider->registerWidget(u"SearchBar"_s,
-                             [this]() {
+                             [this] {
                                  return new SearchWidget(m_gui->searchController(), m_gui->playlistController(),
                                                          m_core->library(), m_settings, m_window);
                              },
                              tr("Search Bar"), {.supportsToolbar = true});
     provider->setAppearanceComponents(u"SearchBar"_s, Component::LineEdit);
 
-    provider->registerWidget(u"DirectoryBrowser"_s, [this]() { return createDirBrowser(); }, tr("Directory Browser"));
+    provider->registerWidget(u"DirectoryBrowser"_s, [this] { return createDirBrowser(); }, tr("Directory Browser"));
     provider->setAppearanceComponents(u"DirectoryBrowser"_s, Component::ItemView | Component::Header
                                                                  | Component::ScrollBar | Component::ToolButton
                                                                  | Component::LineEdit | Component::Frame);
 
     provider->registerWidget(
         u"ScriptDisplay"_s,
-        [this]() {
+        [this] {
             return new ScriptDisplay(m_core, m_gui->trackSelection(), m_coverProvider, m_scriptCommandHandler,
                                      m_gui->actionManager(), m_window);
         },
         tr("Script Display"));
 
     provider->registerWidget(
-        u"LibraryFilter"_s, [this]() { return m_filterController->createFilter(); }, tr("Library Filter"));
+        u"LibraryFilter"_s, [this] { return m_filterController->createFilter(); }, tr("Library Filter"));
     provider->setAppearanceComponents(u"LibraryFilter"_s, Component::ItemView | Component::Header | Component::ScrollBar
                                                               | Component::RubberBand | Component::Frame);
     provider->setSubMenus(u"LibraryFilter"_s, {tr("Filters")});
 
     const auto registerAlbumBrowser
         = [this, provider](const QString& key, const QString& name, Filters::FilterWidgetType type) {
-              provider->registerWidget(key, [this, type]() { return m_filterController->createFilter(type); }, name);
+              provider->registerWidget(key, [this, type] { return m_filterController->createFilter(type); }, name);
               provider->setAppearanceComponents(key, provider->appearanceComponents(u"LibraryFilter"_s));
               provider->setSubMenus(key, {tr("Filters")});
           };
@@ -489,7 +486,7 @@ void Widgets::registerWidgets()
 
     provider->registerWidget(
         u"TrackViewer"_s,
-        [this]() {
+        [this] {
             auto* playlist = PlaylistWidget::createDetachedTracks(m_gui->actionManager(), m_playlistInteractor,
                                                                   m_gui->trackSelection(), m_coverProvider, m_core,
                                                                   m_styleProvider, {});
@@ -503,7 +500,7 @@ void Widgets::registerWidgets()
 
     provider->registerWidget(
         u"SavedFilterTabs"_s,
-        [this, provider]() {
+        [this, provider] {
             return new Filters::LibraryFilterTabs(m_libraryFilterRegistry, m_core->library(), provider, m_settings);
         },
         tr("Saved Filter Tabs"));
@@ -514,7 +511,7 @@ void Widgets::registerWidgets()
 
     provider->registerWidget(
         u"SavedFilterSelector"_s,
-        [this]() { return new Filters::LibraryFilterSwitcher(m_libraryFilterRegistry, m_core->library(), m_settings); },
+        [this] { return new Filters::LibraryFilterSwitcher(m_libraryFilterRegistry, m_core->library(), m_settings); },
         tr("Saved Filter Selector"), {.supportsToolbar = true});
     provider->setAppearanceComponents(u"SavedFilterSelector"_s, Component::ComboBox);
     provider->setSubMenus(u"SavedFilterSelector"_s, {tr("Filters")});
@@ -1119,7 +1116,7 @@ void Widgets::registerDspWidgets()
         }
 
         widgetProvider->registerWidget(
-            key, [this, dspId]() { return m_dspSettingsController->createLayoutWidget(dspId); },
+            key, [this, dspId] { return m_dspSettingsController->createLayoutWidget(dspId); },
             settingsProvider->displayName(), {.supportsToolbar = settingsProvider->showAsToolbarWidget()});
         widgetProvider->setSubMenus(key, {tr("DSP")});
     }

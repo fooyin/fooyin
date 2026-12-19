@@ -40,7 +40,7 @@ HoverMenu::HoverMenu(QWidget* parent)
 {
     setWindowFlags(Qt::ToolTip | Qt::FramelessWindowHint);
 
-    QObject::connect(&m_timer, &QTimer::timeout, this, [this]() { closeMenu(m_timer, this); });
+    QObject::connect(&m_timer, &QTimer::timeout, this, [this] { closeMenu(m_timer, this); });
 }
 
 void HoverMenu::start(std::chrono::milliseconds ms)

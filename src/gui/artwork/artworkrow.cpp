@@ -332,7 +332,7 @@ void ArtworkRow::contextMenuEvent(QContextMenuEvent* event)
     auto* copy = menu->addAction(tr("Copy image"));
     copy->setEnabled(hasExistingImage);
     QObject::connect(copy, &QAction::triggered, this,
-                     [this]() { copyArtworkToClipboard({.mimeType = m_mimeType, .image = m_imageData}); });
+                     [this] { copyArtworkToClipboard({.mimeType = m_mimeType, .image = m_imageData}); });
 
     if(!m_readOnly) {
         auto* paste = menu->addAction(tr("Paste image"));

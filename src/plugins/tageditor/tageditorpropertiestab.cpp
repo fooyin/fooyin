@@ -144,7 +144,7 @@ void TagEditorPropertiesTab::apply()
 
     const bool updateStats = m_hasPendingStatChanges && !m_hasPendingMetadataChanges;
 
-    auto applyChanges = [this, updateStats]() {
+    auto applyChanges = [this, updateStats] {
         if(updateStats) {
             Q_EMIT trackStatsChanged(m_pendingTracks);
         }

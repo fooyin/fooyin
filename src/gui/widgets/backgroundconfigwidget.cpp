@@ -323,11 +323,11 @@ BackgroundConfigWidget::BackgroundConfigWidget(Qt::Orientation orientation, QWid
     backgroundLayout->addWidget(p->m_backgroundFadeDuration, row++, 0, 1, 2);
     backgroundLayout->setRowStretch(row, 1);
 
-    QObject::connect(browseAction, &QAction::triggered, this, [this]() { p->browseBackgroundImage(); });
+    QObject::connect(browseAction, &QAction::triggered, this, [this] { p->browseBackgroundImage(); });
     QObject::connect(p->m_backgroundImage, &QComboBox::currentIndexChanged, this,
-                     [this]() { p->updateBackgroundControls(); });
+                     [this] { p->updateBackgroundControls(); });
     QObject::connect(p->m_backgroundScaling, &QComboBox::currentIndexChanged, this,
-                     [this]() { p->updateBackgroundControls(); });
+                     [this] { p->updateBackgroundControls(); });
 
     for(const auto* combo : {p->m_backgroundImage, p->m_backgroundCoverType, p->m_coverSource,
                              p->m_backgroundTrackPreference, p->m_backgroundScaling, p->m_backgroundPosition}) {

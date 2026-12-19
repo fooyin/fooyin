@@ -367,7 +367,7 @@ FilterControllerPrivate::FilterControllerPrivate(FilterController* self, ActionM
     , m_manager{new FilterManager(m_self, m_editableLayout, m_self)}
     , m_columnRegistry{new FilterColumnRegistry(settings, m_self)}
 {
-    m_settings->subscribe<Settings::Core::UseVariousForCompilations>(m_self, [this]() { scheduleAllRecomputes(); });
+    m_settings->subscribe<Settings::Core::UseVariousForCompilations>(m_self, [this] { scheduleAllRecomputes(); });
     m_styleProvider->subscribe(m_self,
                                [this, tracker = Gui::StyleChangeTracker{}](const ResolvedAppStyle& style) mutable {
                                    if(tracker.update(style, {u"Fooyin::Filters::FilterView"_s}).fonts) {
@@ -377,7 +377,7 @@ FilterControllerPrivate::FilterControllerPrivate(FilterController* self, ActionM
 
     if(m_libraryManager) {
         QObject::connect(m_libraryManager, &LibraryManager::librariesChanged, m_self,
-                         [this]() { scheduleAllRecomputes(); });
+                         [this] { scheduleAllRecomputes(); });
     }
 }
 
@@ -529,8 +529,7 @@ void FilterControllerPrivate::filterContextMenu(FilterWidget* widget, const QPoi
             if(id == QLatin1StringView{FilterContextMenu::Configure}) {
                 if(sectionEnabled(FilterContextMenu::Configure)) {
                     auto* configure = new QAction(FilterWidget::tr("Configure…"), targetMenu);
-                    QObject::connect(configure, &QAction::triggered, widget,
-                                     [widget]() { widget->openConfigDialog(); });
+                    QObject::connect(configure, &QAction::triggered, widget, [widget] { widget->openConfigDialog(); });
                     targetMenu->addAction(configure);
                 }
                 return;
@@ -873,7 +872,7 @@ void FilterControllerPrivate::scheduleRecompute(const Id& groupId, FilterScrollP
 
     QMetaObject::invokeMethod(
         m_self,
-        [this, groupId]() {
+        [this, groupId] {
             if(!m_groups.contains(groupId)) {
                 return;
             }
@@ -989,7 +988,7 @@ bool FilterControllerPrivate::patchGroup(const Id& groupId, const TrackList& sou
     group.patchStop.request_stop();
 
     if(!group.patchRunning) {
-        QMetaObject::invokeMethod(m_self, [this, groupId]() { startGroupPatch(groupId); }, Qt::QueuedConnection);
+        QMetaObject::invokeMethod(m_self, [this, groupId] { startGroupPatch(groupId); }, Qt::QueuedConnection);
     }
     return true;
 }
@@ -1033,7 +1032,7 @@ void FilterControllerPrivate::startGroupPatch(const Id& groupId)
         = Utils::asyncExec([snapshot = std::move(snapshot), tracks = group.sourceTracks,
                             changedTrackIds = TrackIds{group.pendingPatchIds.cbegin(), group.pendingPatchIds.cend()},
                             libraries       = m_libraryManager ? m_libraryManager->allLibraries() : LibraryInfoMap{},
-                            context = rowBuildContext(), searchOptions, token = group.patchStop.get_token()]() mutable {
+                            context = rowBuildContext(), searchOptions, token = group.patchStop.get_token()] mutable {
               return calculateGroupPatch(std::move(snapshot), std::move(tracks), changedTrackIds, libraries, context,
                                          searchOptions, token);
           });
@@ -1178,7 +1177,7 @@ void FilterControllerPrivate::recomputeStage(const Id& groupId, int stageIndex, 
 
     Utils::asyncExec([libraries = m_libraryManager ? m_libraryManager->allLibraries() : LibraryInfoMap{}, columns,
                       tracks    = stage.inputTracks,
-                      context]() { return buildFilterRows(libraries, columns, tracks, context); })
+                      context] { return buildFilterRows(libraries, columns, tracks, context); })
         .then(m_self, [this, groupId, stageIndex, revision, currentTracks = std::move(currentTracks),
                        constrained](const FilterRowList& rows) mutable {
             if(!m_groups.contains(groupId)) {
@@ -1262,7 +1261,7 @@ void FilterControllerPrivate::refreshStageSearch(const Id& groupId, int stageInd
     const auto context             = rowBuildContext();
 
     Utils::asyncExec(
-        [rows = stage.rows, tracks = stage.inputTracks, searchText, searchOptions, libraries, columns, context]() {
+        [rows = stage.rows, tracks = stage.inputTracks, searchText, searchOptions, libraries, columns, context] {
             return filterRowsBySearch(searchText, rows, tracks, searchOptions, libraries, columns, context);
         })
         .then(m_self,
@@ -1636,13 +1635,13 @@ FilterController::FilterController(ActionManager* actionManager, const CorePlugi
                                                   editableLayout, coverRepository, settings, styleProvider)}
 {
     QObject::connect(p->m_library, &MusicLibrary::visibleLibraryTracksChanged, this,
-                     [this]() { p->scheduleAllRecomputes(); });
+                     [this] { p->scheduleAllRecomputes(); });
     QObject::connect(p->m_library, &MusicLibrary::tracksAdded, this, [this](const TrackList& tracks) {
         if(!p->m_library->hasActiveLibraryFilters()) {
             p->handleLibraryTracksPatched(tracks);
         }
     });
-    QObject::connect(p->m_library, &MusicLibrary::tracksScanned, this, [this]() {
+    QObject::connect(p->m_library, &MusicLibrary::tracksScanned, this, [this] {
         if(!p->m_library->hasActiveLibraryFilters()) {
             p->scheduleAllRecomputes();
         }
@@ -1662,18 +1661,18 @@ FilterController::FilterController(ActionManager* actionManager, const CorePlugi
             p->handleLibraryTracksPatched(tracks);
         }
     });
-    QObject::connect(p->m_library, &MusicLibrary::tracksLoaded, this, [this]() {
+    QObject::connect(p->m_library, &MusicLibrary::tracksLoaded, this, [this] {
         if(!p->m_library->hasActiveLibraryFilters()) {
             p->scheduleAllRecomputes();
         }
     });
-    QObject::connect(p->m_library, &MusicLibrary::tracksSorted, this, [this]() {
+    QObject::connect(p->m_library, &MusicLibrary::tracksSorted, this, [this] {
         if(!p->m_library->hasActiveLibraryFilters()) {
             p->scheduleAllRecomputes();
         }
     });
     QObject::connect(p->m_playlistController, &CurrentPlaylistController::currentPlaylistChanged, this,
-                     [this]() { p->schedulePlaylistRecomputes(FilterScrollPolicy::ResetIfChanged); });
+                     [this] { p->schedulePlaylistRecomputes(FilterScrollPolicy::ResetIfChanged); });
 
     const auto currentPlaylistChanged = [this](const Playlist* playlist) {
         if(p->m_playlistController && playlist == p->m_playlistController->currentPlaylist()) {
@@ -1715,15 +1714,15 @@ FilterWidget* FilterController::createFilter(FilterWidgetType type)
                                     p->m_trackSelection, type);
     p->attachWidget(widget, {});
 
-    QObject::connect(widget, &FilterWidget::requestInitialGroup, this, [this, widget]() {
+    QObject::connect(widget, &FilterWidget::requestInitialGroup, this, [this, widget] {
         const Id group = p->initialGroup(widget);
         removeFilter(widget);
         addFilterToGroup(widget, group);
     });
     QObject::connect(widget, &FilterWidget::doubleClicked, this,
-                     [this, widget]() { p->handleAction(widget, widget->doubleClickAction()); });
+                     [this, widget] { p->handleAction(widget, widget->doubleClickAction()); });
     QObject::connect(widget, &FilterWidget::middleClicked, this,
-                     [this, widget]() { p->handleAction(widget, widget->middleClickAction()); });
+                     [this, widget] { p->handleAction(widget, widget->middleClickAction()); });
     QObject::connect(widget, &FilterWidget::actionRequested, this, [this, widget](TrackAction action) {
         // The expansion is a detached track view regardless of the filter's source
         p->handleAction(widget, action, PlaylistAction::TempPlaylist);
@@ -1739,11 +1738,11 @@ FilterWidget* FilterController::createFilter(FilterWidgetType type)
                      });
     QObject::connect(widget, &FilterWidget::selectionKeysChanged, this,
                      [this, widget](const std::vector<RowKey>& keys) { p->handleSelectionChanged(widget, keys); });
-    QObject::connect(widget, &FilterWidget::filterUpdated, this, [this, widget]() { p->handleFilterUpdated(widget); });
-    QObject::connect(widget, &FilterWidget::filterDeleted, this, [this, widget]() { removeFilter(widget); });
-    QObject::connect(widget, &FilterWidget::configChanged, this, [this, widget]() { p->handleConfigChanged(widget); });
+    QObject::connect(widget, &FilterWidget::filterUpdated, this, [this, widget] { p->handleFilterUpdated(widget); });
+    QObject::connect(widget, &FilterWidget::filterDeleted, this, [this, widget] { removeFilter(widget); });
+    QObject::connect(widget, &FilterWidget::configChanged, this, [this, widget] { p->handleConfigChanged(widget); });
     QObject::connect(widget, &FilterWidget::requestEditConnections, this,
-                     [this]() { p->m_manager->setupWidgetConnections(); });
+                     [this] { p->m_manager->setupWidgetConnections(); });
 
     p->updateFilterPlaylistActions(widget);
 
@@ -1760,8 +1759,8 @@ TrackListWidget* FilterController::createTrackList(PlaylistWidget* playlistWidge
     p->attachViewer(widget, {});
 
     QObject::connect(widget, &TrackListWidget::requestInitialGroup, this,
-                     [this, widget]() { addViewerToGroup(widget, p->initialGroup(widget)); });
-    QObject::connect(widget, &TrackListWidget::groupChanged, this, [this, widget]() {
+                     [this, widget] { addViewerToGroup(widget, p->initialGroup(widget)); });
+    QObject::connect(widget, &TrackListWidget::groupChanged, this, [this, widget] {
         const auto oldGroup = p->detachViewer(widget);
         p->attachViewer(widget, widget->group());
         if(oldGroup) {
@@ -1771,7 +1770,7 @@ TrackListWidget* FilterController::createTrackList(PlaylistWidget* playlistWidge
             p->publishGroupResult(group->second);
         }
     });
-    QObject::connect(widget, &TrackListWidget::viewerDeleted, this, [this, widget]() { removeViewer(widget); });
+    QObject::connect(widget, &TrackListWidget::viewerDeleted, this, [this, widget] { removeViewer(widget); });
     QObject::connect(widget, &TrackListWidget::requestEditConnections, p->m_manager,
                      &FilterManager::setupWidgetConnections);
 

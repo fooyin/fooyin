@@ -238,9 +238,9 @@ ConversionSession::ConversionSession(std::shared_ptr<AudioLoader> audioLoader, A
     m_progress->setValue(0);
 
     QObject::connect(m_progress, &ElapsedProgressDialog::cancelled, m_progress,
-                     [cancelled = m_cancelled]() { cancelled->store(true, std::memory_order_release); });
+                     [cancelled = m_cancelled] { cancelled->store(true, std::memory_order_release); });
     QObject::connect(m_progress, &QDialog::rejected, m_progress,
-                     [cancelled = m_cancelled]() { cancelled->store(true, std::memory_order_release); });
+                     [cancelled = m_cancelled] { cancelled->store(true, std::memory_order_release); });
     QObject::connect(m_watcher, &QFutureWatcherBase::finished, this, &ConversionSession::finish);
 }
 
@@ -251,7 +251,7 @@ void ConversionSession::start()
                                           cancelled = m_cancelled, progress = m_progress, session = this,
                                           sourceObserver = m_sourceObserver, writeCueSheet = m_writeCueSheet,
                                           embedCueSheet          = m_embedCueSheet,
-                                          maxParallelConversions = ConverterSettings::maxParallelConversions()]() {
+                                          maxParallelConversions = ConverterSettings::maxParallelConversions()] {
         ConversionRunner::Request request;
         request.audioLoader     = audioLoader.get();
         request.encoderRegistry = encoderRegistry;
@@ -259,7 +259,7 @@ void ConversionSession::start()
         request.job             = job;
         request.sourceObserver  = sourceObserver;
         request.askFolder       = askFolder;
-        request.cancelCallback  = [cancelled]() {
+        request.cancelCallback  = [cancelled] {
             return cancelled->load(std::memory_order_acquire);
         };
         request.maxParallelConversions = maxParallelConversions;
@@ -297,7 +297,7 @@ void ConversionSession::start()
                                          + "\n"_L1 + tr("Current file") + ":\n"_L1 + current.sourcePath;
             QMetaObject::invokeMethod(
                 progress,
-                [progress, percentage, text]() {
+                [progress, percentage, text] {
                     progress->setText(text);
                     progress->setValue(percentage);
                 },
@@ -312,7 +312,7 @@ void ConversionSession::start()
             auto decisionFuture = promise->get_future();
             const bool invoked  = QMetaObject::invokeMethod(
                 session,
-                [cancelled, progress, path, promise, session]() {
+                [cancelled, progress, path, promise, session] {
                     if(cancelled->load(std::memory_order_acquire)) {
                         promise->set_value(ExistingFileMode::Ask);
                         return;

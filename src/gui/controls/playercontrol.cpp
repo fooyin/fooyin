@@ -100,7 +100,7 @@ PlayerControl::PlayerControl(ActionManager* actionManager, PlayerController* pla
 
     QObject::connect(m_playerController, &PlayerController::playStateChanged, this, &PlayerControl::stateChanged);
 
-    settings->subscribe<Settings::Gui::IconTheme>(this, [this]() { updateIcons(); });
+    settings->subscribe<Settings::Gui::IconTheme>(this, [this] { updateIcons(); });
 }
 
 QString PlayerControl::name() const

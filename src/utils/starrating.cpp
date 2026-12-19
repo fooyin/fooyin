@@ -61,7 +61,7 @@ StarBrushes getStarBrushes(const QPalette& palette, StarRating::EditMode mode, b
 }
 const QPolygonF& starPolygon()
 {
-    static const QPolygonF Polygon = []() {
+    static const QPolygonF Polygon = [] {
         QPolygonF polygon;
         double angle{-0.314};
         for(int i{0}; i < 5; ++i) {

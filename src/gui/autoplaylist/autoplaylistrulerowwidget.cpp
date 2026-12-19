@@ -105,7 +105,7 @@ public:
         : StarEditor{Qt::AlignLeft, parent}
     {
         setFocusPolicy(Qt::StrongFocus);
-        QObject::connect(this, &StarEditor::editingFinished, this, [this]() { setValue(rating().rating()); });
+        QObject::connect(this, &StarEditor::editingFinished, this, [this] { setValue(rating().rating()); });
     }
 
     [[nodiscard]] float value() const
@@ -268,12 +268,12 @@ AutoPlaylistRuleRowWidget::AutoPlaylistRuleRowWidget(const AutoPlaylistRule& rul
         QObject::connect(spin, &QSpinBox::valueChanged, this, &AutoPlaylistRuleRowWidget::changed);
     }
 
-    QObject::connect(m_field, &AutoPlaylistFieldComboBox::fieldChanged, this, [this]() {
+    QObject::connect(m_field, &AutoPlaylistFieldComboBox::fieldChanged, this, [this] {
         updateComparisons();
         updateValue();
         Q_EMIT changed();
     });
-    QObject::connect(m_comparison, &QComboBox::currentIndexChanged, this, [this]() {
+    QObject::connect(m_comparison, &QComboBox::currentIndexChanged, this, [this] {
         updateValue();
         Q_EMIT changed();
     });
@@ -283,7 +283,7 @@ AutoPlaylistRuleRowWidget::AutoPlaylistRuleRowWidget(const AutoPlaylistRule& rul
         m_seconds->setMaximum(minutes == m_minutes->maximum() ? std::numeric_limits<int>::max() % 60 : 59);
         Q_EMIT changed();
     });
-    QObject::connect(m_period, &QSpinBox::valueChanged, this, [this]() {
+    QObject::connect(m_period, &QSpinBox::valueChanged, this, [this] {
         updateDateUnits();
         Q_EMIT changed();
     });
@@ -478,7 +478,7 @@ void AutoPlaylistRuleRowWidget::editList()
     layout->addWidget(messages);
     layout->addWidget(buttons);
 
-    const auto values = [editor]() -> std::vector<QString> {
+    const auto values = [editor] -> std::vector<QString> {
         const QStringList entries = editor->toPlainText().split(u'\n', Qt::SkipEmptyParts);
         return {entries.begin(), entries.end()};
     };
@@ -492,7 +492,7 @@ void AutoPlaylistRuleRowWidget::editList()
         buttons->button(QDialogButtonBox::Ok)->setEnabled(valid);
     };
 
-    QObject::connect(editor, &QPlainTextEdit::textChanged, &dialog, [validate]() { validate(true); });
+    QObject::connect(editor, &QPlainTextEdit::textChanged, &dialog, [validate] { validate(true); });
     QObject::connect(buttons, &QDialogButtonBox::accepted, &dialog, &QDialog::accept);
     QObject::connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
 

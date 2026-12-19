@@ -72,7 +72,7 @@ void LibraryMonitor::cancelSetup()
 void LibraryMonitor::setupWatchers(const LibraryInfoMap& libraries, const TrackList& tracks, bool monitorDirectories,
                                    bool monitorTrackFiles, std::stop_token stopToken)
 {
-    const auto finished = scopeGuard([this]() { Q_EMIT setupFinished(); });
+    const auto finished = scopeGuard([this] { Q_EMIT setupFinished(); });
     if(stopToken.stop_requested()) {
         return;
     }

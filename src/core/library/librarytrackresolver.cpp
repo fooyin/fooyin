@@ -421,7 +421,7 @@ TrackList LibraryTrackResolver::refreshExternalTracks(const TrackList& tracks)
 
     const CueTrackReloader cueReloader{m_audioLoader, m_metadataStore};
     const CueTrackReloadResult cueResult = cueReloader.reload(
-        cueTracks, false, m_reloadOptions, [this]() { return m_state->mayRun(); },
+        cueTracks, false, m_reloadOptions, [this] { return m_state->mayRun(); },
         [this](int /*count*/, const QString& source) { m_state->reportProgress(source); });
 
     if(!cueResult.updatedTracks.empty()) {
@@ -890,7 +890,7 @@ TrackList LibraryTrackResolver::readArchiveTracks(const QString& filepath)
         }
     };
 
-    if(archiveReader->readTracks(readEntry, [this]() { return m_state->stopRequested(); })) {
+    if(archiveReader->readTracks(readEntry, [this] { return m_state->stopRequested(); })) {
         qCDebug(LIB_SCANNER) << "Indexed" << tracks.size() << "tracks in" << filepath;
         return tracks;
     }

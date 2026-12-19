@@ -92,7 +92,7 @@ public:
         : m_session{session}
         , m_pendingLimit{static_cast<size_t>(pendingLimit)}
         , m_parentCancellation{session->m_config.readCancellationToken,
-                               [source = m_stopSource]() mutable { source.request_stop(); }}
+                               [source = m_stopSource] mutable { source.request_stop(); }}
     {
         m_pool.setMaxThreadCount(readers);
     }
@@ -107,11 +107,11 @@ public:
     {
         auto task = std::make_shared<std::packaged_task<TrackList()>>(
             [audioLoader = m_session->m_audioLoader, metadataStore = m_session->m_metadataStore,
-             file = normalisePath(info.absoluteFilePath()), token = m_stopSource.get_token()]() {
+             file = normalisePath(info.absoluteFilePath()), token = m_stopSource.get_token()] {
                 return LibraryTrackResolver::readTrackFile(audioLoader, metadataStore, file, token);
             });
         auto future = task->get_future();
-        m_pool.start([task = std::move(task)]() { (*task)(); });
+        m_pool.start([task = std::move(task)] { (*task)(); });
         m_pending.emplace_back(info, std::move(future));
         return m_pending.size() < m_pendingLimit || consume();
     }
@@ -205,7 +205,7 @@ private:
                     url, m_deliveryContext.get(), [this](bool completed, TrackList tracks) {
                         QMetaObject::invokeMethod(
                             m_deliveryContext.get(),
-                            [this, completed, tracks = std::move(tracks)]() mutable {
+                            [this, completed, tracks = std::move(tracks)] mutable {
                                 m_download.reset();
                                 if(!completed || !m_session->m_state.mayRun()) {
                                     complete(false);
@@ -253,7 +253,7 @@ private:
         if(m_context) {
             QMetaObject::invokeMethod(
                 m_context,
-                [callback = std::move(callback), completed, tracks = std::move(tracks)]() mutable {
+                [callback = std::move(callback), completed, tracks = std::move(tracks)] mutable {
                     callback(completed, std::move(tracks));
                 },
                 Qt::QueuedConnection);
@@ -613,7 +613,7 @@ LibraryTrackResolver LibraryScanSession::makeResolver()
 {
     m_phase = ScanProgress::Phase::ReadingMetadata;
 
-    const auto flushWrites = [this]() {
+    const auto flushWrites = [this] {
         flushTrackResolverWrites();
     };
 

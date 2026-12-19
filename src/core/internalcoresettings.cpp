@@ -96,7 +96,7 @@ void setupProxyAccount(SettingsManager* settingsManager, DbConnectionPoolPtr dbP
         settingsManager->set<Internal::ProxyUsername>(account->at(u"ProxyUsername"_s));
         settingsManager->set<Internal::ProxyPassword>(account->at(u"ProxyPassword"_s));
     }
-    const auto saveProxyAccount = [settings = settingsManager, accounts]() {
+    const auto saveProxyAccount = [settings = settingsManager, accounts] {
         accounts
             ->saveAsync(u"Networking"_s, {{u"ProxyUsername"_s, settings->value<Internal::ProxyUsername>()},
                                           {u"ProxyPassword"_s, settings->value<Internal::ProxyPassword>()}})

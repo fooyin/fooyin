@@ -498,7 +498,7 @@ void ExpansionConfigWidget::setupConnections()
     QObject::connect(m_expansionMaximumColumns, &QSpinBox::valueChanged, m_preview,
                      &FilterExpansionWidget::setMaximumColumns);
     QObject::connect(m_expansionColumnSizing, &QComboBox::currentIndexChanged, this,
-                     [this]() { m_preview->setStretchColumns(m_expansionColumnSizing->currentData().toBool()); });
+                     [this] { m_preview->setStretchColumns(m_expansionColumnSizing->currentData().toBool()); });
     QObject::connect(m_expansionMinimumColumnWidth, &QSpinBox::valueChanged, m_preview,
                      &FilterExpansionWidget::setMinimumColumnWidth);
     QObject::connect(m_expansionCloseButton, &QCheckBox::toggled, m_preview,
@@ -520,7 +520,7 @@ void ExpansionConfigWidget::setupConnections()
     QObject::connect(m_expansionArtworkAutoMargins, &QCheckBox::toggled, m_preview,
                      &FilterExpansionWidget::setArtworkAutoMargins);
     QObject::connect(m_expansionArtworkPosition, &QComboBox::currentIndexChanged, this,
-                     [this]() { m_preview->setArtworkOnLeft(m_expansionArtworkPosition->currentData().toBool()); });
+                     [this] { m_preview->setArtworkOnLeft(m_expansionArtworkPosition->currentData().toBool()); });
 
     for(const auto* margin : {m_expansionArtworkLeftMargin, m_expansionArtworkTopMargin, m_expansionArtworkRightMargin,
                               m_expansionArtworkBottomMargin}) {
@@ -670,7 +670,7 @@ void ExpansionConfigWidget::updatePreview(bool synchronous)
             m_previewSubscription = context->subscribe(this);
             m_previewSubscription->setDependencies({.unclassified = false});
 
-            QObject::connect(m_previewSubscription, &ScriptSubscription::changed, this, [this]() {
+            QObject::connect(m_previewSubscription, &ScriptSubscription::changed, this, [this] {
                 if(isVisible() && !m_previewTimer.isActive()) {
                     m_previewTimer.start(150, this);
                 }

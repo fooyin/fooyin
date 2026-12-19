@@ -78,12 +78,12 @@ AutoPlaylistRulesWidget::AutoPlaylistRulesWidget(QWidget* parent)
     layout->addLayout(options);
 
     QObject::connect(m_group, &AutoPlaylistRuleGroupWidget::changed, this, &AutoPlaylistRulesWidget::changed);
-    QObject::connect(m_sortField, &AutoPlaylistFieldComboBox::fieldChanged, this, [this]() {
+    QObject::connect(m_sortField, &AutoPlaylistFieldComboBox::fieldChanged, this, [this] {
         updateSortControls();
         Q_EMIT changed();
     });
     QObject::connect(m_sortDirection, &QComboBox::currentIndexChanged, this, &AutoPlaylistRulesWidget::changed);
-    QObject::connect(m_randomOrder, &QCheckBox::toggled, this, [this]() {
+    QObject::connect(m_randomOrder, &QCheckBox::toggled, this, [this] {
         updateSortControls();
         Q_EMIT changed();
     });

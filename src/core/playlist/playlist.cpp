@@ -461,10 +461,10 @@ int PlaylistPrivate::adjacentAlbumIndexFrom(const int currentIndex, const int de
         return -1;
     }
 
-    const auto firstAlbumIndex = [albums]() {
+    const auto firstAlbumIndex = [albums] {
         return albums.front().empty() ? -1 : albums.front().front();
     };
-    const auto lastAlbumIndex = [albums]() {
+    const auto lastAlbumIndex = [albums] {
         return albums.back().empty() ? -1 : albums.back().front();
     };
 
@@ -675,7 +675,7 @@ int PlaylistPrivate::getUnfilteredNextIndex(int delta, Playlist::PlayModes mode,
         return m_currentTrackIndex;
     }
 
-    const auto getRandomIndexInAlbum = [this, mode]() {
+    const auto getRandomIndexInAlbum = [this, mode] {
         AlbumTracks albumTracks = getAlbumTracks(m_currentTrackIndex);
         std::erase_if(albumTracks, [this, mode](int index) { return isExcluded(index, mode); });
         if(!albumTracks.empty()) {

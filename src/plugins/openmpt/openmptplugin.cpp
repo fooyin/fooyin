@@ -68,10 +68,10 @@ InputCreator OpenMptPlugin::inputCreator() const
 {
     InputCreator creator;
     creator.priority = 100;
-    creator.decoder  = [this]() {
+    creator.decoder  = [this] {
         return std::make_unique<OpenMptDecoder>(m_settings);
     };
-    creator.reader = [this]() {
+    creator.reader = [this] {
         return std::make_unique<OpenMptReader>(m_settings);
     };
     return creator;

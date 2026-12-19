@@ -208,7 +208,7 @@ LoveControl::LoveControl(PlayerController* playerController, SettingsManager* se
     QObject::connect(m_playerController, &PlayerController::currentTrackChanged, this, &LoveControl::updateTrack);
     QObject::connect(m_playerController, &PlayerController::currentTrackUpdated, this, &LoveControl::updateTrack);
     QObject::connect(m_playerController, &PlayerController::playStateChanged, this,
-                     [this]() { updateTrack(m_playerController->currentTrack()); });
+                     [this] { updateTrack(m_playerController->currentTrack()); });
 
     const auto updateToolButtonOptions = [this](int value) {
         const auto options = static_cast<Settings::Gui::ToolButtonOptions>(value);

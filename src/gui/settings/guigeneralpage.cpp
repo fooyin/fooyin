@@ -292,7 +292,7 @@ GuiGeneralPageWidget::GuiGeneralPageWidget(LayoutProvider* layoutProvider, Edita
         m_customApplicationIcon->setEnabled(custom);
         m_browseApplicationIcon->setEnabled(custom);
     });
-    QObject::connect(m_browseApplicationIcon, &QPushButton::clicked, this, [this]() {
+    QObject::connect(m_browseApplicationIcon, &QPushButton::clicked, this, [this] {
         const QString path
             = QFileDialog::getOpenFileName(this, tr("Choose application icon"), m_customApplicationIcon->text(),
                                            tr("Images (*.png *.jpg *.jpeg *.svg *.ico);;All files (*)"));

@@ -128,7 +128,7 @@ QFuture<PlaybackQueueStore::LoadResult> PlaybackQueueStore::load()
             database.initialise(provider);
             return database.queue();
         })
-        .onFailed([]() -> LoadResult {
+        .onFailed([] -> LoadResult {
             return std::unexpected{QSqlError{u"Could not load playback queue"_s, {}, QSqlError::UnknownError}};
         });
 }

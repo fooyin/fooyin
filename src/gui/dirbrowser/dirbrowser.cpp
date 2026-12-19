@@ -119,7 +119,7 @@ public:
 
         QObject::connect(
             m_browser, &Fooyin::DirBrowser::rootChanged, m_browser,
-            [this]() {
+            [this] {
                 m_view->verticalScrollBar()->setValue(m_oldState.scrollPos);
                 restoreSelectedRow(m_oldState);
             },
@@ -134,7 +134,7 @@ public:
         if(m_newState.scrollPos >= 0) {
             QObject::connect(
                 m_browser, &Fooyin::DirBrowser::rootChanged, m_browser,
-                [this]() {
+                [this] {
                     m_view->verticalScrollBar()->setValue(m_newState.scrollPos);
                     restoreSelectedRow(m_newState);
                 },
@@ -265,12 +265,12 @@ DirBrowser::DirBrowser(const QStringList& supportedExtensions, ActionManager* ac
     m_goUp->setStatusTip(tr("Go up to the parent directory"));
     auto* goUpCmd = m_actionManager->registerAction(m_goUp, "Directory Browser.GoUp", m_context->context());
     goUpCmd->setCategories(browserCategory);
-    QObject::connect(m_goUp, &QAction::triggered, this, [this]() { goUp(); });
+    QObject::connect(m_goUp, &QAction::triggered, this, [this] { goUp(); });
 
     m_goBack->setStatusTip(tr("Return to the previous directory"));
     auto* goBackCmd = m_actionManager->registerAction(m_goBack, "Directory Browser.GoBack", m_context->context());
     goBackCmd->setCategories(browserCategory);
-    QObject::connect(m_goBack, &QAction::triggered, this, [this]() {
+    QObject::connect(m_goBack, &QAction::triggered, this, [this] {
         if(m_dirHistory.canUndo()) {
             m_dirHistory.undo();
         }
@@ -280,7 +280,7 @@ DirBrowser::DirBrowser(const QStringList& supportedExtensions, ActionManager* ac
     auto* goForwardCmd
         = m_actionManager->registerAction(m_goForward, "Directory Browser.GoForward", m_context->context());
     goForwardCmd->setCategories(browserCategory);
-    QObject::connect(m_goForward, &QAction::triggered, this, [this]() {
+    QObject::connect(m_goForward, &QAction::triggered, this, [this] {
         if(m_dirHistory.canRedo()) {
             m_dirHistory.redo();
         }
@@ -290,63 +290,62 @@ DirBrowser::DirBrowser(const QStringList& supportedExtensions, ActionManager* ac
     const QStringList queueCategory{tr("Tracks"), tr("Queue")};
 
     m_playAction->setStatusTip(tr("Start playback of the selected files"));
-    QObject::connect(m_playAction, &QAction::triggered, this, [this]() { handleAction(TrackAction::Play, false); });
+    QObject::connect(m_playAction, &QAction::triggered, this, [this] { handleAction(TrackAction::Play, false); });
 
     m_addCurrent->setStatusTip(tr("Append selected tracks to the current playlist"));
     auto* addCurrentCmd
         = m_actionManager->registerAction(m_addCurrent, Constants::Actions::AddToCurrent, m_context->context());
     addCurrentCmd->setCategories(tracksCategory);
     QObject::connect(m_addCurrent, &QAction::triggered, this,
-                     [this]() { handleAction(TrackAction::AddCurrentPlaylist, true); });
+                     [this] { handleAction(TrackAction::AddCurrentPlaylist, true); });
 
     m_addActive->setStatusTip(tr("Append selected tracks to the playing playlist"));
     auto* addActiveCmd
         = m_actionManager->registerAction(m_addActive, Constants::Actions::AddToActive, m_context->context());
     addActiveCmd->setCategories(tracksCategory);
     QObject::connect(m_addActive, &QAction::triggered, this,
-                     [this]() { handleAction(TrackAction::AddActivePlaylist, true); });
+                     [this] { handleAction(TrackAction::AddActivePlaylist, true); });
 
     m_sendCurrent->setStatusTip(tr("Replace contents of the current playlist with the selected tracks"));
     auto* sendCurrentCmd
         = m_actionManager->registerAction(m_sendCurrent, Constants::Actions::SendToCurrent, m_context->context());
     sendCurrentCmd->setCategories(tracksCategory);
     QObject::connect(m_sendCurrent, &QAction::triggered, this,
-                     [this]() { handleAction(TrackAction::SendCurrentPlaylist, true); });
+                     [this] { handleAction(TrackAction::SendCurrentPlaylist, true); });
 
     m_sendNew->setStatusTip(tr("Create a named playlist or append to it if it already exists"));
     auto* sendNewCmd = m_actionManager->registerAction(m_sendNew, Constants::Actions::SendToNew, m_context->context());
     sendNewCmd->setCategories(tracksCategory);
     QObject::connect(m_sendNew, &QAction::triggered, this,
-                     [this]() { handleAction(TrackAction::SendNewPlaylist, true); });
+                     [this] { handleAction(TrackAction::SendNewPlaylist, true); });
 
     m_addQueue->setStatusTip(tr("Add the selected tracks to the playback queue"));
     auto* addQueueCmd
         = m_actionManager->registerAction(m_addQueue, Constants::Actions::AddToQueue, m_context->context());
     addQueueCmd->setCategories(queueCategory);
-    QObject::connect(m_addQueue, &QAction::triggered, this, [this]() { handleAction(TrackAction::AddToQueue, true); });
+    QObject::connect(m_addQueue, &QAction::triggered, this, [this] { handleAction(TrackAction::AddToQueue, true); });
 
     m_queueNext->setStatusTip(tr("Add the selected tracks to the front of the playback queue"));
     auto* queueNextCmd
         = m_actionManager->registerAction(m_queueNext, Constants::Actions::QueueNext, m_context->context());
     queueNextCmd->setCategories(queueCategory);
-    QObject::connect(m_queueNext, &QAction::triggered, this, [this]() { handleAction(TrackAction::QueueNext, true); });
+    QObject::connect(m_queueNext, &QAction::triggered, this, [this] { handleAction(TrackAction::QueueNext, true); });
 
     m_sendQueue->setStatusTip(tr("Replace the playback queue with the selected tracks"));
     auto* sendQueue
         = m_actionManager->registerAction(m_sendQueue, Constants::Actions::SendToQueue, m_context->context());
     sendQueue->setCategories(queueCategory);
-    QObject::connect(m_sendQueue, &QAction::triggered, this,
-                     [this]() { handleAction(TrackAction::SendToQueue, true); });
+    QObject::connect(m_sendQueue, &QAction::triggered, this, [this] { handleAction(TrackAction::SendToQueue, true); });
 
     QObject::connect(m_dirTree, &QTreeView::doubleClicked, this,
                      [this](const QModelIndex& index) { handleDoubleClick(index); });
-    QObject::connect(m_dirTree, &DirTree::middleClicked, this, [this]() { handleMiddleClick(); });
-    QObject::connect(m_dirTree, &DirTree::backClicked, this, [this]() {
+    QObject::connect(m_dirTree, &DirTree::middleClicked, this, [this] { handleMiddleClick(); });
+    QObject::connect(m_dirTree, &DirTree::backClicked, this, [this] {
         if(m_dirHistory.canUndo()) {
             m_dirHistory.undo();
         }
     });
-    QObject::connect(m_dirTree, &DirTree::forwardClicked, this, [this]() {
+    QObject::connect(m_dirTree, &DirTree::forwardClicked, this, [this] {
         if(m_dirHistory.canRedo()) {
             m_dirHistory.redo();
         }
@@ -355,9 +354,9 @@ DirBrowser::DirBrowser(const QStringList& supportedExtensions, ActionManager* ac
     QObject::connect(m_backgroundSource, &BackgroundImageSource::pixmapChanged, m_dirTree,
                      &DirTree::setBackgroundPixmap);
 
-    QObject::connect(m_model, &QAbstractItemModel::layoutChanged, this, [this]() { handleModelUpdated(); });
+    QObject::connect(m_model, &QAbstractItemModel::layoutChanged, this, [this] { handleModelUpdated(); });
     QObject::connect(
-        m_proxyModel, &QAbstractItemModel::modelReset, this, [this]() { handleModelReset(); }, Qt::QueuedConnection);
+        m_proxyModel, &QAbstractItemModel::modelReset, this, [this] { handleModelReset(); }, Qt::QueuedConnection);
 
     settings->subscribe<Settings::Gui::ResolvedAppStyle>(
         this,
@@ -375,7 +374,7 @@ DirBrowser::DirBrowser(const QStringList& supportedExtensions, ActionManager* ac
             }
         });
 
-    const auto updateDestinations = [this]() {
+    const auto updateDestinations = [this] {
         const auto* playlist   = m_playlistInteractor->playlistController()->currentPlaylist();
         const QString name     = playlist ? playlist->name() : QString{};
         const QString menuName = QString{name}.replace("&"_L1, "&&"_L1);
@@ -742,7 +741,7 @@ void DirBrowser::contextMenuEvent(QContextMenuEvent* event)
                 if(index.isValid() && selectedPath.isDir() && sectionEnabled(ContextMenuIds::DirBrowser::SetRoot)) {
                     const QString dir = selectedPath.absoluteFilePath();
                     auto* setRoot     = new QAction(tr("Set as root"), targetMenu);
-                    QObject::connect(setRoot, &QAction::triggered, this, [this, dir]() { changeRoot(dir); });
+                    QObject::connect(setRoot, &QAction::triggered, this, [this, dir] { changeRoot(dir); });
                     targetMenu->addAction(setRoot);
                 }
                 return;
@@ -755,7 +754,7 @@ void DirBrowser::contextMenuEvent(QContextMenuEvent* event)
                     auto* listMode = new QAction(tr("List"), displayGroup);
                     listMode->setCheckable(true);
                     listMode->setChecked(m_mode == Mode::List);
-                    QObject::connect(listMode, &QAction::triggered, this, [this]() {
+                    QObject::connect(listMode, &QAction::triggered, this, [this] {
                         auto config{m_config};
                         config.mode = Mode::List;
                         applyConfig(config);
@@ -764,7 +763,7 @@ void DirBrowser::contextMenuEvent(QContextMenuEvent* event)
                     auto* treeMode = new QAction(tr("Tree"), displayGroup);
                     treeMode->setCheckable(true);
                     treeMode->setChecked(m_mode == Mode::Tree);
-                    QObject::connect(treeMode, &QAction::triggered, this, [this]() {
+                    QObject::connect(treeMode, &QAction::triggered, this, [this] {
                         auto config{m_config};
                         config.mode = Mode::Tree;
                         applyConfig(config);
@@ -1055,7 +1054,7 @@ void DirBrowser::addPlaylistMenu(QMenu* menu) const
         }
 
         const auto* action = playlistMenu->addAction(playlist->name());
-        QObject::connect(action, &QAction::triggered, this, [this, playlistId = playlist->id(), selectedPaths]() {
+        QObject::connect(action, &QAction::triggered, this, [this, playlistId = playlist->id(), selectedPaths] {
             const QList<QUrl> files = filesFromPaths(selectedPaths);
             if(files.empty()) {
                 return;

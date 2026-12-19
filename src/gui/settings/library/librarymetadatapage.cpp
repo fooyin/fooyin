@@ -128,7 +128,7 @@ LibraryMetadataPageWidget::LibraryMetadataPageWidget(MusicLibrary* library, Sett
     mainLayout->setRowStretch(row, 1);
 
     QObject::connect(rebuild, &QPushButton::clicked, this,
-                     [library, this]() { TrackStatisticsDialog::openRebuild(library, m_settings, this); });
+                     [library, this] { TrackStatisticsDialog::openRebuild(library, m_settings, this); });
 }
 
 void LibraryMetadataPageWidget::load()

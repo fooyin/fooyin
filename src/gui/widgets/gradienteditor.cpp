@@ -173,7 +173,7 @@ public:
             QWidget* editor = m_factory ? m_factory(static_cast<int>(index), m_stops[index], m_coloursWidget) : nullptr;
             if(!editor) {
                 auto* button = new ColourButton(m_stops[index].colour, m_coloursWidget);
-                QObject::connect(button, &ColourButton::colourUpdated, m_self, [this, button]() {
+                QObject::connect(button, &ColourButton::colourUpdated, m_self, [this, button] {
                     const int stopIndex = m_self->colourEditorIndex(button);
                     if(stopIndex < 0) {
                         return;
@@ -295,8 +295,8 @@ GradientEditor::GradientEditor(QWidget* parent)
 
     setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Expanding);
 
-    QObject::connect(addButton, &QPushButton::clicked, this, [this]() { p->addStop(); });
-    QObject::connect(reverseButton, &QPushButton::clicked, this, [this]() { p->reverseStops(); });
+    QObject::connect(addButton, &QPushButton::clicked, this, [this] { p->addStop(); });
+    QObject::connect(reverseButton, &QPushButton::clicked, this, [this] { p->reverseStops(); });
     QObject::connect(evenSpacing, &QPushButton::clicked, this, &GradientEditor::spaceStopsEvenly);
 }
 

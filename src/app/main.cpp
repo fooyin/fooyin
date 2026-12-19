@@ -301,7 +301,7 @@ int main(int argc, char** argv)
 
     QObject::connect(
         &guiApp, &Fooyin::GuiApplication::startupFinished, &app,
-        [&startupTimer]() {
+        [&startupTimer] {
             QLoggingCategory log{"fy.app"};
             qCInfo(log) << "Startup took" << startupTimer.elapsedFormatted();
         },
@@ -320,7 +320,7 @@ int main(int argc, char** argv)
         }
         QObject::connect(
             &coreApp, &Fooyin::Application::playbackQueueReady, &guiApp,
-            [&, command]() { parseCmdOptions(coreApp, guiApp, command); }, Qt::SingleShotConnection);
+            [&, command] { parseCmdOptions(coreApp, guiApp, command); }, Qt::SingleShotConnection);
     };
     parseWhenReady(commandLine);
 
@@ -339,7 +339,7 @@ int main(int argc, char** argv)
         parseWhenReady(command);
     });
 
-    QObject::connect(&app, &QCoreApplication::aboutToQuit, &coreApp, [&coreApp, &guiApp]() {
+    QObject::connect(&app, &QCoreApplication::aboutToQuit, &coreApp, [&coreApp, &guiApp] {
         guiApp.shutdown();
         coreApp.shutdown();
     });

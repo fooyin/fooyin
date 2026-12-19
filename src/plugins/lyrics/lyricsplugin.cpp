@@ -73,7 +73,7 @@ void LyricsPlugin::initialise(const GuiPluginContext& context)
     m_widgetProvider = context.widgetProvider;
 
     const auto createLyricsWidget
-        = [this, styleProvider = context.styleProvider, coverRepository = context.coverRepository]() {
+        = [this, styleProvider = context.styleProvider, coverRepository = context.coverRepository] {
               return new LyricsWidget(*m_coreContext, m_lyricsService, m_lyricsSaver, styleProvider, coverRepository,
                                       m_trackSelection);
           };
@@ -83,7 +83,7 @@ void LyricsPlugin::initialise(const GuiPluginContext& context)
     auto* showLyricsCmd = m_actionManager->registerAction(showLyrics, "Lyrics.ShowWindow");
     showLyricsCmd->setCategories({tr("View")});
     m_actionManager->actionContainer(Constants::Menus::View)->addAction(showLyricsCmd);
-    QObject::connect(showLyrics, &QAction::triggered, this, [createLyricsWidget]() {
+    QObject::connect(showLyrics, &QAction::triggered, this, [createLyricsWidget] {
         auto* window = createLyricsWidget();
         window->showStandaloneWindow(tr("Lyrics"), u"Lyrics/WindowState"_s, true);
     });
@@ -108,7 +108,7 @@ void LyricsPlugin::initialise(const GuiPluginContext& context)
     auto* editLyrics    = new QAction(tr("Edit lyrics"), this);
     auto* editLyricsCmd = m_actionManager->registerAction(editLyrics, "Lyrics.Edit");
     editLyricsCmd->setCategories({tr("Lyrics")});
-    QObject::connect(editLyrics, &QAction::triggered, this, [this]() {
+    QObject::connect(editLyrics, &QAction::triggered, this, [this] {
         if(const Track track = selectedTrack(); track.isValid() && !track.isInArchive()) {
             loadTrackLyricsAndOpenDialog(track);
         }
@@ -117,7 +117,7 @@ void LyricsPlugin::initialise(const GuiPluginContext& context)
     auto* searchLyrics    = new QAction(tr("Quicksearch for lyrics"), this);
     auto* searchLyricsCmd = m_actionManager->registerAction(searchLyrics, "Lyrics.SearchQuick");
     searchLyricsCmd->setCategories({tr("Lyrics")});
-    QObject::connect(searchLyrics, &QAction::triggered, this, [this]() {
+    QObject::connect(searchLyrics, &QAction::triggered, this, [this] {
         if(const Track track = selectedTrack(); track.isValid()) {
             quickSearchLyrics(track);
         }
@@ -126,7 +126,7 @@ void LyricsPlugin::initialise(const GuiPluginContext& context)
     auto* searchLyricsManual    = new QAction(tr("Search for lyrics…"), this);
     auto* searchLyricsManualCmd = m_actionManager->registerAction(searchLyricsManual, "Lyrics.Search");
     searchLyricsManualCmd->setCategories({tr("Lyrics")});
-    QObject::connect(searchLyricsManual, &QAction::triggered, this, [this]() {
+    QObject::connect(searchLyricsManual, &QAction::triggered, this, [this] {
         if(const Track track = selectedTrack(); track.isValid()) {
             openSearchDialog(track);
         }

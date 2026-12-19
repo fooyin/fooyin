@@ -256,7 +256,7 @@ public:
         auto promise = std::make_shared<std::promise<Result>>();
         auto future  = promise->get_future();
 
-        enqueue([this, promise, function = std::forward<Function>(function)]() mutable {
+        enqueue([this, promise, function = std::forward<Function>(function)] mutable {
             try {
                 if constexpr(std::is_void_v<Result>) {
                     std::invoke(function, context);
@@ -286,7 +286,7 @@ public:
     template <typename Function>
     void post(Function&& function)
     {
-        enqueue([this, function = std::forward<Function>(function)]() mutable {
+        enqueue([this, function = std::forward<Function>(function)] mutable {
             std::invoke(function, context);
             publishSnapshot();
         });
@@ -307,7 +307,7 @@ public:
             Command command;
             {
                 std::unique_lock lock{queueMutex};
-                queueReady.wait(lock, stopToken, [this]() { return !commands.empty(); });
+                queueReady.wait(lock, stopToken, [this] { return !commands.empty(); });
                 if(stopToken.stop_requested()) {
                     return;
                 }
@@ -392,7 +392,7 @@ public:
             decodeJobPending = true;
         }
 
-        enqueue([this, generation]() {
+        enqueue([this, generation] {
             const DecodeResult result = runDecodeLoop();
             publishSnapshot();
 
@@ -463,7 +463,7 @@ public:
         bool burstCapReached{false};
         bool decodeBudgetReached{false};
 
-        const auto reachedDecodeBudget = [&loopStart]() {
+        const auto reachedDecodeBudget = [&loopStart] {
             const auto elapsedMs
                 = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - loopStart)
                       .count();

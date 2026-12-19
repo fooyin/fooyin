@@ -1192,7 +1192,7 @@ void SoxResamplerDSP::processBuffer(const ProcessingBuffer& buffer, ProcessingBu
 
     const size_t outputCountStart = output.count();
 
-    auto rollbackStageOutput = [&]() {
+    auto rollbackStageOutput = [&] {
         while(output.count() > outputCountStart) {
             output.removeByIdx(output.count() - 1);
         }

@@ -174,7 +174,7 @@ FilterExpansionWidget::FilterExpansionWidget(TrackSelectionController* selection
     layout->addWidget(m_footer);
 
     QObject::connect(&m_populator, &FilterExpansionPopulator::ready, this, &FilterExpansionWidget::populated);
-    QObject::connect(&m_populator, &Worker::finished, this, [this]() {
+    QObject::connect(&m_populator, &Worker::finished, this, [this] {
         m_workerBusy = false;
         if(m_pending) {
             auto request = std::move(*m_pending);
@@ -284,7 +284,7 @@ void FilterExpansionWidget::submit(ExpansionRequest request)
 
     QMetaObject::invokeMethod(
         &m_populator,
-        [worker = &m_populator, request = std::move(request), stop = m_populator.prepareWork()]() mutable {
+        [worker = &m_populator, request = std::move(request), stop = m_populator.prepareWork()] mutable {
             worker->run(std::move(request), stop);
         },
         Qt::QueuedConnection);
@@ -862,7 +862,7 @@ void FilterExpansionWidget::scheduleLayoutUpdate()
 
     QMetaObject::invokeMethod(
         this,
-        [this]() {
+        [this] {
             const int availableWidth = m_tracks->viewport()->width();
             int footerWidth{availableWidth};
             if(!m_stretchColumns) {

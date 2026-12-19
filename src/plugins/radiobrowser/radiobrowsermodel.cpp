@@ -661,7 +661,7 @@ void RadioBrowserModel::setVisibleIcons(QObject* owner, const QModelIndexList& i
         const bool knownOwner = m_visiblePlaceholderKeys.contains(owner);
         m_visiblePlaceholderKeys.insert_or_assign(owner, std::move(placeholderKeys));
         if(!knownOwner) {
-            QObject::connect(owner, &QObject::destroyed, this, [this, owner]() { clearVisibleIcons(owner); });
+            QObject::connect(owner, &QObject::destroyed, this, [this, owner] { clearVisibleIcons(owner); });
         }
     }
 

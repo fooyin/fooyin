@@ -133,7 +133,7 @@ public:
             context.playlistData = &row;
         }
 
-        m_parser.withContext(context, [&]() {
+        m_parser.withContext(context, [&] {
             for(const auto& item : items) {
                 if constexpr(std::is_same_v<Item, PlaylistTrack>) {
                     row.playlistId = item.playlistId;
@@ -170,7 +170,7 @@ public:
             context.playlistData = &row;
         }
 
-        m_parser.withContext(context, [&]() {
+        m_parser.withContext(context, [&] {
             for(auto& item : items) {
                 if constexpr(std::is_same_v<Item, PlaylistTrack>) {
                     row.playlistId = item.playlistId;

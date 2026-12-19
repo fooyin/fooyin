@@ -239,7 +239,7 @@ void ListenBrainzService::testApi()
     const QUrl reqUrl{u"%1/1/validate-token"_s.arg(QString::fromUtf8(url().toEncoded()))};
 
     QNetworkReply* reply = createRequest(RequestType::Get, reqUrl);
-    QObject::connect(reply, &QNetworkReply::finished, this, [this, reply]() { testFinished(reply); });
+    QObject::connect(reply, &QNetworkReply::finished, this, [this, reply] { testFinished(reply); });
 }
 
 void ListenBrainzService::updateNowPlaying()
@@ -259,7 +259,7 @@ void ListenBrainzService::updateNowPlaying()
     const QUrl reqUrl{u"%1/1/submit-listens"_s.arg(QString::fromUtf8(url().toEncoded()))};
 
     QNetworkReply* reply = createRequest(RequestType::Post, reqUrl, doc);
-    QObject::connect(reply, &QNetworkReply::finished, this, [this, reply]() { updateNowPlayingFinished(reply); });
+    QObject::connect(reply, &QNetworkReply::finished, this, [this, reply] { updateNowPlayingFinished(reply); });
 }
 
 void ListenBrainzService::submit()
@@ -311,7 +311,7 @@ void ListenBrainzService::submit()
     const QUrl reqUrl{u"%1/1/submit-listens"_s.arg(QString::fromUtf8(url().toEncoded()))};
     QNetworkReply* reply = createRequest(RequestType::Post, reqUrl, doc);
     QObject::connect(reply, &QNetworkReply::finished, this,
-                     [this, reply, sentItems]() { scrobbleFinished(reply, sentItems); });
+                     [this, reply, sentItems] { scrobbleFinished(reply, sentItems); });
 }
 
 void ListenBrainzService::fetchTrackStats(const Track& track)
@@ -333,7 +333,7 @@ void ListenBrainzService::fetchTrackStats(const Track& track)
         QNetworkReply* reply = createRequest(RequestType::Get, reqUrl);
         m_trackStatsReplies.insert_or_assign(key, reply);
         QObject::connect(reply, &QNetworkReply::finished, this,
-                         [this, reply, key, track]() { usernameFinished(reply, key, track); });
+                         [this, reply, key, track] { usernameFinished(reply, key, track); });
         return;
     }
 
@@ -461,7 +461,7 @@ void ListenBrainzService::submitLoved(const LovedItem& item)
 
         const QUrl reqUrl{u"%1/1/feedback/recording-feedback"_s.arg(QString::fromUtf8(url().toEncoded()))};
         QNetworkReply* reply = createRequest(RequestType::Post, reqUrl, QJsonDocument{object});
-        QObject::connect(reply, &QNetworkReply::finished, this, [this, reply, item]() { lovedFinished(reply, item); });
+        QObject::connect(reply, &QNetworkReply::finished, this, [this, reply, item] { lovedFinished(reply, item); });
     });
 }
 
@@ -531,7 +531,7 @@ void ListenBrainzService::resolveRecordingMbid(const Metadata& metadata, Recordi
     lookup.reply         = reply;
     lookup.callbacks.emplace_back(std::move(callback));
     QObject::connect(reply, &QNetworkReply::finished, this,
-                     [this, reply, key, metadata]() { recordingMbidFinished(reply, key, metadata); });
+                     [this, reply, key, metadata] { recordingMbidFinished(reply, key, metadata); });
 }
 
 void ListenBrainzService::requestTrackStats(const Track& track, const QString& recordingMbid)
@@ -554,7 +554,7 @@ void ListenBrainzService::requestTrackStats(const Track& track, const QString& r
         QString::fromUtf8(url().toEncoded()), QString::fromLatin1(QUrl::toPercentEncoding(user)))};
     QNetworkReply* reply = createRequest(RequestType::Post, reqUrl, QJsonDocument{object});
     m_trackStatsReplies.insert_or_assign(key, reply);
-    QObject::connect(reply, &QNetworkReply::finished, this, [this, reply, key, track, recordingMbid]() {
+    QObject::connect(reply, &QNetworkReply::finished, this, [this, reply, key, track, recordingMbid] {
         trackStatsFinished(reply, key, track, recordingMbid);
     });
 }

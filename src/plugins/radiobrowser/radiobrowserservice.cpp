@@ -425,7 +425,7 @@ void RadioBrowserService::startCategoryRequest(RadioCategoryType type, int apiIn
 
     const QPointer<QNetworkReply> reply = m_network->get(request);
     m_categoryReplies[type]             = reply;
-    QObject::connect(reply, &QNetworkReply::finished, this, [this, type]() { handleCategoriesReply(type); });
+    QObject::connect(reply, &QNetworkReply::finished, this, [this, type] { handleCategoriesReply(type); });
 }
 
 void RadioBrowserService::startStationLookupRequest(const StationLookupRequestContext& context)
@@ -454,7 +454,7 @@ void RadioBrowserService::startClickRequest(const QString& stationUuid)
     QNetworkRequest request = makeNetworkRequest(buildClickUrl(stationUuid));
     request.setTransferTimeout(ApiTransferTimeoutMs);
     m_clickReply = m_network->get(request);
-    QObject::connect(m_clickReply, &QNetworkReply::finished, this, [this]() {
+    QObject::connect(m_clickReply, &QNetworkReply::finished, this, [this] {
         if(m_clickReply) {
             m_clickReply->deleteLater();
         }
@@ -764,7 +764,7 @@ void RadioBrowserService::handleCategoriesReply(const RadioCategoryType type)
 
     const uint64_t generation = m_categoryGenerations[type];
 
-    Fooyin::Utils::asyncExec([data, type]() -> std::expected<RadioCategoryList, QString> {
+    Fooyin::Utils::asyncExec([data, type] -> std::expected<RadioCategoryList, QString> {
         QJsonParseError parseError;
         const QJsonDocument doc = QJsonDocument::fromJson(data, &parseError);
         if(parseError.error != QJsonParseError::NoError || !doc.isArray()) {

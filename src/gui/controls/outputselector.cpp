@@ -111,7 +111,7 @@ void OutputSelector::populateContextMenu(QMenu* menu)
     menu->addAction(showLabel);
 
     auto* configureDevices = new QAction(tr("Configure listed devices…"), menu);
-    QObject::connect(configureDevices, &QAction::triggered, this, [this]() {
+    QObject::connect(configureDevices, &QAction::triggered, this, [this] {
         if(m_settings && m_settings->settingsDialog()) {
             m_settings->settingsDialog()->openAtPage(Id{Constants::Page::OutputDevices});
         }

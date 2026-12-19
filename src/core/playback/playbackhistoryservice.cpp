@@ -323,7 +323,7 @@ PlaybackHistoryService::querySourceRankings(const PlaybackRankingQuery& query,
 
 QFuture<LibraryStatistics> PlaybackHistoryService::queryLibraryStatistics() const
 {
-    return Utils::asyncExec([dbPool = p->dbPool]() {
+    return Utils::asyncExec([dbPool = p->dbPool] {
         const DbConnectionHandler connectionHandler{dbPool};
         PlaybackHistoryDatabase database;
         database.initialise(DbConnectionProvider{dbPool});
@@ -333,7 +333,7 @@ QFuture<LibraryStatistics> PlaybackHistoryService::queryLibraryStatistics() cons
 
 QFuture<std::vector<LibraryGroupStatistics>> PlaybackHistoryService::queryLibraryBreakdown(const QString& script) const
 {
-    return Utils::asyncExec([dbPool = p->dbPool, script]() -> std::vector<LibraryGroupStatistics> {
+    return Utils::asyncExec([dbPool = p->dbPool, script] -> std::vector<LibraryGroupStatistics> {
         ScriptParser parser;
         const auto parsed = parser.parse(script);
         if(script.trimmed().isEmpty() || !parsed.isValid()) {
@@ -556,7 +556,7 @@ void PlaybackHistoryServicePrivate::notifyHistoryWrite(QFuture<PlaybackEvent> re
     result.then(self, [this, target = session, revision = generation](const PlaybackEvent& event) {
         QMetaObject::invokeMethod(
             self,
-            [this, target, revision, event]() {
+            [this, target, revision, event] {
                 if(shutdown || revision != generation) {
                     return;
                 }

@@ -215,16 +215,16 @@ void StatusWidgetPrivate::setupConnections()
                      &StatusWidgetPrivate::updateSelectionText);
     QObject::connect(m_playlistController, &PlaylistController::currentPlaylistQueueChanged, this,
                      &StatusWidgetPrivate::updateSelectionText);
-    QObject::connect(m_scanCancelButton, &QToolButton::clicked, this, [this]() {
+    QObject::connect(m_scanCancelButton, &QToolButton::clicked, this, [this] {
         if(m_cancelScan) {
             m_cancelScan();
         }
     });
 
     m_settings->subscribe<Settings::Gui::IconTheme>(
-        this, [this]() { m_scanCancelButton->setIcon(Gui::iconFromTheme(Constants::Icons::Close)); });
+        this, [this] { m_scanCancelButton->setIcon(Gui::iconFromTheme(Constants::Icons::Close)); });
 
-    auto refreshApplicationIcon = [this]() {
+    auto refreshApplicationIcon = [this] {
         m_iconLabel->setPixmap(Gui::applicationIcon().pixmap(IconSize, m_iconLabel->devicePixelRatioF()));
     };
     m_settings->subscribe<Settings::Gui::ApplicationIcon>(this, refreshApplicationIcon);
@@ -244,11 +244,11 @@ void StatusWidgetPrivate::setupConnections()
             }
         });
     m_settings->subscribe<Settings::Gui::Internal::StatusShowIcon>(this, [this](bool) { updateActionVisibility(); });
-    m_settings->subscribe<Settings::Gui::Internal::StatusShowSelection>(this, [this]() {
+    m_settings->subscribe<Settings::Gui::Internal::StatusShowSelection>(this, [this] {
         updateSelectionVisibility();
         updateSelectionText();
     });
-    m_settings->subscribe<Settings::Gui::Internal::StatusShowPlaylist>(this, [this]() {
+    m_settings->subscribe<Settings::Gui::Internal::StatusShowPlaylist>(this, [this] {
         updateSelectionVisibility();
         updateSelectionText();
     });
@@ -276,7 +276,7 @@ void StatusWidgetPrivate::setupConnections()
         updatePlayingText();
         updateSelectionText();
     });
-    m_settings->subscribe<Settings::Gui::LayoutEditing>(this, [this]() { showLayoutEditing(); });
+    m_settings->subscribe<Settings::Gui::LayoutEditing>(this, [this] { showLayoutEditing(); });
 
     QObject::connect(m_playerController, &PlayerController::currentTrackChanged, this,
                      &StatusWidgetPrivate::updatePlayingText);
@@ -715,7 +715,7 @@ void StatusWidget::contextMenuEvent(QContextMenuEvent* event)
     menu->addSeparator();
 
     auto* statusSettings = new QAction(tr("Status bar settings…"), menu);
-    QObject::connect(statusSettings, &QAction::triggered, this, [this]() {
+    QObject::connect(statusSettings, &QAction::triggered, this, [this] {
         if(p->m_settings && p->m_settings->settingsDialog()) {
             p->m_settings->settingsDialog()->openAtPage(Constants::Page::StatusWidget);
         }

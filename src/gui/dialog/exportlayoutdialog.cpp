@@ -70,13 +70,13 @@ ExportLayoutDialog::ExportLayoutDialog(EditableLayout* editableLayout, LayoutPro
     auto* buttonBox = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, this);
     if(QPushButton* okButton = buttonBox->button(QDialogButtonBox::Ok)) {
         okButton->setText(tr("&Save"));
-        auto updateSaveButton = [this, okButton]() {
+        auto updateSaveButton = [this, okButton] {
             okButton->setEnabled(!m_nameEdit->text().isEmpty() && !m_pathEdit->text().isEmpty()
                                  && QDir::isAbsolutePath(m_pathEdit->text()));
         };
         updateSaveButton();
-        QObject::connect(m_nameEdit, &QLineEdit::textChanged, this, [updateSaveButton]() { updateSaveButton(); });
-        QObject::connect(m_pathEdit, &QLineEdit::textChanged, this, [updateSaveButton]() { updateSaveButton(); });
+        QObject::connect(m_nameEdit, &QLineEdit::textChanged, this, [updateSaveButton] { updateSaveButton(); });
+        QObject::connect(m_pathEdit, &QLineEdit::textChanged, this, [updateSaveButton] { updateSaveButton(); });
     }
     QObject::connect(buttonBox, &QDialogButtonBox::accepted, this, &QDialog::accept);
     QObject::connect(buttonBox, &QDialogButtonBox::rejected, this, &QDialog::reject);

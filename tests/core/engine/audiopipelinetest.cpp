@@ -243,14 +243,14 @@ public:
     bool waitForWritesAtLeast(int minimumWrites, std::chrono::milliseconds timeout)
     {
         std::unique_lock lock{m_mutex};
-        return m_writeCv.wait_for(lock, timeout, [this, minimumWrites]() { return m_writeCalls >= minimumWrites; });
+        return m_writeCv.wait_for(lock, timeout, [this, minimumWrites] { return m_writeCalls >= minimumWrites; });
     }
 
     bool waitForFramesWrittenAtLeast(int minimumFrames, std::chrono::milliseconds timeout)
     {
         std::unique_lock lock{m_mutex};
         return m_writeCv.wait_for(lock, timeout,
-                                  [this, minimumFrames]() { return m_totalFramesWritten >= minimumFrames; });
+                                  [this, minimumFrames] { return m_totalFramesWritten >= minimumFrames; });
     }
 
 private:
@@ -499,7 +499,7 @@ TEST(AudioPipelineTest, RaisesNeedsDataSignalWhenMixerUnderruns)
 
     bool sawNeedsData = false;
     ASSERT_TRUE(waitUntil(
-        [&pipeline, &sawNeedsData]() {
+        [&pipeline, &sawNeedsData] {
             const auto pending = pipeline.drainPendingSignals();
             if(pending.needsData) {
                 sawNeedsData = true;
@@ -560,7 +560,7 @@ TEST(AudioPipelineTest, MappedPositionAdvancesWhileDrainingPendingOutput)
 
     ASSERT_TRUE(backend->waitForFramesWrittenAtLeast(6, 2000ms));
     ASSERT_TRUE(waitUntil(
-        [&pipeline]() {
+        [&pipeline] {
             const auto status = pipeline.currentStatus();
             return status.positionIsMapped && status.renderedSegment.valid && status.position >= 50;
         },
@@ -742,7 +742,7 @@ TEST(AudioPipelineTest, StartsOutputOnlyAfterFirstSuccessfulWrite)
     pipeline.play();
 
     ASSERT_TRUE(backend->waitForWritesAtLeast(1, 1500ms));
-    ASSERT_TRUE(waitUntil([backend]() { return backend->startCallCount() >= 1; }, 1000ms));
+    ASSERT_TRUE(waitUntil([backend] { return backend->startCallCount() >= 1; }, 1000ms));
     EXPECT_FALSE(backend->startedBeforeFirstWrite());
 
     pipeline.stop();
@@ -769,7 +769,7 @@ TEST(AudioPipelineTest, SwitchToStreamWhilePausedClearsMappedStateAndReanchorsPo
 
     pipeline.pause();
     ASSERT_TRUE(
-        waitUntil([&pipeline]() { return pipeline.currentStatus().state == PipelinePlaybackState::Paused; }, 1000ms));
+        waitUntil([&pipeline] { return pipeline.currentStatus().state == PipelinePlaybackState::Paused; }, 1000ms));
 
     auto replacement = makeStream(std::vector<double>(64, 0.7), false);
     replacement->setPosition(20); // 200 ms @ 100 Hz mono
@@ -779,7 +779,7 @@ TEST(AudioPipelineTest, SwitchToStreamWhilePausedClearsMappedStateAndReanchorsPo
     pipeline.switchToStream(replacementId);
 
     ASSERT_TRUE(waitUntil(
-        [&pipeline, expectedPositionMs]() {
+        [&pipeline, expectedPositionMs] {
             const auto status = pipeline.currentStatus();
             return status.state == PipelinePlaybackState::Paused && !status.positionIsMapped
                 && !status.renderedSegment.valid && status.position >= expectedPositionMs;
@@ -813,7 +813,7 @@ TEST(AudioPipelineTest, ResetStreamForSeekClearsMappedSegmentAndPreservesPlaying
     pipeline.play();
 
     ASSERT_TRUE(waitUntil(
-        [&pipeline]() {
+        [&pipeline] {
             const auto status = pipeline.currentStatus();
             return status.state == PipelinePlaybackState::Playing && status.positionIsMapped
                 && status.renderedSegment.valid;
@@ -850,7 +850,7 @@ TEST(AudioPipelineTest, CrossfadeTransitionWhilePausedClearsMappedStateAndAnchor
 
     pipeline.pause();
     ASSERT_TRUE(
-        waitUntil([&pipeline]() { return pipeline.currentStatus().state == PipelinePlaybackState::Paused; }, 1000ms));
+        waitUntil([&pipeline] { return pipeline.currentStatus().state == PipelinePlaybackState::Paused; }, 1000ms));
 
     auto replacement = makeStream(std::vector<double>(64, 0.8), true);
     replacement->setPosition(30); // 300 ms @ 100 Hz mono
@@ -932,7 +932,7 @@ TEST(AudioPipelineTest, CrossfadeTransitionWithoutTimelineReanchorPreservesCurre
     pipeline.play();
 
     ASSERT_TRUE(waitUntil(
-        [&pipeline]() {
+        [&pipeline] {
             const auto status = pipeline.currentStatus();
             return status.state == PipelinePlaybackState::Playing && status.positionIsMapped
                 && status.renderedSegment.valid && status.position > 0;
@@ -960,7 +960,7 @@ TEST(AudioPipelineTest, CrossfadeTransitionWithoutTimelineReanchorPreservesCurre
     ASSERT_NE(result.streamId, InvalidStreamId);
 
     ASSERT_TRUE(waitUntil(
-        [&pipeline, previousPosition = statusBefore.position]() {
+        [&pipeline, previousPosition = statusBefore.position] {
             const auto status = pipeline.currentStatus();
             return status.state == PipelinePlaybackState::Playing && status.positionIsMapped
                 && status.renderedSegment.valid && status.position >= previousPosition;
@@ -1029,7 +1029,7 @@ TEST(AudioPipelineTest, GaplessTransitionWithoutTimelineReanchorPreservesCurrent
     pipeline.play();
 
     ASSERT_TRUE(waitUntil(
-        [&pipeline]() {
+        [&pipeline] {
             const auto status = pipeline.currentStatus();
             return status.state == PipelinePlaybackState::Playing && status.positionIsMapped
                 && status.renderedSegment.valid && status.position > 0;
@@ -1055,7 +1055,7 @@ TEST(AudioPipelineTest, GaplessTransitionWithoutTimelineReanchorPreservesCurrent
     ASSERT_NE(result.streamId, InvalidStreamId);
 
     ASSERT_TRUE(waitUntil(
-        [&pipeline, previousPosition = statusBefore.position]() {
+        [&pipeline, previousPosition = statusBefore.position] {
             const auto status = pipeline.currentStatus();
             return status.state == PipelinePlaybackState::Playing && status.positionIsMapped
                 && status.renderedSegment.valid && status.position >= previousPosition;
@@ -1090,7 +1090,7 @@ TEST(AudioPipelineTest, StopPlaybackClearsMappedSegmentAndResetsPosition)
     pipeline.play();
 
     ASSERT_TRUE(waitUntil(
-        [&pipeline]() {
+        [&pipeline] {
             const auto status = pipeline.currentStatus();
             return status.positionIsMapped && status.renderedSegment.valid;
         },
@@ -1098,7 +1098,7 @@ TEST(AudioPipelineTest, StopPlaybackClearsMappedSegmentAndResetsPosition)
 
     pipeline.stopPlayback();
     ASSERT_TRUE(
-        waitUntil([&pipeline]() { return pipeline.currentStatus().state == PipelinePlaybackState::Stopped; }, 1000ms));
+        waitUntil([&pipeline] { return pipeline.currentStatus().state == PipelinePlaybackState::Stopped; }, 1000ms));
 
     const auto status = pipeline.currentStatus();
     EXPECT_EQ(status.position, 0U);
@@ -1117,7 +1117,7 @@ TEST(AudioPipelineTest, UpdatesMasterInputRateWhenPerTrackChainChangesDuringPlay
     backend->setMaxWriteFrames(1);
 
     DspRegistry registry;
-    registry.registerDsp({.id = u"test.dsp.rate_tag"_s, .name = u"RateTag"_s, .factory = []() {
+    registry.registerDsp({.id = u"test.dsp.rate_tag"_s, .name = u"RateTag"_s, .factory = [] {
                               return std::make_unique<RateTagDsp>(SampleRate * 2);
                           }});
 
@@ -1127,7 +1127,7 @@ TEST(AudioPipelineTest, UpdatesMasterInputRateWhenPerTrackChainChangesDuringPlay
     ASSERT_TRUE(pipeline.init(testFormat()));
 
     const auto observedRate    = std::make_shared<std::atomic<int>>(0);
-    const auto makeMasterNodes = [observedRate]() {
+    const auto makeMasterNodes = [observedRate] {
         std::vector<DspNodePtr> nodes;
         nodes.push_back(std::make_unique<ObserveInputRateDsp>(observedRate));
         return nodes;
@@ -1164,7 +1164,7 @@ TEST(AudioPipelineTest, UpdatesMasterInputRateWhenPerTrackChainChangesDuringPlay
     pipeline.setDspChain(makeMasterNodes(), perTrack, testFormat());
     ASSERT_TRUE(pushSamples(64));
     const bool sawDoubledRate = waitUntil(
-        [&observedRate]() { return observedRate->load(std::memory_order_acquire) == SampleRate * 2; }, 2000ms);
+        [&observedRate] { return observedRate->load(std::memory_order_acquire) == SampleRate * 2; }, 2000ms);
     ASSERT_TRUE(sawDoubledRate) << "expected doubled rate, observed=" << observedRate->load(std::memory_order_acquire)
                                 << " streamState=" << static_cast<int>(stream->state())
                                 << " bufferedSamples=" << stream->bufferedSamples();
@@ -1172,7 +1172,7 @@ TEST(AudioPipelineTest, UpdatesMasterInputRateWhenPerTrackChainChangesDuringPlay
     pipeline.setDspChain(makeMasterNodes(), {}, testFormat());
     ASSERT_TRUE(pushSamples(64));
     ASSERT_TRUE(
-        waitUntil([&observedRate]() { return observedRate->load(std::memory_order_acquire) == SampleRate; }, 2000ms));
+        waitUntil([&observedRate] { return observedRate->load(std::memory_order_acquire) == SampleRate; }, 2000ms));
 
     pipeline.stop();
 }
@@ -1196,7 +1196,7 @@ TEST(AudioPipelineTest, SetDspChainSoftUpdatePreservesMappedSegmentState)
     pipeline.play();
 
     ASSERT_TRUE(waitUntil(
-        [&pipeline]() {
+        [&pipeline] {
             const auto status = pipeline.currentStatus();
             return status.positionIsMapped && status.renderedSegment.valid;
         },
@@ -1204,7 +1204,7 @@ TEST(AudioPipelineTest, SetDspChainSoftUpdatePreservesMappedSegmentState)
 
     pipeline.pause();
     ASSERT_TRUE(
-        waitUntil([&pipeline]() { return pipeline.currentStatus().state == PipelinePlaybackState::Paused; }, 1000ms));
+        waitUntil([&pipeline] { return pipeline.currentStatus().state == PipelinePlaybackState::Paused; }, 1000ms));
 
     const auto statusBeforeReconfig = pipeline.currentStatus();
     ASSERT_TRUE(statusBeforeReconfig.positionIsMapped);
@@ -1230,7 +1230,7 @@ TEST(AudioPipelineTest, SetDspChainHardUpdateClearsMappedSegmentState)
     backend->setFreeFrames(64);
 
     DspRegistry registry;
-    registry.registerDsp({.id = u"test.dsp.rate_tag"_s, .name = u"RateTag"_s, .factory = []() {
+    registry.registerDsp({.id = u"test.dsp.rate_tag"_s, .name = u"RateTag"_s, .factory = [] {
                               return std::make_unique<RateTagDsp>(SampleRate * 2);
                           }});
     pipeline.setDspRegistry(&registry);
@@ -1247,7 +1247,7 @@ TEST(AudioPipelineTest, SetDspChainHardUpdateClearsMappedSegmentState)
     pipeline.play();
 
     ASSERT_TRUE(waitUntil(
-        [&pipeline]() {
+        [&pipeline] {
             const auto status = pipeline.currentStatus();
             return status.positionIsMapped && status.renderedSegment.valid;
         },
@@ -1255,7 +1255,7 @@ TEST(AudioPipelineTest, SetDspChainHardUpdateClearsMappedSegmentState)
 
     pipeline.pause();
     ASSERT_TRUE(
-        waitUntil([&pipeline]() { return pipeline.currentStatus().state == PipelinePlaybackState::Paused; }, 1000ms));
+        waitUntil([&pipeline] { return pipeline.currentStatus().state == PipelinePlaybackState::Paused; }, 1000ms));
 
     std::vector<DspNodePtr> emptyMaster;
     Engine::DspDefinition perTrackRateTag;

@@ -55,7 +55,7 @@ void LocalLyrics::search(const SearchParams& params)
         filters.emplace_back(m_parser.evaluate(path.trimmed(), params.track));
     }
 
-    Utils::asyncExec([filters = std::move(filters), params, stopToken]() -> std::vector<LyricData> {
+    Utils::asyncExec([filters = std::move(filters), params, stopToken] -> std::vector<LyricData> {
         QStringList lrcPaths;
 
         for(const auto& filter : filters) {

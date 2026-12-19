@@ -450,7 +450,7 @@ TrackDatabaseManager::manageStatistics(const PlaybackStatisticsRequest& request,
         return update;
     }
 
-    const auto resetState = scopeGuard([this]() { setState(Idle); });
+    const auto resetState = scopeGuard([this] { setState(Idle); });
 
     auto update   = m_trackDatabase.manageStatistics(request, promise);
     auto& result  = update.result;

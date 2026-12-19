@@ -75,7 +75,7 @@ void CddaPlugin::initialise(const GuiPluginContext& context)
     command->setCategories({tr("File")});
     context.actionManager->actionContainer(Constants::Menus::File)->addAction(command, Actions::Groups::One);
 
-    QObject::connect(openAction, &QAction::triggered, this, [this]() {
+    QObject::connect(openAction, &QAction::triggered, this, [this] {
         auto* dialog = new OpenAudioCdDialog(m_driveManager, m_settingsStore, m_networkAccess, m_settingsManager,
                                              Utils::getMainWindow());
         dialog->setAttribute(Qt::WA_DeleteOnClose);
@@ -192,7 +192,7 @@ void CddaPlugin::startRip(RipAudioCdDialog* dialog, TrackList tracks, CdToc toc,
     QObject::connect(reply, &QNetworkReply::finished, reply, &QObject::deleteLater);
     QObject::connect(reply, &QNetworkReply::finished, dialog,
                      [this, dialog, reply, tracks = std::move(tracks), presetId = std::move(presetId), discId = *discId,
-                      layout = *layout, showSetup]() {
+                      layout = *layout, showSetup] {
                          if(reply->error() != QNetworkReply::NoError) {
                              startConversion(dialog, tracks, presetId, showSetup, {},
                                              reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt() == 404
@@ -253,10 +253,10 @@ InputCreator CddaPlugin::inputCreator() const
 {
     InputCreator creator;
     creator.priority = 100;
-    creator.decoder  = [driveManager = m_driveManager, settingsStore = m_settingsStore]() {
+    creator.decoder  = [driveManager = m_driveManager, settingsStore = m_settingsStore] {
         return std::make_unique<CddaDecoder>(driveManager, settingsStore);
     };
-    creator.reader = [driveManager = m_driveManager]() {
+    creator.reader = [driveManager = m_driveManager] {
         return std::make_unique<CddaReader>(driveManager);
     };
     return creator;

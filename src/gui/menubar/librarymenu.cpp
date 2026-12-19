@@ -88,7 +88,7 @@ LibraryMenu::LibraryMenu(Application* core, ActionManager* actionManager, QObjec
     resetStatistics->setStatusTip(
         tr("Reset track statistics for all library tracks and their shared statistics groups"));
     dbMenu->addAction(resetStatisticsCommand);
-    QObject::connect(resetStatistics, &QAction::triggered, this, [this, core]() {
+    QObject::connect(resetStatistics, &QAction::triggered, this, [this, core] {
         TrackStatisticsDialog::openReset(m_library, core->settingsManager(), m_library->libraryTracks(),
                                          Utils::getMainWindow());
     });
@@ -107,8 +107,8 @@ LibraryMenu::LibraryMenu(Application* core, ActionManager* actionManager, QObjec
     refreshFolderCmd->setCategories(libraryCategory);
     refreshFolder->setEnabled(m_libraryManager->hasLibrary());
     QObject::connect(m_libraryManager, &LibraryManager::librariesChanged, this,
-                     [this, refreshFolder]() { refreshFolder->setEnabled(m_libraryManager->hasLibrary()); });
-    QObject::connect(refreshFolder, &QAction::triggered, this, [this, core]() { scanFolder(core); });
+                     [this, refreshFolder] { refreshFolder->setEnabled(m_libraryManager->hasLibrary()); });
+    QObject::connect(refreshFolder, &QAction::triggered, this, [this, core] { scanFolder(core); });
 
     auto* rescanLibrary = new QAction(tr("&Reload tracks"), this);
     Gui::setThemeIcon(rescanLibrary, Constants::Icons::RescanLibrary);
@@ -121,20 +121,19 @@ LibraryMenu::LibraryMenu(Application* core, ActionManager* actionManager, QObjec
     search->setStatusTip(tr("Search all libraries"));
     auto* searchCmd = actionManager->registerAction(search, Constants::Actions::SearchLibrary);
     searchCmd->setCategories(libraryCategory);
-    QObject::connect(search, &QAction::triggered, this, [this]() { Q_EMIT requestSearch({}); });
+    QObject::connect(search, &QAction::triggered, this, [this] { Q_EMIT requestSearch({}); });
 
     auto* recentlyPlayed = new QAction(tr("Show Recently &Played"), this);
     recentlyPlayed->setStatusTip(tr("Show tracks played in the last few weeks"));
     auto* recentlyPlayedCmd = actionManager->registerAction(recentlyPlayed, "Library.ShowRecentlyPlayed");
     recentlyPlayedCmd->setCategories(libraryCategory);
-    QObject::connect(recentlyPlayed, &QAction::triggered, this,
-                     [this]() { Q_EMIT requestSearch(RecentlyPlayedQuery); });
+    QObject::connect(recentlyPlayed, &QAction::triggered, this, [this] { Q_EMIT requestSearch(RecentlyPlayedQuery); });
 
     auto* recentlyAdded = new QAction(tr("Show Recently &Added"), this);
     recentlyAdded->setStatusTip(tr("Show tracks added in the last few weeks"));
     auto* recentlyAddedCmd = actionManager->registerAction(recentlyAdded, "Library.ShowRecentlyAdded");
     recentlyAddedCmd->setCategories(libraryCategory);
-    QObject::connect(recentlyAdded, &QAction::triggered, this, [this]() { Q_EMIT requestSearch(RecentlyAddedQuery); });
+    QObject::connect(recentlyAdded, &QAction::triggered, this, [this] { Q_EMIT requestSearch(RecentlyAddedQuery); });
 
     auto* quickSearch = new QAction(tr("&Quick Search"), this);
     quickSearch->setStatusTip(tr("Show quick search popup"));
@@ -146,7 +145,7 @@ LibraryMenu::LibraryMenu(Application* core, ActionManager* actionManager, QObjec
     statistics->setStatusTip(tr("Show library statistics, listening statistics and playback history"));
     auto* statisticsCmd = actionManager->registerAction(statistics, Constants::Actions::Statistics);
     statisticsCmd->setCategories(libraryCategory);
-    QObject::connect(statistics, &QAction::triggered, this, [this, core]() {
+    QObject::connect(statistics, &QAction::triggered, this, [this, core] {
         auto* dialog = new StatisticsDialog(core->playbackHistoryService(), core->library(), core->libraryManager(),
                                             core->settingsManager(), Utils::getMainWindow());
         QObject::connect(dialog, &StatisticsDialog::showLibraryTracks, this, &LibraryMenu::showLibraryTracks);
@@ -160,7 +159,7 @@ LibraryMenu::LibraryMenu(Application* core, ActionManager* actionManager, QObjec
     openSettings->setStatusTip(tr("Open the library page in the settings dialog"));
     auto* openSettingsCmd = actionManager->registerAction(openSettings, "Library.Configure");
     openSettingsCmd->setCategories(libraryCategory);
-    QObject::connect(openSettings, &QAction::triggered, this, [core]() {
+    QObject::connect(openSettings, &QAction::triggered, this, [core] {
         core->settingsManager()->settingsDialog()->openAtPage(Constants::Page::LibraryGeneral);
     });
 
@@ -184,7 +183,7 @@ LibraryMenu::LibraryMenu(Application* core, ActionManager* actionManager, QObjec
             cancelScan->setVisible(false);
         }
     });
-    QObject::connect(cancelScan, &QAction::triggered, this, [this]() {
+    QObject::connect(cancelScan, &QAction::triggered, this, [this] {
         if(m_activeLibraryScanId >= 0) {
             m_library->cancelScan(m_activeLibraryScanId);
         }
@@ -267,7 +266,7 @@ void LibraryMenu::removeUnavailbleTracks()
         m_deleteRequest = {};
     });
 
-    QObject::connect(progress, &ElapsedProgressDialog::cancelled, progress, [this, progress]() {
+    QObject::connect(progress, &ElapsedProgressDialog::cancelled, progress, [this, progress] {
         if(m_deleteRequest.cancel) {
             m_deleteRequest.cancel();
         }

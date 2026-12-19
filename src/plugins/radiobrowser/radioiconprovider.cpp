@@ -170,7 +170,7 @@ void RadioIconProvider::setVisibleIcons(QObject* owner, const RadioStationList& 
         const bool knownOwner = m_visibleIconKeys.contains(owner);
         m_visibleIconKeys.insert_or_assign(owner, std::move(keys));
         if(!knownOwner) {
-            QObject::connect(owner, &QObject::destroyed, this, [this, owner]() { clearVisibleIcons(owner); });
+            QObject::connect(owner, &QObject::destroyed, this, [this, owner] { clearVisibleIcons(owner); });
         }
     }
 
@@ -240,7 +240,7 @@ void RadioIconProvider::startNextRequests()
                 startNextRequests();
             }
         });
-        QObject::connect(reply, &QNetworkReply::finished, this, [this, reply]() { handleReply(reply); });
+        QObject::connect(reply, &QNetworkReply::finished, this, [this, reply] { handleReply(reply); });
     }
 }
 

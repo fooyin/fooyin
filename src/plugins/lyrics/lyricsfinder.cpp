@@ -86,7 +86,7 @@ void LyricsFinder::findLyrics(const LyricsSearchRequest& request)
     m_searchScheduled = true;
     QMetaObject::invokeMethod(
         this,
-        [this]() {
+        [this] {
             m_searchScheduled = false;
             if(!m_request.track.isValid()) {
                 return;

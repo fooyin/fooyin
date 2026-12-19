@@ -176,7 +176,7 @@ void FileOpsPlugin::setupMenu()
                 if(!presets.contains(op) || presets.at(op).empty()) {
                     auto* action = new QAction(title, menu);
                     QObject::connect(action, &QAction::triggered, action,
-                                     [this, op, selection]() { openDialog(selection, op); });
+                                     [this, op, selection] { openDialog(selection, op); });
                     menu->addAction(action);
                     return;
                 }
@@ -196,7 +196,7 @@ void FileOpsPlugin::setupMenu()
 
                 auto* action = new QAction(u"…"_s, submenu);
                 QObject::connect(action, &QAction::triggered, action,
-                                 [this, op, selection]() { openDialog(selection, op); });
+                                 [this, op, selection] { openDialog(selection, op); });
                 submenu->addAction(action);
                 menu->addMenu(submenu);
             });
@@ -227,7 +227,7 @@ void FileOpsPlugin::setupMenu()
     QObject::connect(m_trackSelectionController, &TrackSelectionController::selectionChanged, deleteAction,
                      updateDeleteAction);
 
-    QObject::connect(deleteAction, &QAction::triggered, deleteAction, [this]() {
+    QObject::connect(deleteAction, &QAction::triggered, deleteAction, [this] {
         const auto* selection = m_trackSelectionController->selectedSelection();
         if(!selection || !canOperateOnTracks(selection->tracks)) {
             return;
@@ -262,7 +262,7 @@ void FileOpsPlugin::setupMenu()
                      updateDeletePlayingAction);
     QObject::connect(m_playerController, &PlayerController::currentTrackUpdated, deletePlayingAction,
                      updateDeletePlayingAction);
-    QObject::connect(deletePlayingAction, &QAction::triggered, deletePlayingAction, [this]() {
+    QObject::connect(deletePlayingAction, &QAction::triggered, deletePlayingAction, [this] {
         const Track track = m_playerController->currentTrack();
         if(track.isValid() && canOperateOnTracks({track})) {
             deleteTracks({track});
@@ -276,7 +276,7 @@ void FileOpsPlugin::deleteTracks(const TrackList& tracks)
     if(confirm) {
         auto* dialog = new FileOpsDeleteDialog(tracks, m_settings, Utils::getMainWindow());
         dialog->setAttribute(Qt::WA_DeleteOnClose);
-        QObject::connect(dialog, &QDialog::accepted, this, [this, tracks]() { runDelete(tracks, false); });
+        QObject::connect(dialog, &QDialog::accepted, this, [this, tracks] { runDelete(tracks, false); });
         dialog->open();
     }
     else {
@@ -317,7 +317,7 @@ void FileOpsPlugin::runDelete(const TrackList& tracks, bool forceImmediateDelete
             confirmation->setDefaultButton(cancelButton);
             confirmation->setEscapeButton(cancelButton);
             QObject::connect(deleteButton, &QPushButton::clicked, this,
-                             [this, failedTrashTracks]() { runDelete(failedTrashTracks, true); });
+                             [this, failedTrashTracks] { runDelete(failedTrashTracks, true); });
             confirmation->open();
         });
     QObject::connect(worker, &Worker::finished, thread, &QThread::quit);
@@ -325,7 +325,7 @@ void FileOpsPlugin::runDelete(const TrackList& tracks, bool forceImmediateDelete
     QObject::connect(thread, &QThread::finished, thread, &QObject::deleteLater);
 
     thread->start();
-    QMetaObject::invokeMethod(worker, [worker, forceImmediateDelete, token = worker->prepareWork()]() {
+    QMetaObject::invokeMethod(worker, [worker, forceImmediateDelete, token = worker->prepareWork()] {
         worker->deleteFiles(forceImmediateDelete, token);
     });
 }
@@ -397,7 +397,7 @@ void FileOpsPlugin::refreshPresetActions()
         command->setAttribute(ProxyAction::UpdateText);
         command->action()->setShortcutVisibleInContextMenu(true);
 
-        QObject::connect(action, &QAction::triggered, this, [this, operation = preset.op, presetName = preset.name]() {
+        QObject::connect(action, &QAction::triggered, this, [this, operation = preset.op, presetName = preset.name] {
             const auto currentPresets = getPresets();
             const auto current = std::ranges::find_if(currentPresets, [operation, &presetName](const FileOpPreset& p) {
                 return p.op == operation && p.name == presetName;

@@ -329,16 +329,16 @@ PlaylistOrganiser::PlaylistOrganiser(ActionManager* actionManager, PlaylistInter
         restoreExpandedState(m_organiserTree, m_model, state);
     };
 
-    QAction::connect(m_newGroup, &QAction::triggered, this, [this]() { createGroup(actionIndex()); });
-    QAction::connect(m_sortAllPlaylists, &QAction::triggered, this, [this, sortAndRestoreState]() {
-        sortAndRestoreState([this]() { m_model->sortAllPlaylists(PlaylistOrganiserModel::SortOrder::Ascending); });
+    QAction::connect(m_newGroup, &QAction::triggered, this, [this] { createGroup(actionIndex()); });
+    QAction::connect(m_sortAllPlaylists, &QAction::triggered, this, [this, sortAndRestoreState] {
+        sortAndRestoreState([this] { m_model->sortAllPlaylists(PlaylistOrganiserModel::SortOrder::Ascending); });
     });
-    QAction::connect(m_sortGroupPlaylists, &QAction::triggered, this, [this, sortAndRestoreState]() {
+    QAction::connect(m_sortGroupPlaylists, &QAction::triggered, this, [this, sortAndRestoreState] {
         const auto indexes = actionIndexes();
         sortAndRestoreState(
-            [this, indexes]() { m_model->sortGroupPlaylists(indexes, PlaylistOrganiserModel::SortOrder::Ascending); });
+            [this, indexes] { m_model->sortGroupPlaylists(indexes, PlaylistOrganiserModel::SortOrder::Ascending); });
     });
-    QObject::connect(m_removePlaylist, &QAction::triggered, this, [this]() {
+    QObject::connect(m_removePlaylist, &QAction::triggered, this, [this] {
         const QModelIndexList indexes = actionIndexes();
         const auto playlistIds        = m_model->playlistIds(indexes);
         const auto groupNames         = m_model->groupNames(indexes);
@@ -349,10 +349,10 @@ PlaylistOrganiser::PlaylistOrganiser(ActionManager* actionManager, PlaylistInter
             m_model->removeGroups(groupNames);
         }
     });
-    QObject::connect(m_renamePlaylist, &QAction::triggered, this, [this]() { m_organiserTree->edit(actionIndex()); });
-    QObject::connect(m_newPlaylist, &QAction::triggered, this, [this]() { createPlaylist(actionIndex(), false); });
-    QObject::connect(m_newAutoPlaylist, &QAction::triggered, this, [this]() { createPlaylist(actionIndex(), true); });
-    QObject::connect(m_editAutoPlaylist, &QAction::triggered, this, [this]() { editAutoPlaylist(actionIndex()); });
+    QObject::connect(m_renamePlaylist, &QAction::triggered, this, [this] { m_organiserTree->edit(actionIndex()); });
+    QObject::connect(m_newPlaylist, &QAction::triggered, this, [this] { createPlaylist(actionIndex(), false); });
+    QObject::connect(m_newAutoPlaylist, &QAction::triggered, this, [this] { createPlaylist(actionIndex(), true); });
+    QObject::connect(m_editAutoPlaylist, &QAction::triggered, this, [this] { editAutoPlaylist(actionIndex()); });
 
     QObject::connect(m_model, &QAbstractItemModel::rowsMoved, this,
                      [this](const QModelIndex& /*source*/, int /*first*/, int /*last*/, const QModelIndex& target) {
@@ -372,7 +372,7 @@ PlaylistOrganiser::PlaylistOrganiser(ActionManager* actionManager, PlaylistInter
                      &PlaylistOrganiser::tracksToPlaylist);
     QObject::connect(m_model, &PlaylistOrganiserModel::tracksDroppedOnGroup, this, &PlaylistOrganiser::tracksToGroup);
     QObject::connect(m_organiserTree->selectionModel(), &QItemSelectionModel::selectionChanged, this,
-                     [this]() { selectionChanged(); });
+                     [this] { selectionChanged(); });
 
     QObject::connect(m_playlistInteractor->handler(), &PlaylistHandler::playlistAdded, this,
                      [this](Playlist* playlist) {
@@ -386,9 +386,9 @@ PlaylistOrganiser::PlaylistOrganiser(ActionManager* actionManager, PlaylistInter
                      &PlaylistOrganiserModel::playlistRenamed);
     QObject::connect(
         m_playlistInteractor->playlistController(), &PlaylistController::currentPlaylistChanged, this,
-        [this]() { QMetaObject::invokeMethod(m_model, [this]() { selectCurrentPlaylist(); }, Qt::QueuedConnection); });
+        [this] { QMetaObject::invokeMethod(m_model, [this] { selectCurrentPlaylist(); }, Qt::QueuedConnection); });
     QObject::connect(m_playlistInteractor->playlistController(), &PlaylistController::playlistsLoaded, this,
-                     [this]() { selectCurrentPlaylist(); });
+                     [this] { selectCurrentPlaylist(); });
 
     m_settings->subscribe<Settings::Gui::ResolvedAppStyle>(
         this, [this, tracker = Gui::StyleChangeTracker{m_settings->value<Settings::Gui::ResolvedAppStyle>()
@@ -593,7 +593,7 @@ void PlaylistOrganiser::contextMenuEvent(QContextMenuEvent* event)
     menu->setAttribute(Qt::WA_DeleteOnClose);
     Utils::forwardMenuStatusTips(menu);
 
-    QObject::connect(menu, &QObject::destroyed, this, [this]() {
+    QObject::connect(menu, &QObject::destroyed, this, [this] {
         m_contextMenuIndex = QPersistentModelIndex{};
         m_removePlaylist->setEnabled(true);
         m_renamePlaylist->setEnabled(true);
@@ -676,7 +676,7 @@ void PlaylistOrganiser::contextMenuEvent(QContextMenuEvent* event)
             const auto* action = presetsMenu->addAction(preset.name);
             QObject::connect(
                 action, &QAction::triggered, this,
-                [this, presetId = preset.id, ids = std::vector<UId>{presetPlaylists.begin(), presetPlaylists.end()}]() {
+                [this, presetId = preset.id, ids = std::vector<UId>{presetPlaylists.begin(), presetPlaylists.end()}] {
                     m_playlistInteractor->playlistController()->applyPresetToPlaylists(presetId, ids);
                 });
         }
@@ -706,7 +706,7 @@ void PlaylistOrganiser::contextMenuEvent(QContextMenuEvent* event)
         for(const auto* removedPlaylist : removedPlaylists) {
             const UId removedPlaylistId = removedPlaylist->id();
             auto* restoreAction         = new QAction(removedPlaylist->name(), restoreMenu);
-            QObject::connect(restoreAction, &QAction::triggered, this, [this, removedPlaylistId]() {
+            QObject::connect(restoreAction, &QAction::triggered, this, [this, removedPlaylistId] {
                 m_playlistInteractor->handler()->restorePlaylist(removedPlaylistId);
             });
             restoreMenu->addAction(restoreAction);

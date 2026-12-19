@@ -411,7 +411,7 @@ DspSettingsController::DspSettingsController(DspChainStore* chainStore, DspSetti
     , m_registry{registry}
     , m_settingEnabled{false}
 {
-    QObject::connect(m_chainStore, &DspChainStore::activeChainChanged, this, [this]() {
+    QObject::connect(m_chainStore, &DspChainStore::activeChainChanged, this, [this] {
         if(!m_settingEnabled) {
             Q_EMIT dspInstancesChanged();
         }

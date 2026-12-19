@@ -107,8 +107,7 @@ void MessageHandler::handler(QtMsgType type, const QMessageLogContext& context, 
     }
 
     QMetaObject::invokeMethod(
-        instance(), [formattedMsg, type]() { Q_EMIT instance()->showMessage(formattedMsg, type); },
-        Qt::QueuedConnection);
+        instance(), [formattedMsg, type] { Q_EMIT instance()->showMessage(formattedMsg, type); }, Qt::QueuedConnection);
 }
 
 MessageHandler::Level MessageHandler::level()

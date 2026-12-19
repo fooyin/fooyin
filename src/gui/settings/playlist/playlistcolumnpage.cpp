@@ -84,7 +84,7 @@ PlaylistColumnPageWidget::PlaylistColumnPageWidget(PlaylistColumnRegistry* colum
                      &PlaylistColumnPageWidget::updateButtonState);
     QObject::connect(m_model, &QAbstractItemModel::modelReset, this, &PlaylistColumnPageWidget::updateButtonState);
 
-    QObject::connect(m_openEditor, &QToolButton::clicked, this, [this]() {
+    QObject::connect(m_openEditor, &QToolButton::clicked, this, [this] {
         const auto selection = m_columnList->selectionModel()->selectedIndexes();
         if(selection.size() != 1 || (selection.front().column() != 3 && selection.front().column() != 4)) {
             return;

@@ -260,13 +260,13 @@ void FileOpsDialogPrivate::setup()
     layout->addWidget(buttonBox, row, 4, 1, 2);
     layout->setColumnStretch(3, 1);
 
-    QObject::connect(m_copyOp, &QRadioButton::clicked, m_model, [this]() { changeOperation(Operation::Copy); });
-    QObject::connect(m_moveOp, &QRadioButton::clicked, m_model, [this]() { changeOperation(Operation::Move); });
-    QObject::connect(m_renameOp, &QRadioButton::clicked, m_model, [this]() { changeOperation(Operation::Rename); });
-    QObject::connect(m_extractOp, &QRadioButton::clicked, m_model, [this]() { changeOperation(Operation::Extract); });
+    QObject::connect(m_copyOp, &QRadioButton::clicked, m_model, [this] { changeOperation(Operation::Copy); });
+    QObject::connect(m_moveOp, &QRadioButton::clicked, m_model, [this] { changeOperation(Operation::Move); });
+    QObject::connect(m_renameOp, &QRadioButton::clicked, m_model, [this] { changeOperation(Operation::Rename); });
+    QObject::connect(m_extractOp, &QRadioButton::clicked, m_model, [this] { changeOperation(Operation::Extract); });
     QObject::connect(destLine, &QLineEdit::textChanged, this, &FileOpsDialogPrivate::simulateOp);
     QObject::connect(m_filename, &QLineEdit::textChanged, this, &FileOpsDialogPrivate::simulateOp);
-    QObject::connect(m_entireSource, &QCheckBox::clicked, this, [this]() {
+    QObject::connect(m_entireSource, &QCheckBox::clicked, this, [this] {
         updateOptionState();
         simulateOp();
     });
@@ -274,7 +274,7 @@ void FileOpsDialogPrivate::setup()
     QObject::connect(m_removeArchive, &QCheckBox::clicked, this, &FileOpsDialogPrivate::simulateOp);
     QObject::connect(m_presetBox, &QComboBox::currentTextChanged, this, &FileOpsDialogPrivate::updateButtonState);
 
-    QObject::connect(m_model, &FileOpsModel::simulated, this, [this]() {
+    QObject::connect(m_model, &FileOpsModel::simulated, this, [this] {
         modelUpdated();
         focusInitialAction();
     });

@@ -33,7 +33,7 @@ InputCreator LibArchivePlugin::inputCreator() const
 {
     InputCreator input;
     input.priority      = 100;
-    input.archiveReader = []() {
+    input.archiveReader = [] {
         return std::make_unique<LibArchiveReader>();
     };
     return input;

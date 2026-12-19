@@ -284,7 +284,7 @@ void PlaylistHandlerPrivate::reloadPlaylists()
 {
     const auto loaded
         = databaseTask([](PlaylistDatabase& database) { return database.loadPlaylists(); })
-              .onFailed([]() -> std::expected<std::vector<StoredPlaylist>, QSqlError> {
+              .onFailed([] -> std::expected<std::vector<StoredPlaylist>, QSqlError> {
                   return std::unexpected{QSqlError{u"Could not load playlists"_s, {}, QSqlError::UnknownError}};
               })
               .result();
@@ -1035,9 +1035,9 @@ PlaylistHandler::PlaylistHandler(DbConnectionPoolPtr dbPool, std::shared_ptr<Aud
         PlaylistHandler::createPlaylist(u"Default"_s, {});
     }
 
-    QObject::connect(p->m_library, &MusicLibrary::tracksLoaded, this, [this]() { p->populatePlaylists(); });
-    QObject::connect(p->m_library, &MusicLibrary::tracksAdded, this, [this]() { p->regenerateAutoPlaylists(); });
-    QObject::connect(p->m_library, &MusicLibrary::tracksSorted, this, [this]() { p->updateAutoPlaylists({}); });
+    QObject::connect(p->m_library, &MusicLibrary::tracksLoaded, this, [this] { p->populatePlaylists(); });
+    QObject::connect(p->m_library, &MusicLibrary::tracksAdded, this, [this] { p->regenerateAutoPlaylists(); });
+    QObject::connect(p->m_library, &MusicLibrary::tracksSorted, this, [this] { p->updateAutoPlaylists({}); });
     QObject::connect(p->m_library, &MusicLibrary::tracksMetadataChanged, this, [this](const TrackList& tracks) {
         p->handleTracksChanged(tracks);
         p->updateAutoPlaylists(tracks);
@@ -1051,8 +1051,8 @@ PlaylistHandler::PlaylistHandler(DbConnectionPoolPtr dbPool, std::shared_ptr<Aud
                          p->handleTracksReplaced(originals, replacements);
                      });
 
-    p->m_settings->subscribe<Settings::Core::ShuffleAlbumsGroupScript>(this, [this]() { p->resetShuffleOrder(); });
-    p->m_settings->subscribe<Settings::Core::ShuffleAlbumsSortScript>(this, [this]() { p->resetShuffleOrder(); });
+    p->m_settings->subscribe<Settings::Core::ShuffleAlbumsGroupScript>(this, [this] { p->resetShuffleOrder(); });
+    p->m_settings->subscribe<Settings::Core::ShuffleAlbumsSortScript>(this, [this] { p->resetShuffleOrder(); });
 }
 
 PlaylistHandler::~PlaylistHandler()
@@ -1596,7 +1596,7 @@ void PlaylistHandler::removePlaylist(const UId& id)
         return;
     }
 
-    const auto createDefaultIfEmpty = [this]() {
+    const auto createDefaultIfEmpty = [this] {
         if(p->noConcretePlaylists()) {
             createPlaylist(u"Default"_s, {});
         }

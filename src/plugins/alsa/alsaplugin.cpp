@@ -43,7 +43,7 @@ QString AlsaPlugin::name() const
 
 OutputCreator AlsaPlugin::creator() const
 {
-    return []() {
+    return [] {
         return std::make_unique<AlsaOutput>();
     };
 }

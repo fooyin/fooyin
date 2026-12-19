@@ -164,7 +164,7 @@ void ReplayGainModeSelector::showContextMenu(const QPoint& globalPos)
     menu->addAction(showLabel);
 
     auto* configureReplayGain = new QAction(tr("Configure ReplayGain…"), menu);
-    QObject::connect(configureReplayGain, &QAction::triggered, this, [this]() {
+    QObject::connect(configureReplayGain, &QAction::triggered, this, [this] {
         if(m_settings->settingsDialog()) {
             m_settings->settingsDialog()->openAtPage(Constants::Page::ReplayGain);
         }

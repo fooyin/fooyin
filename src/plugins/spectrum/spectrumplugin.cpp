@@ -55,14 +55,14 @@ void SpectrumPlugin::initialise(const GuiPluginContext& context)
     auto* showSpectrumCmd = context.actionManager->registerAction(showSpectrum, "Spectrum.ShowWindow");
     showSpectrumCmd->setCategories({tr("View"), tr("Visualisations")});
     context.actionManager->actionContainer(Constants::Menus::Visualisations)->addAction(showSpectrumCmd);
-    QObject::connect(showSpectrum, &QAction::triggered, this, [this]() {
+    QObject::connect(showSpectrum, &QAction::triggered, this, [this] {
         auto* window
             = new SpectrumWidget(m_engine, m_playerController, m_coverRepository, m_trackSelection, m_settings);
         window->showStandaloneWindow(tr("Spectrum"), u"Spectrum/WindowState"_s, true);
     });
 
     m_widgetProvider->registerWidget(u"Spectrum"_s,
-                                     [this]() {
+                                     [this] {
                                          return new SpectrumWidget(m_engine, m_playerController, m_coverRepository,
                                                                    m_trackSelection, m_settings);
                                      },

@@ -130,7 +130,7 @@ Scrobbler::Scrobbler(PlayerController* playerController, MusicLibrary* library,
 
     m_settings->subscribe<Settings::Scrobbler::StreamMode>(this, &Scrobbler::resetStreamTracking);
     m_settings->subscribe<Settings::Scrobbler::ScrobblingEnabled>(this, &Scrobbler::resetStreamTracking);
-    m_settings->subscribe<Settings::Scrobbler::SendNowPlaying>(this, [this]() {
+    m_settings->subscribe<Settings::Scrobbler::SendNowPlaying>(this, [this] {
         if(m_playerController->playState() == Player::PlayState::Playing) {
             for(const auto& service : m_services) {
                 if(service->isEnabled()) {
@@ -140,7 +140,7 @@ Scrobbler::Scrobbler(PlayerController* playerController, MusicLibrary* library,
         }
         updateNowPlayingTimer(true);
     });
-    m_settings->subscribe<Settings::Scrobbler::SyncPlaybackStats>(this, [this]() {
+    m_settings->subscribe<Settings::Scrobbler::SyncPlaybackStats>(this, [this] {
         m_lastTrackStatsSync.clear();
         m_remoteLovedStates.clear();
         m_selectedRemoteLoved.clear();

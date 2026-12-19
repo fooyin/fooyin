@@ -146,7 +146,7 @@ void OscilloscopeWidget::populateContextMenu(QMenu* menu)
         action->setActionGroup(downmixGroup);
         action->setCheckable(true);
         action->setChecked(m_config.downmixMode == mode);
-        QObject::connect(action, &QAction::triggered, this, [this, mode]() {
+        QObject::connect(action, &QAction::triggered, this, [this, mode] {
             auto config{m_config};
             config.downmixMode = mode;
             applyConfig(config);
@@ -165,7 +165,7 @@ void OscilloscopeWidget::populateContextMenu(QMenu* menu)
         action->setActionGroup(durationGroup);
         action->setCheckable(true);
         action->setChecked(m_config.curveDurationMs == durationMs);
-        QObject::connect(action, &QAction::triggered, this, [this, durationMs]() {
+        QObject::connect(action, &QAction::triggered, this, [this, durationMs] {
             auto config{m_config};
             config.curveDurationMs = durationMs;
             applyConfig(config);
@@ -181,7 +181,7 @@ void OscilloscopeWidget::populateContextMenu(QMenu* menu)
         action->setActionGroup(zoomGroup);
         action->setCheckable(true);
         action->setChecked(m_config.zoomPercent == zoomPercent);
-        QObject::connect(action, &QAction::triggered, this, [this, zoomPercent]() {
+        QObject::connect(action, &QAction::triggered, this, [this, zoomPercent] {
             auto config{m_config};
             config.zoomPercent = zoomPercent;
             applyConfig(config);

@@ -107,12 +107,12 @@ void TagEditorPlugin::initialise(const GuiPluginContext& context)
 
     m_fieldsPage = new TagEditorFieldsPage(m_registry, m_settings, this);
 
-    m_widgetProvider->registerWidget(u"TagEditor"_s, [this]() { return createPanel(); }, tr("Tag Editor"));
+    m_widgetProvider->registerWidget(u"TagEditor"_s, [this] { return createPanel(); }, tr("Tag Editor"));
 
     m_propertiesDialog->insertTab(0, u"Metadata"_s, [this](const TrackList& tracks) { return createEditor(tracks); });
 
     auto* autoFillValuesAction = new QAction(tr("Automatically fill values…"), this);
-    QObject::connect(autoFillValuesAction, &QAction::triggered, this, [this]() {
+    QObject::connect(autoFillValuesAction, &QAction::triggered, this, [this] {
         const auto* selection = m_trackSelection->selectedSelection();
         if(!selection || !canWriteTracks(selection->tracks, m_audioLoader)) {
             return;

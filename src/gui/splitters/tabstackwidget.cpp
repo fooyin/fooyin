@@ -349,10 +349,10 @@ void TabStackWidget::contextMenuEvent(QContextMenuEvent* event)
             break;
     }
 
-    QObject::connect(north, &QAction::triggered, this, [this]() { changeTabPosition(QTabWidget::North); });
-    QObject::connect(east, &QAction::triggered, this, [this]() { changeTabPosition(QTabWidget::East); });
-    QObject::connect(south, &QAction::triggered, this, [this]() { changeTabPosition(QTabWidget::South); });
-    QObject::connect(west, &QAction::triggered, this, [this]() { changeTabPosition(QTabWidget::West); });
+    QObject::connect(north, &QAction::triggered, this, [this] { changeTabPosition(QTabWidget::North); });
+    QObject::connect(east, &QAction::triggered, this, [this] { changeTabPosition(QTabWidget::East); });
+    QObject::connect(south, &QAction::triggered, this, [this] { changeTabPosition(QTabWidget::South); });
+    QObject::connect(west, &QAction::triggered, this, [this] { changeTabPosition(QTabWidget::West); });
 
     positionGroup->addAction(north);
     positionGroup->addAction(east);
@@ -369,7 +369,7 @@ void TabStackWidget::contextMenuEvent(QContextMenuEvent* event)
                      [this, index] { m_tabs->editableTabBar()->showEditor(index); });
 
     auto* remove = new QAction(tr("Re&move"), menu);
-    QObject::connect(remove, &QAction::triggered, this, [this, index]() { removeWidget(index); });
+    QObject::connect(remove, &QAction::triggered, this, [this, index] { removeWidget(index); });
 
     auto* rememberLast = new QAction(tr("Remember &last tab"), menu);
     rememberLast->setCheckable(true);

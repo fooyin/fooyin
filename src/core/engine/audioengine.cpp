@@ -394,7 +394,7 @@ AudioEngine::AudioEngine(std::shared_ptr<AudioLoader> audioLoader, SettingsManag
 
         QMetaObject::invokeMethod(
             this,
-            [this, state]() {
+            [this, state] {
                 m_outputReconnectQueued.store(false, std::memory_order_relaxed);
 
                 if(m_engineTaskQueue.isShuttingDown()) {
@@ -415,18 +415,18 @@ AudioEngine::AudioEngine(std::shared_ptr<AudioLoader> audioLoader, SettingsManag
                                                   m_positionContextTimelineEpoch, m_positionContextSeekRequestId);
             }
         });
-    QObject::connect(&m_audioClock, &AudioClock::requestSyncPosition, this, [this]() {
+    QObject::connect(&m_audioClock, &AudioClock::requestSyncPosition, this, [this] {
         if(!m_engineTaskQueue.isBarrierActive() && !m_engineTaskQueue.isDraining()) {
             updatePosition();
             return;
         }
         m_engineTaskQueue.enqueue(
-            EngineTaskType::Timer, [engine = this]() { engine->updatePosition(); }, PositionSyncTimerCoalesceKey);
+            EngineTaskType::Timer, [engine = this] { engine->updatePosition(); }, PositionSyncTimerCoalesceKey);
     });
 
     m_pipeline.setDspRegistry(m_dspRegistry);
     m_pipeline.addTrackProcessorFactory(
-        [settings = std::shared_ptr<const ReplayGainProcessor::SharedSettings>(m_replayGainSharedSettings)]() {
+        [settings = std::shared_ptr<const ReplayGainProcessor::SharedSettings>(m_replayGainSharedSettings)] {
             return std::make_unique<ReplayGainProcessor>(settings);
         });
 
@@ -448,7 +448,7 @@ AudioEngine::AudioEngine(std::shared_ptr<AudioLoader> audioLoader, SettingsManag
                                           NextTrackPrepareWorker::Purpose purpose, const Engine::PlaybackItem& item,
                                           NextTrackPreparationState preparedState) {
         m_engineTaskQueue.enqueue(EngineTaskType::Worker, [this, jobToken, requestId, purpose, item,
-                                                           preparedState = std::move(preparedState)]() mutable {
+                                                           preparedState = std::move(preparedState)] mutable {
             applyPreparedNextTrackResult(jobToken, requestId, purpose, item, std::move(preparedState));
         });
     });
@@ -1293,7 +1293,7 @@ void AudioEngine::stop()
                 // Only stop when output has been drained
                 QTimer::singleShot(
                     std::chrono::milliseconds{std::min<uint64_t>(remainingOutputMs, std::numeric_limits<int>::max())},
-                    this, [this, generation = m_trackGeneration]() {
+                    this, [this, generation = m_trackGeneration] {
                         if(generation != m_trackGeneration
                            || m_trackStatus.load(std::memory_order_relaxed) != Engine::TrackStatus::End) {
                             return;
@@ -1761,7 +1761,7 @@ void AudioEngine::timerEvent(QTimerEvent* event)
     }
 
     m_engineTaskQueue.enqueue(
-        EngineTaskType::Timer, [engine = this, timerId]() { engine->handleTimerTick(timerId); }, timerId);
+        EngineTaskType::Timer, [engine = this, timerId] { engine->handleTimerTick(timerId); }, timerId);
 }
 
 void AudioEngine::beginShutdown()
@@ -2257,7 +2257,7 @@ void AudioEngine::performSimpleSeek(uint64_t positionMs, uint64_t requestId, int
     const bool wasDecoding = m_decoder.isDecodeTimerActive();
     setPhase(Playback::Phase::Seeking, PhaseChangeReason::SeekSimpleActive);
 
-    const auto restorePhaseFromTransport = [this]() {
+    const auto restorePhaseFromTransport = [this] {
         if(hasPlaybackState(Engine::PlaybackState::Playing)) {
             setPhase(Playback::Phase::Playing, PhaseChangeReason::SeekRestorePlaying);
             return;
@@ -2655,7 +2655,7 @@ void AudioEngine::maybeCompletePendingAudiblePause(const uint64_t serial)
 
     if(!drainComplete && !watchdogExpired) {
         QTimer::singleShot(std::chrono::milliseconds{AudiblePauseDrainPollMs}, this,
-                           [this, serial]() { maybeCompletePendingAudiblePause(serial); });
+                           [this, serial] { maybeCompletePendingAudiblePause(serial); });
         return;
     }
 
@@ -2859,7 +2859,7 @@ void AudioEngine::scheduleGaplessBoundaryStallDiagnostic(uint64_t generation, St
                                                          StreamId preparedStreamId)
 {
     const auto delay = std::chrono::milliseconds{gaplessBoundaryWatchdogDelayMs(m_playbackBufferLengthMs)};
-    QTimer::singleShot(delay, this, [this, generation, currentStreamId, preparedStreamId]() {
+    QTimer::singleShot(delay, this, [this, generation, currentStreamId, preparedStreamId] {
         if(generation != m_trackGeneration || !m_preparedGaplessTransition.active
            || m_preparedGaplessTransition.sourceGeneration != generation
            || m_preparedGaplessTransition.streamId != preparedStreamId
@@ -3723,7 +3723,7 @@ void AudioEngine::handleTrackEndingSignals(const AudioStreamPtr& stream, uint64_
     const bool boundaryReachedNow = (result.boundaryReached && (audibleBoundaryReached || !deferBoundaryUntilAudible))
                                  || (m_autoAdvanceState.boundaryPendingUntilAudible && audibleBoundaryReached);
 
-    const auto emitBoundarySignal = [&]() -> bool {
+    const auto emitBoundarySignal = [&] -> bool {
         m_autoAdvanceState.boundaryPendingUntilAudible = false;
         uint64_t boundaryRemainingOutputMs{0};
 
@@ -4103,7 +4103,7 @@ void AudioEngine::dispatchPendingLevelFrames()
 
     if(m_levelFrameMailbox.readAvailable() > 0
        && !m_levelFrameDispatchQueued.exchange(true, std::memory_order_relaxed)) {
-        QMetaObject::invokeMethod(this, [this]() { dispatchPendingLevelFrames(); }, Qt::QueuedConnection);
+        QMetaObject::invokeMethod(this, [this] { dispatchPendingLevelFrames(); }, Qt::QueuedConnection);
     }
 
     scheduleLevelFramePresentationTimer();
@@ -4159,7 +4159,7 @@ void AudioEngine::dispatchPendingPcmFrames()
     m_pcmFrameDispatchQueued.store(false, std::memory_order_relaxed);
 
     if(m_pcmFrameMailbox.readAvailable() > 0 && !m_pcmFrameDispatchQueued.exchange(true, std::memory_order_relaxed)) {
-        QMetaObject::invokeMethod(this, [this]() { dispatchPendingPcmFrames(); }, Qt::QueuedConnection);
+        QMetaObject::invokeMethod(this, [this] { dispatchPendingPcmFrames(); }, Qt::QueuedConnection);
     }
 }
 
@@ -4331,7 +4331,7 @@ void AudioEngine::schedulePipelineWakeDrainTask()
         return;
     }
 
-    const bool enqueued = m_engineTaskQueue.enqueue(EngineTaskType::PipelineWake, [engine = this]() {
+    const bool enqueued = m_engineTaskQueue.enqueue(EngineTaskType::PipelineWake, [engine = this] {
         engine->m_pipelineWakeTaskQueued.store(false, std::memory_order_relaxed);
         if(engine->m_engineTaskQueue.isShuttingDown()) {
             return;
@@ -4393,7 +4393,7 @@ void AudioEngine::refreshVbrUpdateTimer()
 
 void AudioEngine::setupSettings()
 {
-    const auto updateFadeDurations = [this]() {
+    const auto updateFadeDurations = [this] {
         m_fadingValues = m_settings->value<Settings::Core::Internal::FadingValues>().value<Engine::FadingValues>();
 
         if(m_pipeline.isRunning()) {
@@ -4404,7 +4404,7 @@ void AudioEngine::setupSettings()
             = m_settings->value<Settings::Core::Internal::CrossfadingValues>().value<Engine::CrossfadingValues>();
     };
 
-    const auto updateDecodeWatermarks = [this]() {
+    const auto updateDecodeWatermarks = [this] {
         const auto [safeLowRatio, safeHighRatio]
             = sanitiseWatermarkRatios(m_decodeLowWatermarkRatio, m_decodeHighWatermarkRatio);
         const auto [lowWatermarkMs, highWatermarkMs]
@@ -4425,7 +4425,7 @@ void AudioEngine::setupSettings()
         m_decoder.setBufferWatermarksMs(lowWatermarkMs, highWatermarkMs);
     };
 
-    const auto updateAutoCrossfadeAlbumGrouping = [this]() {
+    const auto updateAutoCrossfadeAlbumGrouping = [this] {
         const QString script            = m_settings->value<Settings::Core::Internal::AutoCrossfadeAlbumScript>();
         m_autoCrossfadeAlbumGroupScript = m_autoCrossfadeAlbumGroupParser.parse(script);
         updateAutoCrossfadeAlbumMatch();
@@ -4495,7 +4495,7 @@ void AudioEngine::setupSettings()
     });
 
     m_replayGainSharedSettings           = ReplayGainProcessor::makeSharedSettings();
-    const auto refreshReplayGainSettings = [this]() {
+    const auto refreshReplayGainSettings = [this] {
         ReplayGainProcessor::refreshSharedSettings(*m_settings, *m_replayGainSharedSettings);
         publishPlaybackOutputInfo();
     };
@@ -4523,7 +4523,7 @@ void AudioEngine::setupSettings()
 
     m_settings->subscribe<Settings::Core::PlayMode>(this, refreshReplayGainSettings);
     m_settings->subscribe<Settings::Core::PlayMode>(
-        this, [refreshDecoderPlaybackHints]() { refreshDecoderPlaybackHints(true); });
+        this, [refreshDecoderPlaybackHints] { refreshDecoderPlaybackHints(true); });
     m_settings->subscribe<Settings::Core::RGMode>(this, refreshReplayGainSettings);
     m_settings->subscribe<Settings::Core::RGType>(this, refreshReplayGainSettings);
     m_settings->subscribe<Settings::Core::RGPreAmp>(this, refreshReplayGainSettings);
@@ -5158,7 +5158,7 @@ void AudioEngine::discardPreparedGaplessTransition(bool preserveDecoderOwnedStre
 
 void AudioEngine::disarmStalePreparedTransitions(const Track& contextTrack, uint64_t contextGeneration)
 {
-    const auto clearStaleCrossfade = [&]() {
+    const auto clearStaleCrossfade = [&] {
         if(!m_preparedCrossfadeTransition.active) {
             return;
         }
@@ -5177,7 +5177,7 @@ void AudioEngine::disarmStalePreparedTransitions(const Track& contextTrack, uint
         clearPreparedCrossfadeTransition();
     };
 
-    const auto clearStaleGapless = [&]() {
+    const auto clearStaleGapless = [&] {
         if(!m_preparedGaplessTransition.active) {
             return;
         }

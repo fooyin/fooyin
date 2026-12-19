@@ -192,7 +192,7 @@ void SearchControllerPrivate::setupWidgetOverlay(const Id& sourceId, FyWidget* w
     auto* overlay           = new OverlayWidget(overlayFlags, widget);
     m_overlays.emplace(widget->id(), overlay);
     QObject::connect(overlay->button(), &QPushButton::clicked, m_self,
-                     [this, sourceId, widget]() { addOrRemoveConnection(sourceId, widget); });
+                     [this, sourceId, widget] { addOrRemoveConnection(sourceId, widget); });
 
     updateWidgetOverlay(sourceId, widget, overlay);
     overlay->resize(widget->size());
@@ -212,7 +212,7 @@ void SearchControllerPrivate::createControlDialog(const Id& sourceId)
 
     m_clearAll = new QPushButton(SearchController::tr("Clear All"), m_controlDialog);
     m_controlDialog->addWidget(m_clearAll);
-    QObject::connect(m_clearAll, &QPushButton::clicked, m_self, [this, sourceId]() {
+    QObject::connect(m_clearAll, &QPushButton::clicked, m_self, [this, sourceId] {
         const auto connections = m_connections[sourceId];
         m_connections[sourceId].clear();
         for(const auto& [id, widget] : m_searchableWidgets) {
@@ -229,13 +229,13 @@ void SearchControllerPrivate::createControlDialog(const Id& sourceId)
 
     m_finishEditing = new QPushButton(SearchController::tr("Finish"), m_controlDialog);
     m_controlDialog->addWidget(m_finishEditing);
-    QObject::connect(m_finishEditing, &QPushButton::clicked, m_self, [this]() {
+    QObject::connect(m_finishEditing, &QPushButton::clicked, m_self, [this] {
         m_filter->stop();
         m_filter->deleteLater();
         m_controlDialog->deleteLater();
         clearOverlays();
     });
-    QObject::connect(m_filter, &WidgetFilter::filterFinished, m_self, [this]() {
+    QObject::connect(m_filter, &WidgetFilter::filterFinished, m_self, [this] {
         if(m_finishEditing) {
             QMetaObject::invokeMethod(m_finishEditing, "clicked", Q_ARG(bool, false));
         }
@@ -311,8 +311,7 @@ void SearchControllerPrivate::removeWidget(const Id& widgetId, QObject* object)
     for(const auto& [sourceId, connections] : m_connections) {
         if(connections.contains(widgetId)) {
             QMetaObject::invokeMethod(
-                m_self, [self = m_self, sourceId]() { Q_EMIT self->connectionChanged(sourceId); },
-                Qt::QueuedConnection);
+                m_self, [self = m_self, sourceId] { Q_EMIT self->connectionChanged(sourceId); }, Qt::QueuedConnection);
         }
     }
 }

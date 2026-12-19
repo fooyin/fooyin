@@ -73,37 +73,37 @@ void DspRegistry::registerBuiltins()
         auto dsp           = std::make_unique<SkipSilenceDsp>();
         const QString id   = dsp->id();
         const QString name = dsp->name();
-        registerDsp({.id = id, .name = name, .factory = []() { return std::make_unique<SkipSilenceDsp>(); }});
+        registerDsp({.id = id, .name = name, .factory = [] { return std::make_unique<SkipSilenceDsp>(); }});
     }
     {
         auto dsp           = std::make_unique<ResamplerDsp>();
         const QString id   = dsp->id();
         const QString name = u"Resampler (FFmpeg)"_s;
-        registerDsp({.id = id, .name = name, .factory = []() { return std::make_unique<ResamplerDsp>(); }});
+        registerDsp({.id = id, .name = name, .factory = [] { return std::make_unique<ResamplerDsp>(); }});
     }
     {
         auto dsp           = std::make_unique<MonoToStereoDsp>();
         const QString id   = dsp->id();
         const QString name = dsp->name();
-        registerDsp({.id = id, .name = name, .factory = []() { return std::make_unique<MonoToStereoDsp>(); }});
+        registerDsp({.id = id, .name = name, .factory = [] { return std::make_unique<MonoToStereoDsp>(); }});
     }
     {
         auto dsp           = std::make_unique<ReverseStereoDsp>();
         const QString id   = dsp->id();
         const QString name = dsp->name();
-        registerDsp({.id = id, .name = name, .factory = []() { return std::make_unique<ReverseStereoDsp>(); }});
+        registerDsp({.id = id, .name = name, .factory = [] { return std::make_unique<ReverseStereoDsp>(); }});
     }
     {
         auto dsp           = std::make_unique<DownmixToStereoDsp>();
         const QString id   = dsp->id();
         const QString name = dsp->name();
-        registerDsp({.id = id, .name = name, .factory = []() { return std::make_unique<DownmixToStereoDsp>(); }});
+        registerDsp({.id = id, .name = name, .factory = [] { return std::make_unique<DownmixToStereoDsp>(); }});
     }
     {
         auto dsp           = std::make_unique<DownmixToMonoDsp>();
         const QString id   = dsp->id();
         const QString name = dsp->name();
-        registerDsp({.id = id, .name = name, .factory = []() { return std::make_unique<DownmixToMonoDsp>(); }});
+        registerDsp({.id = id, .name = name, .factory = [] { return std::make_unique<DownmixToMonoDsp>(); }});
     }
 }
 } // namespace Fooyin

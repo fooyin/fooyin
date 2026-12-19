@@ -41,13 +41,13 @@ protected:
 TEST(ScriptReferenceTest, RegisteredMetadataAndAliasesReachTheEditor)
 {
     ScriptRegistry registry;
-    ASSERT_TRUE(registry.registerVariable(makeScriptVariableDescriptor<[]() {
+    ASSERT_TRUE(registry.registerVariable(makeScriptVariableDescriptor<[] {
         return u"value"_s;
     }>(VariableKind::Generic, u"plugin_value"_s, u"Plugin"_s, u"Plugin variable"_s, {u"plugin_alias"_s})));
-    ASSERT_TRUE(registry.registerFunction(makeScriptFunctionDescriptor<[]() {
+    ASSERT_TRUE(registry.registerFunction(makeScriptFunctionDescriptor<[] {
         return u"value"_s;
     }>(u"plugin_function"_s, u"$plugin_function(value)"_s, u"Plugin"_s, u"Plugin function"_s, {u"plugin_alias"_s})));
-    ASSERT_TRUE(registry.registerFunction(makeScriptFunctionDescriptor<[]() {
+    ASSERT_TRUE(registry.registerFunction(makeScriptFunctionDescriptor<[] {
         return u"value"_s;
     }>(u"undocumented"_s)));
     registry.finalise();

@@ -37,11 +37,11 @@ TEST(EngineTaskQueueTest, BarrierDefersPipelineWakeAndTimerUntilBarrierClears)
     int workerRuns{0};
 
     queue.setBarrier(true);
-    queue.enqueue(TaskKind::PipelineWake, [&pipelineWakeRuns]() { ++pipelineWakeRuns; });
-    queue.enqueue(TaskKind::PipelineWake, [&pipelineWakeRuns]() { ++pipelineWakeRuns; });
-    queue.enqueue(TaskKind::Timer, [&timerRuns]() { ++timerRuns; }, 7);
-    queue.enqueue(TaskKind::Timer, [&timerRuns]() { ++timerRuns; }, 7);
-    queue.enqueue(TaskKind::Worker, [&workerRuns]() { ++workerRuns; });
+    queue.enqueue(TaskKind::PipelineWake, [&pipelineWakeRuns] { ++pipelineWakeRuns; });
+    queue.enqueue(TaskKind::PipelineWake, [&pipelineWakeRuns] { ++pipelineWakeRuns; });
+    queue.enqueue(TaskKind::Timer, [&timerRuns] { ++timerRuns; }, 7);
+    queue.enqueue(TaskKind::Timer, [&timerRuns] { ++timerRuns; }, 7);
+    queue.enqueue(TaskKind::Worker, [&workerRuns] { ++workerRuns; });
     queue.drain();
 
     EXPECT_EQ(workerRuns, 1);
@@ -66,11 +66,11 @@ TEST(EngineTaskQueueTest, BarrierActivationDefersAlreadyQueuedPipelineAndTimerTa
     int timerRuns{0};
     int workerRuns{0};
 
-    queue.enqueue(TaskKind::PipelineWake, [&pipelineWakeRuns]() { ++pipelineWakeRuns; });
-    queue.enqueue(TaskKind::Timer, [&timerRuns]() { ++timerRuns; }, 17);
+    queue.enqueue(TaskKind::PipelineWake, [&pipelineWakeRuns] { ++pipelineWakeRuns; });
+    queue.enqueue(TaskKind::Timer, [&timerRuns] { ++timerRuns; }, 17);
 
     queue.setBarrier(true);
-    queue.enqueue(TaskKind::Worker, [&workerRuns]() { ++workerRuns; });
+    queue.enqueue(TaskKind::Worker, [&workerRuns] { ++workerRuns; });
     queue.drain();
 
     EXPECT_EQ(workerRuns, 1);
@@ -92,14 +92,14 @@ TEST(EngineTaskQueueTest, BeginShutdownClearsPendingTasksAndRejectsNewTasks)
     EngineTaskQueue queue;
 
     int executed{0};
-    queue.enqueue(TaskKind::Internal, [&executed]() { ++executed; });
+    queue.enqueue(TaskKind::Internal, [&executed] { ++executed; });
     EXPECT_EQ(queue.size(), 1U);
 
     queue.beginShutdown();
     EXPECT_TRUE(queue.isShuttingDown());
     EXPECT_EQ(queue.size(), 0U);
 
-    queue.enqueue(TaskKind::Internal, [&executed]() { ++executed; });
+    queue.enqueue(TaskKind::Internal, [&executed] { ++executed; });
     queue.drain();
 
     EXPECT_EQ(executed, 0);
@@ -113,9 +113,9 @@ TEST(EngineTaskQueueTest, TimerCoalescingRespectsCoalesceKey)
     int timerKeyOneRuns{0};
     int timerKeyTwoRuns{0};
 
-    queue.enqueue(TaskKind::Timer, [&timerKeyOneRuns]() { ++timerKeyOneRuns; }, 11);
-    queue.enqueue(TaskKind::Timer, [&timerKeyOneRuns]() { ++timerKeyOneRuns; }, 11);
-    queue.enqueue(TaskKind::Timer, [&timerKeyTwoRuns]() { ++timerKeyTwoRuns; }, 22);
+    queue.enqueue(TaskKind::Timer, [&timerKeyOneRuns] { ++timerKeyOneRuns; }, 11);
+    queue.enqueue(TaskKind::Timer, [&timerKeyOneRuns] { ++timerKeyOneRuns; }, 11);
+    queue.enqueue(TaskKind::Timer, [&timerKeyTwoRuns] { ++timerKeyTwoRuns; }, 22);
 
     queue.drain();
 

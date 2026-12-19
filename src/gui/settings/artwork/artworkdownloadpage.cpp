@@ -155,10 +155,10 @@ ArtworkDownloadPageWidget::ArtworkDownloadPageWidget(SettingsManager* settings)
 
         auto* browseAction = new QAction(widget);
         Gui::setThemeIcon(browseAction, ::Fooyin::Constants::Icons::Options);
-        QObject::connect(browseAction, &QAction::triggered, widget, [this, type]() { browseDestination(type); });
+        QObject::connect(browseAction, &QAction::triggered, widget, [this, type] { browseDestination(type); });
         controls.path->addAction(browseAction, QLineEdit::TrailingPosition);
 
-        const auto updateFormatControls = [type, this]() {
+        const auto updateFormatControls = [type, this] {
             const auto& typeControls   = m_typeControls.at(type);
             const QString format       = typeControls.format->currentData().toString();
             const bool supportsQuality = (format == "jpeg"_L1 || format == "webp"_L1);

@@ -625,7 +625,7 @@ void GuiLayoutPageWidget::onContextMenuRequested(const QPoint& pos)
 
     auto* remove = new QAction(tr("Remove"), menu);
     remove->setVisible(m_model->canRemove(index));
-    QObject::connect(remove, &QAction::triggered, m_model, [this, index]() { m_model->remove(index); });
+    QObject::connect(remove, &QAction::triggered, m_model, [this, index] { m_model->remove(index); });
     menu->addAction(remove);
 
     if(!m_model->isDummy(index)) {

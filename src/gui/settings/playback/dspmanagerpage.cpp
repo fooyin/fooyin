@@ -185,7 +185,7 @@ void avoidAdditionIdCollisions(const LocatedDsps& baseline, const LocatedDsps& e
     noteIds(baseline);
     noteIds(external);
 
-    const auto nextId = [&usedIds, &maxId]() {
+    const auto nextId = [&usedIds, &maxId] {
         while(true) {
             maxId = maxId == std::numeric_limits<uint64_t>::max() ? 1 : maxId + 1;
             if(!usedIds.contains(maxId)) {
@@ -465,10 +465,10 @@ DspManagerPageWidget::DspManagerPageWidget(DspChainStore* chainStore, DspPresetR
     m_presetBox->setInsertPolicy(QComboBox::NoInsert);
     m_savePreset->setText(m_presetBox->isEditable() ? tr("Save") : tr("Save…"));
 
-    QObject::connect(m_loadPreset, &QPushButton::clicked, this, [this]() { loadPreset(); });
-    QObject::connect(m_savePreset, &QPushButton::clicked, this, [this]() { savePreset(); });
-    QObject::connect(m_deletePreset, &QPushButton::clicked, this, [this]() { deletePreset(); });
-    QObject::connect(m_presetBox, &QComboBox::currentTextChanged, this, [this]() { updatePresetButtons(); });
+    QObject::connect(m_loadPreset, &QPushButton::clicked, this, [this] { loadPreset(); });
+    QObject::connect(m_savePreset, &QPushButton::clicked, this, [this] { savePreset(); });
+    QObject::connect(m_deletePreset, &QPushButton::clicked, this, [this] { deletePreset(); });
+    QObject::connect(m_presetBox, &QComboBox::currentTextChanged, this, [this] { updatePresetButtons(); });
 
     QObject::connect(m_perTrackDelegate, &DspDelegate::removeClicked, this,
                      [this](const QModelIndex& index) { removeActiveDsp(m_perTrackModel, index); });
@@ -479,16 +479,16 @@ DspManagerPageWidget::DspManagerPageWidget(DspChainStore* chainStore, DspPresetR
     QObject::connect(m_masterDelegate, &DspDelegate::configureClicked, this,
                      [this](const QModelIndex& index) { configureActiveDsp(m_masterModel, index); });
     QObject::connect(m_perTrackModel, &QAbstractItemModel::rowsInserted, this,
-                     [this]() { resolveActiveModelDisplayNames(m_perTrackModel); });
+                     [this] { resolveActiveModelDisplayNames(m_perTrackModel); });
     QObject::connect(m_masterModel, &QAbstractItemModel::rowsInserted, this,
-                     [this]() { resolveActiveModelDisplayNames(m_masterModel); });
-    QObject::connect(m_perTrackModel, &QAbstractItemModel::dataChanged, this, [this]() {
+                     [this] { resolveActiveModelDisplayNames(m_masterModel); });
+    QObject::connect(m_perTrackModel, &QAbstractItemModel::dataChanged, this, [this] {
         if(!m_updating) {
             syncChainFromActiveList();
             refreshAvailable();
         }
     });
-    QObject::connect(m_masterModel, &QAbstractItemModel::dataChanged, this, [this]() {
+    QObject::connect(m_masterModel, &QAbstractItemModel::dataChanged, this, [this] {
         if(!m_updating) {
             syncChainFromActiveList();
             refreshAvailable();
@@ -754,8 +754,7 @@ void DspManagerPageWidget::configureActiveDsp(DspModel* model, const QModelIndex
                      });
     QObject::connect(settingsDialog, &QDialog::finished, this,
                      [this, instanceId](int result) { finishDspDialog(instanceId, result); });
-    QObject::connect(settingsDialog, &QObject::destroyed, this,
-                     [this, instanceId]() { m_dspDialogs.erase(instanceId); });
+    QObject::connect(settingsDialog, &QObject::destroyed, this, [this, instanceId] { m_dspDialogs.erase(instanceId); });
 
     settingsDialog->setWindowModality(Qt::NonModal);
     settingsDialog->show();
@@ -1034,7 +1033,7 @@ void DspManagerPageWidget::showActiveContextMenu(DspModel* model, QAbstractItemV
         auto* configureAction = new QAction(tr("Configure…"), menu);
         menu->addAction(configureAction);
         QObject::connect(configureAction, &QAction::triggered, this,
-                         [this, model, index]() { configureActiveDsp(model, index); });
+                         [this, model, index] { configureActiveDsp(model, index); });
 
         menu->addSeparator();
     }
@@ -1043,20 +1042,20 @@ void DspManagerPageWidget::showActiveContextMenu(DspModel* model, QAbstractItemV
     moveUpAction->setEnabled(index.row() > 0);
     menu->addAction(moveUpAction);
     QObject::connect(moveUpAction, &QAction::triggered, this,
-                     [this, model, index]() { moveActiveDsp(model, index, -1); });
+                     [this, model, index] { moveActiveDsp(model, index, -1); });
 
     auto* moveDownAction = new QAction(tr("Move Down"), menu);
     moveDownAction->setEnabled(index.row() < model->rowCount({}) - 1);
     menu->addAction(moveDownAction);
     QObject::connect(moveDownAction, &QAction::triggered, this,
-                     [this, model, index]() { moveActiveDsp(model, index, 1); });
+                     [this, model, index] { moveActiveDsp(model, index, 1); });
 
     menu->addSeparator();
 
     const bool enabled        = index.data(DspModel::Enabled).toBool();
     auto* toggleEnabledAction = new QAction(enabled ? tr("Disable") : tr("Enable"), menu);
     menu->addAction(toggleEnabledAction);
-    QObject::connect(toggleEnabledAction, &QAction::triggered, this, [this, model, index, enabled]() {
+    QObject::connect(toggleEnabledAction, &QAction::triggered, this, [this, model, index, enabled] {
         model->setData(index, !enabled, DspModel::Enabled);
         syncChainFromActiveList();
         refreshAvailable();
@@ -1064,8 +1063,7 @@ void DspManagerPageWidget::showActiveContextMenu(DspModel* model, QAbstractItemV
 
     auto* removeAction = new QAction(tr("Remove"), menu);
     menu->addAction(removeAction);
-    QObject::connect(removeAction, &QAction::triggered, this,
-                     [this, model, index]() { removeActiveDsp(model, index); });
+    QObject::connect(removeAction, &QAction::triggered, this, [this, model, index] { removeActiveDsp(model, index); });
 
     menu->popup(view->viewport()->mapToGlobal(pos));
 }
@@ -1086,9 +1084,9 @@ void DspManagerPageWidget::showAvailableContextMenu(const QPoint& pos)
     menu->addAction(addMasterAction);
 
     QObject::connect(addPerTrackAction, &QAction::triggered, this,
-                     [this, index]() { addAvailableDsp(index, m_perTrackModel); });
+                     [this, index] { addAvailableDsp(index, m_perTrackModel); });
     QObject::connect(addMasterAction, &QAction::triggered, this,
-                     [this, index]() { addAvailableDsp(index, m_masterModel); });
+                     [this, index] { addAvailableDsp(index, m_masterModel); });
 
     menu->popup(m_availableList->viewport()->mapToGlobal(pos));
 }
@@ -1315,7 +1313,7 @@ DspManagerPage::DspManagerPage(DspChainStore* chainStore, DspPresetRegistry* pre
 {
     setId(Constants::Page::DspManager);
     setCategory({tr("Playback"), tr("DSP Manager")});
-    setWidgetCreator([chainStore, presetRegistry, settingsRegistry]() {
+    setWidgetCreator([chainStore, presetRegistry, settingsRegistry] {
         return new DspManagerPageWidget(chainStore, presetRegistry, settingsRegistry);
     });
 }

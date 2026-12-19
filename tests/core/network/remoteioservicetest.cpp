@@ -150,11 +150,11 @@ TEST_F(RemoteIoServiceTest, PreparesStreamsUsingSharedNetworkManager)
     RemoteIoService service{network, &m_settings};
 
     for(const auto& url : {u"https://example.com/track.mp3"_s, u"https://example.com/live.m3u8"_s}) {
-        auto creation = std::async(std::launch::async, [&service, url]() { return service.prepareStream(QUrl{url}); });
+        auto creation = std::async(std::launch::async, [&service, url] { return service.prepareStream(QUrl{url}); });
         auto pending  = creation.get();
         EXPECT_EQ(pending->thread(), network->thread());
         bool finished{false};
-        QObject::connect(pending.get(), &PendingRemoteStream::finished, qApp, [&]() { finished = true; });
+        QObject::connect(pending.get(), &PendingRemoteStream::finished, qApp, [&] { finished = true; });
         QCoreApplication::processEvents();
         ASSERT_FALSE(network->lastReply.isNull());
         EXPECT_EQ(networkUserAgent(), network->lastRequest.rawHeader("User-Agent"));
@@ -176,7 +176,7 @@ TEST_F(RemoteIoServiceTest, EmitsFinishedOnceForPreparedStream)
     RemoteIoService service{network, &m_settings};
     auto pending = service.prepareStream(QUrl{u"https://example.com/track.mp3"_s});
     int completions{0};
-    QObject::connect(pending.get(), &PendingRemoteStream::finished, qApp, [&]() {
+    QObject::connect(pending.get(), &PendingRemoteStream::finished, qApp, [&] {
         EXPECT_EQ(QThread::currentThread(), network->thread());
         EXPECT_TRUE(pending->isReady());
         ++completions;
@@ -190,7 +190,7 @@ TEST_F(RemoteIoServiceTest, EmitsFinishedOnceForPreparedStream)
     auto source = pending->takeSource();
     ASSERT_NE(source.device, nullptr);
     bool lateNotification{false};
-    QObject::connect(pending.get(), &PendingRemoteStream::finished, qApp, [&]() { lateNotification = true; });
+    QObject::connect(pending.get(), &PendingRemoteStream::finished, qApp, [&] { lateNotification = true; });
     pending->cancel();
     QCoreApplication::processEvents();
     EXPECT_TRUE(pending->isFinished());
@@ -206,9 +206,9 @@ TEST_F(RemoteIoServiceTest, DisconnectsDestroyedStreamReceiver)
     auto pending = service.prepareStream(QUrl{u"https://example.com/track.mp3"_s});
     auto context = std::make_unique<QObject>();
     bool notified{false};
-    QObject::connect(pending.get(), &PendingRemoteStream::finished, context.get(), [&]() { notified = true; });
+    QObject::connect(pending.get(), &PendingRemoteStream::finished, context.get(), [&] { notified = true; });
     int completions{0};
-    QObject::connect(pending.get(), &PendingRemoteStream::finished, qApp, [&]() { ++completions; });
+    QObject::connect(pending.get(), &PendingRemoteStream::finished, qApp, [&] { ++completions; });
     context.reset();
     QCoreApplication::processEvents();
     ASSERT_FALSE(network->lastReply.isNull());
@@ -228,7 +228,7 @@ TEST_F(RemoteIoServiceTest, CancelsStreamPreparationWhenHandleDropped)
     RemoteIoService service{network, &m_settings};
     auto pending = service.prepareStream(QUrl{u"https://example.com/track.mp3"_s});
     int completions{0};
-    QObject::connect(pending.get(), &PendingRemoteStream::finished, qApp, [&]() { ++completions; });
+    QObject::connect(pending.get(), &PendingRemoteStream::finished, qApp, [&] { ++completions; });
     QCoreApplication::processEvents();
     const auto reply = network->lastReply;
     ASSERT_FALSE(reply.isNull());
@@ -236,11 +236,11 @@ TEST_F(RemoteIoServiceTest, CancelsStreamPreparationWhenHandleDropped)
     std::promise<QThread*> destroyed;
     auto destruction = destroyed.get_future();
     QObject::connect(
-        pending.get(), &QObject::destroyed, qApp, [&destroyed]() { destroyed.set_value(QThread::currentThread()); },
+        pending.get(), &QObject::destroyed, qApp, [&destroyed] { destroyed.set_value(QThread::currentThread()); },
         Qt::DirectConnection);
-    auto drop = std::async(std::launch::async, [operation = std::move(pending)]() mutable { operation.reset(); });
+    auto drop = std::async(std::launch::async, [operation = std::move(pending)] mutable { operation.reset(); });
     drop.get();
-    ASSERT_TRUE(waitFor([&]() {
+    ASSERT_TRUE(waitFor([&] {
         QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
         return destruction.wait_for(0ms) == std::future_status::ready;
     }));
@@ -255,7 +255,7 @@ TEST_F(RemoteIoServiceTest, CancelsStreamPreparationBeforeRequestStarts)
     RemoteIoService service{network, &m_settings};
     auto pending = service.prepareStream(QUrl{u"https://example.com/track.mp3"_s});
     int completions{0};
-    QObject::connect(pending.get(), &PendingRemoteStream::finished, qApp, [&]() { ++completions; });
+    QObject::connect(pending.get(), &PendingRemoteStream::finished, qApp, [&] { ++completions; });
 
     pending->cancel();
     ASSERT_TRUE(waitFor([&] { return completions == 1; }));
@@ -272,7 +272,7 @@ TEST_F(RemoteIoServiceTest, TimesOutStreamPreparation)
     RemoteIoService service{network, &m_settings};
     auto pending = service.prepareStream(QUrl{u"https://example.com/slow.mp3"_s});
     int completions{0};
-    QObject::connect(pending.get(), &PendingRemoteStream::finished, qApp, [&]() { ++completions; });
+    QObject::connect(pending.get(), &PendingRemoteStream::finished, qApp, [&] { ++completions; });
     QCoreApplication::processEvents();
     const auto reply = network->lastReply;
     ASSERT_FALSE(reply.isNull());
@@ -292,12 +292,12 @@ TEST_F(RemoteIoServiceTest, TimesOutWaitingForStreamPreparation)
     const RemoteIoService service{network, &m_settings};
     auto pending = service.prepareStream(QUrl{u"https://example.com/slow.mp3"_s});
     int completions{0};
-    QObject::connect(pending.get(), &PendingRemoteStream::finished, qApp, [&]() { ++completions; });
+    QObject::connect(pending.get(), &PendingRemoteStream::finished, qApp, [&] { ++completions; });
     QCoreApplication::processEvents();
     const auto reply = network->lastReply;
     ASSERT_FALSE(reply.isNull());
 
-    auto operation = std::async(std::launch::async, [&]() { return pending->waitForReady(1ms); });
+    auto operation = std::async(std::launch::async, [&] { return pending->waitForReady(1ms); });
     ASSERT_TRUE(waitFor([&] { return operation.wait_for(0ms) == std::future_status::ready; }));
     EXPECT_FALSE(operation.get());
     ASSERT_TRUE(waitFor([&] { return completions == 1 && (reply.isNull() || reply->wasAborted()); }));
@@ -316,7 +316,7 @@ TEST_F(RemoteIoServiceTest, PreparesHttpCapabilitiesBeforeExposingDevice)
     const RemoteIoService service{network, &m_settings};
     std::stop_source abortSource;
     const auto finishOperation = [&abortSource](auto& operation) {
-        const bool ready = waitFor([&]() { return operation.wait_for(0ms) == std::future_status::ready; });
+        const bool ready = waitFor([&] { return operation.wait_for(0ms) == std::future_status::ready; });
         if(!ready) {
             abortSource.request_stop();
         }
@@ -325,7 +325,7 @@ TEST_F(RemoteIoServiceTest, PreparesHttpCapabilitiesBeforeExposingDevice)
     };
     int completions{0};
     auto pending = service.prepareStream(QUrl{u"https://example.com/track.mp3"_s});
-    QObject::connect(pending.get(), &PendingRemoteStream::finished, qApp, [&]() {
+    QObject::connect(pending.get(), &PendingRemoteStream::finished, qApp, [&] {
         EXPECT_EQ(QThread::currentThread(), qApp->thread());
         EXPECT_TRUE(pending->isReady());
         ++completions;
@@ -339,7 +339,7 @@ TEST_F(RemoteIoServiceTest, PreparesHttpCapabilitiesBeforeExposingDevice)
     EXPECT_FALSE(pending->takeSource().device);
 
     auto preparation
-        = std::async(std::launch::async, [&]() { return pending->waitForReady(1s, abortSource.get_token()); });
+        = std::async(std::launch::async, [&] { return pending->waitForReady(1s, abortSource.get_token()); });
     network->lastReply->setResponseHeader("Content-Length", QByteArray::number(audio.size()));
     network->lastReply->setResponseHeader("Accept-Ranges", "bytes");
     network->lastReply->emitMetadataChanged();
@@ -361,7 +361,7 @@ TEST_F(RemoteIoServiceTest, PreparesHttpCapabilitiesBeforeExposingDevice)
 
     std::promise<void> readAttempted;
     auto earlyRead = readAttempted.get_future();
-    auto operation = std::async(std::launch::async, [&]() {
+    auto operation = std::async(std::launch::async, [&] {
         auto source = pending->takeSource();
         if(!source.device) {
             readAttempted.set_value();

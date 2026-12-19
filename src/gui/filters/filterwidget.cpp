@@ -212,7 +212,7 @@ FilterWidget::FilterWidget(ActionManager* actionManager, FilterColumnRegistry* c
     m_view->viewport()->installEventFilter(new ToolTipFilter(this));
     QObject::connect(m_view, &FilterView::displayChanged, this, &FilterWidget::updateArtworkMargins);
     QObject::connect(m_view, &FilterView::displayChanged, this, &FilterWidget::filterUpdated);
-    QObject::connect(m_view, &FilterView::displayChanged, this, [this]() { scheduleVisibleCoverPinUpdate(); });
+    QObject::connect(m_view, &FilterView::displayChanged, this, [this] { scheduleVisibleCoverPinUpdate(); });
 
     m_view->setSelectionBehavior(QAbstractItemView::SelectRows);
     m_view->setSelectionMode(QAbstractItemView::ExtendedSelection);
@@ -256,7 +256,7 @@ FilterWidget::FilterWidget(ActionManager* actionManager, FilterColumnRegistry* c
 
     if(m_libraryManager) {
         auto* libraryPrompt            = new LibrarySetupPrompt(m_libraryManager, m_settings, m_view);
-        const auto updateLibraryPrompt = [this, libraryPrompt]() {
+        const auto updateLibraryPrompt = [this, libraryPrompt] {
             libraryPrompt->setLibrarySource(source() == FilterSource::Library);
         };
         QObject::connect(this, &FilterWidget::configChanged, libraryPrompt, updateLibraryPrompt);
@@ -686,7 +686,7 @@ void FilterWidget::finalise()
             traceSortState("Restoring header state");
             QObject::connect(
                 m_header, &AutoHeaderView::stateRestored, this,
-                [this]() {
+                [this] {
                     m_sortProxy->sort(m_header->sortIndicatorSection(), m_header->sortIndicatorOrder());
                     traceSortState("Header state restored", true);
                 },
@@ -1492,7 +1492,7 @@ void FilterWidget::addFilterHeaderMenu(QMenu* menu, const QPoint& pos, bool incl
     columnsMenu->addAction(multiColAction);
 
     auto* moreSettings = new QAction(tr("More…"), columnsMenu);
-    QObject::connect(moreSettings, &QAction::triggered, this, [this]() {
+    QObject::connect(moreSettings, &QAction::triggered, this, [this] {
         auto* dialog = new FilterColumnEditorDialog(m_columnRegistry, this);
         dialog->open();
     });
@@ -1575,7 +1575,7 @@ void FilterWidget::timerEvent(QTimerEvent* event)
 
 void FilterWidget::setupConnections()
 {
-    const auto syncIconColumnOrder = [this]() {
+    const auto syncIconColumnOrder = [this] {
         if(m_view->viewMode() != ExpandedTreeView::ViewMode::Tree) {
             m_model->setColumnOrder(Utils::logicalIndexOrder(m_header));
         }
@@ -1593,7 +1593,7 @@ void FilterWidget::setupConnections()
     QObject::connect(m_header, &QHeaderView::sectionMoved, this, syncIconColumnOrder);
     QObject::connect(m_header, &QHeaderView::sortIndicatorChanged, m_sortProxy, &QSortFilterProxyModel::sort);
     QObject::connect(m_header, &QHeaderView::sortIndicatorChanged, this,
-                     [this]() { traceSortState("Sort indicator changed", true); });
+                     [this] { traceSortState("Sort indicator changed", true); });
     QObject::connect(m_header, &QHeaderView::sectionClicked, this, [this](int column) {
         qCDebug(FILTER_WIDGET_TRACE) << "Header clicked:" << "filter=" << id().name() << "logicalColumn=" << column
                                      << "visualColumn=" << m_header->visualIndex(column) << "label="
@@ -1626,21 +1626,20 @@ void FilterWidget::setupConnections()
             Q_EMIT configChanged();
         }
     });
-    QObject::connect(m_view, &ExpandedTreeView::contentSizeChanged, this,
-                     [this]() { scheduleVisibleCoverPinUpdate(); });
+    QObject::connect(m_view, &ExpandedTreeView::contentSizeChanged, this, [this] { scheduleVisibleCoverPinUpdate(); });
     QObject::connect(m_view->horizontalScrollBar(), &QScrollBar::valueChanged, this,
-                     [this]() { scheduleVisibleCoverPinUpdate(); });
+                     [this] { scheduleVisibleCoverPinUpdate(); });
     QObject::connect(m_view->verticalScrollBar(), &QScrollBar::valueChanged, this,
-                     [this]() { scheduleVisibleCoverPinUpdate(); });
+                     [this] { scheduleVisibleCoverPinUpdate(); });
     QObject::connect(m_sortProxy, &QAbstractItemModel::modelReset, this,
-                     [this]() { scheduleVisibleCoverPinUpdate(FilterModelPinUpdateDelay); });
+                     [this] { scheduleVisibleCoverPinUpdate(FilterModelPinUpdateDelay); });
     QObject::connect(m_sortProxy, &QAbstractItemModel::rowsInserted, this,
-                     [this]() { scheduleVisibleCoverPinUpdate(FilterModelPinUpdateDelay); });
+                     [this] { scheduleVisibleCoverPinUpdate(FilterModelPinUpdateDelay); });
     QObject::connect(m_sortProxy, &QAbstractItemModel::rowsRemoved, this,
-                     [this]() { scheduleVisibleCoverPinUpdate(FilterModelPinUpdateDelay); });
+                     [this] { scheduleVisibleCoverPinUpdate(FilterModelPinUpdateDelay); });
     QObject::connect(m_view, &ExpandedTreeView::clicked, this, &FilterWidget::expandSelection);
-    QObject::connect(m_view, &FilterView::collapseRequested, this, [this]() { closeExpansion(true); });
-    QObject::connect(m_sortProxy, &QAbstractItemModel::layoutChanged, this, [this]() {
+    QObject::connect(m_view, &FilterView::collapseRequested, this, [this] { closeExpansion(true); });
+    QObject::connect(m_sortProxy, &QAbstractItemModel::layoutChanged, this, [this] {
         if(!m_applyingViewState && !m_expandedKey.isEmpty()) {
             scheduleExpansionUpdate();
         }
@@ -1675,9 +1674,9 @@ void FilterWidget::setupConnections()
             }
         });
 
-    m_settings->subscribe<Settings::Gui::TrackEditorAppearance>(this, [this]() { refreshExpansionScripts({}); });
+    m_settings->subscribe<Settings::Gui::TrackEditorAppearance>(this, [this] { refreshExpansionScripts({}); });
 
-    const auto refreshRatingStars = [this]() {
+    const auto refreshRatingStars = [this] {
         scheduleExpansionUpdate();
     };
     m_settings->subscribe<Settings::Gui::RatingFullStarSymbol>(this, refreshRatingStars);
@@ -1874,7 +1873,7 @@ void FilterWidget::scheduleExpansionUpdate()
     }
     QMetaObject::invokeMethod(
         this,
-        [this]() {
+        [this] {
             m_expansionUpdateQueued = false;
             updateExpansion();
         },
@@ -1945,7 +1944,7 @@ void FilterWidget::submitExpansion(ExpansionRequest request)
         QObject::connect(m_expansion, &FilterExpansionWidget::trackStatsChanged, this,
                          &FilterWidget::trackStatsChanged);
         QObject::connect(m_expansion, &FilterExpansionWidget::populated, this, &FilterWidget::applyExpansionContent);
-        QObject::connect(m_expansion, &FilterExpansionWidget::closeRequested, this, [this]() { closeExpansion(true); });
+        QObject::connect(m_expansion, &FilterExpansionWidget::closeRequested, this, [this] { closeExpansion(true); });
         QObject::connect(m_expansion, &FilterExpansionWidget::contentChanged, m_view,
                          &ExpandedTreeView::refreshExpansion);
         QObject::connect(m_expansion, &FilterExpansionWidget::requestContextMenu, this,
@@ -2243,7 +2242,7 @@ void FilterWidget::restoreScrollPosition()
         const int scrollPosition = std::exchange(m_pendingScrollPosition, -1);
         QMetaObject::invokeMethod(
             m_view,
-            [this, scrollPosition]() {
+            [this, scrollPosition] {
                 auto* bar = m_view->viewMode() == ExpandedTreeView::ViewMode::CoverFlow ? m_view->horizontalScrollBar()
                                                                                         : m_view->verticalScrollBar();
                 bar->setValue(scrollPosition);
@@ -2327,62 +2326,62 @@ void FilterWidget::addDisplayMenu(QMenu* menu)
         sourceDirectory->setChecked(true);
     }
 
-    QObject::connect(displayList, &QAction::triggered, this, [this]() {
+    QObject::connect(displayList, &QAction::triggered, this, [this] {
         auto config{m_config};
         config.viewMode       = ViewMode::Tree;
         config.captionDisplay = CaptionDisplay::Bottom;
         applyConfig(config);
     });
-    QObject::connect(displayArtBottom, &QAction::triggered, this, [this]() {
+    QObject::connect(displayArtBottom, &QAction::triggered, this, [this] {
         auto config{m_config};
         config.viewMode       = ViewMode::Icon;
         config.captionDisplay = CaptionDisplay::Bottom;
         applyConfig(config);
     });
-    QObject::connect(displayArtLeft, &QAction::triggered, this, [this]() {
+    QObject::connect(displayArtLeft, &QAction::triggered, this, [this] {
         auto config{m_config};
         config.viewMode       = ViewMode::Icon;
         config.captionDisplay = CaptionDisplay::Right;
         applyConfig(config);
     });
-    QObject::connect(displayArtOverlay, &QAction::triggered, this, [this]() {
+    QObject::connect(displayArtOverlay, &QAction::triggered, this, [this] {
         auto config{m_config};
         config.viewMode       = ViewMode::Icon;
         config.captionDisplay = CaptionDisplay::Overlay;
         applyConfig(config);
     });
-    QObject::connect(displayArtNone, &QAction::triggered, this, [this]() {
+    QObject::connect(displayArtNone, &QAction::triggered, this, [this] {
         auto config{m_config};
         config.viewMode       = ViewMode::Icon;
         config.captionDisplay = CaptionDisplay::None;
         applyConfig(config);
     });
-    QObject::connect(coverFront, &QAction::triggered, this, [this]() {
+    QObject::connect(coverFront, &QAction::triggered, this, [this] {
         auto config{m_config};
         config.coverType = Track::Cover::Front;
         applyConfig(config);
     });
-    QObject::connect(coverBack, &QAction::triggered, this, [this]() {
+    QObject::connect(coverBack, &QAction::triggered, this, [this] {
         auto config{m_config};
         config.coverType = Track::Cover::Back;
         applyConfig(config);
     });
-    QObject::connect(coverArtist, &QAction::triggered, this, [this]() {
+    QObject::connect(coverArtist, &QAction::triggered, this, [this] {
         auto config{m_config};
         config.coverType = Track::Cover::Artist;
         applyConfig(config);
     });
-    QObject::connect(sourceDefault, &QAction::triggered, this, [this]() {
+    QObject::connect(sourceDefault, &QAction::triggered, this, [this] {
         auto config{m_config};
         config.coverSource.reset();
         applyConfig(config);
     });
-    QObject::connect(sourceEmbedded, &QAction::triggered, this, [this]() {
+    QObject::connect(sourceEmbedded, &QAction::triggered, this, [this] {
         auto config{m_config};
         config.coverSource = ArtworkSourcePreference::PreferEmbedded;
         applyConfig(config);
     });
-    QObject::connect(sourceDirectory, &QAction::triggered, this, [this]() {
+    QObject::connect(sourceDirectory, &QAction::triggered, this, [this] {
         auto config{m_config};
         config.coverSource = ArtworkSourcePreference::PreferDirectory;
         applyConfig(config);

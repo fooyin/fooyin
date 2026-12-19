@@ -285,7 +285,7 @@ void FilterManagerPrivate::setupOverlayButtons(const Id& group, const QColor& co
         overlay->button()->show();
         overlay->button()->disconnect(m_self);
         QObject::connect(overlay->button(), &QPushButton::clicked, m_self,
-                         [this, widget, colour]() { addOrRemoveFilter(widget, colour); });
+                         [this, widget, colour] { addOrRemoveFilter(widget, colour); });
     };
     auto setupViewerOverlayButtons = [this, &colour](const Id& id, TrackListWidget* widget) {
         if(!m_overlays.contains(id)) {
@@ -297,7 +297,7 @@ void FilterManagerPrivate::setupOverlayButtons(const Id& group, const QColor& co
         overlay->button()->show();
         overlay->button()->disconnect(m_self);
         QObject::connect(overlay->button(), &QPushButton::clicked, m_self,
-                         [this, widget, colour]() { addOrRemoveViewer(widget, colour); });
+                         [this, widget, colour] { addOrRemoveViewer(widget, colour); });
     };
 
     if(group.isValid()) {
@@ -341,7 +341,7 @@ OverlayWidget* FilterManagerPrivate::setupWidgetOverlay(FilterWidget* widget, co
         overlay->label()->setText(FilterManager::tr("Ungrouped"));
     }
 
-    QObject::connect(overlay, &OverlayWidget::clicked, m_self, [this, widget, overlay]() {
+    QObject::connect(overlay, &OverlayWidget::clicked, m_self, [this, widget, overlay] {
         m_selectedGroup = widget->group();
         setupOverlayButtons(m_selectedGroup, overlay->colour());
         enterGroupMode();
@@ -366,7 +366,7 @@ OverlayWidget* FilterManagerPrivate::setupWidgetOverlay(TrackListWidget* widget,
     overlay->label()->setText(groupIsValid ? FilterManager::tr("Viewer") : FilterManager::tr("Ungrouped"));
     overlay->setOption(OverlayWidget::Selectable, groupIsValid);
 
-    QObject::connect(overlay, &OverlayWidget::clicked, m_self, [this, widget, overlay]() {
+    QObject::connect(overlay, &OverlayWidget::clicked, m_self, [this, widget, overlay] {
         m_selectedGroup = widget->group();
         setupOverlayButtons(m_selectedGroup, overlay->colour());
         enterGroupMode();
@@ -427,7 +427,7 @@ void FilterManagerPrivate::createControlDialog()
 
     m_addGroup = new QPushButton(FilterManager::tr("Add New Group"), m_controlDialog);
     m_controlDialog->addWidget(m_addGroup);
-    QObject::connect(m_addGroup, &QPushButton::clicked, m_self, [this]() {
+    QObject::connect(m_addGroup, &QPushButton::clicked, m_self, [this] {
         const auto newGroup = Id{Utils::generateUniqueHash()};
         m_selectedGroup     = newGroup;
         setupOverlayButtons({}, generateRandomUniqueColor(newGroup));
@@ -436,7 +436,7 @@ void FilterManagerPrivate::createControlDialog()
 
     m_clearGroups = new QPushButton(FilterManager::tr("Clear Groups"), m_controlDialog);
     m_controlDialog->addWidget(m_clearGroups);
-    QObject::connect(m_clearGroups, &QPushButton::clicked, m_self, [this]() {
+    QObject::connect(m_clearGroups, &QPushButton::clicked, m_self, [this] {
         const auto groups = m_controller->filterGroups();
 
         if(m_selectedGroup.isValid()) {
@@ -463,7 +463,7 @@ void FilterManagerPrivate::createControlDialog()
     m_goBack = new QPushButton(FilterManager::tr("Back"), m_controlDialog);
     m_controlDialog->addWidget(m_goBack);
     m_goBack->hide();
-    QObject::connect(m_goBack, &QPushButton::clicked, m_self, [this]() {
+    QObject::connect(m_goBack, &QPushButton::clicked, m_self, [this] {
         const auto groups = m_controller->filterGroups();
         if(m_selectedGroup.isValid() && groups.contains(m_selectedGroup)) {
             const auto& group = groups.at(m_selectedGroup);
@@ -483,14 +483,14 @@ void FilterManagerPrivate::createControlDialog()
 
     m_finishEditing = new QPushButton(FilterManager::tr("Finish"), m_controlDialog);
     m_controlDialog->addWidget(m_finishEditing);
-    QObject::connect(m_finishEditing, &QPushButton::clicked, m_self, [this]() {
+    QObject::connect(m_finishEditing, &QPushButton::clicked, m_self, [this] {
         m_widgetFilter->stop();
         m_widgetFilter->deleteLater();
         m_controlDialog->deleteLater();
         clearOverlays();
     });
 
-    QObject::connect(m_widgetFilter, &WidgetFilter::filterFinished, m_self, [this]() {
+    QObject::connect(m_widgetFilter, &WidgetFilter::filterFinished, m_self, [this] {
         if(m_goBack && !m_goBack->isHidden()) {
             QMetaObject::invokeMethod(m_goBack, "clicked", Q_ARG(bool, false));
         }

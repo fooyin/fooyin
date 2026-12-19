@@ -199,7 +199,7 @@ void BackgroundRenderer::startPreparation()
     const auto key{request.key};
     const auto generation{request.generation};
 
-    Utils::asyncExec([request = std::move(request)]() mutable {
+    Utils::asyncExec([request = std::move(request)] mutable {
         if(request.key.sourceRect != request.image.rect()) {
             request.image = request.image.copy(request.key.sourceRect);
         }

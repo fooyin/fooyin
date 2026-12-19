@@ -172,7 +172,7 @@ struct Colours
         stream >> magic;
         stream >> version;
 
-        const auto migrateBackground = [&colours]() {
+        const auto migrateBackground = [&colours] {
             // Background occupied the first entry in legacy colour maps
             const QColor background = colours.meterColours.take(static_cast<Type>(0));
             if(background.isValid()) {

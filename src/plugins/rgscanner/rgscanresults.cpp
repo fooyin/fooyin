@@ -108,8 +108,7 @@ RGScanResults::RGScanResults(MusicLibrary* library, SettingsManager* settings, T
 void RGScanResults::accept()
 {
     QObject::connect(
-        m_library, &MusicLibrary::tracksMetadataChanged, this, [this]() { QDialog::accept(); },
-        Qt::SingleShotConnection);
+        m_library, &MusicLibrary::tracksMetadataChanged, this, [this] { QDialog::accept(); }, Qt::SingleShotConnection);
 
     m_status->setText(tr("Writing to file tags…"));
     m_buttonBox->button(QDialogButtonBox::Ok)->setEnabled(false);
@@ -134,7 +133,7 @@ void RGScanResults::accept()
 
     const auto request = m_library->writeTrackMetadata(tracksToWrite);
     QObject::connect(
-        m_buttonBox, &QDialogButtonBox::rejected, this, [request]() { request.cancel(); }, Qt::SingleShotConnection);
+        m_buttonBox, &QDialogButtonBox::rejected, this, [request] { request.cancel(); }, Qt::SingleShotConnection);
 }
 
 QSize RGScanResults::sizeHint() const

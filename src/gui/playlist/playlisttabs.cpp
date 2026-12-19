@@ -134,7 +134,7 @@ PlaylistTabs::PlaylistTabs(ActionManager* actionManager, WidgetProvider* widgetP
 
     m_savePlaylistAction->setStatusTip(tr("Save the selected playlist to the specified file"));
     m_savePlaylistCmd->setAttribute(ProxyAction::UpdateText);
-    QObject::connect(m_savePlaylistAction, &QAction::triggered, this, [this]() {
+    QObject::connect(m_savePlaylistAction, &QAction::triggered, this, [this] {
         const UId playlistId
             = m_contextMenuPlaylist.isValid() ? m_contextMenuPlaylist : m_playlistController->currentPlaylistId();
         if(playlistId.isValid()) {
@@ -561,21 +561,21 @@ void PlaylistTabs::contextMenuEvent(QContextMenuEvent* event)
     QObject::connect(menu, &QMenu::aboutToHide, tabBar, &EditableTabBar::clearHoverState);
 
     auto* createPlaylist = new QAction(tr("Add new playlist"), menu);
-    QObject::connect(createPlaylist, &QAction::triggered, this, [this]() {
+    QObject::connect(createPlaylist, &QAction::triggered, this, [this] {
         if(auto* playlist = m_playlistHandler->createEmptyPlaylist()) {
             m_playlistController->changeCurrentPlaylist(playlist);
         }
     });
 
     auto* createAutoPlaylist = new QAction(tr("Add new autoplaylist"), menu);
-    QObject::connect(createAutoPlaylist, &QAction::triggered, this, [this]() { Q_EMIT newAutoPlaylistRequested(); });
+    QObject::connect(createAutoPlaylist, &QAction::triggered, this, [this] { Q_EMIT newAutoPlaylistRequested(); });
 
     const auto id         = tabBar->tabData(index).value<UId>();
     auto* playlist        = m_playlistHandler->playlistById(id);
     m_contextMenuPlaylist = playlist ? id : UId{};
     m_savePlaylistAction->setEnabled(playlist && playlist->trackCount() > 0);
 
-    QObject::connect(menu, &QObject::destroyed, this, [this]() {
+    QObject::connect(menu, &QObject::destroyed, this, [this] {
         m_contextMenuPlaylist = {};
         const auto* current   = m_playlistController->currentPlaylist();
         m_savePlaylistAction->setEnabled(current && current->trackCount() > 0);
@@ -587,7 +587,7 @@ void PlaylistTabs::contextMenuEvent(QContextMenuEvent* event)
         if(playlist->isAutoPlaylist()) {
             auto* editAutoPlaylist = new QAction(tr("Edit autoplaylist"), menu);
             QObject::connect(editAutoPlaylist, &QAction::triggered, this,
-                             [this, playlistId = playlist->id()]() { Q_EMIT editAutoPlaylistRequested(playlistId); });
+                             [this, playlistId = playlist->id()] { Q_EMIT editAutoPlaylistRequested(playlistId); });
             menu->addAction(editAutoPlaylist);
         }
 
@@ -611,7 +611,7 @@ void PlaylistTabs::contextMenuEvent(QContextMenuEvent* event)
         const auto presets = m_playlistController->presetRegistry()->items();
         for(const auto& preset : presets) {
             auto* action = presetsMenu->addAction(preset.name);
-            QObject::connect(action, &QAction::triggered, this, [this, presetId = preset.id, id]() {
+            QObject::connect(action, &QAction::triggered, this, [this, presetId = preset.id, id] {
                 m_playlistController->applyPresetToPlaylists(presetId, {id});
             });
         }
@@ -629,7 +629,7 @@ void PlaylistTabs::contextMenuEvent(QContextMenuEvent* event)
             const UId removedPlaylistId = removedPlaylist->id();
             auto* restoreAction         = new QAction(removedPlaylist->name(), restoreMenu);
             QObject::connect(restoreAction, &QAction::triggered, this,
-                             [this, removedPlaylistId]() { m_playlistHandler->restorePlaylist(removedPlaylistId); });
+                             [this, removedPlaylistId] { m_playlistHandler->restorePlaylist(removedPlaylistId); });
             restoreMenu->addAction(restoreAction);
         }
 
@@ -641,13 +641,12 @@ void PlaylistTabs::contextMenuEvent(QContextMenuEvent* event)
 
         auto* moveLeft = new QAction(tr("Move left"), menu);
         moveLeft->setEnabled(index > 0);
-        QObject::connect(moveLeft, &QAction::triggered, m_tabs,
-                         [tabBar, index]() { tabBar->moveTab(index, index - 1); });
+        QObject::connect(moveLeft, &QAction::triggered, m_tabs, [tabBar, index] { tabBar->moveTab(index, index - 1); });
 
         auto* moveRight = new QAction(tr("Move right"), menu);
         moveRight->setEnabled(index < m_tabs->count() - 1);
         QObject::connect(moveRight, &QAction::triggered, m_tabs,
-                         [tabBar, index]() { tabBar->moveTab(index, index + 1); });
+                         [tabBar, index] { tabBar->moveTab(index, index + 1); });
 
         menu->addAction(moveLeft);
         menu->addAction(moveRight);
@@ -665,7 +664,7 @@ void PlaylistTabs::contextMenuEvent(QContextMenuEvent* event)
             auto* removeAction
                 = new QAction(playlist->isAutoPlaylist() ? tr("Remove autoplaylist") : tr("Remove playlist"), menu);
             QObject::connect(removeAction, &QAction::triggered, this,
-                             [this, id]() { m_playlistController->removePlaylist(id, this); });
+                             [this, id] { m_playlistController->removePlaylist(id, this); });
 
             menu->addAction(removeAction);
         }
@@ -709,7 +708,7 @@ void PlaylistTabs::contextMenuEvent(QContextMenuEvent* event)
                   action->setCheckable(true);
                   action->setChecked(position == tabPosition);
                   positionGroup->addAction(action);
-                  QObject::connect(action, &QAction::triggered, this, [this, tabPosition]() {
+                  QObject::connect(action, &QAction::triggered, this, [this, tabPosition] {
                       auto config     = m_config;
                       config.position = tabPosition;
                       applyConfig(config);
@@ -867,7 +866,7 @@ void PlaylistTabs::setupConnections()
     QObject::connect(m_tabs, &SingleTabbedWidget::tabBarClicked, this, [this](int index) { tabChanged(index); });
     QObject::connect(m_tabs, &SingleTabbedWidget::tabMoved, this, [this](int from, int to) { tabMoved(from, to); });
     QObject::connect(m_playlistController, &PlaylistController::playlistsLoaded, this,
-                     [this]() { playlistChanged(nullptr, m_playlistController->currentPlaylist()); });
+                     [this] { playlistChanged(nullptr, m_playlistController->currentPlaylist()); });
     QObject::connect(m_playlistController, &PlaylistController::currentPlaylistChanged, this,
                      &PlaylistTabs::playlistChanged);
     QObject::connect(m_playlistController->playerController(), &PlayerController::playStateChanged, this,

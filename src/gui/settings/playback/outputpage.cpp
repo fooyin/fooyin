@@ -166,7 +166,7 @@ OutputPageWidget::OutputPageWidget(EngineController* engine, SettingsManager* se
     mainLayout->setColumnStretch(1, 1);
     mainLayout->setRowStretch(mainLayout->rowCount(), 1);
 
-    const auto syncWatermarkRatioBounds = [this]() {
+    const auto syncWatermarkRatioBounds = [this] {
         const int lowRatio  = m_decodeLowWatermark->value();
         const int highRatio = m_decodeHighWatermark->value();
         if(lowRatio > highRatio) {
@@ -174,7 +174,7 @@ OutputPageWidget::OutputPageWidget(EngineController* engine, SettingsManager* se
         }
     };
 
-    const auto updateWatermarkHint = [this]() {
+    const auto updateWatermarkHint = [this] {
         const int bufferMs = m_bufferSize->value();
         const int lowPct   = m_decodeLowWatermark->value();
         const int highPct  = m_decodeHighWatermark->value();
@@ -185,18 +185,18 @@ OutputPageWidget::OutputPageWidget(EngineController* engine, SettingsManager* se
     };
 
     QObject::connect(m_outputBox, &QComboBox::currentTextChanged, this, &OutputPageWidget::setupDevices);
-    QObject::connect(m_bufferSize, &QSpinBox::valueChanged, this, [updateWatermarkHint]() { updateWatermarkHint(); });
+    QObject::connect(m_bufferSize, &QSpinBox::valueChanged, this, [updateWatermarkHint] { updateWatermarkHint(); });
     QObject::connect(m_decodeLowWatermark, &QSpinBox::valueChanged, this,
-                     [syncWatermarkRatioBounds]() { syncWatermarkRatioBounds(); });
+                     [syncWatermarkRatioBounds] { syncWatermarkRatioBounds(); });
     QObject::connect(m_decodeHighWatermark, &QSpinBox::valueChanged, this, [this](const int value) {
         if(value < m_decodeLowWatermark->value()) {
             m_decodeLowWatermark->setValue(value);
         }
     });
     QObject::connect(m_decodeLowWatermark, &QSpinBox::valueChanged, this,
-                     [updateWatermarkHint]() { updateWatermarkHint(); });
+                     [updateWatermarkHint] { updateWatermarkHint(); });
     QObject::connect(m_decodeHighWatermark, &QSpinBox::valueChanged, this,
-                     [updateWatermarkHint]() { updateWatermarkHint(); });
+                     [updateWatermarkHint] { updateWatermarkHint(); });
 
     m_settings->subscribe<Settings::Core::Internal::EngineFading>(this, &OutputPageWidget::refreshBufferConstraints);
     m_settings->subscribe<Settings::Core::Internal::FadingValues>(this, &OutputPageWidget::refreshBufferConstraints);

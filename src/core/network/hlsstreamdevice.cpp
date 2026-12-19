@@ -456,7 +456,7 @@ void HlsRequestScheduler::schedulePlaylistRefresh() const
         delayMs                            = std::max(500, m_state->playlist.targetDurationMs / 2);
     }
 
-    QTimer::singleShot(delayMs, m_network, [scheduler = *this]() {
+    QTimer::singleShot(delayMs, m_network, [scheduler = *this] {
         {
             const std::scoped_lock lock{scheduler.m_state->mutex};
             scheduler.m_state->playlist.refreshScheduled = false;
@@ -474,7 +474,7 @@ void HlsRequestScheduler::startRequest(const QUrl& url, HlsStreamDeviceState::Re
         return;
     }
 
-    auto run = [scheduler = *this, url, kind]() {
+    auto run = [scheduler = *this, url, kind] {
         if(!scheduler.m_network) {
             return;
         }
@@ -499,14 +499,14 @@ void HlsRequestScheduler::startRequest(const QUrl& url, HlsStreamDeviceState::Re
             }
         }
 
-        QObject::connect(reply, &QIODevice::readyRead, reply, [state = scheduler.m_state, reply]() {
+        QObject::connect(reply, &QIODevice::readyRead, reply, [state = scheduler.m_state, reply] {
             {
                 const std::scoped_lock lock{state->mutex};
                 appendSegmentData(*state, reply);
             }
             state->ready.notify_all();
         });
-        QObject::connect(reply, &QNetworkReply::finished, reply, [scheduler, reply]() {
+        QObject::connect(reply, &QNetworkReply::finished, reply, [scheduler, reply] {
             QByteArray playlistData;
             HlsStreamDeviceState::ReplyKind replyKind{HlsStreamDeviceState::ReplyKind::None};
             bool startNextSegment{false};
@@ -687,7 +687,7 @@ void HlsStreamDevice::close()
     m_state->ready.notify_all();
 
     if(reply) {
-        auto stopRequest = [reply]() {
+        auto stopRequest = [reply] {
             reply->abort();
             reply->deleteLater();
         };
@@ -712,7 +712,7 @@ qint64 HlsStreamDevice::readData(char* data, qint64 maxSize)
     std::unique_lock lock{m_state->mutex};
 
     const std::stop_token cancellationToken = m_state->readCancellationToken;
-    const auto hasReadableState             = [state = m_state, cancellationToken]() {
+    const auto hasReadableState             = [state = m_state, cancellationToken] {
         return cancellationToken.stop_requested() || !state->streamBuffer.data.isEmpty() || state->finished
             || state->aborted || !state->error.isEmpty();
     };
@@ -764,7 +764,7 @@ qint64 HlsStreamDevice::readData(char* data, qint64 maxSize)
     lock.unlock();
 
     if(shouldPullActiveReply) {
-        QMetaObject::invokeMethod(reply, [state = m_state, reply]() {
+        QMetaObject::invokeMethod(reply, [state = m_state, reply] {
             {
                 const std::scoped_lock appendLock{state->mutex};
                 appendSegmentData(*state, reply);

@@ -89,7 +89,7 @@ ArtworkProperties::ArtworkProperties(AudioLoader* loader, MusicLibrary* library,
     int row{0};
     for(ArtworkRow* artworkRow : m_rows) {
         artworkLayout->addWidget(artworkRow, row++, 0);
-        QObject::connect(artworkRow, &ArtworkRow::requestView, this, [this, artworkRow]() {
+        QObject::connect(artworkRow, &ArtworkRow::requestView, this, [this, artworkRow] {
             const Track track = m_tracks.empty() ? Track{} : m_tracks.front();
             Utils::asyncExec([imageData = artworkRow->image()] {
                 return QImage::fromData(imageData);
@@ -100,14 +100,14 @@ ArtworkProperties::ArtworkProperties(AudioLoader* loader, MusicLibrary* library,
                 }
             });
         });
-        QObject::connect(artworkRow, &ArtworkRow::requestExtract, this, [this, artworkRow]() {
+        QObject::connect(artworkRow, &ArtworkRow::requestExtract, this, [this, artworkRow] {
             const ArtworkResult artwork{.mimeType = artworkRow->mimeType(), .image = artworkRow->image()};
             const auto summary = ArtworkExporter::extractTracks(m_tracks, artworkRow->type(), artwork);
             if(const QString status = exportStatusMessage(summary.written, summary.failed, true); !status.isEmpty()) {
                 StatusEvent::post(status);
             }
         });
-        QObject::connect(artworkRow, &ArtworkRow::requestExtractAs, this, [this, artworkRow]() {
+        QObject::connect(artworkRow, &ArtworkRow::requestExtractAs, this, [this, artworkRow] {
             const ArtworkResult artwork{.mimeType = artworkRow->mimeType(), .image = artworkRow->image()};
             const Track track = m_tracks.empty() ? Track{} : m_tracks.front();
             if(const QString path = ArtworkExporter::extractArtworkAs(track, artworkRow->type(), artwork, this);
@@ -139,7 +139,7 @@ void ArtworkProperties::loadTrackArtwork()
     constexpr std::array coverTypes = {Track::Cover::Front, Track::Cover::Back, Track::Cover::Artist};
 
     const auto processTracks = [tracks = m_tracks, loader = m_audioLoader,
-                                pendingCoverProvider = m_pendingCoverProvider, cancel = m_cancelLoading, coverTypes]() {
+                                pendingCoverProvider = m_pendingCoverProvider, cancel = m_cancelLoading, coverTypes] {
         auto result = std::make_shared<ArtworkLoadResult>();
 
         for(size_t i{0}; i < coverTypes.size(); ++i) {
@@ -200,7 +200,7 @@ void ArtworkProperties::loadTrackArtwork()
 
     const int trackCount = static_cast<int>(m_tracks.size());
 
-    const auto finishLoading = [this, trackCount]() {
+    const auto finishLoading = [this, trackCount] {
         const auto result = m_watcher->result();
         if(!result || result->cancelled || m_cancelLoading->load()) {
             return;

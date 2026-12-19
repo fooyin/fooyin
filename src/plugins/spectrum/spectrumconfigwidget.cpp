@@ -366,7 +366,7 @@ SpectrumConfigDialog::SpectrumConfigDialog(SpectrumWidget* spectrum, QWidget* pa
     addGridRow(analysisLayout, row, tr("Pitch (A4)") + ":"_L1, m_pitchHz, this);
     addGridRow(analysisLayout, row, tr("Transpose") + ":"_L1, m_transpose, this);
 
-    const auto updateScaleControls = [this, scaleStack]() {
+    const auto updateScaleControls = [this, scaleStack] {
         const auto mode  = static_cast<LabelMode>(m_labelMode->currentData().toInt());
         const bool notes = mode == LabelMode::Notes;
         scaleStack->setCurrentIndex(notes ? 1 : 0);
@@ -379,7 +379,7 @@ SpectrumConfigDialog::SpectrumConfigDialog(SpectrumWidget* spectrum, QWidget* pa
 
     QObject::connect(m_labelMode, &QComboBox::currentIndexChanged, this, updateScaleControls);
 
-    const auto updateFftControls = [this, fftSizeLabel, fftDurationLabel]() {
+    const auto updateFftControls = [this, fftSizeLabel, fftDurationLabel] {
         const auto mode     = static_cast<FftSizingMode>(m_fftSizingMode->currentData().toInt());
         const bool duration = mode == FftSizingMode::Duration;
         fftSizeLabel->setVisible(!duration);

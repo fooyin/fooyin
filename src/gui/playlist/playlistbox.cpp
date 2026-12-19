@@ -99,7 +99,7 @@ PlaylistBox::PlaylistBox(ActionManager* actionManager, PlaylistController* playl
     m_playlistBox->setContextMenuPolicy(Qt::CustomContextMenu);
     QObject::connect(m_playlistBox, &QWidget::customContextMenuRequested, this, &PlaylistBox::showContextMenu);
     QObject::connect(m_playlistController, &PlaylistController::playlistsLoaded, this,
-                     [this]() { currentPlaylistChanged(m_playlistController->currentPlaylist()); });
+                     [this] { currentPlaylistChanged(m_playlistController->currentPlaylist()); });
     QObject::connect(
         m_playlistController, &PlaylistController::currentPlaylistChanged, this,
         [this](const Playlist* /*prevPlaylist*/, const Playlist* playlist) { currentPlaylistChanged(playlist); });
@@ -112,7 +112,7 @@ PlaylistBox::PlaylistBox(ActionManager* actionManager, PlaylistController* playl
     QObject::connect(m_playlistHandler, &PlaylistHandler::activePlaylistChanged, this,
                      [this](Playlist*) { refreshPlaylistIcons(); });
     QObject::connect(m_playlistController->playerController(), &PlayerController::playStateChanged, this,
-                     [this]() { refreshPlaylistIcons(); });
+                     [this] { refreshPlaylistIcons(); });
     QObject::connect(m_playlistController, &PlaylistController::currentPlaylistChanged, this,
                      [this](const Playlist*, const Playlist*) { updateActionState(); });
 
@@ -269,7 +269,7 @@ void PlaylistBox::setupActions()
 
     m_newPlaylistAction->setStatusTip(tr("Create a new empty playlist"));
     m_newPlaylistAction->setShortcutVisibleInContextMenu(true);
-    QObject::connect(m_newPlaylistAction, &QAction::triggered, this, [this]() {
+    QObject::connect(m_newPlaylistAction, &QAction::triggered, this, [this] {
         closeRenameEditor();
 
         if(auto* playlist = m_playlistHandler->createEmptyPlaylist()) {
@@ -279,7 +279,7 @@ void PlaylistBox::setupActions()
 
     m_newAutoPlaylistAction->setStatusTip(tr("Create a new autoplaylist"));
     m_newAutoPlaylistCmd->setCategories(switcherCategory);
-    QObject::connect(m_newAutoPlaylistAction, &QAction::triggered, this, [this]() {
+    QObject::connect(m_newAutoPlaylistAction, &QAction::triggered, this, [this] {
         closeRenameEditor();
         Q_EMIT newAutoPlaylistRequested();
     });
@@ -321,7 +321,7 @@ void PlaylistBox::showContextMenu(const QPoint& pos)
             const UId removedPlaylistId = removedPlaylist->id();
             auto* restoreAction         = new QAction(removedPlaylist->name(), restoreMenu);
             QObject::connect(restoreAction, &QAction::triggered, this,
-                             [this, removedPlaylistId]() { m_playlistHandler->restorePlaylist(removedPlaylistId); });
+                             [this, removedPlaylistId] { m_playlistHandler->restorePlaylist(removedPlaylistId); });
             restoreMenu->addAction(restoreAction);
         }
 
@@ -350,7 +350,7 @@ void PlaylistBox::showContextMenu(const QPoint& pos)
         const auto presets = m_playlistController->presetRegistry()->items();
         for(const auto& preset : presets) {
             auto* action = presetsMenu->addAction(preset.name);
-            QObject::connect(action, &QAction::triggered, this, [this, presetId = preset.id, id = playlist->id()]() {
+            QObject::connect(action, &QAction::triggered, this, [this, presetId = preset.id, id = playlist->id()] {
                 m_playlistController->applyPresetToPlaylists(presetId, {id});
             });
         }
@@ -394,7 +394,7 @@ void PlaylistBox::showRenameEditor()
     m_lineEdit->setGeometry(m_playlistBox->geometry());
 
     QObject::connect(m_lineEdit, &PopupLineEdit::editingCancelled, this, &PlaylistBox::cancelRenameEditor);
-    QObject::connect(m_lineEdit, &QLineEdit::editingFinished, this, [this, playlistId = playlist->id()]() {
+    QObject::connect(m_lineEdit, &QLineEdit::editingFinished, this, [this, playlistId = playlist->id()] {
         if(!m_lineEdit) {
             return;
         }

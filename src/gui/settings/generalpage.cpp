@@ -128,7 +128,7 @@ GeneralPageWidget::GeneralPageWidget(SettingsManager* settings)
         auto* openState = new QPushButton(tr("Open State Folder"), this);
         dirGroupLayout->addWidget(openState, row, 1);
         QObject::connect(openState, &QPushButton::clicked, this,
-                         []() { Utils::File::openDirectory(Utils::statePath()); });
+                         [] { Utils::File::openDirectory(Utils::statePath()); });
     }
 
     auto* mainLayout = new QGridLayout(this);
@@ -153,10 +153,9 @@ GeneralPageWidget::GeneralPageWidget(SettingsManager* settings)
     addStartupBehaviour(tr("Remember from last run"), MainWindow::StartPrev);
 
     QObject::connect(m_showTray, &QCheckBox::toggled, m_minimiseToTray, &QWidget::setEnabled);
-    QObject::connect(openConfig, &QPushButton::clicked, this,
-                     []() { Utils::File::openDirectory(Utils::configPath()); });
-    QObject::connect(openShare, &QPushButton::clicked, this, []() { Utils::File::openDirectory(Utils::sharePath()); });
-    QObject::connect(openCache, &QPushButton::clicked, this, []() { Utils::File::openDirectory(Utils::cachePath()); });
+    QObject::connect(openConfig, &QPushButton::clicked, this, [] { Utils::File::openDirectory(Utils::configPath()); });
+    QObject::connect(openShare, &QPushButton::clicked, this, [] { Utils::File::openDirectory(Utils::sharePath()); });
+    QObject::connect(openCache, &QPushButton::clicked, this, [] { Utils::File::openDirectory(Utils::cachePath()); });
 }
 
 void GeneralPageWidget::load()

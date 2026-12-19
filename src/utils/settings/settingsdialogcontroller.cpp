@@ -153,7 +153,7 @@ void SettingsDialogController::openAtPage(const Id& page)
     settingsDialog->setSearchBarPosition(p->searchBarPosition);
     p->dialog = settingsDialog;
 
-    QObject::connect(settingsDialog, &QDialog::finished, this, [this, settingsDialog]() {
+    QObject::connect(settingsDialog, &QDialog::finished, this, [this, settingsDialog] {
         p->updatePageStates();
         p->geometry           = settingsDialog->saveGeometry();
         p->size               = settingsDialog->size();
@@ -163,8 +163,7 @@ void SettingsDialogController::openAtPage(const Id& page)
         Q_EMIT closing();
         settingsDialog->deleteLater();
     });
-    QObject::connect(settingsDialog, &SettingsDialog::resettingAll, this,
-                     [this]() { p->settings->resetAllSettings(); });
+    QObject::connect(settingsDialog, &SettingsDialog::resettingAll, this, [this] { p->settings->resetAllSettings(); });
     QObject::connect(settingsDialog, &SettingsDialog::applied, p->settings, &SettingsManager::storeSettings);
 
     if(!p->geometry.isEmpty()) {

@@ -116,7 +116,7 @@ ScriptEditorTextEdit::ScriptEditorTextEdit(QWidget* parent)
     QObject::connect(this, &QPlainTextEdit::cursorPositionChanged, this,
                      &ScriptEditorTextEdit::queueFunctionHintUpdate);
     QObject::connect(this, &QPlainTextEdit::textChanged, this, &ScriptEditorTextEdit::queueFunctionHintUpdate);
-    QObject::connect(this, &QPlainTextEdit::updateRequest, this, [this]() {
+    QObject::connect(this, &QPlainTextEdit::updateRequest, this, [this] {
         if(m_functionHint->isVisible()) {
             positionFunctionHint();
         }

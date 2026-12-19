@@ -175,7 +175,7 @@ void LibraryScanner::scanTracks(const TrackList& tracks, const bool onlyModified
 
     m_progressOnlyModified = onlyModified;
 
-    const auto shouldContinue = [this, token]() {
+    const auto shouldContinue = [this, token] {
         return mayRun(token);
     };
 

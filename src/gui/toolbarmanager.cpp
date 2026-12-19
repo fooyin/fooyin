@@ -119,7 +119,7 @@ ToolbarManager::ToolbarManager(QMainWindow* window, QMenuBar* menuBar, ActionMan
     m_settings->subscribe<Settings::Gui::LayoutEditing>(this, [this](bool editing) { setEditing(editing); });
     m_settings->subscribe<Settings::Gui::MenuBarMovable>(this, [this](bool movable) { setMenuInToolbar(movable); });
     m_settings->subscribe<Settings::Gui::ToolbarsLocked>(this, [this](bool locked) { setToolbarsLocked(locked); });
-    m_settings->subscribe<Settings::Gui::ResolvedAppStyle>(this, [this]() {
+    m_settings->subscribe<Settings::Gui::ResolvedAppStyle>(this, [this] {
         for(const auto& entry : m_toolbars) {
             if(entry.toolbar) {
                 updateToolbarPalette(entry.toolbar);
@@ -288,7 +288,7 @@ bool ToolbarManager::eventFilter(QObject* watched, QEvent* event)
         if(auto* toolbar = qobject_cast<QToolBar*>(watched); toolbar && entryFor(toolbar)) {
             QMetaObject::invokeMethod(
                 this,
-                [this, toolbar = QPointer{toolbar}]() {
+                [this, toolbar = QPointer{toolbar}] {
                     if(toolbar) {
                         updateToolbarPalette(toolbar);
                     }

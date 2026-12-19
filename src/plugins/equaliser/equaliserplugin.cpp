@@ -26,7 +26,7 @@ namespace Fooyin::Equaliser {
 std::vector<DspNode::Entry> EqualiserPlugin::dspCreators() const
 {
     auto dsp = std::make_unique<EqualiserDsp>();
-    return {{.id = dsp->id(), .name = dsp->name(), .factory = []() { return std::make_unique<EqualiserDsp>(); }}};
+    return {{.id = dsp->id(), .name = dsp->name(), .factory = [] { return std::make_unique<EqualiserDsp>(); }}};
 }
 
 std::vector<std::unique_ptr<DspSettingsProvider>> EqualiserPlugin::settingsProviders() const

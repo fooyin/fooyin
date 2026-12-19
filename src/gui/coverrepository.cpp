@@ -727,7 +727,7 @@ CoverRepositoryPrivate::CoverRepositoryPrivate(CoverRepository* self, std::share
         m_thumbnailGroupScript = std::move(script);
         m_noCoverKeys.clear();
     });
-    m_settings->subscribe<Settings::Gui::IconTheme>(m_self, [this]() {
+    m_settings->subscribe<Settings::Gui::IconTheme>(m_self, [this] {
         clearPlaceholderCache();
         Q_EMIT m_self->placeholderChanged();
     });
@@ -903,7 +903,7 @@ QFuture<QPixmap> CoverRepositoryPrivate::requestPixmap(const CoverRequestKey& re
     m_pendingPixmapRequests.emplace(requestKey, std::move(pendingRequest));
 
     if(loader.isThumb) {
-        auto cachedResult = QtConcurrent::run(&m_thumbnailCachePool, [loader = request.loader]() {
+        auto cachedResult = QtConcurrent::run(&m_thumbnailCachePool, [loader = request.loader] {
             CoverLoader result{loader};
             result.cover = loadCachedThumbnail(loader);
             return result;
@@ -983,7 +983,7 @@ void CoverRepositoryPrivate::finishActivePixmapRequest(const CoverRequestKey& re
 void CoverRepositoryPrivate::finishPixmapRequestFromLocalLoad(const CoverRequestKey& requestKey,
                                                               const CoverLoader& loader)
 {
-    auto loaderResult = Utils::asyncExec([loader]() -> CoverLoader {
+    auto loaderResult = Utils::asyncExec([loader] -> CoverLoader {
         auto result = loadCoverImage(loader);
         return result;
     });
@@ -1044,7 +1044,7 @@ void CoverRepositoryPrivate::requestFallbackRemoteArtwork(const CoverRequestKey&
     CoverLoader primary{loader};
     primary.fallbackType.reset();
 
-    auto loaderResult = Utils::asyncExec([primary]() -> CoverLoader { return loadCoverImage(primary); });
+    auto loaderResult = Utils::asyncExec([primary] -> CoverLoader { return loadCoverImage(primary); });
     loaderResult.then(m_self, [this, requestKey, loader, fallback](const CoverLoader& result) {
         if(!result.cover.isNull()) {
             finishActivePixmapRequest(requestKey, result);
@@ -1249,7 +1249,7 @@ QFuture<bool> CoverRepositoryPrivate::hasCover(const QString& key, const Track& 
     loader.paths            = m_paths;
     applyCoverFallback(loader);
 
-    auto loaderResult = Utils::asyncExec([loader]() -> bool {
+    auto loaderResult = Utils::asyncExec([loader] -> bool {
         const bool result = hasCoverImage(loader);
         return result;
     });
@@ -1577,7 +1577,7 @@ void CoverRepository::setVisibleThumbnailKeys(QObject* owner, const std::set<QSt
         const bool knownOwner = p->m_visibleThumbnailKeys.contains(owner);
         p->m_visibleThumbnailKeys.insert_or_assign(owner, keys);
         if(!knownOwner) {
-            QObject::connect(owner, &QObject::destroyed, this, [this, owner]() {
+            QObject::connect(owner, &QObject::destroyed, this, [this, owner] {
                 p->m_visibleThumbnailKeys.erase(owner);
                 p->rebuildPinnedThumbnails();
             });

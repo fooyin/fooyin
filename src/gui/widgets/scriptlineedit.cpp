@@ -87,7 +87,7 @@ ScriptLineEdit::ScriptLineEdit(const QString& script, const Track& track, QWidge
 
     auto* openEditor = new QAction(tr("Open in script editor"), this);
     Gui::setThemeIcon(openEditor, Constants::Icons::ScriptEditor);
-    QObject::connect(openEditor, &QAction::triggered, this, [this, track]() {
+    QObject::connect(openEditor, &QAction::triggered, this, [this, track] {
         ScriptEditor::openEditor(
             text(),
             [this](const QString& editedScript) {
@@ -122,7 +122,7 @@ ScriptTextEdit::ScriptTextEdit(const QString& script, const Track& track, QWidge
     , p{std::make_unique<ScriptTextEditPrivate>(this)}
 {
     Gui::setThemeIcon(p->m_openEditor, Constants::Icons::ScriptEditor);
-    QObject::connect(p->m_openEditor, &QAction::triggered, this, [this, track]() {
+    QObject::connect(p->m_openEditor, &QAction::triggered, this, [this, track] {
         ScriptEditor::openEditor(
             text(),
             [this, track](const QString& editedScript) {
@@ -144,7 +144,7 @@ ScriptTextEdit::ScriptTextEdit(const QString& script, const Track& track, QWidge
     p->m_error->setToolTip(tr("Open in the Script Editor for details"));
     addToolAction(p->m_error, Qt::AlignRight);
     QObject::connect(p->m_error, &QAction::triggered, p->m_openEditor, &QAction::trigger);
-    QObject::connect(this, &QPlainTextEdit::textChanged, this, [this]() {
+    QObject::connect(this, &QPlainTextEdit::textChanged, this, [this] {
         p->m_evaluationError = false;
         p->m_timer.start(150, this);
     });
@@ -212,7 +212,7 @@ void ScriptTextEdit::addToolAction(QAction* action, Qt::Alignment alignment)
 
     button->setVisible(action->isVisible());
     QObject::connect(action, &QAction::visibleChanged, button,
-                     [action, button]() { button->setVisible(action->isVisible()); });
+                     [action, button] { button->setVisible(action->isVisible()); });
 }
 
 void ScriptTextEdit::addHint(const QString& hint)
@@ -223,7 +223,7 @@ void ScriptTextEdit::addHint(const QString& hint)
     button->setAutoRaise(true);
     button->setToolTip(hint);
     Gui::setThemeIcon(button, Constants::Icons::Information);
-    QObject::connect(button, &QToolButton::clicked, button, [button]() {
+    QObject::connect(button, &QToolButton::clicked, button, [button] {
         QToolTip::showText(button->mapToGlobal(QPoint{0, button->height()}), button->toolTip(), button);
     });
 

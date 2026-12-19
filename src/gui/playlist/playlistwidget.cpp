@@ -748,7 +748,7 @@ void PlaylistWidget::setAlternatingRowColors(bool enabled)
 
 void PlaylistWidget::selectAll()
 {
-    QMetaObject::invokeMethod(m_playlistView, [view = m_playlistView]() { view->selectAll(); }, Qt::QueuedConnection);
+    QMetaObject::invokeMethod(m_playlistView, [view = m_playlistView] { view->selectAll(); }, Qt::QueuedConnection);
 }
 
 void PlaylistWidget::handlePresetChanged(const PlaylistPreset& preset)
@@ -937,7 +937,7 @@ void PlaylistWidget::populateColumnsMenu(QMenu* columnsMenu)
 
     auto* moreSettings = new QAction(tr("More…"), columnsMenu);
     QObject::connect(moreSettings, &QAction::triggered, this,
-                     [this]() { m_settingsDialog->openAtPage(Constants::Page::PlaylistColumns); });
+                     [this] { m_settingsDialog->openAtPage(Constants::Page::PlaylistColumns); });
     columnsMenu->addSeparator();
     columnsMenu->addAction(moreSettings);
 }
@@ -1193,7 +1193,7 @@ PlaylistWidget::PlaylistWidget(ActionManager* actionManager, PlaylistInteractor*
     QObject::connect(m_searchController, &PlaylistSearchController::playCurrentRequested, this,
                      &PlaylistWidget::startPlayback);
     QObject::connect(m_searchController, &PlaylistSearchController::queueCurrentRequested, this,
-                     [this]() { m_session->queueSelectedTracks(sessionHost(), TrackAction::AddToQueue); });
+                     [this] { m_session->queueSelectedTracks(sessionHost(), TrackAction::AddToQueue); });
 
     if(!modeCaps.preview) {
         QObject::connect(m_playlistController->playlistHandler(), &PlaylistHandler::playlistItemEnsureVisible, this,
@@ -1378,7 +1378,7 @@ void PlaylistWidget::showHeaderMenu(const QPoint& pos)
         m_header->addHeaderAlignmentMenu(menu, globalPos);
 
         auto* resetAction = new QAction(tr("Reset columns to default"), menu);
-        QObject::connect(resetAction, &QAction::triggered, this, [this]() { resetColumnsToDefault(); });
+        QObject::connect(resetAction, &QAction::triggered, this, [this] { resetColumnsToDefault(); });
         menu->addAction(resetAction);
     }
 
@@ -1450,7 +1450,7 @@ void PlaylistWidget::addSingleModeAction(QMenu* parent)
     auto* columnModeAction = new QAction(tr("Single-column mode"), parent);
     columnModeAction->setCheckable(true);
     columnModeAction->setChecked(layoutState().singleMode);
-    QObject::connect(columnModeAction, &QAction::triggered, this, [this]() {
+    QObject::connect(columnModeAction, &QAction::triggered, this, [this] {
         setSingleMode(!layoutState().singleMode);
         saveRememberedLayout(m_playlistController->currentPlaylist());
     });
@@ -1478,7 +1478,7 @@ void PlaylistWidget::addPresetMenu(QMenu* parent)
                                                        : tr("Apply this preset and keep the current columns"));
         presetGroup->addAction(switchPreset);
 
-        QObject::connect(switchPreset, &QAction::triggered, this, [this, presetId = preset.id]() {
+        QObject::connect(switchPreset, &QAction::triggered, this, [this, presetId = preset.id] {
             if(const auto item = m_presetRegistry->itemById(presetId)) {
                 changePreset(item.value());
             }
@@ -1500,7 +1500,7 @@ void PlaylistWidget::addPresetMenu(QMenu* parent)
         if(current) {
             const int count = m_playlistController->presetPlaylistCount(current->id);
             update->setText(tr("Update ‘%1’ (%Ln playlist(s))", nullptr, count).arg(current->name));
-            QObject::connect(update, &QAction::triggered, this, [this]() {
+            QObject::connect(update, &QAction::triggered, this, [this] {
                 if(auto preset = m_presetRegistry->itemById(layoutState().currentPreset.id)) {
                     preset->columnLayout = captureColumnLayout();
                     m_presetRegistry->changeItem(preset.value());
@@ -1512,7 +1512,7 @@ void PlaylistWidget::addPresetMenu(QMenu* parent)
     auto* revert = presetsMenu->addAction(tr("Revert to saved preset"));
     revert->setEnabled(modified);
     revert->setStatusTip(tr("Discard local column changes and restore the assigned preset’s saved layout"));
-    QObject::connect(revert, &QAction::triggered, this, [this]() {
+    QObject::connect(revert, &QAction::triggered, this, [this] {
         if(const auto preset = m_presetRegistry->itemById(layoutState().currentPreset.id)) {
             changePreset(preset.value());
         }
@@ -1522,7 +1522,7 @@ void PlaylistWidget::addPresetMenu(QMenu* parent)
         auto* makeDefault = presetsMenu->addAction(tr("Use current layout as default"));
         makeDefault->setEnabled(current.has_value());
         makeDefault->setStatusTip(tr("Use the current preset and columns for playlists without their own layout"));
-        QObject::connect(makeDefault, &QAction::triggered, this, [this]() {
+        QObject::connect(makeDefault, &QAction::triggered, this, [this] {
             m_defaultLayoutState = captureLayoutState();
             m_settings->fileSet(PlaylistCurrentPreset, m_defaultLayoutState.currentPreset.id);
         });
@@ -1532,7 +1532,7 @@ void PlaylistWidget::addPresetMenu(QMenu* parent)
         auto* useDefault = presetsMenu->addAction(tr("Use default playlist layout"));
         useDefault->setStatusTip(
             tr("Clear this playlist’s preset assignment and local columns, then use the shared default"));
-        QObject::connect(useDefault, &QAction::triggered, this, [this, playlist]() {
+        QObject::connect(useDefault, &QAction::triggered, this, [this, playlist] {
             if(playlist != m_playlistController->currentPlaylist()) {
                 return;
             }
@@ -1549,7 +1549,7 @@ void PlaylistWidget::addPresetMenu(QMenu* parent)
         auto* moreSettings = new QAction(tr("Manage presets…"), presetsMenu);
         moreSettings->setStatusTip(tr("Open playlist preset settings to create, edit or remove presets"));
         QObject::connect(moreSettings, &QAction::triggered, this,
-                         [this]() { m_settingsDialog->openAtPage(Constants::Page::PlaylistPresets); });
+                         [this] { m_settingsDialog->openAtPage(Constants::Page::PlaylistPresets); });
 
         presetsMenu->addSeparator();
         presetsMenu->addAction(moreSettings);
@@ -2064,7 +2064,7 @@ void PlaylistWidget::handleBulkWriteRequested(const TrackList& tracks)
         m_playlistView->handleBulkWriteFinished();
     });
 
-    QObject::connect(dialog, &ElapsedProgressDialog::cancelled, dialog, [cancel = request.cancel]() {
+    QObject::connect(dialog, &ElapsedProgressDialog::cancelled, dialog, [cancel = request.cancel] {
         if(cancel) {
             cancel();
         }
@@ -2077,8 +2077,8 @@ void PlaylistWidget::setupConnections()
     QObject::connect(m_header, &QHeaderView::sectionResized, this, [this](int column, int /*oldSize*/, int newSize) { m_model->setPixmapColumnSize(column, newSize); });
     QObject::connect(m_header, &QHeaderView::sortIndicatorChanged, this, [this](int column, Qt::SortOrder order) { m_session->sortColumn(sessionHost(), column, order); });
     QObject::connect(m_header, &QHeaderView::customContextMenuRequested, this, &PlaylistWidget::showHeaderMenu);
-    QObject::connect(m_header, &AutoHeaderView::layoutEdited, this, [this]() { saveRememberedLayout(m_playlistController->currentPlaylist()); });
-    QObject::connect(m_playlistView->selectionModel(), &QItemSelectionModel::selectionChanged, this, [this]() {
+    QObject::connect(m_header, &AutoHeaderView::layoutEdited, this, [this] { saveRememberedLayout(m_playlistController->currentPlaylist()); });
+    QObject::connect(m_playlistView->selectionModel(), &QItemSelectionModel::selectionChanged, this, [this] {
         m_session->selectionChanged(sessionHost());
         updateSortActionState();
     });
@@ -2088,9 +2088,9 @@ void PlaylistWidget::setupConnections()
     QObject::connect(m_playlistView, &QAbstractItemView::doubleClicked, this, &PlaylistWidget::doubleClicked);
     QObject::connect(m_playlistView, &ExpandedTreeView::middleClicked, this, &PlaylistWidget::middleClicked);
     QObject::connect(m_model, &QAbstractItemModel::modelAboutToBeReset, m_playlistView, &PlaylistView::playlistAboutToBeReset);
-    QObject::connect(m_model, &QAbstractItemModel::modelAboutToBeReset, this, [this]() { m_coverProvider->clearVisibleThumbnailKeys(this); });
-    QObject::connect(m_model, &QAbstractItemModel::modelAboutToBeReset, this, [this]() { m_session->handleAboutToBeReset(sessionHost()); });
-    QObject::connect(m_model, &QAbstractItemModel::modelReset, this, [this]() {
+    QObject::connect(m_model, &QAbstractItemModel::modelAboutToBeReset, this, [this] { m_coverProvider->clearVisibleThumbnailKeys(this); });
+    QObject::connect(m_model, &QAbstractItemModel::modelAboutToBeReset, this, [this] { m_session->handleAboutToBeReset(sessionHost()); });
+    QObject::connect(m_model, &QAbstractItemModel::modelReset, this, [this] {
         // Artwork column widths determine group padding, so restore them before the scroll position
         if(m_pendingHeaderRestore) {
             restoreLayoutHeader();
@@ -2100,11 +2100,11 @@ void PlaylistWidget::setupConnections()
     QObject::connect(m_model, &PlaylistModel::loadingStateChanged, m_playlistView->viewport(), qOverload<>(&QWidget::update));
     QObject::connect(m_model, &PlaylistModel::loadingStateChanged, m_header->viewport(), qOverload<>(&QWidget::update));
     QObject::connect(m_model, &PlaylistModel::playlistLoaded, m_playlistView, &PlaylistView::playlistReset);
-    QObject::connect(m_model, &PlaylistModel::playlistLoaded, this, [this]() {
+    QObject::connect(m_model, &PlaylistModel::playlistLoaded, this, [this] {
         m_session->selectionChanged(sessionHost());
         updateSortActionState();
     });
-    QObject::connect(m_model, &PlaylistModel::playlistLoaded, m_playlistView->viewport(), [this]() {
+    QObject::connect(m_model, &PlaylistModel::playlistLoaded, m_playlistView->viewport(), [this] {
         m_playlistView->viewport()->update();
         updateVisibleCoverPins();
         m_session->handleDeferredFollowTrack(sessionHost());
@@ -2183,8 +2183,8 @@ void PlaylistWidget::setupConnections()
     m_session->setupConnections(sessionHost());
 
     m_settings->subscribe<Settings::Core::UseVariousForCompilations>(
-        this, [this]() { m_session->changePlaylist(sessionHost(), m_playlistController->currentPlaylist(), nullptr); });
-    m_settings->subscribe<PlaylistInlineTagEditing>(this, [this]() {
+        this, [this] { m_session->changePlaylist(sessionHost(), m_playlistController->currentPlaylist(), nullptr); });
+    m_settings->subscribe<PlaylistInlineTagEditing>(this, [this] {
         const Playlist* currentPlaylist = m_playlistController->currentPlaylist();
 
         const bool forceSortedAutoPlaylist
@@ -2197,7 +2197,7 @@ void PlaylistWidget::setupConnections()
 void PlaylistWidget::setupActions()
 {
     m_playAction->setStatusTip(tr("Start playback of the selected track"));
-    QObject::connect(m_playAction, &QAction::triggered, this, [this]() { startPlayback(); });
+    QObject::connect(m_playAction, &QAction::triggered, this, [this] { startPlayback(); });
 
     m_actionManager->addContextObject(m_playlistContext);
     Context actionContext = m_playlistContext->context();
@@ -2223,7 +2223,7 @@ void PlaylistWidget::setupActions()
         m_sortActions.get(), &SortActionHandler::sortPresetRequested, this,
         [this](const QString& script, SortScope scope) { m_session->sortTracks(sessionHost(), script, scope); });
     QObject::connect(m_sortActions.get(), &SortActionHandler::settingsRequested, this,
-                     [this]() { m_settingsDialog->openAtPage(Constants::Page::LibrarySorting); });
+                     [this] { m_settingsDialog->openAtPage(Constants::Page::LibrarySorting); });
 
     QObject::connect(m_sortRegistry, &RegistryBase::itemAdded, this, &PlaylistWidget::refreshSortActions);
     QObject::connect(m_sortRegistry, &RegistryBase::itemChanged, this, &PlaylistWidget::refreshSortActions);
@@ -2236,7 +2236,7 @@ void PlaylistWidget::setupActions()
     selectAllCmd->setCategories(editCategory);
     selectAllCmd->setDefaultShortcut(QKeySequence::SelectAll);
     editMenu->addAction(selectAllCmd);
-    QObject::connect(selectAllAction, &QAction::triggered, this, [this]() { selectAll(); });
+    QObject::connect(selectAllAction, &QAction::triggered, this, [this] { selectAll(); });
 }
 } // namespace Fooyin
 

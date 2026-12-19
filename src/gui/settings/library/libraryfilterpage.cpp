@@ -83,7 +83,7 @@ LibraryFilterPageWidget::LibraryFilterPageWidget(LibraryFilterRegistry* registry
     QObject::connect(m_filterList->selectionModel(), &QItemSelectionModel::selectionChanged, this,
                      &LibraryFilterPageWidget::updateButtonState);
     QObject::connect(m_model, &QAbstractItemModel::rowsMoved, this, &LibraryFilterPageWidget::updateButtonState);
-    QObject::connect(m_openEditor, &QToolButton::clicked, this, [this]() {
+    QObject::connect(m_openEditor, &QToolButton::clicked, this, [this] {
         const QModelIndexList selection = m_filterList->selectionModel()->selectedIndexes();
         if(selection.size() != 1 || selection.front().column() != 2) {
             return;

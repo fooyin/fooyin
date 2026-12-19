@@ -62,7 +62,7 @@ MessageBanner::MessageBanner(QWidget* parent)
     m_closeButton->setIcon(style()->standardIcon(QStyle::SP_DialogCloseButton));
     m_closeButton->setToolTip(tr("Dismiss"));
 
-    QObject::connect(m_closeButton, &QToolButton::clicked, this, [this]() {
+    QObject::connect(m_closeButton, &QToolButton::clicked, this, [this] {
         clear();
         Q_EMIT closed();
     });

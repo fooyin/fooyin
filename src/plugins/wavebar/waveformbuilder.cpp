@@ -94,7 +94,7 @@ void WaveformBuilder::generate(const Track& track, bool update)
     m_rescale = false;
 
     QMetaObject::invokeMethod(&m_generator, [worker = &m_generator, track, update, samples = m_samplesPerChannel,
-                                             generation = m_cache->generation(), token = m_generator.prepareWork()]() {
+                                             generation = m_cache->generation(), token = m_generator.prepareWork()] {
         worker->generate(track, samples, false, update, generation, token);
     });
 }
@@ -106,7 +106,7 @@ void WaveformBuilder::generateAndScale(const Track& track, bool update)
     m_rescale = true;
 
     QMetaObject::invokeMethod(&m_generator, [worker = &m_generator, track, update, samples = m_samplesPerChannel,
-                                             generation = m_cache->generation(), token = m_generator.prepareWork()]() {
+                                             generation = m_cache->generation(), token = m_generator.prepareWork()] {
         worker->generate(track, samples, true, update, generation, token);
     });
 }

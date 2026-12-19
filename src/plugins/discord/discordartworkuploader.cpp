@@ -118,7 +118,7 @@ void DiscordArtworkUploader::upload(const QByteArray& artwork, const Config& con
     const QPointer<QObject> callbackContext{context};
     QObject::connect(
         reply, &QNetworkReply::finished, this,
-        [this, reply, callbackContext, callback = std::move(callback), key, config, generation]() {
+        [this, reply, callbackContext, callback = std::move(callback), key, config, generation] {
             if(m_reply == reply) {
                 m_reply.clear();
             }

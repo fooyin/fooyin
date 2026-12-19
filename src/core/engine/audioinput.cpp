@@ -238,7 +238,7 @@ bool ArchiveReader::readEntries(const ReadEntryInfoCallback& readEntry, const St
             }
             keepReading = readEntry(entryData.info);
         },
-        [&keepReading, &stopRequested]() { return !keepReading || stopRequested(); });
+        [&keepReading, &stopRequested] { return !keepReading || stopRequested(); });
 
     return !keepReading || result;
 }

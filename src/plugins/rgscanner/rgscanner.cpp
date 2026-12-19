@@ -87,7 +87,7 @@ QStringList RGScanner::scannerNames()
 
 void RGScanner::calculatePerTrack(const TrackList& tracks)
 {
-    QMetaObject::invokeMethod(m_worker.get(), [this, tracks, token = m_worker->prepareWork()]() {
+    QMetaObject::invokeMethod(m_worker.get(), [this, tracks, token = m_worker->prepareWork()] {
         const FySettings settings;
         m_worker->calculatePerTrack(tracks, settings.value(TruePeakSetting, false).toBool(), token);
     });
@@ -95,7 +95,7 @@ void RGScanner::calculatePerTrack(const TrackList& tracks)
 
 void RGScanner::calculateAsAlbum(const TrackList& tracks)
 {
-    QMetaObject::invokeMethod(m_worker.get(), [this, tracks, token = m_worker->prepareWork()]() {
+    QMetaObject::invokeMethod(m_worker.get(), [this, tracks, token = m_worker->prepareWork()] {
         const FySettings settings;
         m_worker->calculateAsAlbum(tracks, settings.value(TruePeakSetting, false).toBool(), token);
     });
@@ -103,7 +103,7 @@ void RGScanner::calculateAsAlbum(const TrackList& tracks)
 
 void RGScanner::calculateByAlbumTags(const TrackList& tracks)
 {
-    QMetaObject::invokeMethod(m_worker.get(), [this, tracks, token = m_worker->prepareWork()]() {
+    QMetaObject::invokeMethod(m_worker.get(), [this, tracks, token = m_worker->prepareWork()] {
         const FySettings settings;
         m_worker->calculateByAlbumTags(
             tracks, settings.value(AlbumGroupScriptSetting, u"%albumartist% - %date% - %album%"_s).toString(),

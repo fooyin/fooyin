@@ -542,7 +542,7 @@ void SpectrogramWidget::contextMenuEvent(QContextMenuEvent* event)
         action->setActionGroup(channelsGroup);
         action->setCheckable(true);
         action->setChecked(m_config.channelMode == mode);
-        QObject::connect(action, &QAction::triggered, this, [this, mode]() {
+        QObject::connect(action, &QAction::triggered, this, [this, mode] {
             SpectrogramConfig config{m_config};
             config.channelMode = mode;
             applyConfig(config);
@@ -561,7 +561,7 @@ void SpectrogramWidget::contextMenuEvent(QContextMenuEvent* event)
         action->setActionGroup(styleGroup);
         action->setCheckable(true);
         action->setChecked(m_config.presentationMode == mode);
-        QObject::connect(action, &QAction::triggered, this, [this, mode]() {
+        QObject::connect(action, &QAction::triggered, this, [this, mode] {
             SpectrogramConfig config{m_config};
             config.presentationMode = mode;
             applyConfig(config);
@@ -579,7 +579,7 @@ void SpectrogramWidget::contextMenuEvent(QContextMenuEvent* event)
         action->setActionGroup(fftSizeGroup);
         action->setCheckable(true);
         action->setChecked(m_config.fftSize == fftSize);
-        QObject::connect(action, &QAction::triggered, this, [this, fftSize]() {
+        QObject::connect(action, &QAction::triggered, this, [this, fftSize] {
             SpectrogramConfig config{m_config};
             config.fftSize = fftSize;
             applyConfig(config);

@@ -67,7 +67,7 @@ Command* SortActionHandler::registerRandomiseAction(QAction* action, const QStri
     m_randomiseCmd->setCategories({tr("Edit"), tr("Sort")});
     m_randomiseCmd->setAttribute(ProxyAction::UpdateText);
     QObject::connect(action, &QAction::triggered, this,
-                     [this, action]() { Q_EMIT randomiseRequested(actionScope(action)); });
+                     [this, action] { Q_EMIT randomiseRequested(actionScope(action)); });
     return m_randomiseCmd;
 }
 
@@ -78,7 +78,7 @@ Command* SortActionHandler::registerReverseAction(QAction* action, const QString
     m_reverseCmd->setCategories({tr("Edit"), tr("Sort")});
     m_reverseCmd->setAttribute(ProxyAction::UpdateText);
     QObject::connect(action, &QAction::triggered, this,
-                     [this, action]() { Q_EMIT reverseRequested(actionScope(action)); });
+                     [this, action] { Q_EMIT reverseRequested(actionScope(action)); });
     return m_reverseCmd;
 }
 
@@ -102,7 +102,7 @@ void SortActionHandler::refreshPresetActions(const QString& statusTip)
         presetCmd->setCategories({tr("Edit"), tr("Sort")});
         presetCmd->setAttribute(ProxyAction::UpdateText);
 
-        QObject::connect(presetAction, &QAction::triggered, this, [this, presetAction, presetId = preset.id]() {
+        QObject::connect(presetAction, &QAction::triggered, this, [this, presetAction, presetId = preset.id] {
             if(const auto sortPreset = m_sortingRegistry->itemById(presetId)) {
                 Q_EMIT sortPresetRequested(sortPreset->script, actionScope(presetAction));
             }
@@ -122,8 +122,8 @@ void SortActionHandler::addSortMenu(QMenu* parent, bool disabled, SortScope scop
         return;
     }
 
-    QObject::connect(sortMenu, &QMenu::aboutToShow, this, [this, scope]() { m_scope = scope; });
-    QObject::connect(sortMenu, &QMenu::aboutToHide, this, [this]() { m_scope = SortScope::All; }, Qt::QueuedConnection);
+    QObject::connect(sortMenu, &QMenu::aboutToShow, this, [this, scope] { m_scope = scope; });
+    QObject::connect(sortMenu, &QMenu::aboutToHide, this, [this] { m_scope = SortScope::All; }, Qt::QueuedConnection);
 
     Utils::forwardMenuStatusTips(sortMenu);
 

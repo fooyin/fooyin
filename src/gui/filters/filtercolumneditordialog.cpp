@@ -82,7 +82,7 @@ FilterColumnEditorWidget::FilterColumnEditorWidget(FilterColumnRegistry* columnR
                      &FilterColumnEditorWidget::updateButtonState);
     QObject::connect(m_model, &QAbstractItemModel::modelReset, this, &FilterColumnEditorWidget::updateButtonState);
 
-    QObject::connect(m_openEditor, &QToolButton::clicked, this, [this]() {
+    QObject::connect(m_openEditor, &QToolButton::clicked, this, [this] {
         const auto selection = m_columnList->selectionModel()->selectedIndexes();
         if(selection.size() != 1 || selection.front().column() < 3 || selection.front().column() > 5) {
             return;
@@ -157,7 +157,7 @@ FilterColumnEditorDialog::FilterColumnEditorDialog(FilterColumnRegistry* columnR
                      &FilterColumnEditorWidget::apply);
     QObject::connect(buttons->button(QDialogButtonBox::StandardButton::Reset), &QPushButton::clicked, editor,
                      &FilterColumnEditorWidget::reset);
-    QObject::connect(buttons, &QDialogButtonBox::accepted, this, [this, editor]() {
+    QObject::connect(buttons, &QDialogButtonBox::accepted, this, [this, editor] {
         editor->apply();
         accept();
     });

@@ -138,7 +138,7 @@ CommandButton::CommandButton(ActionManager* actionManager, PlayerController* pla
     m_button->setContextMenuPolicy(Qt::CustomContextMenu);
     m_button->setFocusPolicy(Qt::NoFocus);
 
-    QObject::connect(m_button, &QAbstractButton::clicked, this, [this]() {
+    QObject::connect(m_button, &QAbstractButton::clicked, this, [this] {
         if(m_commandHandler->canExecute(m_config.commandId, m_config.target)) {
             const QPointer self{this};
             m_commandHandler->execute(m_config.commandId, m_config.target, m_button);
@@ -150,14 +150,14 @@ CommandButton::CommandButton(ActionManager* actionManager, PlayerController* pla
     QObject::connect(m_button, &QWidget::customContextMenuRequested, this,
                      [this](const QPoint& pos) { showContextMenu(m_button->mapToGlobal(pos)); });
 
-    QObject::connect(m_actionManager, &ActionManager::commandsChanged, this, [this]() {
+    QObject::connect(m_actionManager, &ActionManager::commandsChanged, this, [this] {
         rebindAction();
         updateButton();
     });
-    QObject::connect(m_actionManager, &ActionManager::contextChanged, this, [this]() { updateButton(); });
+    QObject::connect(m_actionManager, &ActionManager::contextChanged, this, [this] { updateButton(); });
 
-    QObject::connect(m_playerController, &PlayerController::currentTrackChanged, this, [this]() { updateButton(); });
-    QObject::connect(m_playerController, &PlayerController::currentTrackUpdated, this, [this]() { updateButton(); });
+    QObject::connect(m_playerController, &PlayerController::currentTrackChanged, this, [this] { updateButton(); });
+    QObject::connect(m_playerController, &PlayerController::currentTrackUpdated, this, [this] { updateButton(); });
 
     settings->subscribe<Settings::Gui::IconTheme>(this, &CommandButton::updateButton);
     settings->subscribe<Settings::Gui::ResolvedAppStyle>(this, &CommandButton::updateButton);
@@ -333,7 +333,7 @@ void CommandButton::rebindAction()
 
     m_boundCommand = m_actionManager->command(Id{resolved->id});
     if(m_boundCommand && m_boundCommand->action()) {
-        m_actionChangedConnection = QObject::connect(m_boundCommand->action(), &QAction::changed, this, [this]() {
+        m_actionChangedConnection = QObject::connect(m_boundCommand->action(), &QAction::changed, this, [this] {
             QMetaObject::invokeMethod(this, &CommandButton::updateButton, Qt::QueuedConnection);
         });
     }
@@ -415,7 +415,7 @@ QIcon CommandButton::customIcon(const QString& iconPath) const
 
 QIcon CommandButton::fallbackIcon(const QString& commandId) const
 {
-    const auto fallback = [this]() {
+    const auto fallback = [this] {
         return Gui::iconFromTheme(Constants::Icons::Command, palette());
     };
 

@@ -221,7 +221,7 @@ VuMeterWidgetPrivate::VuMeterWidgetPrivate(VuMeterWidget* self, VuMeterWidget::T
 
     QObject::connect(engine, &EngineController::engineStateChanged, m_self,
                      [this](Engine::PlaybackState state) { engineStateChanged(state); });
-    QObject::connect(engine, &EngineController::trackChanged, m_self, [this]() {
+    QObject::connect(engine, &EngineController::trackChanged, m_self, [this] {
         m_changingTrack = true;
         updateSize();
     });
@@ -833,7 +833,7 @@ VuMeterWidget::VuMeterWidget(Type type, EngineController* engine, PlayerControll
     QObject::connect(m_backgroundSource, &BackgroundImageSource::pixmapChanged, m_background,
                      &WidgetBackground::setPixmap);
 
-    auto updateThemeColours = [this]() {
+    auto updateThemeColours = [this] {
         p->m_colours = m_config.meterColours.canConvert<Colours>() ? m_config.meterColours.value<Colours>() : Colours{};
         p->createGradient();
         p->invalidateStaticLayer();
@@ -926,12 +926,12 @@ void VuMeterWidget::populateContextMenu(QMenu* menu)
     horizontal->setChecked(!p->m_autoOrientation && p->isHorizontal());
     vertical->setChecked(!p->m_autoOrientation && !p->isHorizontal());
 
-    QObject::connect(automatic, &QAction::triggered, this, [this]() {
+    QObject::connect(automatic, &QAction::triggered, this, [this] {
         p->m_autoOrientation = true;
         p->setOrientation(automaticOrientation());
     });
-    QObject::connect(horizontal, &QAction::triggered, this, [this]() { setOrientation(Qt::Horizontal); });
-    QObject::connect(vertical, &QAction::triggered, this, [this]() { setOrientation(Qt::Vertical); });
+    QObject::connect(horizontal, &QAction::triggered, this, [this] { setOrientation(Qt::Horizontal); });
+    QObject::connect(vertical, &QAction::triggered, this, [this] { setOrientation(Qt::Vertical); });
 
     menu->addAction(showPeaks);
     menu->addMenu(labelsMenu);

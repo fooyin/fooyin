@@ -333,7 +333,7 @@ void AutoHeaderView::setModel(QAbstractItemModel* model)
     QObject::connect(
         model, &QAbstractItemModel::columnsAboutToBeRemoved, this,
         [this](const QModelIndex& /*parent*/, int first, int last) { p->columnsAboutToBeRemoved(first, last); });
-    QObject::connect(model, &QAbstractItemModel::columnsRemoved, this, [this]() {
+    QObject::connect(model, &QAbstractItemModel::columnsRemoved, this, [this] {
         p->normaliseWidths();
         p->updateWidths();
     });
@@ -538,7 +538,7 @@ void AutoHeaderView::addHeaderContextMenu(QMenu* menu, const QPoint& pos)
     auto* toggleStretch = new QAction(tr("Auto-size sections"), menu);
     toggleStretch->setCheckable(true);
     toggleStretch->setChecked(p->m_stretchEnabled);
-    QObject::connect(toggleStretch, &QAction::triggered, this, [this]() {
+    QObject::connect(toggleStretch, &QAction::triggered, this, [this] {
         setStretchEnabled(!p->m_stretchEnabled);
         Q_EMIT layoutEdited();
     });
@@ -557,7 +557,7 @@ void AutoHeaderView::addHeaderContextMenu(QMenu* menu, const QPoint& pos)
             auto* hideSection = new QAction(
                 tr("Hide %1").arg(R"(")"_L1 + model()->headerData(logical, orientation()).toString() + R"(")"_L1),
                 menu);
-            QObject::connect(hideSection, &QAction::triggered, this, [this, logical]() {
+            QObject::connect(hideSection, &QAction::triggered, this, [this, logical] {
                 hideHeaderSection(logical);
                 Q_EMIT layoutEdited();
             });
@@ -570,7 +570,7 @@ void AutoHeaderView::addHeaderContextMenu(QMenu* menu, const QPoint& pos)
         const int logical = logicalIndex(section);
         if(isSectionHidden(logical)) {
             auto* showSection = new QAction(model()->headerData(logical, orientation()).toString(), showMenu);
-            QObject::connect(showSection, &QAction::triggered, this, [this, logical]() {
+            QObject::connect(showSection, &QAction::triggered, this, [this, logical] {
                 showHeaderSection(logical);
                 Q_EMIT layoutEdited();
             });
@@ -620,10 +620,9 @@ void AutoHeaderView::addHeaderAlignmentMenu(QMenu* menu, const QPoint& pos)
         Q_EMIT layoutEdited();
     };
 
-    QObject::connect(alignLeft, &QAction::triggered, this, [changeAlignment]() { changeAlignment(Qt::AlignLeft); });
-    QObject::connect(alignCentre, &QAction::triggered, this,
-                     [changeAlignment]() { changeAlignment(Qt::AlignHCenter); });
-    QObject::connect(alignRight, &QAction::triggered, this, [changeAlignment]() { changeAlignment(Qt::AlignRight); });
+    QObject::connect(alignLeft, &QAction::triggered, this, [changeAlignment] { changeAlignment(Qt::AlignLeft); });
+    QObject::connect(alignCentre, &QAction::triggered, this, [changeAlignment] { changeAlignment(Qt::AlignHCenter); });
+    QObject::connect(alignRight, &QAction::triggered, this, [changeAlignment] { changeAlignment(Qt::AlignRight); });
 
     alignmentGroup->addAction(alignLeft);
     alignmentGroup->addAction(alignCentre);

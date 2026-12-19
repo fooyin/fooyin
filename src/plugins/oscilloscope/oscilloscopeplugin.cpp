@@ -53,7 +53,7 @@ void OscilloscopePlugin::initialise(const GuiPluginContext& context)
     auto* showOscilloscopeCmd = context.actionManager->registerAction(showOscilloscope, "Oscilloscope.ShowWindow");
     showOscilloscopeCmd->setCategories({tr("View"), tr("Visualisations")});
     context.actionManager->actionContainer(Constants::Menus::Visualisations)->addAction(showOscilloscopeCmd);
-    QObject::connect(showOscilloscope, &QAction::triggered, this, [this]() {
+    QObject::connect(showOscilloscope, &QAction::triggered, this, [this] {
         auto* window
             = new OscilloscopeWidget(m_engine, m_playerController, m_coverRepository, m_trackSelection, m_settings);
         window->showStandaloneWindow(tr("Oscilloscope"), u"Oscilloscope/WindowState"_s, true);
@@ -61,7 +61,7 @@ void OscilloscopePlugin::initialise(const GuiPluginContext& context)
 
     context.widgetProvider->registerWidget(
         u"Oscilloscope"_s,
-        [this]() {
+        [this] {
             return new OscilloscopeWidget(m_engine, m_playerController, m_coverRepository, m_trackSelection,
                                           m_settings);
         },

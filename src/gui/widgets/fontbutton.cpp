@@ -97,7 +97,7 @@ FontButton::FontButton(const QIcon& icon, const QString& text, bool checkable, Q
     layout->addWidget(p->m_checkBox);
     layout->addWidget(p->m_button, 1);
 
-    QObject::connect(p->m_button, &QPushButton::clicked, this, [this]() { p->pickFont(); });
+    QObject::connect(p->m_button, &QPushButton::clicked, this, [this] { p->pickFont(); });
     QObject::connect(p->m_checkBox, &QCheckBox::toggled, this, [this](bool checked) {
         p->updateButtonState();
         Q_EMIT toggled(checked);

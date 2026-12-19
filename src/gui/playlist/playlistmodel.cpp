@@ -649,7 +649,7 @@ PlaylistModel::PlaylistModel(PlaylistInteractor* playlistInteractor, AudioLoader
         m_editorAppearance = value.value<TrackEditorAppearance>();
         invalidateData();
     });
-    auto refreshRatingStars = [this]() {
+    auto refreshRatingStars = [this] {
         if(m_currentPlaylist) {
             reset(m_currentPlaylist->playlistTracks());
         }
@@ -665,7 +665,7 @@ PlaylistModel::PlaylistModel(PlaylistInteractor* playlistInteractor, AudioLoader
         notifyDataChangedForSubtree({}, {Qt::FontRole});
     });
     m_settings->subscribe<Settings::Gui::IconTheme>(
-        this, [this]() { notifyDataChangedForSubtree({}, {Qt::DecorationRole, Qt::SizeHintRole}); });
+        this, [this] { notifyDataChangedForSubtree({}, {Qt::DecorationRole, Qt::SizeHintRole}); });
 
     QObject::connect(&m_populator, &PlaylistPopulator::populationFinished, this, [this](uint64_t generation) {
         if(generation != m_populationGeneration) {
@@ -1640,7 +1640,7 @@ void PlaylistModel::refreshPlaylistRows(const UId& playlistId, const std::vector
     if(!m_playlistLoaded) {
         QObject::connect(
             this, &PlaylistModel::playlistLoaded, this,
-            [this, playlistId, entryIds]() { refreshPlaylistRows(playlistId, entryIds); }, Qt::SingleShotConnection);
+            [this, playlistId, entryIds] { refreshPlaylistRows(playlistId, entryIds); }, Qt::SingleShotConnection);
         return;
     }
 
@@ -2445,7 +2445,7 @@ QVariant PlaylistModel::trackData(PlaylistItem* item, const QModelIndex& index, 
     const bool singleColumnMode = m_columns.empty();
     const bool isPlaying        = trackIsPlaying(playlistTrack, item->index());
 
-    const auto ratingForTrack = [this, &track]() {
+    const auto ratingForTrack = [this, &track] {
         StarRating rating{track.rating(),
                           5,
                           m_editorAppearance.starRatingSize,
@@ -2455,14 +2455,14 @@ QVariant PlaylistModel::trackData(PlaylistItem* item, const QModelIndex& index, 
         rating.setSymbolFont(m_editorAppearance.ratingSymbolFont);
         return rating;
     };
-    const auto loveForTrack = [this, &track]() {
+    const auto loveForTrack = [this, &track] {
         HeartValue love{track.isLoved(), m_editorAppearance.loveHeartSize, m_editorAppearance.loveHeartColour,
                         m_editorAppearance.unlovedHeartColour, m_editorAppearance.loveSymbols};
         love.setSymbolFont(m_editorAppearance.loveSymbolFont);
         return love;
     };
 
-    const auto getCoverData = [this, &index, column]() -> std::optional<std::pair<const Track*, QSize>> {
+    const auto getCoverData = [this, &index, column] -> std::optional<std::pair<const Track*, QSize>> {
         if(std::cmp_greater_equal(column, m_columnSizes.size())) {
             return {};
         }

@@ -164,7 +164,7 @@ TEST(LibraryScannerTest, LocalCueDoesNotBlockEmbeddedCueTracks)
     INDEX 01 01:00:00
 )"_s;
     audioLoader.addReader(
-        u"fake-embedded"_s, [readerState]() { return std::make_unique<FakeEmbeddedCueReader>(readerState); }, 0);
+        u"fake-embedded"_s, [readerState] { return std::make_unique<FakeEmbeddedCueReader>(readerState); }, 0);
 
     DummyScanHost host;
     LibraryScanState state{&host};
@@ -213,7 +213,7 @@ FILE "album.flac" FLAC
     INDEX 01 01:00:00
 )"_s;
     audioLoader->addReader(
-        u"fake-embedded"_s, [readerState]() { return std::make_unique<FakeEmbeddedCueReader>(readerState); }, 0);
+        u"fake-embedded"_s, [readerState] { return std::make_unique<FakeEmbeddedCueReader>(readerState); }, 0);
 
     LibraryScanConfig config;
     config.externalRestrictExt = {u"cue"_s, u"flac"_s};
@@ -260,7 +260,7 @@ TEST(LibraryScannerTest, DroppingLocalCueAndBackingFileAddsOnlyCueTracks)
     auto audioLoader       = std::make_shared<AudioLoader>();
     const auto readerState = std::make_shared<FakeEmbeddedCueReader::State>();
     audioLoader->addReader(
-        u"fake-embedded"_s, [readerState]() { return std::make_unique<FakeEmbeddedCueReader>(readerState); }, 0);
+        u"fake-embedded"_s, [readerState] { return std::make_unique<FakeEmbeddedCueReader>(readerState); }, 0);
 
     LibraryScanConfig config;
     config.externalRestrictExt = {u"cue"_s, u"bin"_s};
@@ -307,7 +307,7 @@ TEST(LibraryScannerTest, DroppingBackingFileBeforeLocalCueAddsOnlyCueTracks)
     auto audioLoader       = std::make_shared<AudioLoader>();
     const auto readerState = std::make_shared<FakeEmbeddedCueReader::State>();
     audioLoader->addReader(
-        u"fake-embedded"_s, [readerState]() { return std::make_unique<FakeEmbeddedCueReader>(readerState); }, 0);
+        u"fake-embedded"_s, [readerState] { return std::make_unique<FakeEmbeddedCueReader>(readerState); }, 0);
 
     LibraryScanConfig config;
     config.externalRestrictExt = {u"cue"_s, u"bin"_s};
@@ -359,7 +359,7 @@ FILE "album.flac" FLAC
     INDEX 01 01:00:00
 )"_s;
     audioLoader->addReader(
-        u"fake-embedded"_s, [readerState]() { return std::make_unique<FakeEmbeddedCueReader>(readerState); }, 0);
+        u"fake-embedded"_s, [readerState] { return std::make_unique<FakeEmbeddedCueReader>(readerState); }, 0);
 
     LibraryScanConfig config;
     config.externalRestrictExt = {u"cue"_s, u"flac"_s};

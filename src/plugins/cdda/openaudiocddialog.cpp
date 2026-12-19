@@ -153,9 +153,9 @@ OpenAudioCdDialog::OpenAudioCdDialog(std::shared_ptr<CdDriveManager> driveManage
             updateActions();
         };
 
-        QObject::connect(checkAll, &QAction::triggered, this, [updateCheckState]() { updateCheckState(Qt::Checked); });
+        QObject::connect(checkAll, &QAction::triggered, this, [updateCheckState] { updateCheckState(Qt::Checked); });
         QObject::connect(uncheckAll, &QAction::triggered, this,
-                         [updateCheckState]() { updateCheckState(Qt::Unchecked); });
+                         [updateCheckState] { updateCheckState(Qt::Unchecked); });
 
         menu->popup(m_trackTable->viewport()->mapToGlobal(position));
     });

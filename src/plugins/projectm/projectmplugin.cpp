@@ -58,7 +58,7 @@ void ProjectMPlugin::initialise(const GuiPluginContext& context)
     QObject::connect(showProjectM, &QAction::triggered, this, &ProjectMPlugin::showProjectMWindow);
 
     m_widgetProvider->registerWidget(
-        u"ProjectM"_s, [this]() { return new ProjectMWidget(m_actionManager, m_engine, m_settings, m_favourites); },
+        u"ProjectM"_s, [this] { return new ProjectMWidget(m_actionManager, m_engine, m_settings, m_favourites); },
         tr("projectM"));
     m_widgetProvider->setSubMenus(u"ProjectM"_s, {tr("Visualisations")});
 }

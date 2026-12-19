@@ -449,7 +449,7 @@ TEST(DSPChainTest, SkipSilenceIncludeMiddleSettingControlsMiddleSilenceRemoval)
 {
     const AudioFormat format{SampleFormat::F64, 1000, 1};
 
-    auto makeChunks = [&format]() {
+    auto makeChunks = [&format] {
         ProcessingBufferList chunks;
         appendConstantMono(chunks, format, 100, 1.0);
         appendConstantMono(chunks, format, 300, 0.0);

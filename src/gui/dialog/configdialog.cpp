@@ -81,7 +81,7 @@ ConfigDialog::ConfigDialog(const QString& title, QWidget* parent)
     QObject::connect(saveDefaultsAction, &QAction::triggered, this, &ConfigDialog::saveDefaults);
     QObject::connect(buttons->button(QDialogButtonBox::StandardButton::Apply), &QPushButton::clicked, this,
                      &ConfigDialog::apply);
-    QObject::connect(buttons, &QDialogButtonBox::accepted, this, [this]() {
+    QObject::connect(buttons, &QDialogButtonBox::accepted, this, [this] {
         apply();
         accept();
     });
@@ -113,7 +113,7 @@ void ConfigDialog::addPresets(const QString& widgetType, std::function<QJsonObje
     auto* restoreMenu      = presetMenu->addMenu(tr("Restore preset"));
     auto* deleteMenu       = presetMenu->addMenu(tr("Delete preset"));
 
-    QObject::connect(saveAction, &QAction::triggered, this, [this, widgetType, save]() {
+    QObject::connect(saveAction, &QAction::triggered, this, [this, widgetType, save] {
         bool accepted{false};
         const QString name
             = QInputDialog::getText(this, tr("Save Preset"), tr("Preset name"), QLineEdit::Normal, {}, &accepted)
@@ -138,7 +138,7 @@ void ConfigDialog::addPresets(const QString& widgetType, std::function<QJsonObje
         }
     });
 
-    QObject::connect(presetMenu, &QMenu::aboutToShow, this, [this, widgetType, restoreMenu, deleteMenu, restore]() {
+    QObject::connect(presetMenu, &QMenu::aboutToShow, this, [this, widgetType, restoreMenu, deleteMenu, restore] {
         restoreMenu->clear();
         deleteMenu->clear();
 
@@ -163,13 +163,13 @@ void ConfigDialog::addPresets(const QString& widgetType, std::function<QJsonObje
             auto* restoreAction = restoreMenu->addAction(label);
             auto* deleteAction  = deleteMenu->addAction(label);
 
-            QObject::connect(restoreAction, &QAction::triggered, this, [widgetType, name, restore]() {
+            QObject::connect(restoreAction, &QAction::triggered, this, [widgetType, name, restore] {
                 const auto preset = WidgetPresets::load(widgetType).value(name);
                 if(preset.isObject()) {
                     restore(preset.toObject());
                 }
             });
-            QObject::connect(deleteAction, &QAction::triggered, this, [this, widgetType, name]() {
+            QObject::connect(deleteAction, &QAction::triggered, this, [this, widgetType, name] {
                 if(QMessageBox::question(this, tr("Delete Preset"), tr("Delete the preset ‘%1’?").arg(name),
                                          QMessageBox::Yes | QMessageBox::No, QMessageBox::No)
                    != QMessageBox::Yes) {

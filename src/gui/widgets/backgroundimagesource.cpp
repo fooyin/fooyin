@@ -55,7 +55,7 @@ public:
         m_reloadPending = true;
         QMetaObject::invokeMethod(
             m_self,
-            [this]() {
+            [this] {
                 m_reloadPending = false;
                 reloadCover();
             },
@@ -126,7 +126,7 @@ BackgroundImageSource::BackgroundImageSource(CoverProvider* coverProvider, Playe
     : QObject{parent}
     , p{std::make_unique<BackgroundImageSourcePrivate>(this, coverProvider, playerController, selectionController)}
 {
-    const auto reloadCover = [this]() {
+    const auto reloadCover = [this] {
         p->reloadCover();
     };
 
@@ -137,7 +137,7 @@ BackgroundImageSource::BackgroundImageSource(CoverProvider* coverProvider, Playe
     }
     if(p->m_selectionController) {
         QObject::connect(p->m_selectionController, &TrackSelectionController::displaySelectionChanged, this,
-                         [this]() { p->scheduleCoverReload(); });
+                         [this] { p->scheduleCoverReload(); });
     }
     if(p->m_coverProvider) {
         QObject::connect(p->m_coverProvider, &CoverProvider::coverAdded, this, [this, reloadCover](const Track& track) {

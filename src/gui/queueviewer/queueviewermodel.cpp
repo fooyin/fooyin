@@ -155,7 +155,7 @@ QueueViewerModel::QueueViewerModel(CoverRepository* coverRepository, PlayerContr
     m_settings->subscribe<Settings::Gui::RatingEmptyStarSymbol>(this, [this](const QString&) { regenerateTitles(); });
 
     QObject::connect(m_scriptSubscription, &ScriptSubscription::changed, this, &QueueViewerModel::regenerateTitles);
-    QObject::connect(m_playerController, &PlayerController::stopAfterQueueItemChanged, this, [this]() {
+    QObject::connect(m_playerController, &PlayerController::stopAfterQueueItemChanged, this, [this] {
         const int rows = rowCount({});
         if(rows > 0) {
             Q_EMIT dataChanged(index(0, 0, {}), index(rows - 1, 0, {}), {Qt::DecorationRole});
@@ -574,7 +574,7 @@ void QueueViewerModel::regenerateTitles(const ScriptChanges& changes)
         items.emplace(item->row(), item);
     };
 
-    const auto addAll = [this, &addItem]() {
+    const auto addAll = [this, &addItem] {
         for(const auto& item : m_trackItems) {
             addItem(item.get());
         }

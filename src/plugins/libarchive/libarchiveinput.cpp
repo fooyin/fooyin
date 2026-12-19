@@ -360,7 +360,7 @@ bool LibArchiveReader::copyEntryToDevice(const QString& file, QIODevice* device,
     archive_entry* entry{nullptr};
     int result{ARCHIVE_OK};
 
-    const auto isStopRequested = [&stopRequested]() {
+    const auto isStopRequested = [&stopRequested] {
         return stopRequested && stopRequested();
     };
 
@@ -422,7 +422,7 @@ bool LibArchiveReader::readEntries(const ReadEntryInfoCallback& readEntry, const
     archive_entry* entry{nullptr};
     int result{ARCHIVE_OK};
 
-    const auto isStopRequested = [&stopRequested]() {
+    const auto isStopRequested = [&stopRequested] {
         return stopRequested && stopRequested();
     };
 
@@ -465,7 +465,7 @@ bool LibArchiveReader::readTracks(ReadEntryCallback readEntry, const StopRequest
     archive_entry* entry{nullptr};
     int result{ARCHIVE_OK};
 
-    const auto isStopRequested = [&stopRequested]() {
+    const auto isStopRequested = [&stopRequested] {
         return stopRequested && stopRequested();
     };
 

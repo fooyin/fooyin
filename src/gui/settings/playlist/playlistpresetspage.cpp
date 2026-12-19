@@ -464,8 +464,7 @@ PlaylistPresetsPageWidget::PlaylistPresetsPageWidget(PlaylistController* control
             updatePreview();
         }
     });
-    QObject::connect(columnsMenu, &QMenu::aboutToShow, this,
-                     [this, columnsMenu]() { populateColumnsMenu(columnsMenu); });
+    QObject::connect(columnsMenu, &QMenu::aboutToShow, this, [this, columnsMenu] { populateColumnsMenu(columnsMenu); });
 
     QObject::connect(m_presetBox, &QComboBox::currentIndexChanged, this, &PlaylistPresetsPageWidget::selectionChanged);
 

@@ -127,13 +127,13 @@ RadioGuideConfigDialog::RadioGuideConfigDialog(RadioGuideWidget* guideWidget, QW
     QObject::connect(m_tree, &QWidget::customContextMenuRequested, this, &RadioGuideConfigDialog::showContextMenu);
     QObject::connect(m_addSectionAction, &QAction::triggered, this, &RadioGuideConfigDialog::addSection);
     QObject::connect(m_addTagAction, &QAction::triggered, this, &RadioGuideConfigDialog::addTag);
-    QObject::connect(m_removeAction, &QAction::triggered, this, [this]() {
+    QObject::connect(m_removeAction, &QAction::triggered, this, [this] {
         if(m_model->removeIndex(m_tree->currentIndex())) {
             updateActionState();
         }
     });
-    QObject::connect(m_moveUpAction, &QAction::triggered, this, [this]() { moveCurrentRow(-1); });
-    QObject::connect(m_moveDownAction, &QAction::triggered, this, [this]() { moveCurrentRow(1); });
+    QObject::connect(m_moveUpAction, &QAction::triggered, this, [this] { moveCurrentRow(-1); });
+    QObject::connect(m_moveDownAction, &QAction::triggered, this, [this] { moveCurrentRow(1); });
     QObject::connect(m_model, &QAbstractItemModel::rowsMoved, this, &RadioGuideConfigDialog::updateActionState);
     QObject::connect(guideWidget, &RadioGuideWidget::configChanged, this, &RadioGuideConfigDialog::syncCurrentConfig);
 

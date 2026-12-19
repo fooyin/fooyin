@@ -139,7 +139,7 @@ public:
         : m_self{self}
         , m_settings{settings}
     {
-        auto reconfigure = [this]() {
+        auto reconfigure = [this] {
             auto* proxy = new ProxyFactory();
             proxy->configure(m_settings);
             m_self->setProxyFactory(proxy); // Takes ownership

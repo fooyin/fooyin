@@ -715,7 +715,7 @@ void ConverterSetupDialog::editProfile()
     auto* dialog = new EncoderProfileDialog(m_runtimeEncoders, m_profiles.at(row).info, false, this);
     dialog->setAttribute(Qt::WA_DeleteOnClose);
 
-    QObject::connect(dialog, &QDialog::accepted, this, [this, dialog, row]() {
+    QObject::connect(dialog, &QDialog::accepted, this, [this, dialog, row] {
         if(row < 0 || std::cmp_greater_equal(row, m_profiles.size())) {
             return;
         }

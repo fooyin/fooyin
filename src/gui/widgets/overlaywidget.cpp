@@ -150,15 +150,15 @@ void OverlayWidget::connectOverlay(OverlayWidget* other)
     }
 
     static auto connectOverlays = [](OverlayWidget* first, OverlayWidget* second) {
-        QObject::connect(first, &OverlayWidget::clicked, second, [second]() {
+        QObject::connect(first, &OverlayWidget::clicked, second, [second] {
             second->p->m_selected = true;
             second->update();
         });
-        QObject::connect(first, &OverlayWidget::entered, second, [second]() {
+        QObject::connect(first, &OverlayWidget::entered, second, [second] {
             second->p->m_hovered = true;
             second->update();
         });
-        QObject::connect(first, &OverlayWidget::left, second, [second]() {
+        QObject::connect(first, &OverlayWidget::left, second, [second] {
             second->p->m_hovered = false;
             second->update();
         });

@@ -74,7 +74,7 @@ OutputProfileManager::OutputProfileManager(EngineController* engine, DspChainSto
         }
     });
     m_settings->subscribe<Settings::Core::Internal::OutputDeviceProfiles>(
-        this, [this]() { Q_EMIT profilesChanged(currentOutput()); });
+        this, [this] { Q_EMIT profilesChanged(currentOutput()); });
     m_settings->subscribe<Settings::Gui::Internal::OutputDeviceRefreshMs>(
         this, &OutputProfileManager::restartDeviceRefreshTimer);
     QObject::connect(m_chainStore, &DspChainStore::activeChainChanged, this, &OutputProfileManager::dspPresetChanged);

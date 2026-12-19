@@ -922,7 +922,7 @@ void RadioBrowserController::finishResolveGroup(int groupId)
     m_pendingResolveGroups.erase(groupIt);
     QMetaObject::invokeMethod(
         this,
-        [this, groupId, context, tracks = std::move(tracks)]() { Q_EMIT stationsResolved(groupId, context, tracks); },
+        [this, groupId, context, tracks = std::move(tracks)] { Q_EMIT stationsResolved(groupId, context, tracks); },
         Qt::QueuedConnection);
 }
 } // namespace Fooyin::RadioBrowser

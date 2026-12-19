@@ -266,7 +266,7 @@ LyricsConfigDialog::LyricsConfigDialog(LyricsWidget* lyricsWidget, GuiStyleProvi
     auto* layout = contentLayout();
     layout->addWidget(m_tabs);
 
-    QObject::connect(m_edgeFadeMode, &QComboBox::currentIndexChanged, this, [this]() {
+    QObject::connect(m_edgeFadeMode, &QComboBox::currentIndexChanged, this, [this] {
         const bool enabled = m_edgeFadeMode->currentData().toInt() != static_cast<int>(EdgeFadeMode::Off);
         m_edgeFadeSize->setEnabled(enabled);
     });

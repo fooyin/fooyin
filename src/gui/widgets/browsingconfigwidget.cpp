@@ -206,7 +206,7 @@ ResultsPlaylistConfigWidget::ResultsPlaylistConfigWidget(QCheckBox* enabled, QCh
     layout->addWidget(name, row++, 1);
     layout->setColumnStretch(1, 1);
 
-    const auto update = [enabled, show, preserve, name, actions]() {
+    const auto update = [enabled, show, preserve, name, actions] {
         bool usesResults{false};
         for(const auto* combo :
             {actions.doubleClick, actions.middleClick, actions.expandedDoubleClick, actions.expandedMiddleClick}) {

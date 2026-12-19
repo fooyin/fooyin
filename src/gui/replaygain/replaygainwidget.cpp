@@ -91,10 +91,10 @@ ReplayGainWidget::ReplayGainWidget(MusicLibrary* library, const TrackList& track
     QObject::connect(m_model, &QAbstractItemModel::dataChanged, this, &PropertiesTabWidget::pendingChangesStateChanged);
     QObject::connect(m_model, &QAbstractItemModel::modelReset, this, &PropertiesTabWidget::pendingChangesStateChanged);
 
-    QObject::connect(m_model, &QAbstractItemModel::modelReset, this, [this]() {
+    QObject::connect(m_model, &QAbstractItemModel::modelReset, this, [this] {
         QMetaObject::invokeMethod(
             this,
-            [this]() {
+            [this] {
                 updateHeaderModes();
                 finalise();
             },

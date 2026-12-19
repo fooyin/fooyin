@@ -110,9 +110,9 @@ VolumeControlPrivate::VolumeControlPrivate(VolumeControl* self, ActionManager* a
     });
     m_settings->subscribe<Settings::Core::OutputVolume>(m_volumeSlider,
                                                         [this](double volume) { updateSlider(volume); });
-    m_settings->subscribe<Settings::Gui::VolumeControlStepSmall>(m_volumeSlider, [this]() { updateSteps(); });
-    m_settings->subscribe<Settings::Gui::VolumeControlStepLarge>(m_volumeSlider, [this]() { updateSteps(); });
-    m_settings->subscribe<Settings::Core::VolumeControlEnabled>(m_self, [this]() { updateVolumeControlState(); });
+    m_settings->subscribe<Settings::Gui::VolumeControlStepSmall>(m_volumeSlider, [this] { updateSteps(); });
+    m_settings->subscribe<Settings::Gui::VolumeControlStepLarge>(m_volumeSlider, [this] { updateSteps(); });
+    m_settings->subscribe<Settings::Core::VolumeControlEnabled>(m_self, [this] { updateVolumeControlState(); });
 
     changeDisplay(m_options, true);
 }
@@ -152,7 +152,7 @@ void VolumeControlPrivate::changeDisplay(VolumeControl::Options options, bool in
             m_volumeMenu = new HoverMenu(m_self);
             m_menuLayout = new QVBoxLayout(m_volumeMenu);
 
-            QObject::connect(m_volumeIcon, &ToolButton::entered, m_volumeMenu, [this]() { showVolumeMenu(); });
+            QObject::connect(m_volumeIcon, &ToolButton::entered, m_volumeMenu, [this] { showVolumeMenu(); });
 
             m_volumeSlider->setOrientation(Qt::Vertical);
             m_volumeSlider->setMinimumSize(0, 100);
@@ -171,7 +171,7 @@ void VolumeControlPrivate::changeDisplay(VolumeControl::Options options, bool in
     if(options & VolumeControl::Tooltip) {
         QObject::connect(m_volumeSlider, &Slider::sliderMoved, m_volumeSlider,
                          [this](int value) { updateToolTip(value); });
-        QObject::connect(m_volumeSlider, &Slider::sliderReleased, m_volumeSlider, [this]() {
+        QObject::connect(m_volumeSlider, &Slider::sliderReleased, m_volumeSlider, [this] {
             if(m_toolTip) {
                 m_toolTip->deleteLater();
             }
@@ -430,7 +430,7 @@ VolumeControl::VolumeControl(ActionManager* actionManager, SettingsManager* sett
 {
     settings->subscribe<Settings::Core::OutputVolume>(this, [this](double volume) { p->updateDisplay(volume); });
     settings->subscribe<Settings::Gui::IconTheme>(
-        this, [this]() { p->updateDisplay(p->m_settings->value<Settings::Core::OutputVolume>()); });
+        this, [this] { p->updateDisplay(p->m_settings->value<Settings::Core::OutputVolume>()); });
 }
 
 VolumeControl::~VolumeControl() = default;
@@ -511,10 +511,10 @@ void VolumeControl::populateContextMenu(QMenu* menu)
     };
 
     QObject::connect(iconMode, &QAction::triggered, this,
-                     [toggleOption, iconMode]() { toggleOption(iconMode, IconMode); });
+                     [toggleOption, iconMode] { toggleOption(iconMode, IconMode); });
     QObject::connect(sliderMode, &QAction::triggered, this,
-                     [toggleOption, sliderMode]() { toggleOption(sliderMode, SliderMode); });
-    QObject::connect(toolTip, &QAction::triggered, this, [toggleOption, toolTip]() { toggleOption(toolTip, Tooltip); });
+                     [toggleOption, sliderMode] { toggleOption(sliderMode, SliderMode); });
+    QObject::connect(toolTip, &QAction::triggered, this, [toggleOption, toolTip] { toggleOption(toolTip, Tooltip); });
 
     auto* orientationGroup = new QActionGroup(menu);
     auto* automatic        = new QAction(tr("Automatic"), orientationGroup);
@@ -534,16 +534,16 @@ void VolumeControl::populateContextMenu(QMenu* menu)
     horizontal->setChecked(!p->m_autoOrientation && p->m_orientation == Qt::Horizontal);
     vertical->setChecked(!p->m_autoOrientation && p->m_orientation == Qt::Vertical);
 
-    QObject::connect(automatic, &QAction::triggered, this, [this]() {
+    QObject::connect(automatic, &QAction::triggered, this, [this] {
         p->m_autoOrientation = true;
         p->updateOrientation();
     });
-    QObject::connect(horizontal, &QAction::triggered, this, [this]() {
+    QObject::connect(horizontal, &QAction::triggered, this, [this] {
         p->m_autoOrientation = false;
         p->m_orientation     = Qt::Horizontal;
         p->updateOrientation();
     });
-    QObject::connect(vertical, &QAction::triggered, this, [this]() {
+    QObject::connect(vertical, &QAction::triggered, this, [this] {
         p->m_autoOrientation = false;
         p->m_orientation     = Qt::Vertical;
         p->updateOrientation();
@@ -557,7 +557,7 @@ void VolumeControl::populateContextMenu(QMenu* menu)
         action->setCheckable(true);
         action->setChecked(p->m_curve == curve);
         curveMenu->addAction(action);
-        QObject::connect(action, &QAction::triggered, this, [this, curve]() { p->setCurve(curve); });
+        QObject::connect(action, &QAction::triggered, this, [this, curve] { p->setCurve(curve); });
     };
 
     addCurve(tr("Logarithmic dB"), VolumeCurve::LogarithmicDb);

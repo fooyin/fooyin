@@ -92,7 +92,7 @@ NextTrackPreparationState NextTrackPreparer::prepare(const Track& track, const C
     NextTrackPreparationState state;
     state.item.track = track;
 
-    const auto cancelled = [&context]() {
+    const auto cancelled = [&context] {
         return context.cancelFlag && context.cancelFlag->load(std::memory_order_relaxed);
     };
 
@@ -277,7 +277,7 @@ void NextTrackPrepareWorker::run(const std::stop_token& stopToken)
 
         {
             std::unique_lock lock{m_mutex};
-            m_cv.wait(lock, stopToken, [this]() { return m_pendingRequest.has_value(); });
+            m_cv.wait(lock, stopToken, [this] { return m_pendingRequest.has_value(); });
 
             if(stopToken.stop_requested()) {
                 return;

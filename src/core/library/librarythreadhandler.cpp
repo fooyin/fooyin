@@ -82,7 +82,7 @@ Fooyin::WriteRequest completedWriteRequest(QObject* context, int succeeded)
 
     QMetaObject::invokeMethod(
         context,
-        [promise = std::move(promise), succeeded]() {
+        [promise = std::move(promise), succeeded] {
             promise->addResult(Fooyin::WriteResult{.succeeded = succeeded});
             promise->finish();
         },
@@ -311,7 +311,7 @@ LibraryThreadHandlerPrivate::LibraryThreadHandlerPrivate(LibraryThreadHandler* s
 void LibraryThreadHandlerPrivate::scanLibrary(const LibraryScanRequest& request)
 {
     const LibraryScanConfig config = currentScanConfig(m_settings);
-    QMetaObject::invokeMethod(&m_scanner, [this, request, config, token = m_scanner.prepareWork()]() {
+    QMetaObject::invokeMethod(&m_scanner, [this, request, config, token = m_scanner.prepareWork()] {
         m_scanner.scanLibrary(request.library, request.libraryTracks, request.onlyModified, config, token, request.id);
     });
 }
@@ -319,7 +319,7 @@ void LibraryThreadHandlerPrivate::scanLibrary(const LibraryScanRequest& request)
 void LibraryThreadHandlerPrivate::scanTracks(const LibraryScanRequest& request)
 {
     const LibraryScanConfig config = currentScanConfig(m_settings);
-    QMetaObject::invokeMethod(&m_scanner, [this, request, config, token = m_scanner.prepareWork()]() {
+    QMetaObject::invokeMethod(&m_scanner, [this, request, config, token = m_scanner.prepareWork()] {
         m_scanner.scanTracks(request.tracks, request.onlyModified, config, token, request.id);
     });
 }
@@ -327,7 +327,7 @@ void LibraryThreadHandlerPrivate::scanTracks(const LibraryScanRequest& request)
 void LibraryThreadHandlerPrivate::scanFiles(const LibraryScanRequest& request)
 {
     const LibraryScanConfig config = currentScanConfig(m_settings);
-    QMetaObject::invokeMethod(&m_scanner, [this, request, config, token = m_scanner.prepareWork()]() {
+    QMetaObject::invokeMethod(&m_scanner, [this, request, config, token = m_scanner.prepareWork()] {
         m_scanner.scanFiles(request.libraryTracks, request.files, config, token, request.id);
     });
 }
@@ -335,7 +335,7 @@ void LibraryThreadHandlerPrivate::scanFiles(const LibraryScanRequest& request)
 void LibraryThreadHandlerPrivate::scanDirectory(const LibraryScanRequest& request)
 {
     const LibraryScanConfig config = currentScanConfig(m_settings);
-    QMetaObject::invokeMethod(&m_scanner, [this, request, config, token = m_scanner.prepareWork()]() {
+    QMetaObject::invokeMethod(&m_scanner, [this, request, config, token = m_scanner.prepareWork()] {
         m_scanner.scanLibraryDirectoies(request.library, request.dirs, request.libraryTracks, config, token,
                                         request.id);
     });
@@ -344,7 +344,7 @@ void LibraryThreadHandlerPrivate::scanDirectory(const LibraryScanRequest& reques
 void LibraryThreadHandlerPrivate::scanPlaylist(const LibraryScanRequest& request)
 {
     const LibraryScanConfig config = currentScanConfig(m_settings);
-    QMetaObject::invokeMethod(&m_scanner, [this, request, config, token = m_scanner.prepareWork()]() {
+    QMetaObject::invokeMethod(&m_scanner, [this, request, config, token = m_scanner.prepareWork()] {
         m_scanner.scanPlaylist(request.libraryTracks, request.files, config, token, request.id);
     });
 }
@@ -353,7 +353,7 @@ ScanRequest LibraryThreadHandlerPrivate::addLibraryScanRequest(const LibraryInfo
 {
     const int id = nextRequestId();
 
-    ScanRequest request{.type = ScanRequest::Library, .id = id, .cancel = [this, id]() { cancelScanRequest(id); }};
+    ScanRequest request{.type = ScanRequest::Library, .id = id, .cancel = [this, id] { cancelScanRequest(id); }};
 
     LibraryScanRequest libraryRequest;
     libraryRequest.id           = id;
@@ -374,7 +374,7 @@ ScanRequest LibraryThreadHandlerPrivate::addTracksScanRequest(const TrackList& t
 {
     const int id = nextRequestId();
 
-    ScanRequest request{.type = ScanRequest::Tracks, .id = id, .cancel = [this, id]() { cancelScanRequest(id); }};
+    ScanRequest request{.type = ScanRequest::Tracks, .id = id, .cancel = [this, id] { cancelScanRequest(id); }};
 
     LibraryScanRequest libraryRequest;
     libraryRequest.id           = id;
@@ -401,7 +401,7 @@ ScanRequest LibraryThreadHandlerPrivate::addFilesScanRequest(const QList<QUrl>& 
 {
     const int id = nextRequestId();
 
-    ScanRequest request{.type = ScanRequest::Files, .id = id, .cancel = [this, id]() { cancelScanRequest(id); }};
+    ScanRequest request{.type = ScanRequest::Files, .id = id, .cancel = [this, id] { cancelScanRequest(id); }};
 
     LibraryScanRequest libraryRequest;
     libraryRequest.id    = id;
@@ -428,7 +428,7 @@ ScanRequest LibraryThreadHandlerPrivate::addDirectoryScanRequest(const LibraryIn
 {
     const int id = nextRequestId();
 
-    ScanRequest request{.type = ScanRequest::Library, .id = id, .cancel = [this, id]() { cancelScanRequest(id); }};
+    ScanRequest request{.type = ScanRequest::Library, .id = id, .cancel = [this, id] { cancelScanRequest(id); }};
 
     LibraryScanRequest libraryRequest;
     libraryRequest.id      = id;
@@ -478,7 +478,7 @@ ScanRequest LibraryThreadHandlerPrivate::addPlaylistRequest(const QList<QUrl>& f
 {
     const int id = nextRequestId();
 
-    ScanRequest request{.type = ScanRequest::Playlist, .id = id, .cancel = [this, id]() { cancelScanRequest(id); }};
+    ScanRequest request{.type = ScanRequest::Playlist, .id = id, .cancel = [this, id] { cancelScanRequest(id); }};
 
     LibraryScanRequest libraryRequest;
     libraryRequest.id    = id;
@@ -575,7 +575,7 @@ void LibraryThreadHandlerPrivate::startWatcherSetup(PendingWatcherSetup setup)
 {
     m_watcherSetupRunning = true;
     const auto stopToken  = m_monitor.prepareSetup();
-    QMetaObject::invokeMethod(&m_monitor, [this, setup = std::move(setup), stopToken]() {
+    QMetaObject::invokeMethod(&m_monitor, [this, setup = std::move(setup), stopToken] {
         m_monitor.setupWatchers(setup.libraries, setup.tracks, setup.monitorDirectories, setup.monitorTrackFiles,
                                 stopToken);
     });
@@ -696,12 +696,12 @@ void LibraryThreadHandlerPrivate::completeScanRequest(const int id)
     if(m_heapTrimPending && m_scanRequests.empty()) {
         QMetaObject::invokeMethod(
             m_self,
-            [this]() {
+            [this] {
                 if(!m_heapTrimPending || !m_scanRequests.empty()) {
                     return;
                 }
                 m_heapTrimPending = false;
-                QMetaObject::invokeMethod(&m_scanner, []() { malloc_trim(0); }, Qt::QueuedConnection);
+                QMetaObject::invokeMethod(&m_scanner, [] { malloc_trim(0); }, Qt::QueuedConnection);
             },
             Qt::QueuedConnection);
     }
@@ -761,7 +761,7 @@ LibraryThreadHandlerPrivate::WriteOperationToken LibraryThreadHandlerPrivate::ad
     auto& operation = operationIt->second;
 
     WriteRequest request;
-    request.cancel = [stopSource = operation.stopSource]() mutable {
+    request.cancel = [stopSource = operation.stopSource] mutable {
         stopSource.request_stop();
     };
     request.finished = promise->future();
@@ -833,7 +833,7 @@ void LibraryThreadHandlerPrivate::startStatisticsOperation()
 
     QMetaObject::invokeMethod(&m_trackDatabaseManager, [this, request, promise, progress,
                                                         activeSourceKey = m_activeSourceKey,
-                                                        workerToken     = m_trackDatabaseManager.prepareWork()]() {
+                                                        workerToken     = m_trackDatabaseManager.prepareWork()] {
         auto result = m_trackDatabaseManager.manageStatistics(request, activeSourceKey, workerToken, progress.get());
         promise->addResult(std::move(result));
         promise->finish();
@@ -923,7 +923,7 @@ void LibraryThreadHandlerPrivate::flushTrackStatsUpdates()
 
     m_pendingTrackStats.clear();
 
-    postDatabaseTask([this, batches = std::move(batches), workerToken = m_trackDatabaseManager.prepareWork()]() {
+    postDatabaseTask([this, batches = std::move(batches), workerToken = m_trackDatabaseManager.prepareWork()] {
         m_trackDatabaseManager.updateTrackStats(batches, workerToken);
     });
 }
@@ -1082,7 +1082,7 @@ void LibraryThreadHandlerPrivate::flushPendingWritesForInactiveSources()
     for(const PendingFlush& pendingFlush : pendingFlushes) {
         const Track writeTrack = pendingFlush.writeTrack();
         if(writeTrack.isValid()) {
-            postDatabaseTask([this, pendingFlush, writeTrack, workerToken = m_trackDatabaseManager.prepareWork()]() {
+            postDatabaseTask([this, pendingFlush, writeTrack, workerToken = m_trackDatabaseManager.prepareWork()] {
                 if(pendingFlush.metadataTrack.has_value()) {
                     m_trackDatabaseManager.updateTracks({writeTrack}, true, -1, {}, workerToken,
                                                         pendingFlush.fileTagStats, true);
@@ -1099,7 +1099,7 @@ void LibraryThreadHandlerPrivate::flushPendingWritesForInactiveSources()
                 if(!pendingFlush.covers.empty()) {
                     m_trackDatabaseManager.writeCovers(
                         TrackCoverData{.tracks = {writeTrack}, .coverData = pendingFlush.covers}, workerToken);
-                    QMetaObject::invokeMethod(m_self, [this, sourceKey = pendingFlush.sourceKey]() {
+                    QMetaObject::invokeMethod(m_self, [this, sourceKey = pendingFlush.sourceKey] {
                         {
                             const std::scoped_lock lock{m_deferredWritesMutex};
                             m_flushingCoverWriteData.erase(sourceKey);
@@ -1176,7 +1176,7 @@ LibraryThreadHandler::LibraryThreadHandler(DbConnectionPoolPtr dbPool, MusicLibr
         Q_EMIT scanUpdate(id, type, result);
     });
     QObject::connect(&p->m_monitor, &LibraryMonitor::statusChanged, this, &LibraryThreadHandler::statusChanged);
-    QObject::connect(&p->m_monitor, &LibraryMonitor::setupFinished, this, [this]() {
+    QObject::connect(&p->m_monitor, &LibraryMonitor::setupFinished, this, [this] {
         p->m_watcherSetupRunning = false;
         p->applyPendingWatcherSetup();
     });
@@ -1190,7 +1190,7 @@ LibraryThreadHandler::LibraryThreadHandler(DbConnectionPoolPtr dbPool, MusicLibr
                      });
 
     QMetaObject::invokeMethod(&p->m_scanner, &Worker::initialiseThread);
-    p->postDatabaseTask([this]() { p->m_trackDatabaseManager.initialiseThread(); });
+    p->postDatabaseTask([this] { p->m_trackDatabaseManager.initialiseThread(); });
 }
 
 LibraryThreadHandler::~LibraryThreadHandler()
@@ -1293,7 +1293,7 @@ void LibraryThreadHandler::acknowledgeTracksScanned(const int id)
 
 void LibraryThreadHandler::saveUpdatedTracks(const TrackList& tracks)
 {
-    p->postDatabaseTask([this, tracks, workerToken = p->m_trackDatabaseManager.prepareWork()]() {
+    p->postDatabaseTask([this, tracks, workerToken = p->m_trackDatabaseManager.prepareWork()] {
         p->m_trackDatabaseManager.updateTracks(tracks, false, workerToken);
     });
 }
@@ -1316,7 +1316,7 @@ WriteRequest LibraryThreadHandler::writeUpdatedTracks(const TrackList& tracks)
     }
 
     if(!activeTracks.empty()) {
-        p->postDatabaseTask([this, activeTracks, workerToken = p->m_trackDatabaseManager.prepareWork()]() {
+        p->postDatabaseTask([this, activeTracks, workerToken = p->m_trackDatabaseManager.prepareWork()] {
             p->m_trackDatabaseManager.updateTracks(activeTracks, false, workerToken);
         });
     }
@@ -1331,7 +1331,7 @@ WriteRequest LibraryThreadHandler::writeUpdatedTracks(const TrackList& tracks)
     }
 
     p->postDatabaseTask([this, inactiveTracks, operationId = operation.id, stopToken = operation.stopToken,
-                         workerToken = p->m_trackDatabaseManager.prepareWork()]() {
+                         workerToken = p->m_trackDatabaseManager.prepareWork()] {
         p->m_trackDatabaseManager.updateTracks(inactiveTracks, true, operationId, stopToken, workerToken);
     });
 
@@ -1356,7 +1356,7 @@ WriteRequest LibraryThreadHandler::writeTrackCovers(const TrackCoverData& tracks
     }
 
     p->postDatabaseTask([this, inactiveWrites, operationId = operation.id, stopToken = operation.stopToken,
-                         workerToken = p->m_trackDatabaseManager.prepareWork()]() {
+                         workerToken = p->m_trackDatabaseManager.prepareWork()] {
         p->m_trackDatabaseManager.writeCovers(inactiveWrites, operationId, stopToken, workerToken);
     });
 
@@ -1495,7 +1495,7 @@ void LibraryThreadHandler::saveUpdatedTrackStats(const TrackList& tracks, Track:
 
 void LibraryThreadHandler::checkTrackAvailability(const TrackList& tracks)
 {
-    p->postDatabaseTask([this, tracks, workerToken = p->m_trackDatabaseManager.prepareWork()]() {
+    p->postDatabaseTask([this, tracks, workerToken = p->m_trackDatabaseManager.prepareWork()] {
         p->m_trackDatabaseManager.checkTrackAvailability(tracks, workerToken);
     });
 }
@@ -1505,7 +1505,7 @@ WriteRequest LibraryThreadHandler::removeUnavailbleTracks(const TrackList& track
     const auto operation = p->addWriteOperation();
 
     p->postDatabaseTask([this, tracks, operationId = operation.id, stopToken = operation.stopToken,
-                         workerToken = p->m_trackDatabaseManager.prepareWork()]() {
+                         workerToken = p->m_trackDatabaseManager.prepareWork()] {
         p->m_trackDatabaseManager.removeUnavailbleTracks(tracks, operationId, stopToken, workerToken);
     });
 
@@ -1517,7 +1517,7 @@ WriteRequest LibraryThreadHandler::deleteTracks(const TrackList& tracks)
     const auto operation = p->addWriteOperation();
 
     p->postDatabaseTask([this, tracks, operationId = operation.id, stopToken = operation.stopToken,
-                         workerToken = p->m_trackDatabaseManager.prepareWork()]() {
+                         workerToken = p->m_trackDatabaseManager.prepareWork()] {
         p->m_trackDatabaseManager.deleteTracks(tracks, operationId, stopToken, workerToken);
     });
 

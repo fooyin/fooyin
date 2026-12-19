@@ -250,34 +250,34 @@ void StubMusicLibrary::rescanAll() { }
 
 ScanRequest StubMusicLibrary::refresh(const LibraryInfo& /*library*/)
 {
-    return {.type = ScanRequest::Library, .cancel = []() { }};
+    return {.type = ScanRequest::Library, .cancel = [] { }};
 }
 
 ScanRequest StubMusicLibrary::rescan(const LibraryInfo& /*library*/)
 {
-    return {.type = ScanRequest::Library, .cancel = []() { }};
+    return {.type = ScanRequest::Library, .cancel = [] { }};
 }
 
 void StubMusicLibrary::cancelScan(int /*id*/) { }
 
 ScanRequest StubMusicLibrary::scanTracks(const TrackList& /*tracks*/)
 {
-    return {.type = ScanRequest::Tracks, .cancel = []() { }};
+    return {.type = ScanRequest::Tracks, .cancel = [] { }};
 }
 
 ScanRequest StubMusicLibrary::scanModifiedTracks(const TrackList& /*tracks*/)
 {
-    return {.type = ScanRequest::Tracks, .cancel = []() { }};
+    return {.type = ScanRequest::Tracks, .cancel = [] { }};
 }
 
 ScanRequest StubMusicLibrary::scanFiles(const QList<QUrl>& /*files*/)
 {
-    return {.type = ScanRequest::Files, .cancel = []() { }};
+    return {.type = ScanRequest::Files, .cancel = [] { }};
 }
 
 ScanRequest StubMusicLibrary::loadPlaylist(const QList<QUrl>& /*files*/)
 {
-    return {.type = ScanRequest::Playlist, .cancel = []() { }};
+    return {.type = ScanRequest::Playlist, .cancel = [] { }};
 }
 
 TrackList StubMusicLibrary::tracks() const

@@ -265,7 +265,7 @@ void DspLayoutWidgetBase::addInstanceMenu(QMenu* menu)
         action->setCheckable(true);
         action->setChecked(target.instanceId == m_currentInstanceId);
         QObject::connect(action, &QAction::triggered, this,
-                         [this, instanceId = target.instanceId]() { selectInstance(instanceId); });
+                         [this, instanceId = target.instanceId] { selectInstance(instanceId); });
     }
 }
 
@@ -418,7 +418,7 @@ void DspCompactLayoutWidget::addEditorActions(QMenu* menu)
     auto* restoreDefaults = new QAction(m_editor->restoreDefaultsActionText(), menu);
     menu->addAction(restoreDefaults);
     restoreDefaults->setEnabled(currentInstanceId() != 0);
-    QObject::connect(restoreDefaults, &QAction::triggered, this, [this]() {
+    QObject::connect(restoreDefaults, &QAction::triggered, this, [this] {
         if(currentInstanceId() == 0) {
             return;
         }
@@ -434,7 +434,7 @@ void DspCompactLayoutWidget::addEditorActions(QMenu* menu)
     auto* configure = new QAction(tr("Configure…"), menu);
     menu->addAction(configure);
     configure->setEnabled(currentInstanceId() != 0);
-    QObject::connect(configure, &QAction::triggered, this, [this]() { controller()->showDialog(dspId(), window()); });
+    QObject::connect(configure, &QAction::triggered, this, [this] { controller()->showDialog(dspId(), window()); });
 }
 
 void DspCompactLayoutWidget::connectEditor(const DspSettingsController::Target& target)

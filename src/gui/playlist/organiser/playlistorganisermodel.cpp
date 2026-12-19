@@ -169,8 +169,8 @@ PlaylistOrganiserModel::PlaylistOrganiserModel(PlaylistHandler* playlistHandler,
                          }
                      });
     QObject::connect(m_playerController, &PlayerController::playStateChanged, this,
-                     [this, playlistChanged]() { playlistChanged(m_activePlaylistKey, Qt::DecorationRole); });
-    QObject::connect(m_playlistHandler, &PlaylistHandler::playlistsPopulated, this, [this]() {
+                     [this, playlistChanged] { playlistChanged(m_activePlaylistKey, Qt::DecorationRole); });
+    QObject::connect(m_playlistHandler, &PlaylistHandler::playlistsPopulated, this, [this] {
         refreshData({PlaylistOrganiserItem::RichTitle, PlaylistOrganiserItem::RightRichTitle, Qt::SizeHintRole});
     });
     QObject::connect(m_playlistHandler, &PlaylistHandler::playlistUpdated, this, [this](Playlist* playlist) {

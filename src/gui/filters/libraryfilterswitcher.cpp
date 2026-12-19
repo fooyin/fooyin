@@ -63,13 +63,13 @@ LibraryFilterSwitcher::LibraryFilterSwitcher(LibraryFilterRegistry* registry, Mu
     m_label->setContentsMargins(5, 0, 0, 0);
     m_label->setContextMenuPolicy(Qt::CustomContextMenu);
 
-    QObject::connect(m_presets, &QComboBox::currentIndexChanged, this, [this]() { activateCurrent(); });
+    QObject::connect(m_presets, &QComboBox::currentIndexChanged, this, [this] { activateCurrent(); });
     m_presets->setContextMenuPolicy(Qt::CustomContextMenu);
     QObject::connect(m_label, &QWidget::customContextMenuRequested, this,
                      [this](const QPoint& pos) { showContextMenu(m_label->mapToGlobal(pos)); });
     QObject::connect(m_presets, &QWidget::customContextMenuRequested, this,
                      [this](const QPoint& pos) { showContextMenu(m_presets->mapToGlobal(pos)); });
-    QObject::connect(m_registry, &RegistryBase::itemAdded, this, [this]() { populate(); });
+    QObject::connect(m_registry, &RegistryBase::itemAdded, this, [this] { populate(); });
     QObject::connect(m_registry, &LibraryFilterRegistry::libraryFilterChanged, this,
                      &LibraryFilterSwitcher::filterChanged);
     QObject::connect(m_registry, &RegistryBase::itemRemoved, this, [this](int id) {
@@ -81,7 +81,7 @@ LibraryFilterSwitcher::LibraryFilterSwitcher(LibraryFilterRegistry* registry, Mu
         }
         populate();
     });
-    QObject::connect(m_library, &MusicLibrary::activeLibraryFiltersChanged, this, [this]() { populate(); });
+    QObject::connect(m_library, &MusicLibrary::activeLibraryFiltersChanged, this, [this] { populate(); });
 
     setShowLabel(m_showLabel);
 }
@@ -125,7 +125,7 @@ void LibraryFilterSwitcher::populateContextMenu(QMenu* menu)
     QObject::connect(showLabel, &QAction::triggered, this, &LibraryFilterSwitcher::setShowLabel);
 
     auto* rename = menu->addAction(tr("Rename ‘All’ filter"));
-    QObject::connect(rename, &QAction::triggered, this, [this]() {
+    QObject::connect(rename, &QAction::triggered, this, [this] {
         bool ok{false};
         const QString newName = QInputDialog::getText(this, tr("Rename ‘All’ Filter"), tr("Name:"), QLineEdit::Normal,
                                                       m_allLibraryName, &ok);
@@ -145,7 +145,7 @@ void LibraryFilterSwitcher::populateContextMenu(QMenu* menu)
 
     auto* manage = menu->addAction(tr("Manage library filters…"));
     QObject::connect(manage, &QAction::triggered, this,
-                     [this]() { m_settings->settingsDialog()->openAtPage(Id{Constants::Page::Filters}); });
+                     [this] { m_settings->settingsDialog()->openAtPage(Id{Constants::Page::Filters}); });
 }
 
 void LibraryFilterSwitcher::finalise()

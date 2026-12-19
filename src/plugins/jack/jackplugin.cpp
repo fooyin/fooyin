@@ -29,7 +29,7 @@ QString JackPlugin::name() const
 
 OutputCreator JackPlugin::creator() const
 {
-    return []() {
+    return [] {
         return std::make_unique<JackOutput>();
     };
 }

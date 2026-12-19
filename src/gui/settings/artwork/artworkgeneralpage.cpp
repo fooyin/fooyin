@@ -169,7 +169,7 @@ ArtworkPageWidget::ArtworkPageWidget(SettingsManager* settings, CoverRepository*
     m_coverFlowCache->setSuffix(u" MiB"_s);
 
     auto* clearCacheButton = new QPushButton(tr("Clear Cache"), this);
-    QObject::connect(clearCacheButton, &QPushButton::clicked, this, [this]() {
+    QObject::connect(clearCacheButton, &QPushButton::clicked, this, [this] {
         m_coverRepository->clearCache();
         updateCacheSize();
     });

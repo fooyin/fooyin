@@ -184,7 +184,7 @@ RadioSearch::RadioSearch(SettingsManager* settings, QWidget* parent)
         group.pinButton->setCheckable(true);
         group.pinButton->setToolTip(tr("Pin filter to bar"));
 
-        QObject::connect(group.clearButton, &QToolButton::clicked, this, [this, control]() { clearFilter(control); });
+        QObject::connect(group.clearButton, &QToolButton::clicked, this, [this, control] { clearFilter(control); });
         QObject::connect(group.pinButton, &QToolButton::toggled, this,
                          [this, control](const bool checked) { setFilterPinned(control, checked); });
     };
@@ -215,7 +215,7 @@ RadioSearch::RadioSearch(SettingsManager* settings, QWidget* parent)
         state.searchText = text;
         setState(state, true);
     });
-    QObject::connect(m_popupCountryCombo, &QComboBox::currentIndexChanged, this, [this]() {
+    QObject::connect(m_popupCountryCombo, &QComboBox::currentIndexChanged, this, [this] {
         if(handleCategoryRetry(m_popupCountryCombo, RadioCategoryType::Country)) {
             return;
         }
@@ -224,7 +224,7 @@ RadioSearch::RadioSearch(SettingsManager* settings, QWidget* parent)
         state.countryCode = m_popupCountryCombo->currentData().toString();
         setState(state, true);
     });
-    QObject::connect(m_popupLanguageCombo, &QComboBox::currentIndexChanged, this, [this]() {
+    QObject::connect(m_popupLanguageCombo, &QComboBox::currentIndexChanged, this, [this] {
         if(handleCategoryRetry(m_popupLanguageCombo, RadioCategoryType::Language)) {
             return;
         }
@@ -233,12 +233,12 @@ RadioSearch::RadioSearch(SettingsManager* settings, QWidget* parent)
         state.language = m_popupLanguageCombo->currentData().toString();
         setState(state, true);
     });
-    QObject::connect(m_popupGenreCombo, &QComboBox::currentIndexChanged, this, [this]() {
+    QObject::connect(m_popupGenreCombo, &QComboBox::currentIndexChanged, this, [this] {
         auto state{m_state};
         state.genreTag = m_popupGenreCombo->currentData().toString();
         setState(state, true);
     });
-    QObject::connect(m_popupTagCombo, &QComboBox::currentIndexChanged, this, [this]() {
+    QObject::connect(m_popupTagCombo, &QComboBox::currentIndexChanged, this, [this] {
         if(handleCategoryRetry(m_popupTagCombo, RadioCategoryType::Tag)) {
             return;
         }
@@ -247,7 +247,7 @@ RadioSearch::RadioSearch(SettingsManager* settings, QWidget* parent)
         state.tag = m_popupTagCombo->currentData().toString();
         setState(state, true);
     });
-    QObject::connect(m_popupCodecCombo, &QComboBox::currentIndexChanged, this, [this]() {
+    QObject::connect(m_popupCodecCombo, &QComboBox::currentIndexChanged, this, [this] {
         if(handleCategoryRetry(m_popupCodecCombo, RadioCategoryType::Codec)) {
             return;
         }
@@ -612,7 +612,7 @@ void RadioSearch::populateTagCombo()
 {
     const uint64_t generation = ++m_tagPopulationGeneration;
 
-    Utils::asyncExec([categories = m_tagCategories, anyTag = tr("Any tag")]() mutable {
+    Utils::asyncExec([categories = m_tagCategories, anyTag = tr("Any tag")] mutable {
         StringCollator collator;
         collator.setCaseSensitivity(Qt::CaseInsensitive);
 
@@ -927,7 +927,7 @@ void RadioSearch::ensurePinnedControls(FilterControl control)
             syncComboValue(m_countryCombo, m_state.countryCode);
             updateFilterComboWidth(m_countryCombo);
 
-            QObject::connect(m_countryCombo, &QComboBox::currentIndexChanged, this, [this]() {
+            QObject::connect(m_countryCombo, &QComboBox::currentIndexChanged, this, [this] {
                 if(handleCategoryRetry(m_countryCombo, RadioCategoryType::Country)) {
                     return;
                 }
@@ -955,7 +955,7 @@ void RadioSearch::ensurePinnedControls(FilterControl control)
             syncComboValue(m_languageCombo, m_state.language);
             updateFilterComboWidth(m_languageCombo);
 
-            QObject::connect(m_languageCombo, &QComboBox::currentIndexChanged, this, [this]() {
+            QObject::connect(m_languageCombo, &QComboBox::currentIndexChanged, this, [this] {
                 if(handleCategoryRetry(m_languageCombo, RadioCategoryType::Language)) {
                     return;
                 }
@@ -977,7 +977,7 @@ void RadioSearch::ensurePinnedControls(FilterControl control)
             syncComboValue(m_genreCombo, m_state.genreTag);
             updateFilterComboWidth(m_genreCombo);
 
-            QObject::connect(m_genreCombo, &QComboBox::currentIndexChanged, this, [this]() {
+            QObject::connect(m_genreCombo, &QComboBox::currentIndexChanged, this, [this] {
                 auto state{m_state};
                 state.genreTag = m_genreCombo->currentData().toString();
                 setState(state, true);
@@ -995,7 +995,7 @@ void RadioSearch::ensurePinnedControls(FilterControl control)
             syncComboValue(m_tagCombo, m_state.tag);
             updateFilterComboWidth(m_tagCombo);
 
-            QObject::connect(m_tagCombo, &QComboBox::currentIndexChanged, this, [this]() {
+            QObject::connect(m_tagCombo, &QComboBox::currentIndexChanged, this, [this] {
                 if(handleCategoryRetry(m_tagCombo, RadioCategoryType::Tag)) {
                     return;
                 }
@@ -1023,7 +1023,7 @@ void RadioSearch::ensurePinnedControls(FilterControl control)
             syncComboValue(m_codecCombo, m_state.codec);
             updateFilterComboWidth(m_codecCombo);
 
-            QObject::connect(m_codecCombo, &QComboBox::currentIndexChanged, this, [this]() {
+            QObject::connect(m_codecCombo, &QComboBox::currentIndexChanged, this, [this] {
                 if(handleCategoryRetry(m_codecCombo, RadioCategoryType::Codec)) {
                     return;
                 }

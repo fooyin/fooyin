@@ -229,7 +229,7 @@ SpectrogramConfigDialog::SpectrogramConfigDialog(SpectrogramWidget* widget, QWid
     QObject::connect(widget, &SpectrogramWidget::configChanged, this, &SpectrogramConfigDialog::syncCurrentConfig);
 
     const auto updateModeOptions
-        = [this, axesGroup, cursorGroup, cursorColoursGroup, overlayGroup, timeColumnsLabel, trackPreferenceLabel]() {
+        = [this, axesGroup, cursorGroup, cursorColoursGroup, overlayGroup, timeColumnsLabel, trackPreferenceLabel] {
               const bool fullTrack
                   = m_presentationMode->currentData().toInt() == static_cast<int>(PresentationMode::FullTrack);
               m_clearOnTrackChange->setEnabled(!fullTrack);

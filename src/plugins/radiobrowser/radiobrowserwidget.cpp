@@ -311,7 +311,7 @@ RadioBrowserWidget::RadioBrowserWidget(RadioBrowserController* controller, Actio
         m_model->setIconSize(size);
         scheduleVisibleIconRequest();
     });
-    QObject::connect(m_resultsView->selectionModel(), &QItemSelectionModel::selectionChanged, this, [this]() {
+    QObject::connect(m_resultsView->selectionModel(), &QItemSelectionModel::selectionChanged, this, [this] {
         updateSelectedTracks();
         updateActionState();
     });
@@ -324,7 +324,7 @@ RadioBrowserWidget::RadioBrowserWidget(RadioBrowserController* controller, Actio
                      qOverload<>(&RadioBrowserWidget::applyFilterSearch));
 
     QObject::connect(m_controller, &RadioBrowserController::searchStarted, this,
-                     [this]() { m_resultsView->setLoading(true); });
+                     [this] { m_resultsView->setLoading(true); });
     QObject::connect(m_controller, &RadioBrowserController::stationsChanged, this,
                      &RadioBrowserWidget::handleStationsChanged);
     QObject::connect(m_controller, &RadioBrowserController::savedStationsBrowsingChanged, this,
@@ -351,7 +351,7 @@ RadioBrowserWidget::RadioBrowserWidget(RadioBrowserController* controller, Actio
     QObject::connect(m_backgroundSource, &BackgroundImageSource::pixmapChanged, m_resultsView,
                      &RadioStationView::setBackgroundPixmap);
 
-    const auto handleThemeChange = [this]() {
+    const auto handleThemeChange = [this] {
         refreshThemeIcons();
         m_model->updateColours();
     };
@@ -1245,11 +1245,11 @@ void RadioBrowserWidget::showSavedSearchMenu()
 
     auto* renameAction = menu->addAction(tr("Rename saved search…"));
     renameAction->setStatusTip(tr("Rename the saved search"));
-    QObject::connect(renameAction, &QAction::triggered, this, [this, search]() { renameSavedSearch(search); });
+    QObject::connect(renameAction, &QAction::triggered, this, [this, search] { renameSavedSearch(search); });
 
     auto* removeAction = menu->addAction(tr("Remove saved search"));
     removeAction->setStatusTip(tr("Remove the saved search"));
-    QObject::connect(removeAction, &QAction::triggered, this, [this, search]() { removeSavedSearch(search); });
+    QObject::connect(removeAction, &QAction::triggered, this, [this, search] { removeSavedSearch(search); });
 
     if(m_filterBar) {
         menu->popup(m_filterBar->saveSearchMenuPosition());
@@ -1346,7 +1346,7 @@ void RadioBrowserWidget::scheduleVisibleIconRequest()
 
     m_visibleIconRequestPending = true;
 
-    QMetaObject::invokeMethod(m_resultsView, [this]() {
+    QMetaObject::invokeMethod(m_resultsView, [this] {
         m_visibleIconRequestPending = false;
         requestVisibleIcons();
     });
@@ -1604,7 +1604,7 @@ void RadioBrowserWidget::addTrackAction(QMenu* menu, const char* actionId)
         auto* menuAction            = menu->addAction(sourceAction->icon(), sourceAction->text());
         menuAction->setEnabled(sourceAction->isEnabled());
         menuAction->setStatusTip(sourceAction->statusTip());
-        QObject::connect(menuAction, &QAction::triggered, this, [this, action]() {
+        QObject::connect(menuAction, &QAction::triggered, this, [this, action] {
             executeResolvedAction(*action, *action != TrackAction::SendToQueue && m_playbackOnSend);
         });
     }
@@ -1634,7 +1634,7 @@ void RadioBrowserWidget::showContextMenu(const QPoint& pos)
                     auto* playAction = targetMenu->addAction(tr("Play"));
                     Gui::setThemeIcon(playAction, Constants::Icons::Play);
                     playAction->setStatusTip(tr("Play the selected station"));
-                    QObject::connect(playAction, &QAction::triggered, this, [this]() { addSelectedStations(true); });
+                    QObject::connect(playAction, &QAction::triggered, this, [this] { addSelectedStations(true); });
                 }
                 return;
             }
@@ -1737,7 +1737,7 @@ void RadioBrowserWidget::showContextMenu(const QPoint& pos)
                 if(hasUrl && sectionEnabled(RadioBrowserContextMenu::CopyStreamUrl)) {
                     auto* copyUrlAction = targetMenu->addAction(tr("Copy stream URL"));
                     copyUrlAction->setStatusTip(tr("Copy the selected station stream URLs to the clipboard"));
-                    QObject::connect(copyUrlAction, &QAction::triggered, this, [stations]() {
+                    QObject::connect(copyUrlAction, &QAction::triggered, this, [stations] {
                         QStringList urls;
                         for(const RadioStation& station : stations) {
                             const QString url = station.streamUrl;
@@ -1757,7 +1757,7 @@ void RadioBrowserWidget::showContextMenu(const QPoint& pos)
                 if(hasHomepage && sectionEnabled(RadioBrowserContextMenu::OpenHomepage)) {
                     auto* openAction = targetMenu->addAction(tr("Open homepage"));
                     openAction->setStatusTip(tr("Open the selected station homepage in a browser"));
-                    QObject::connect(openAction, &QAction::triggered, this, [stations]() {
+                    QObject::connect(openAction, &QAction::triggered, this, [stations] {
                         if(!stations.empty() && !stations.front().homepage.isEmpty()) {
                             QDesktopServices::openUrl(QUrl{stations.front().homepage});
                         }
@@ -1771,7 +1771,7 @@ void RadioBrowserWidget::showContextMenu(const QPoint& pos)
                 if(hasRadioBrowserPage && sectionEnabled(RadioBrowserContextMenu::OpenRadioBrowser)) {
                     auto* openAction = targetMenu->addAction(tr("Open radio-browser.info page"));
                     openAction->setStatusTip(tr("Open the selected station on radio-browser.info"));
-                    QObject::connect(openAction, &QAction::triggered, this, [stations]() {
+                    QObject::connect(openAction, &QAction::triggered, this, [stations] {
                         if(!stations.empty()) {
                             const QUrl url = radioBrowserStationUrl(stations.front());
                             if(!url.isEmpty() && url.isValid()) {
@@ -1829,7 +1829,7 @@ void RadioBrowserWidget::showHeaderContextMenu(const QPoint& pos)
     autoSizeSections->setCheckable(true);
     autoSizeSections->setChecked(header->isStretchEnabled());
     QObject::connect(autoSizeSections, &QAction::triggered, header,
-                     [header]() { header->setStretchEnabled(!header->isStretchEnabled()); });
+                     [header] { header->setStretchEnabled(!header->isStretchEnabled()); });
     menu->addAction(autoSizeSections);
 
     auto* resetAction = new QAction(tr("Reset columns to default"), menu);
@@ -1914,18 +1914,18 @@ void RadioBrowserWidget::addDisplayMenu(QMenu* menu)
         displayIconBottom->setChecked(true);
     }
 
-    QObject::connect(displayColumns, &QAction::triggered, this, [this]() {
+    QObject::connect(displayColumns, &QAction::triggered, this, [this] {
         auto config{m_viewConfig};
         config.viewMode = ExpandedTreeView::ViewMode::Tree;
         setViewConfig(config);
     });
-    QObject::connect(displayIconRight, &QAction::triggered, this, [this]() {
+    QObject::connect(displayIconRight, &QAction::triggered, this, [this] {
         auto config{m_viewConfig};
         config.viewMode = ExpandedTreeView::ViewMode::Icon;
         config.captions = ExpandedTreeView::CaptionDisplay::Right;
         setViewConfig(config);
     });
-    QObject::connect(displayIconBottom, &QAction::triggered, this, [this]() {
+    QObject::connect(displayIconBottom, &QAction::triggered, this, [this] {
         auto config{m_viewConfig};
         config.viewMode = ExpandedTreeView::ViewMode::Icon;
         config.captions = ExpandedTreeView::CaptionDisplay::Bottom;

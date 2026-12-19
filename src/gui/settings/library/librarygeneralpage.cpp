@@ -80,11 +80,11 @@ void LibraryTableView::setupContextActions(QMenu* menu, const QPoint& pos)
 
     auto* refresh = new QAction(tr("&Scan for changes"), menu);
     refresh->setEnabled(!isPending && !isScanning);
-    QObject::connect(refresh, &QAction::triggered, this, [this, library]() { Q_EMIT refreshLibrary(library); });
+    QObject::connect(refresh, &QAction::triggered, this, [this, library] { Q_EMIT refreshLibrary(library); });
 
     auto* rescan = new QAction(tr("&Reload tracks"), menu);
     rescan->setEnabled(!isPending && !isScanning);
-    QObject::connect(rescan, &QAction::triggered, this, [this, library]() { Q_EMIT rescanLibrary(library); });
+    QObject::connect(rescan, &QAction::triggered, this, [this, library] { Q_EMIT rescanLibrary(library); });
 
     menu->addAction(refresh);
     menu->addAction(rescan);
@@ -92,7 +92,7 @@ void LibraryTableView::setupContextActions(QMenu* menu, const QPoint& pos)
     if(isScanning) {
         auto* cancel = new QAction(tr("&Cancel scan"), menu);
         Gui::setThemeIcon(cancel, Constants::Icons::Close);
-        QObject::connect(cancel, &QAction::triggered, this, [this, scanId]() { Q_EMIT cancelLibraryScan(scanId); });
+        QObject::connect(cancel, &QAction::triggered, this, [this, scanId] { Q_EMIT cancelLibraryScan(scanId); });
         menu->addSeparator();
         menu->addAction(cancel);
     }
@@ -100,8 +100,7 @@ void LibraryTableView::setupContextActions(QMenu* menu, const QPoint& pos)
     if(library.id >= 0 && !isPending) {
         menu->addSeparator();
         const auto* exclusions = menu->addAction(tr("Exclusions…"));
-        QObject::connect(exclusions, &QAction::triggered, this,
-                         [this, library]() { Q_EMIT manageExclusions(library); });
+        QObject::connect(exclusions, &QAction::triggered, this, [this, library] { Q_EMIT manageExclusions(library); });
     }
 }
 
@@ -169,12 +168,11 @@ LibraryGeneralPageWidget::LibraryGeneralPageWidget(LibraryManager* libraryManage
     m_manageExclusions->setEnabled(false);
     m_libraryView->addCustomTool(m_manageExclusions);
 
-    QObject::connect(m_libraryView->selectionModel(), &QItemSelectionModel::selectionChanged, this, [this]() {
+    QObject::connect(m_libraryView->selectionModel(), &QItemSelectionModel::selectionChanged, this, [this] {
         const auto info = selectedLibrary();
         m_manageExclusions->setEnabled(info.id >= 0 && info.status != LibraryInfo::Status::Pending);
     });
-    QObject::connect(m_manageExclusions, &QToolButton::clicked, this,
-                     [this]() { manageExclusions(selectedLibrary()); });
+    QObject::connect(m_manageExclusions, &QToolButton::clicked, this, [this] { manageExclusions(selectedLibrary()); });
     QObject::connect(m_libraryView, &LibraryTableView::manageExclusions, this,
                      &LibraryGeneralPageWidget::manageExclusions);
 

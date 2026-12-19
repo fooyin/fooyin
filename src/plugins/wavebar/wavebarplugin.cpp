@@ -103,7 +103,7 @@ void WaveBarPlugin::initialise(const GuiPluginContext& context)
 
     m_waveBarSettings = std::make_unique<WaveBarSettings>(m_settings);
 
-    m_widgetProvider->registerWidget(u"WaveBar"_s, [this]() { return createWavebar(); }, tr("Waveform Seekbar"));
+    m_widgetProvider->registerWidget(u"WaveBar"_s, [this] { return createWavebar(); }, tr("Waveform Seekbar"));
     m_widgetProvider->setSubMenus(u"WaveBar"_s, {tr("Visualisations")});
 
     registerLayouts(*context.layoutProvider);
@@ -113,7 +113,7 @@ void WaveBarPlugin::initialise(const GuiPluginContext& context)
     auto* showWaveBarCmd = m_actionManager->registerAction(showWaveBar, "WaveBar.ShowWindow");
     showWaveBarCmd->setCategories({tr("View"), tr("Visualisations")});
     m_actionManager->actionContainer(::Fooyin::Constants::Menus::Visualisations)->addAction(showWaveBarCmd);
-    QObject::connect(showWaveBar, &QAction::triggered, this, [this]() {
+    QObject::connect(showWaveBar, &QAction::triggered, this, [this] {
         auto* window = createWavebar();
         window->showStandaloneWindow(tr("Waveform Seekbar"), u"WaveBar/WindowState"_s, true);
     });
@@ -126,14 +126,14 @@ void WaveBarPlugin::initialise(const GuiPluginContext& context)
 
     auto* regenerate = new QAction(tr("Regenerate waveform data"), window);
     regenerate->setStatusTip(tr("Regenerate waveform data for the selected tracks"));
-    QObject::connect(regenerate, &QAction::triggered, this, [this]() { regenerateSelection(); });
+    QObject::connect(regenerate, &QAction::triggered, this, [this] { regenerateSelection(); });
     m_trackSelection->registerTrackContextAction(
         this, TrackContextMenuArea::Track, ::Fooyin::Constants::Menus::Context::Utilities, "WaveBar.Regenerate",
         regenerate->text(), [regenerate](QMenu* menu, const TrackSelection&) { menu->addAction(regenerate); });
 
     auto* regenerateMissing = new QAction(tr("Generate missing waveform data"), window);
     regenerateMissing->setStatusTip(tr("Generate waveform data for the selected tracks if missing"));
-    QObject::connect(regenerateMissing, &QAction::triggered, this, [this]() { regenerateSelection(true); });
+    QObject::connect(regenerateMissing, &QAction::triggered, this, [this] { regenerateSelection(true); });
     m_trackSelection->registerTrackContextAction(
         this, TrackContextMenuArea::Track, ::Fooyin::Constants::Menus::Context::Utilities, "WaveBar.RegenerateMissing",
         regenerateMissing->text(),
@@ -167,7 +167,7 @@ void WaveBarPlugin::registerWaveBar(WaveBarWidget* widget)
 
     QObject::connect(widget, &WaveBarWidget::clearCacheRequested, this, &WaveBarPlugin::clearCache);
     QObject::connect(this, &WaveBarPlugin::cacheClearFinished, widget, &WaveBarWidget::cacheClearFinished);
-    QObject::connect(widget, &QObject::destroyed, this, [this]() { pruneWaveBars(); });
+    QObject::connect(widget, &QObject::destroyed, this, [this] { pruneWaveBars(); });
 }
 
 void WaveBarPlugin::pruneWaveBars()

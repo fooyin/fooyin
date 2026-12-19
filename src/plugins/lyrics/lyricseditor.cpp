@@ -458,7 +458,7 @@ void LyricsEditor::setupConnections()
         QObject::connect(m_reset, &QPushButton::clicked, this, &LyricsEditor::reset);
     }
 
-    QObject::connect(m_precision, &QComboBox::currentIndexChanged, this, [this]() {
+    QObject::connect(m_precision, &QComboBox::currentIndexChanged, this, [this] {
         auto options = static_cast<LyricsSaver::SaveOptions>(m_settings->fileValue(Settings::SaveOptions, 0).toInt());
         options.setFlag(LyricsSaver::MillisecondPrecision, m_precision->currentData().toInt() == 1);
         m_settings->fileSet(Settings::SaveOptions, static_cast<int>(options));
@@ -473,7 +473,7 @@ void LyricsEditor::setupConnections()
                 m_playerController->seek(static_cast<uint64_t>(value));
             }
         });
-        QObject::connect(m_positionSlider, &QSlider::sliderReleased, this, [this]() {
+        QObject::connect(m_positionSlider, &QSlider::sliderReleased, this, [this] {
             if(m_positionSlider->isEnabled()) {
                 m_playerController->seek(static_cast<uint64_t>(m_positionSlider->value()));
             }

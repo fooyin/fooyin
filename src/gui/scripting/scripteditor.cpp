@@ -492,7 +492,7 @@ void ScriptEditorPrivate::setupSettings()
     auto* resetEditor = new QPushButton(ScriptEditor::tr("Reset editor settings"), settingsTab);
     settingsLayout->addWidget(resetEditor, row++, 0, 1, 2, Qt::AlignLeft);
     settingsLayout->setRowStretch(row, 1);
-    QObject::connect(resetEditor, &QPushButton::clicked, this, [this]() {
+    QObject::connect(resetEditor, &QPushButton::clicked, this, [this] {
         m_wordWrap->setChecked(true);
         m_autocomplete->setChecked(true);
         m_functionHints->setChecked(true);
@@ -558,7 +558,7 @@ void ScriptEditorPrivate::setupSettings()
     coloursLayout->addWidget(resetColours, row++, 0, Qt::AlignLeft);
     coloursLayout->setRowStretch(row, 1);
 
-    QObject::connect(resetColours, &QPushButton::clicked, this, [this]() {
+    QObject::connect(resetColours, &QPushButton::clicked, this, [this] {
         const auto resetButton = [this](ColourButton* button, const char* key, const QColor& colour) {
             const QSignalBlocker blocker{button};
             button->setChecked(false);
@@ -835,8 +835,7 @@ void ScriptEditor::openEditor(const QString& script, const std::function<void(co
     editor->setAttribute(Qt::WA_DeleteOnClose);
     editor->setModal(true);
 
-    QObject::connect(editor, &QDialog::finished,
-                     [editor, callback]() { callback(editor->p->m_editor->toPlainText()); });
+    QObject::connect(editor, &QDialog::finished, [editor, callback] { callback(editor->p->m_editor->toPlainText()); });
 
     editor->show();
 }

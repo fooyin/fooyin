@@ -517,7 +517,7 @@ RadioStationStore::dispatch(std::function<void(RadioStationStoreState&)> operati
             // This preserves snapshot order and keeps all frontend access on the owning thread.
             QMetaObject::invokeMethod(
                 this,
-                [this, promise, update = std::move(update)]() mutable {
+                [this, promise, update = std::move(update)] mutable {
                     if(update.stations) {
                         std::set<QString> keys;
                         for(const auto& station : *update.stations) {

@@ -130,8 +130,8 @@ public:
         m_dialog->setText(tr("Writing changes to %Ln track(s)…", nullptr, trackCount));
         m_dialog->startTimer();
 
-        QObject::connect(m_dialog, &ElapsedProgressDialog::cancelled, this, [this]() { cancelRequests(); });
-        QObject::connect(m_dialog, &QDialog::rejected, this, [this]() {
+        QObject::connect(m_dialog, &ElapsedProgressDialog::cancelled, this, [this] { cancelRequests(); });
+        QObject::connect(m_dialog, &QDialog::rejected, this, [this] {
             if(!m_finishing) {
                 cancelRequests();
             }
@@ -474,8 +474,8 @@ PropertiesDialogWidget::PropertiesDialogWidget(ActionManager* actionManager, Set
 
     QObject::connect(m_toggleScopeAction, &QAction::triggered, this,
                      [this](bool visible) { setScopePanelVisible(visible); });
-    QObject::connect(m_previousTrackAction, &QAction::triggered, this, [this]() { moveScope(-1); });
-    QObject::connect(m_nextTrackAction, &QAction::triggered, this, [this]() { moveScope(1); });
+    QObject::connect(m_previousTrackAction, &QAction::triggered, this, [this] { moveScope(-1); });
+    QObject::connect(m_nextTrackAction, &QAction::triggered, this, [this] { moveScope(1); });
 
     const Context actionContext{m_actionContext};
     const auto* toggleCmd = m_actionManager->registerAction(
@@ -491,7 +491,7 @@ PropertiesDialogWidget::PropertiesDialogWidget(ActionManager* actionManager, Set
     QObject::connect(m_scopeList->selectionModel(), &QItemSelectionModel::selectionChanged, this,
                      &PropertiesDialogWidget::switchScope);
     QObject::connect(m_scopeList->selectionModel(), &QItemSelectionModel::currentChanged, this,
-                     [this]() { refreshScopeNavigation(); });
+                     [this] { refreshScopeNavigation(); });
 
     m_previousTrackButton->hide();
     m_nextTrackButton->hide();
@@ -500,7 +500,7 @@ PropertiesDialogWidget::PropertiesDialogWidget(ActionManager* actionManager, Set
     scopeHostLayout->addWidget(m_scopePanel);
     m_scopeHost->hide();
 
-    QTimer::singleShot(0, this, [this]() {
+    QTimer::singleShot(0, this, [this] {
         const QSize buttonSize = m_scopeButton->sizeHint();
         m_scopeButton->setMinimumHeight(buttonSize.height());
         m_previousTrackButton->setMinimumHeight(buttonSize.height());
@@ -531,7 +531,7 @@ PropertiesDialogWidget::PropertiesDialogWidget(ActionManager* actionManager, Set
     m_splitter->setStretchFactor(1, 0);
     layout->addWidget(m_splitter, 1);
 
-    QObject::connect(m_splitter, &QSplitter::splitterMoved, this, [this]() {
+    QObject::connect(m_splitter, &QSplitter::splitterMoved, this, [this] {
         if(m_scopePanelVisible) {
             m_scopePanelWidth = m_scopeHost->width();
         }

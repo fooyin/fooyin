@@ -126,7 +126,7 @@ EngineHandler::EngineHandler(std::shared_ptr<AudioLoader> audioLoader, PlayerCon
     QObject::connect(m_engine, &AudioEngine::trackCommitted, this, &EngineHandler::handleTrackCommitted);
     QObject::connect(m_engine, &AudioEngine::trackStatusContextChanged, this, &EngineHandler::handleTrackStatus);
     QObject::connect(m_engine, &AudioEngine::nextTrackReadiness, this, &EngineHandler::handleNextTrackReadiness);
-    QObject::connect(m_visualisationService.get(), &VisualisationService::sessionActivityChanged, this, [this]() {
+    QObject::connect(m_visualisationService.get(), &VisualisationService::sessionActivityChanged, this, [this] {
         QMetaObject::invokeMethod(this, &EngineHandler::updateAnalysisRelays, Qt::QueuedConnection);
     });
 
@@ -178,7 +178,7 @@ EngineHandler::EngineHandler(std::shared_ptr<AudioLoader> audioLoader, PlayerCon
     m_settings->subscribe<Settings::Core::OutputVolume>(this, &EngineHandler::updateVolume);
     m_settings->subscribe<Settings::Core::VolumeControlEnabled>(
         this, [this](bool enabled) { dispatchCommand(&AudioEngine::setVolumeControlEnabled, enabled); });
-    const auto updateAutomaticResampling = [this]() {
+    const auto updateAutomaticResampling = [this] {
         dispatchCommand(&AudioEngine::setAutomaticResampling,
                         m_settings->value<Settings::Core::Internal::OutputAutoResample>(),
                         m_settings->value<Settings::Core::Internal::OutputResamplerPreference>());
@@ -252,7 +252,7 @@ void EngineHandler::requestArmPreparedCrossfadeTransition(const Engine::Playback
 
     QMetaObject::invokeMethod(
         m_engine,
-        [engine = m_engine, self, item, generation]() {
+        [engine = m_engine, self, item, generation] {
             const bool armed = engine->armPreparedCrossfadeTransition(item, generation);
             if(!self) {
                 return;
@@ -260,7 +260,7 @@ void EngineHandler::requestArmPreparedCrossfadeTransition(const Engine::Playback
 
             QMetaObject::invokeMethod(
                 self,
-                [self, item, generation, armed]() {
+                [self, item, generation, armed] {
                     if(!self) {
                         return;
                     }
@@ -275,7 +275,7 @@ void EngineHandler::requestCommitPreparedCrossfadeTransition(const Engine::Playb
 {
     QMetaObject::invokeMethod(
         m_engine,
-        [engine = m_engine, item, manualChange]() {
+        [engine = m_engine, item, manualChange] {
             if(engine->commitPreparedCrossfadeTransition(item)) {
                 return;
             }
@@ -290,7 +290,7 @@ void EngineHandler::requestArmPreparedGaplessTransition(const Engine::PlaybackIt
 
     QMetaObject::invokeMethod(
         m_engine,
-        [engine = m_engine, self, item, generation]() {
+        [engine = m_engine, self, item, generation] {
             const bool armed = engine->armPreparedGaplessTransition(item, generation);
             if(!self) {
                 return;
@@ -298,7 +298,7 @@ void EngineHandler::requestArmPreparedGaplessTransition(const Engine::PlaybackIt
 
             QMetaObject::invokeMethod(
                 self,
-                [self, item, generation, armed]() {
+                [self, item, generation, armed] {
                     if(!self) {
                         return;
                     }
@@ -313,7 +313,7 @@ void EngineHandler::requestCommitPreparedGaplessTransition(const Engine::Playbac
 {
     QMetaObject::invokeMethod(
         m_engine,
-        [engine = m_engine, item, manualChange]() {
+        [engine = m_engine, item, manualChange] {
             if(engine->commitPreparedGaplessTransition(item)) {
                 return;
             }
@@ -511,7 +511,7 @@ void EngineHandler::handleTrackBoundaryReached(const Track& track, uint64_t gene
 
     const auto delay = std::chrono::milliseconds{
         std::min<uint64_t>(remainingOutputMs, static_cast<uint64_t>(std::numeric_limits<int>::max()))};
-    QTimer::singleShot(delay, this, [this, track, generation]() {
+    QTimer::singleShot(delay, this, [this, track, generation] {
         if(m_pendingBoundaryAdvanceGen != generation || !sameTrackIdentity(m_pendingBoundaryAdvanceTrack, track)
            || !sameTrackIdentity(m_playerController->currentTrack(), track)) {
             return;
@@ -858,7 +858,7 @@ VisualisationService* EngineHandler::visualisationService() const
 
 void EngineHandler::changeOutput(const QString& output)
 {
-    auto loadDefault = [this]() {
+    auto loadDefault = [this] {
         if(m_outputs.empty()) {
             return;
         }

@@ -262,7 +262,7 @@ ShortcutsPageWidget::ShortcutsPageWidget(ActionManager* actionManager)
     layout->addWidget(m_shortcutBox, 2, 0);
 
     QObject::connect(m_resetShortcut, &QAbstractButton::clicked, this, &ShortcutsPageWidget::resetCurrentShortcut);
-    QObject::connect(m_addShortcut, &QAbstractButton::clicked, this, [this]() { addShortcutInput({}, true); });
+    QObject::connect(m_addShortcut, &QAbstractButton::clicked, this, [this] { addShortcutInput({}, true); });
     QObject::connect(m_globalShortcut, &QCheckBox::toggled, this, [this](bool checked) {
         if(Command* command = selectedCommand()) {
             m_model->globalShortcutRegistrationChanged(command, checked);
@@ -415,7 +415,7 @@ void ShortcutsPageWidget::addShortcutInput(const ShortcutBinding& binding, const
         }
         shortcutChanged();
     });
-    QObject::connect(removeButton, &QAbstractButton::clicked, this, [this, input]() { removeShortcutInput(input); });
+    QObject::connect(removeButton, &QAbstractButton::clicked, this, [this, input] { removeShortcutInput(input); });
 
     updateShortcutButtons();
 

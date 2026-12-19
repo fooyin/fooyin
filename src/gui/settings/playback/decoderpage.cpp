@@ -259,7 +259,7 @@ void DecoderPageWidget::showConfigureMenu(QListView* view, DecoderModel* model, 
     auto* configureAction = new QAction(tr("Configure…"), menu);
     menu->addAction(configureAction);
     QObject::connect(configureAction, &QAction::triggered, this,
-                     [this, model, index]() { model->showSettings(index, this); });
+                     [this, model, index] { model->showSettings(index, this); });
 
     menu->popup(view->viewport()->mapToGlobal(pos));
 }

@@ -44,7 +44,7 @@ MainMenuButton::MainMenuButton(MainMenuBar* mainMenu, QAction* action, SettingsM
     button->setPopupMode(QToolButton::InstantPopup);
     layout->addWidget(button);
 
-    QObject::connect(menu, &QMenu::aboutToShow, this, [mainMenu, menu]() { mainMenu->populateMenu(menu); });
+    QObject::connect(menu, &QMenu::aboutToShow, this, [mainMenu, menu] { mainMenu->populateMenu(menu); });
 }
 
 QString MainMenuButton::name() const

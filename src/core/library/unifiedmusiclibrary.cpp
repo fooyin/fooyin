@@ -329,12 +329,12 @@ UnifiedMusicLibraryPrivate::UnifiedMusicLibraryPrivate(UnifiedMusicLibrary* self
           m_settings}
 {
     QObject::connect(m_libraryManager, &LibraryManager::librariesChanged, m_self,
-                     [this]() { changeSort(librarySortScript()); });
+                     [this] { changeSort(librarySortScript()); });
 
     m_settings->subscribe<Settings::Core::LibrarySortScript>(m_self, [this](const QString& sort) { changeSort(sort); });
     m_settings->subscribe<Settings::Core::Internal::MonitorLibraryDirectories>(m_self,
-                                                                               [this]() { setupLibraryWatchers(); });
-    m_settings->subscribe<Settings::Core::Internal::MonitorTrackFiles>(m_self, [this]() { setupLibraryWatchers(); });
+                                                                               [this] { setupLibraryWatchers(); });
+    m_settings->subscribe<Settings::Core::Internal::MonitorTrackFiles>(m_self, [this] { setupLibraryWatchers(); });
 }
 
 UnifiedMusicLibraryPrivate::~UnifiedMusicLibraryPrivate()
@@ -368,7 +368,7 @@ QCoro::Task<TrackList> UnifiedMusicLibraryPrivate::sortTracks(QString sort, Trac
 QFuture<TrackList> UnifiedMusicLibraryPrivate::sortTracksFuture(const QString& sort, TrackList tracks)
 {
     m_sortFuture
-        = Utils::asyncExec([libraries = m_libraryManager->allLibraries(), sort, tracks = std::move(tracks)]() mutable {
+        = Utils::asyncExec([libraries = m_libraryManager->allLibraries(), sort, tracks = std::move(tracks)] mutable {
               TrackSorter sorter{std::move(libraries)};
               return sorter.calcSortTracks(sort, std::move(tracks));
           });
@@ -453,13 +453,13 @@ void UnifiedMusicLibraryPrivate::processNextCommit()
     auto operation = std::move(m_commitQueue.front());
     m_commitQueue.pop_front();
 
-    m_activeCommitTask = operation().then([this, lifetime = QPointer{m_self}]() {
+    m_activeCommitTask = operation().then([this, lifetime = QPointer{m_self}] {
         if(!lifetime) {
             return;
         }
         QMetaObject::invokeMethod(
             m_self,
-            [this]() {
+            [this] {
                 m_activeCommitTask.reset();
                 processNextCommit();
             },
@@ -502,12 +502,12 @@ void UnifiedMusicLibraryPrivate::handleTracksLoaded()
 void UnifiedMusicLibraryPrivate::loadTracks(TrackList tracksToLoad)
 {
     enqueueCommit(
-        [this, tracksToLoad = std::move(tracksToLoad)]() mutable { return commitLoadTracks(std::move(tracksToLoad)); });
+        [this, tracksToLoad = std::move(tracksToLoad)] mutable { return commitLoadTracks(std::move(tracksToLoad)); });
 }
 
 void UnifiedMusicLibraryPrivate::changeSort(const QString& sort)
 {
-    enqueueCommit([this, sort]() mutable { return commitChangeSort(std::move(sort)); });
+    enqueueCommit([this, sort] mutable { return commitChangeSort(std::move(sort)); });
 }
 
 QCoro::Task<>
@@ -676,28 +676,28 @@ TrackList UnifiedMusicLibraryPrivate::updatedLibraryTracks(const TrackList& upda
 
 void UnifiedMusicLibraryPrivate::updateTracksMetadata(TrackList tracksToUpdate)
 {
-    enqueueCommit([this, tracksToUpdate = std::move(tracksToUpdate)]() mutable {
+    enqueueCommit([this, tracksToUpdate = std::move(tracksToUpdate)] mutable {
         return commitUpdateTracksMetadata(std::move(tracksToUpdate));
     });
 }
 
 void UnifiedMusicLibraryPrivate::updateTracksAvailability(TrackList tracksToUpdate)
 {
-    enqueueCommit([this, tracksToUpdate = std::move(tracksToUpdate)]() mutable {
+    enqueueCommit([this, tracksToUpdate = std::move(tracksToUpdate)] mutable {
         return commitUpdateTracksAvailability(std::move(tracksToUpdate));
     });
 }
 
 void UnifiedMusicLibraryPrivate::updateTracksStats(TrackList tracksToUpdate, Track::Stats stats)
 {
-    enqueueCommit([this, tracksToUpdate = std::move(tracksToUpdate), stats]() mutable {
+    enqueueCommit([this, tracksToUpdate = std::move(tracksToUpdate), stats] mutable {
         return commitUpdateTracksStats(std::move(tracksToUpdate), stats);
     });
 }
 
 void UnifiedMusicLibraryPrivate::updateTracks(TrackList tracksToUpdate)
 {
-    enqueueCommit([this, tracksToUpdate = std::move(tracksToUpdate)]() mutable {
+    enqueueCommit([this, tracksToUpdate = std::move(tracksToUpdate)] mutable {
         return commitUpdateTracks(std::move(tracksToUpdate));
     });
 }
@@ -886,7 +886,7 @@ QCoro::Task<> UnifiedMusicLibraryPrivate::commitRemoveTracks(TrackList tracksToR
 
 void UnifiedMusicLibraryPrivate::removeTracks(const TrackList& tracksToRemove)
 {
-    enqueueCommit([this, tracksToRemove]() { return commitRemoveTracks(tracksToRemove); });
+    enqueueCommit([this, tracksToRemove] { return commitRemoveTracks(tracksToRemove); });
 }
 
 void UnifiedMusicLibraryPrivate::handleScanResult(int id, const ScanRequest::Type type, const ScanResult& result)
@@ -900,7 +900,7 @@ void UnifiedMusicLibraryPrivate::handleScanResult(int id, const ScanRequest::Typ
     summary.updated += updatedTrackCount(result.updatedTracks);
     summary.removed += removedTrackCount(result.updatedTracks);
 
-    enqueueCommit([this, id, result]() mutable { return commitApplyScanResult(id, std::move(result)); });
+    enqueueCommit([this, id, result] mutable { return commitApplyScanResult(id, std::move(result)); });
 }
 
 QCoro::Task<> UnifiedMusicLibraryPrivate::commitApplyScanResult(int id, ScanResult result)
@@ -1002,14 +1002,13 @@ void UnifiedMusicLibraryPrivate::handleScanFinished(int id, const ScanRequest::T
 void UnifiedMusicLibraryPrivate::scannedTracks(int id, TrackList tracks)
 {
     enqueueCommit(
-        [this, id, tracks = std::move(tracks)]() mutable { return commitPublishScannedTracks(id, std::move(tracks)); });
+        [this, id, tracks = std::move(tracks)] mutable { return commitPublishScannedTracks(id, std::move(tracks)); });
 }
 
 void UnifiedMusicLibraryPrivate::playlistLoaded(int id, TrackList tracks)
 {
-    enqueueCommit([this, id, tracks = std::move(tracks)]() mutable {
-        return commitPublishPlaylistTracks(id, std::move(tracks));
-    });
+    enqueueCommit(
+        [this, id, tracks = std::move(tracks)] mutable { return commitPublishPlaylistTracks(id, std::move(tracks)); });
 }
 
 QCoro::Task<> UnifiedMusicLibraryPrivate::commitRemoveLibrary(LibraryInfo library, std::set<int> tracksRemoved)
@@ -1056,7 +1055,7 @@ QCoro::Task<> UnifiedMusicLibraryPrivate::commitRemoveLibrary(LibraryInfo librar
 
 void UnifiedMusicLibraryPrivate::removeLibrary(const LibraryInfo& library, const std::set<int>& tracksRemoved)
 {
-    enqueueCommit([this, library, tracksRemoved]() mutable {
+    enqueueCommit([this, library, tracksRemoved] mutable {
         return commitRemoveLibrary(std::move(library), std::move(tracksRemoved));
     });
 }
@@ -1111,7 +1110,7 @@ UnifiedMusicLibrary::UnifiedMusicLibrary(LibraryManager* libraryManager, DbConne
                      [this](const TrackList& tracks) { p->updateTracksMetadata(tracks); });
     QObject::connect(&p->m_threadHandler, &LibraryThreadHandler::tracksFilePropertiesUpdated, this,
                      [this](const TrackList& tracks) {
-                         p->enqueueCommit([this, tracks]() {
+                         p->enqueueCommit([this, tracks] {
                              return p->commitUpdateTracksMetadata(
                                  p->mergeTrackUpdates(tracks, LibraryTrackUpdateType::FileProperties));
                          });
@@ -1125,7 +1124,7 @@ UnifiedMusicLibrary::UnifiedMusicLibrary(LibraryManager* libraryManager, DbConne
     QObject::connect(&p->m_threadHandler, &LibraryThreadHandler::gotTracks, this,
                      [this](TrackList tracks) { p->loadTracks(std::move(tracks)); });
 
-    QObject::connect(this, &MusicLibrary::tracksLoaded, this, [this]() { p->handleTracksLoaded(); });
+    QObject::connect(this, &MusicLibrary::tracksLoaded, this, [this] { p->handleTracksLoaded(); });
 }
 
 UnifiedMusicLibrary::~UnifiedMusicLibrary() = default;
@@ -1387,7 +1386,7 @@ UnifiedMusicLibrary::handlePlaybackStatistics(const PlaybackStatisticsRequest& r
 
     p->m_threadHandler.manageStatistics(request, promise)
         .then(this, [this, promise](LibraryThreadHandler::StatisticsUpdate update) {
-            p->enqueueCommit([this, promise, update = std::move(update)]() mutable {
+            p->enqueueCommit([this, promise, update = std::move(update)] mutable {
                 return p->commitStatisticsUpdate(std::move(update), promise);
             });
         });

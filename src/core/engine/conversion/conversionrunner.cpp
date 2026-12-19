@@ -679,7 +679,7 @@ TrackEncodingResult encodeTrack(const ConversionRunner::Request& request, const 
         request.sourceObserver->trackStarted(track, *loaded.format);
     }
 
-    const auto observerGuard = scopeGuard([&request, &track, &failed, &sourceComplete]() {
+    const auto observerGuard = scopeGuard([&request, &track, &failed, &sourceComplete] {
         if(request.sourceObserver) {
             request.sourceObserver->trackFinished(track, !failed && sourceComplete);
         }

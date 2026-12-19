@@ -43,7 +43,7 @@ QString PipeWirePlugin::name() const
 
 OutputCreator PipeWirePlugin::creator() const
 {
-    return []() {
+    return [] {
         return std::make_unique<PipeWireOutput>();
     };
 }

@@ -74,7 +74,7 @@ LiveSpectrogramView::LiveSpectrogramView(PlayerController* playerController, Eng
 {
     m_resizeSettleTimer.setSingleShot(true);
     m_resizeSettleTimer.setInterval(150);
-    QObject::connect(&m_resizeSettleTimer, &QTimer::timeout, this, [this]() { m_resizeSource = {}; });
+    QObject::connect(&m_resizeSettleTimer, &QTimer::timeout, this, [this] { m_resizeSource = {}; });
 
     QObject::connect(m_playerController, &PlayerController::currentTrackChanged, this, &LiveSpectrogramView::setTrack);
     QObject::connect(m_playerController, &PlayerController::playStateChanged, this,
@@ -85,10 +85,9 @@ LiveSpectrogramView::LiveSpectrogramView(PlayerController* playerController, Eng
                      &LiveSpectrogramView::handlePositionChanged);
 
     QObject::connect(engine, &EngineController::engineStateChanged, this, &LiveSpectrogramView::setEngineState);
-    QObject::connect(engine, &EngineController::audiblePauseDrainStarted, this,
-                     [this]() { setPauseDrainActive(true); });
+    QObject::connect(engine, &EngineController::audiblePauseDrainStarted, this, [this] { setPauseDrainActive(true); });
     QObject::connect(engine, &EngineController::audiblePauseDrainCompleted, this,
-                     [this]() { setPauseDrainActive(false); });
+                     [this] { setPauseDrainActive(false); });
 }
 
 void LiveSpectrogramView::applyConfig(const SpectrogramConfig& config)
@@ -112,7 +111,7 @@ void LiveSpectrogramView::showEvent(QShowEvent* event)
 
     QMetaObject::invokeMethod(
         this,
-        [this]() {
+        [this] {
             if(isVisible()) {
                 m_renderSizeReady = true;
                 renderFrame();

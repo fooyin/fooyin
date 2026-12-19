@@ -54,12 +54,12 @@ class MetadataReadCancellation
 {
 public:
     MetadataReadCancellation(std::stop_token token, std::chrono::milliseconds timeout)
-        : m_parentCancellation{token, [source = m_source]() mutable { source.request_stop(); }}
+        : m_parentCancellation{token, [source = m_source] mutable { source.request_stop(); }}
         , m_timeoutThread{[source = m_source, timeout](std::stop_token stop) mutable {
             std::mutex mutex;
             std::condition_variable_any ready;
             std::unique_lock lock{mutex};
-            ready.wait_for(lock, stop, timeout, []() { return false; });
+            ready.wait_for(lock, stop, timeout, [] { return false; });
             if(!stop.stop_requested()) {
                 source.request_stop();
             }

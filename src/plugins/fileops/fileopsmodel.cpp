@@ -55,7 +55,7 @@ void FileOpsModel::simulate(const FileOpPreset& preset)
     m_worker.stopThread();
 
     QMetaObject::invokeMethod(&m_worker, [worker = &m_worker, preset, libraries = m_libraryManager->allLibraries(),
-                                          tracks = m_library->tracks(), token = m_worker.prepareWork()]() mutable {
+                                          tracks = m_library->tracks(), token = m_worker.prepareWork()] mutable {
         worker->setLibraryData(std::move(libraries), std::move(tracks));
         worker->simulate(preset, token);
     });

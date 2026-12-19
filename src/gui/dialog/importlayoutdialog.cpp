@@ -78,7 +78,7 @@ ImportLayoutDialog::ImportLayoutDialog(FyLayout layout, const QString& path, Lay
     QObject::connect(browseButton, &QPushButton::clicked, this, &ImportLayoutDialog::browse);
     QObject::connect(m_nameEdit, &QLineEdit::textChanged, this, &ImportLayoutDialog::updateImportButton);
     QObject::connect(m_pathEdit, &QLineEdit::textChanged, this, &ImportLayoutDialog::updateImportButton);
-    QObject::connect(m_pathEdit, &QLineEdit::editingFinished, this, [this]() {
+    QObject::connect(m_pathEdit, &QLineEdit::editingFinished, this, [this] {
         const QString editedPath = QFileInfo{m_pathEdit->text()}.absoluteFilePath();
         if(editedPath != m_loadedPath) {
             loadLayout(editedPath, true);

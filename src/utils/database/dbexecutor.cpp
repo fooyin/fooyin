@@ -108,7 +108,7 @@ void DbExecutor::enqueue(MoveOnlyFunction<void(const DbConnectionProvider&)> tas
         return;
     }
     QMetaObject::invokeMethod(
-        p->m_worker, [worker = p->m_worker, task = std::move(task)]() mutable { worker->execute(std::move(task)); },
+        p->m_worker, [worker = p->m_worker, task = std::move(task)] mutable { worker->execute(std::move(task)); },
         Qt::QueuedConnection);
 }
 } // namespace Fooyin

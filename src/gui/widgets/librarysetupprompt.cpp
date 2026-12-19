@@ -50,7 +50,7 @@ LibrarySetupPrompt::LibrarySetupPrompt(LibraryManager* libraryManager, SettingsM
     setGeometry(parent->rect());
 
     QObject::connect(m_button, &QPushButton::clicked, this,
-                     [settings]() { settings->settingsDialog()->openAtPage(Constants::Page::LibraryGeneral); });
+                     [settings] { settings->settingsDialog()->openAtPage(Constants::Page::LibraryGeneral); });
     QObject::connect(m_libraryManager, &LibraryManager::librariesChanged, this, &LibrarySetupPrompt::updateVisibility);
 
     updateVisibility();

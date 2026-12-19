@@ -774,7 +774,7 @@ TEST(FilterPipelineTest, RunFilterPipelineChainsMultipleActiveStagesLeftToRight)
               rows.push_back(makeRow(keyFor(u"albums-a1"_s), {1}));
               rows.push_back(makeRow(keyFor(u"albums-a2"_s), {2}));
 
-              const std::unordered_set<int> allowedIds = [&inputTracks]() {
+              const std::unordered_set<int> allowedIds = [&inputTracks] {
                   std::unordered_set<int> ids;
                   for(const Track& track : inputTracks) {
                       ids.emplace(track.id());

@@ -104,7 +104,7 @@ PlaylistManagerModel::PlaylistManagerModel(PlaylistInteractor* playlistInteracto
     QObject::connect(m_playlistHandler, &PlaylistHandler::tracksUpdated, this, &PlaylistManagerModel::refreshPlaylist);
     QObject::connect(m_playlistHandler, &PlaylistHandler::tracksRemoved, this, &PlaylistManagerModel::refreshPlaylist);
 
-    const auto refreshDecorations = [this]() {
+    const auto refreshDecorations = [this] {
         if(!m_playlists.empty()) {
             Q_EMIT dataChanged(index(0, Name), index(rowCount({}) - 1, Name), {Qt::DecorationRole});
         }

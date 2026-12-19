@@ -33,10 +33,10 @@ InputCreator SndFilePlugin::inputCreator() const
 {
     InputCreator creator;
     creator.priority = 100;
-    creator.decoder  = []() {
+    creator.decoder  = [] {
         return std::make_unique<SndFileDecoder>();
     };
-    creator.reader = []() {
+    creator.reader = [] {
         return std::make_unique<SndFileReader>();
     };
     return creator;

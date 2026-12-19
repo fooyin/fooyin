@@ -122,7 +122,7 @@ void CdDriveSettingsDialog::lookupAccurateRipOffset()
 
     QNetworkReply* reply = m_networkAccess->get(request);
     QObject::connect(reply, &QNetworkReply::finished, reply, &QObject::deleteLater);
-    QObject::connect(reply, &QNetworkReply::finished, this, [this, reply]() {
+    QObject::connect(reply, &QNetworkReply::finished, this, [this, reply] {
         m_lookupOffset->setEnabled(true);
 
         if(reply->error() != QNetworkReply::NoError) {

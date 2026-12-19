@@ -121,7 +121,7 @@ SpectrumWidget::SpectrumWidget(EngineController* engine, PlayerController* playe
     m_config = defaultConfig();
     applyConfig(m_config);
 
-    const auto updateThemeColours = [this]() {
+    const auto updateThemeColours = [this] {
         m_view->refreshStyleColours();
     };
     m_settings->subscribe<Settings::Gui::ResolvedAppStyle>(this, updateThemeColours);
@@ -161,12 +161,12 @@ void SpectrumWidget::populateContextMenu(QMenu* menu)
     curve->setCheckable(true);
     curve->setChecked(m_config.drawStyle == DrawStyle::Curve);
 
-    QObject::connect(bars, &QAction::triggered, this, [this]() {
+    QObject::connect(bars, &QAction::triggered, this, [this] {
         auto config{m_config};
         config.drawStyle = DrawStyle::Bars;
         applyConfig(config);
     });
-    QObject::connect(curve, &QAction::triggered, this, [this]() {
+    QObject::connect(curve, &QAction::triggered, this, [this] {
         auto config{m_config};
         config.drawStyle = DrawStyle::Curve;
         applyConfig(config);
@@ -185,12 +185,12 @@ void SpectrumWidget::populateContextMenu(QMenu* menu)
     notes->setCheckable(true);
     notes->setChecked(m_config.labelMode == LabelMode::Notes);
 
-    QObject::connect(frequencies, &QAction::triggered, this, [this]() {
+    QObject::connect(frequencies, &QAction::triggered, this, [this] {
         auto config{m_config};
         config.labelMode = LabelMode::Frequency;
         applyConfig(config);
     });
-    QObject::connect(notes, &QAction::triggered, this, [this]() {
+    QObject::connect(notes, &QAction::triggered, this, [this] {
         auto config{m_config};
         config.labelMode = LabelMode::Notes;
         applyConfig(config);
@@ -205,7 +205,7 @@ void SpectrumWidget::populateContextMenu(QMenu* menu)
     auto* durationBased = new QAction(tr("Sample rate based (%1 ms)").arg(m_config.fftDurationMs), fftSizeGroup);
     durationBased->setCheckable(true);
     durationBased->setChecked(m_config.fftSizingMode == FftSizingMode::Duration);
-    QObject::connect(durationBased, &QAction::triggered, this, [this]() {
+    QObject::connect(durationBased, &QAction::triggered, this, [this] {
         auto config{m_config};
         config.fftSizingMode = FftSizingMode::Duration;
         applyConfig(config);
@@ -218,7 +218,7 @@ void SpectrumWidget::populateContextMenu(QMenu* menu)
         action->setCheckable(true);
         action->setChecked(m_config.fftSizingMode == FftSizingMode::Samples && m_config.fftSize == fftSize);
 
-        QObject::connect(action, &QAction::triggered, this, [this, fftSize]() {
+        QObject::connect(action, &QAction::triggered, this, [this, fftSize] {
             auto config{m_config};
             config.fftSize       = fftSize;
             config.fftSizingMode = FftSizingMode::Samples;

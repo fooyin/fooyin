@@ -279,7 +279,7 @@ TrackStatisticsDialog::TrackStatisticsDialog(MusicLibrary* library, SettingsMana
     QObject::connect(m_applyButton, &QPushButton::clicked, this, &TrackStatisticsDialog::apply);
 
     QObject::connect(m_restoreOriginal, &QPushButton::clicked, this,
-                     [this]() { m_script->setScript(defaultPlaybackStatisticsScript()); });
+                     [this] { m_script->setScript(defaultPlaybackStatisticsScript()); });
 
     if(!resetting) {
         QObject::connect(m_script, &QLineEdit::textChanged, this, &TrackStatisticsDialog::invalidatePreview);
@@ -338,7 +338,7 @@ TrackStatisticsDialog::TrackStatisticsDialog(MusicLibrary* library, SettingsMana
     });
 
     QObject::connect(m_restoreOriginal, &QPushButton::clicked, this,
-                     [this]() { m_script->setScript(defaultPlaybackStatisticsScript()); });
+                     [this] { m_script->setScript(defaultPlaybackStatisticsScript()); });
 }
 
 PlaybackStatisticsRequest TrackStatisticsDialog::request(bool previewing) const

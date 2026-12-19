@@ -52,7 +52,7 @@ void SpectrogramPlugin::initialise(const GuiPluginContext& context)
     auto* showSpectrogramCmd = context.actionManager->registerAction(showSpectrogram, "Spectrogram.ShowWindow");
     showSpectrogramCmd->setCategories({tr("View"), tr("Visualisations")});
     context.actionManager->actionContainer(Constants::Menus::Visualisations)->addAction(showSpectrogramCmd);
-    QObject::connect(showSpectrogram, &QAction::triggered, this, [this]() {
+    QObject::connect(showSpectrogram, &QAction::triggered, this, [this] {
         auto* window = new SpectrogramWidget(m_audioLoader, m_actionManager, m_playerController, m_engine,
                                              m_trackSelection, m_settings);
         window->showStandaloneWindow(tr("Spectrogram"), u"Spectrogram/WindowState"_s, true);
@@ -60,7 +60,7 @@ void SpectrogramPlugin::initialise(const GuiPluginContext& context)
 
     context.widgetProvider->registerWidget(
         u"Spectrogram"_s,
-        [this]() {
+        [this] {
             return new SpectrogramWidget(m_audioLoader, m_actionManager, m_playerController, m_engine, m_trackSelection,
                                          m_settings);
         },

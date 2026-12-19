@@ -156,7 +156,7 @@ ArtworkDialog::ArtworkDialog(std::shared_ptr<NetworkAccessManager> networkManage
     layout->addWidget(buttonBox, row++, 1);
 
     QObject::connect(m_searchType, &QComboBox::currentIndexChanged, this,
-                     [this]() { m_type = m_searchType->currentData().value<Track::Cover>(); });
+                     [this] { m_type = m_searchType->currentData().value<Track::Cover>(); });
 
     searchArtwork();
     adjustSize();
@@ -164,7 +164,7 @@ ArtworkDialog::ArtworkDialog(std::shared_ptr<NetworkAccessManager> networkManage
     const FyStateSettings stateSettings;
     Utils::restoreState(this, stateSettings, u"ArtworkDialog"_s);
 
-    QObject::connect(this, &QDialog::finished, this, [this]() {
+    QObject::connect(this, &QDialog::finished, this, [this] {
         FyStateSettings savedSettings;
         Utils::saveState(this, savedSettings, u"ArtworkDialog"_s);
     });

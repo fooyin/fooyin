@@ -273,19 +273,18 @@ void EditablePlaylistSession::setupConnections(PlaylistWidgetSessionHost& sessio
         widget->playlistModel(), &PlaylistModel::tracksMoved, widget,
         [widget, this](const MoveOperation& operation) { tracksMoved(widgetSessionHost(widget), operation); });
     QObject::connect(widget->playlistModel(), &QAbstractItemModel::modelReset, widget,
-                     [widget, this]() { resetTree(widgetSessionHost(widget)); });
+                     [widget, this] { resetTree(widgetSessionHost(widget)); });
     QObject::connect(widget->playlistModel(), &PlaylistModel::trackGroupAboutToBeReinserted, widget,
-                     [widget, this]() { m_groupSelection = selectedPlaylistEntries(widgetSessionHost(widget)); });
-    QObject::connect(widget->playlistModel(), &PlaylistModel::trackGroupApplied, widget, [widget, this]() {
+                     [widget, this] { m_groupSelection = selectedPlaylistEntries(widgetSessionHost(widget)); });
+    QObject::connect(widget->playlistModel(), &PlaylistModel::trackGroupApplied, widget, [widget, this] {
         if(const auto selection = std::exchange(m_groupSelection, {})) {
             restoreSelectedPlaylistEntries(widgetSessionHost(widget), *selection);
         }
     });
 
     QObject::connect(
-        widget->playlistController()->playlistHandler(), &PlaylistHandler::activePlaylistChanged, widget, [widget]() {
-            widget->playlistModel()->playingTrackChanged(widget->playerController()->currentPlaylistTrack());
-        });
+        widget->playlistController()->playlistHandler(), &PlaylistHandler::activePlaylistChanged, widget,
+        [widget] { widget->playlistModel()->playingTrackChanged(widget->playerController()->currentPlaylistTrack()); });
     QObject::connect(widget->playlistController(), &PlaylistController::currentPlaylistTracksChanged, widget,
                      [widget, this](const std::vector<int>& indexes, bool allNew) {
                          handleTracksChanged(widgetSessionHost(widget), indexes, allNew);
@@ -301,7 +300,7 @@ void EditablePlaylistSession::setupConnections(PlaylistWidgetSessionHost& sessio
                      [widget, this](Playlist* prevPlaylist, Playlist* playlist) {
                          changePlaylist(widgetSessionHost(widget), prevPlaylist, playlist);
                      });
-    QObject::connect(widget->playlistController(), &PlaylistController::playlistsLoaded, widget, [widget, this]() {
+    QObject::connect(widget->playlistController(), &PlaylistController::playlistsLoaded, widget, [widget, this] {
         changePlaylist(widgetSessionHost(widget), nullptr, widget->playlistController()->currentPlaylist());
     });
     QObject::connect(widget->playlistController(), &PlaylistController::playingTrackChanged, widget,
@@ -334,9 +333,9 @@ void EditablePlaylistSession::setupConnections(PlaylistWidgetSessionHost& sessio
     QObject::connect(widget->playlistController()->uiController(), &PlaylistUiController::filterTracks, widget,
                      [widget, this](const PlaylistTrackList& tracks) { filterTracks(widget, tracks); });
     QObject::connect(widget->playlistController()->uiController(), &PlaylistUiController::requestPlaylistFocus,
-                     widget->playlistModel(), [widget, this]() { requestPlaylistFocus(widgetSessionHost(widget)); });
+                     widget->playlistModel(), [widget, this] { requestPlaylistFocus(widgetSessionHost(widget)); });
     QObject::connect(widget->playlistController()->uiController(), &PlaylistUiController::showCurrentTrack, widget,
-                     [widget, this]() { followCurrentTrack(editableHost(widget)); });
+                     [widget, this] { followCurrentTrack(editableHost(widget)); });
 }
 
 void EditablePlaylistSession::setupActions(PlaylistWidgetSessionHost& sessionHost, ActionContainer* editMenu,
@@ -349,10 +348,10 @@ void EditablePlaylistSession::setupActions(PlaylistWidgetSessionHost& sessionHos
     m_cropAction->setStatusTip(
         PlaylistWidget::tr("Remove all tracks from the playlist except for the selected tracks"));
     QObject::connect(m_cropAction, &QAction::triggered, widget,
-                     [widget, this]() { cropSelection(widgetSessionHost(widget)); });
+                     [widget, this] { cropSelection(widgetSessionHost(widget)); });
 
     m_stopAfterAction->setStatusTip(PlaylistWidget::tr("Stop playback at the end of the selected track"));
-    QObject::connect(m_stopAfterAction, &QAction::triggered, widget, [widget, this]() { stopAfterTrack(widget); });
+    QObject::connect(m_stopAfterAction, &QAction::triggered, widget, [widget, this] { stopAfterTrack(widget); });
 
     host.actionManager()->addContextObject(host.playlistContext());
     Context actionContext = host.playlistContext()->context();
@@ -364,9 +363,9 @@ void EditablePlaylistSession::setupActions(PlaylistWidgetSessionHost& sessionHos
     undoCmd->setDefaultShortcut(QKeySequence::Undo);
     editMenu->addAction(undoCmd);
     QObject::connect(m_undoAction, &QAction::triggered, widget,
-                     [widget]() { editableHost(widget).playlistController()->undoPlaylistChanges(); });
+                     [widget] { editableHost(widget).playlistController()->undoPlaylistChanges(); });
     QObject::connect(host.playlistController(), &PlaylistController::playlistHistoryChanged, widget,
-                     [this, widget]() { refreshActionState(widget); });
+                     [this, widget] { refreshActionState(widget); });
 
     m_redoAction->setStatusTip(PlaylistWidget::tr("Redo the previous playlist change"));
     auto* redoCmd = host.actionManager()->registerAction(m_redoAction, Constants::Actions::Redo, actionContext);
@@ -374,9 +373,9 @@ void EditablePlaylistSession::setupActions(PlaylistWidgetSessionHost& sessionHos
     redoCmd->setDefaultShortcut(QKeySequence::Redo);
     editMenu->addAction(redoCmd);
     QObject::connect(m_redoAction, &QAction::triggered, widget,
-                     [widget]() { editableHost(widget).playlistController()->redoPlaylistChanges(); });
+                     [widget] { editableHost(widget).playlistController()->redoPlaylistChanges(); });
     QObject::connect(host.playlistController(), &PlaylistController::playlistHistoryChanged, widget,
-                     [this, widget]() { refreshActionState(widget); });
+                     [this, widget] { refreshActionState(widget); });
 
     editMenu->addSeparator();
 
@@ -386,7 +385,7 @@ void EditablePlaylistSession::setupActions(PlaylistWidgetSessionHost& sessionHos
     cutCommand->setDefaultShortcut(QKeySequence::Cut);
     editMenu->addAction(cutCommand);
     QObject::connect(m_cutAction, &QAction::triggered, widget,
-                     [widget, this]() { cutTracks(widgetSessionHost(widget)); });
+                     [widget, this] { cutTracks(widgetSessionHost(widget)); });
 
     m_copyAction->setStatusTip(PlaylistWidget::tr("Copy the selected tracks"));
     auto* copyCommand = host.actionManager()->registerAction(m_copyAction, Constants::Actions::Copy, actionContext);
@@ -394,7 +393,7 @@ void EditablePlaylistSession::setupActions(PlaylistWidgetSessionHost& sessionHos
     copyCommand->setDefaultShortcut(QKeySequence::Copy);
     editMenu->addAction(copyCommand);
     QObject::connect(m_copyAction, &QAction::triggered, widget,
-                     [widget, this]() { copyTracks(widgetSessionHost(widget)); });
+                     [widget, this] { copyTracks(widgetSessionHost(widget)); });
     m_copyAction->setEnabled(host.playlistView()->selectionModel()->hasSelection());
 
     m_pasteAction->setStatusTip(PlaylistWidget::tr("Paste the selected tracks"));
@@ -403,9 +402,9 @@ void EditablePlaylistSession::setupActions(PlaylistWidgetSessionHost& sessionHos
     pasteCommand->setDefaultShortcut(QKeySequence::Paste);
     editMenu->addAction(m_pasteAction);
     QObject::connect(host.playlistController(), &PlaylistController::clipboardChanged, widget,
-                     [this, widget]() { refreshActionState(widget); });
+                     [this, widget] { refreshActionState(widget); });
     QObject::connect(m_pasteAction, &QAction::triggered, widget,
-                     [widget, this]() { pasteTracks(widgetSessionHost(widget)); });
+                     [widget, this] { pasteTracks(widgetSessionHost(widget)); });
 
     editMenu->addSeparator();
 
@@ -415,7 +414,7 @@ void EditablePlaylistSession::setupActions(PlaylistWidgetSessionHost& sessionHos
     clearCmd->setAttribute(ProxyAction::UpdateText);
     editMenu->addAction(clearCmd);
     QObject::connect(m_clearAction, &QAction::triggered, widget,
-                     [widget, this]() { clearTracks(widgetSessionHost(widget)); });
+                     [widget, this] { clearTracks(widgetSessionHost(widget)); });
 
     m_removeTrackAction->setStatusTip(PlaylistWidget::tr("Remove the selected tracks from the current playlist"));
     m_removeTrackAction->setEnabled(false);
@@ -424,7 +423,7 @@ void EditablePlaylistSession::setupActions(PlaylistWidgetSessionHost& sessionHos
     removeCmd->setCategories(editCategory);
     removeCmd->setAttribute(ProxyAction::UpdateText);
     removeCmd->setDefaultShortcut(QKeySequence::Delete);
-    QObject::connect(m_removeTrackAction, &QAction::triggered, widget, [widget, this]() {
+    QObject::connect(m_removeTrackAction, &QAction::triggered, widget, [widget, this] {
         auto& removeHost   = widgetSessionHost(widget);
         const auto indexes = selectedPlaylistIndexes(removeHost);
         tracksRemoved(removeHost, indexes);
@@ -435,37 +434,37 @@ void EditablePlaylistSession::setupActions(PlaylistWidgetSessionHost& sessionHos
     m_addToQueueAction->setEnabled(false);
     host.actionManager()->registerAction(m_addToQueueAction, Constants::Actions::AddToQueue, actionContext);
     QObject::connect(m_addToQueueAction, &QAction::triggered, widget,
-                     [widget, this]() { queueSelectedTracks(widgetSessionHost(widget), TrackAction::AddToQueue); });
+                     [widget, this] { queueSelectedTracks(widgetSessionHost(widget), TrackAction::AddToQueue); });
 
     m_queueNextAction->setStatusTip(PlaylistWidget::tr("Add the selected tracks to the front of the playback queue"));
     m_queueNextAction->setEnabled(false);
     host.actionManager()->registerAction(m_queueNextAction, Constants::Actions::QueueNext, actionContext);
     QObject::connect(m_queueNextAction, &QAction::triggered, widget,
-                     [widget, this]() { queueSelectedTracks(widgetSessionHost(widget), TrackAction::QueueNext); });
+                     [widget, this] { queueSelectedTracks(widgetSessionHost(widget), TrackAction::QueueNext); });
 
     m_sendToQueueAction->setStatusTip(PlaylistWidget::tr("Replace the playback queue with the selected tracks"));
     m_sendToQueueAction->setEnabled(false);
     host.actionManager()->registerAction(m_sendToQueueAction, Constants::Actions::SendToQueue, actionContext);
     QObject::connect(m_sendToQueueAction, &QAction::triggered, widget,
-                     [widget, this]() { queueSelectedTracks(widgetSessionHost(widget), TrackAction::SendToQueue); });
+                     [widget, this] { queueSelectedTracks(widgetSessionHost(widget), TrackAction::SendToQueue); });
 
     m_removeFromQueueAction->setStatusTip(PlaylistWidget::tr("Remove the selected tracks from the playback queue"));
     m_removeFromQueueAction->setVisible(false);
     host.actionManager()->registerAction(m_removeFromQueueAction, Constants::Actions::RemoveFromQueue, actionContext);
     QObject::connect(m_removeFromQueueAction, &QAction::triggered, widget,
-                     [widget, this]() { dequeueSelectedTracks(widgetSessionHost(widget)); });
+                     [widget, this] { dequeueSelectedTracks(widgetSessionHost(widget)); });
 
     editMenu->addSeparator();
 
     m_removeDuplicatesAction->setStatusTip(PlaylistWidget::tr("Remove duplicate tracks from the playlist"));
     editMenu->addAction(m_removeDuplicatesAction);
     QObject::connect(m_removeDuplicatesAction, &QAction::triggered, widget,
-                     [widget, this]() { removeDuplicates(widgetSessionHost(widget)); });
+                     [widget, this] { removeDuplicates(widgetSessionHost(widget)); });
 
     m_removeDeadTracksAction->setStatusTip(PlaylistWidget::tr("Remove unavailable tracks from the playlist"));
     editMenu->addAction(m_removeDeadTracksAction);
     QObject::connect(m_removeDeadTracksAction, &QAction::triggered, widget,
-                     [widget, this]() { removeDeadTracks(widgetSessionHost(widget)); });
+                     [widget, this] { removeDeadTracks(widgetSessionHost(widget)); });
 
     editMenu->addSeparator();
 
@@ -633,7 +632,7 @@ void EditablePlaylistSession::applyPlaylistChangeSet(PlaylistWidgetSessionHost& 
               if(!updatedIndexes.empty()) {
                   QObject::connect(
                       model, &PlaylistModel::trackGroupApplied, widget,
-                      [widget, this]() {
+                      [widget, this] {
                           auto& hostRef = editableHost(widget);
                           handleTrackIndexesChanged(widget, hostRef.playlistModel()->playingTrack().indexInPlaylist);
                       },
@@ -831,7 +830,7 @@ void EditablePlaylistSession::handleTracksChanged(PlaylistWidgetSessionHost& ses
     // since setupConnections deals with it in the trackGroupApplied case
     const EntrySelection selection = reload ? selectedPlaylistEntries(host) : EntrySelection{};
 
-    auto finishTrackChange = [hostPtr = &host, this, currentPlaylist, selection, restoreViewState]() {
+    auto finishTrackChange = [hostPtr = &host, this, currentPlaylist, selection, restoreViewState] {
         if(hostPtr->playlistController()->currentPlaylist() != currentPlaylist) {
             return;
         }
@@ -1195,14 +1194,14 @@ void EditablePlaylistSession::sortTracks(PlaylistWidgetSessionHost& sessionHost,
 
         std::ranges::sort(indexesToSort);
 
-        Utils::asyncExec([libraries = host.libraryManager()->allLibraries(), currentTracks, script, indexesToSort]() {
+        Utils::asyncExec([libraries = host.libraryManager()->allLibraries(), currentTracks, script, indexesToSort] {
             TrackSorter sorter{libraries};
             auto tracks = sorter.calcSortTracks(script, currentTracks, indexesToSort, PlaylistTrack::extractor);
             return PlaylistTrack::updateIndexes(tracks);
         }).then(widget, handleSortedTracks);
     }
     else {
-        Utils::asyncExec([libraries = host.libraryManager()->allLibraries(), currentTracks, script]() {
+        Utils::asyncExec([libraries = host.libraryManager()->allLibraries(), currentTracks, script] {
             TrackSorter sorter{libraries};
             auto tracks = sorter.calcSortTracks(script, currentTracks, PlaylistTrack::extractor);
             return PlaylistTrack::updateIndexes(tracks);
@@ -1303,7 +1302,7 @@ void EditablePlaylistSession::sortColumn(PlaylistWidgetSessionHost& sessionHost,
     const QString sortField          = !sortColumn.sortField.isEmpty() ? sortColumn.sortField : sortColumn.field;
     const auto sortToken             = beginSortRequest();
 
-    Utils::asyncExec([libraries = host.libraryManager()->allLibraries(), sortField, currentTracks, order]() {
+    Utils::asyncExec([libraries = host.libraryManager()->allLibraries(), sortField, currentTracks, order] {
         TrackSorter sorter{libraries};
         auto tracks = sorter.calcSortTracks(sortField, currentTracks, PlaylistTrack::extractor, order);
         return PlaylistTrack::updateIndexes(tracks);

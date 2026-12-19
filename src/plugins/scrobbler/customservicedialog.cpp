@@ -73,7 +73,7 @@ CustomServiceDialog::CustomServiceDialog(ScrobblerService* service, Scrobbler* s
         updateButtonState(okButton);
         for(const auto& control : {m_name, m_url, m_token}) {
             QObject::connect(control, &QLineEdit::textChanged, this,
-                             [updateButtonState, okButton]() { updateButtonState(okButton); });
+                             [updateButtonState, okButton] { updateButtonState(okButton); });
         }
     }
     if(auto* applyButton = buttonBox->button(QDialogButtonBox::Apply)) {
@@ -81,7 +81,7 @@ CustomServiceDialog::CustomServiceDialog(ScrobblerService* service, Scrobbler* s
         updateButtonState(applyButton);
         for(const auto& control : {m_name, m_url, m_token}) {
             QObject::connect(control, &QLineEdit::textChanged, this,
-                             [updateButtonState, applyButton]() { updateButtonState(applyButton); });
+                             [updateButtonState, applyButton] { updateButtonState(applyButton); });
         }
         QObject::connect(applyButton, &QPushButton::clicked, this, &CustomServiceDialog::testService);
     }

@@ -57,8 +57,8 @@ void SpectrogramGenerator::generate(uint64_t request, const Track& track, int ff
         return;
     }
 
-    const auto resetState = scopeGuard([this]() { setState(Idle); });
-    const auto cancelled  = [this, request, &token]() {
+    const auto resetState = scopeGuard([this] { setState(Idle); });
+    const auto cancelled  = [this, request, &token] {
         return request != m_request.load() || token.stop_requested() || closing();
     };
 
@@ -72,7 +72,7 @@ void SpectrogramGenerator::generate(uint64_t request, const Track& track, int ff
         return;
     }
 
-    const auto cleanup = scopeGuard([&loaded]() { loaded.decoder->stop(); });
+    const auto cleanup = scopeGuard([&loaded] { loaded.decoder->stop(); });
 
     if(!loaded.decoder->allowsConcurrentDecoding()) {
         return;
@@ -132,7 +132,7 @@ void SpectrogramGenerator::generate(uint64_t request, const Track& track, int ff
         return ((totalFrames / columns) * next) + (((totalFrames % columns) * next) / columns);
     };
 
-    const auto analyseWindow = [&]() {
+    const auto analyseWindow = [&] {
         for(int channel{0}; channel < channelCount; ++channel) {
             for(int i{0}; i < fftSize; ++i) {
                 input[i] = ring[(channel * fftSize) + ((head + i) % fftSize)] * gains[i];
@@ -155,7 +155,7 @@ void SpectrogramGenerator::generate(uint64_t request, const Track& track, int ff
     uint64_t intervalEnd = columnEnd(column);
     QString error;
 
-    const auto finishColumn = [&]() {
+    const auto finishColumn = [&] {
         SpectrogramColumn spectra;
 
         for(int channel{0}; channel < channelCount; ++channel) {
@@ -188,7 +188,7 @@ void SpectrogramGenerator::generate(uint64_t request, const Track& track, int ff
     floatFormat.setSampleFormat(SampleFormat::F32);
     loaded.decoder->start();
 
-    const std::stop_callback abortDecoder{token, [decoder = loaded.decoder.get()]() { decoder->requestAbort(); }};
+    const std::stop_callback abortDecoder{token, [decoder = loaded.decoder.get()] { decoder->requestAbort(); }};
 
     if(cancelled()) {
         return;

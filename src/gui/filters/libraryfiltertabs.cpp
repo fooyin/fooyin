@@ -69,7 +69,7 @@ LibraryFilterTabs::LibraryFilterTabs(LibraryFilterRegistry* registry, MusicLibra
     QObject::connect(m_tabs, &SingleTabbedWidget::tabMoved, this, &LibraryFilterTabs::tabMoved);
     QObject::connect(m_tabs->tabBar(), &EditableTabBar::tabTextChanged, this, &LibraryFilterTabs::tabRenamed);
     QObject::connect(m_tabs->tabBar(), &QWidget::customContextMenuRequested, this, &LibraryFilterTabs::showContextMenu);
-    QObject::connect(m_registry, &RegistryBase::itemAdded, this, [this]() { setupTabs(); });
+    QObject::connect(m_registry, &RegistryBase::itemAdded, this, [this] { setupTabs(); });
     QObject::connect(m_registry, &LibraryFilterRegistry::libraryFilterChanged, this, &LibraryFilterTabs::filterChanged);
     QObject::connect(m_registry, &RegistryBase::itemRemoved, this, [this](int id) {
         auto activeFilters = m_library->activeLibraryFilters();
@@ -80,7 +80,7 @@ LibraryFilterTabs::LibraryFilterTabs(LibraryFilterRegistry* registry, MusicLibra
         }
         setupTabs();
     });
-    QObject::connect(m_library, &MusicLibrary::activeLibraryFiltersChanged, this, [this]() { setupTabs(); });
+    QObject::connect(m_library, &MusicLibrary::activeLibraryFiltersChanged, this, [this] { setupTabs(); });
 }
 
 QString LibraryFilterTabs::name() const
@@ -508,7 +508,7 @@ void LibraryFilterTabs::showContextMenu(const QPoint& pos)
     if(index >= 0) {
         auto* rename = menu->addAction(tr("Rename tab"));
         QObject::connect(rename, &QAction::triggered, m_tabs->tabBar(),
-                         [tabBar = m_tabs->tabBar(), index]() { tabBar->showEditor(index); });
+                         [tabBar = m_tabs->tabBar(), index] { tabBar->showEditor(index); });
     }
 
     menu->addSeparator();
@@ -522,7 +522,7 @@ void LibraryFilterTabs::showContextMenu(const QPoint& pos)
         action->setCheckable(true);
         action->setChecked(m_tabs->tabPosition() == position);
         positionGroup->addAction(action);
-        QObject::connect(action, &QAction::triggered, this, [this, position]() { m_tabs->setTabPosition(position); });
+        QObject::connect(action, &QAction::triggered, this, [this, position] { m_tabs->setTabPosition(position); });
     };
 
     addPositionAction(tr("Top"), SingleTabbedWidget::TabPosition::Top);
@@ -537,7 +537,7 @@ void LibraryFilterTabs::showContextMenu(const QPoint& pos)
 
     auto* manage = menu->addAction(tr("Manage library filters…"));
     QObject::connect(manage, &QAction::triggered, this,
-                     [this]() { m_settings->settingsDialog()->openAtPage(Id{Constants::Page::Filters}); });
+                     [this] { m_settings->settingsDialog()->openAtPage(Id{Constants::Page::Filters}); });
 
     menu->popup(m_tabs->tabBar()->mapToGlobal(pos));
 }

@@ -64,7 +64,7 @@ void Ebur128Scanner::closeThread()
 {
     RGWorker::closeThread();
 
-    QMetaObject::invokeMethod(this, [this]() {
+    QMetaObject::invokeMethod(this, [this] {
         auto cancelFuture = [](QFutureWatcher<void>* watcher) {
             if(watcher) {
                 watcher->cancel();
@@ -107,7 +107,7 @@ void Ebur128Scanner::calculatePerTrack(const TrackList& tracks, bool truePeak, s
     m_watcher->setFuture(future);
     m_runningWatchers.fetch_add(1, std::memory_order_acquire);
 
-    future.then(this, [this, token]() {
+    future.then(this, [this, token] {
         if(mayRun(token)) {
             qCDebug(EBUR128) << "Finished calculating RG for" << m_scannedTracks.size() << "tracks";
             Q_EMIT calculationFinished(m_scannedTracks);
@@ -146,7 +146,7 @@ void Ebur128Scanner::calculateAsAlbum(const TrackList& tracks, bool truePeak, st
     m_watcher->setFuture(future);
     m_runningWatchers.fetch_add(1, std::memory_order_acquire);
 
-    future.then(this, [this, token]() {
+    future.then(this, [this, token] {
         const auto albumState = m_albumStates.find(QString::fromLatin1(SingleAlbumKey));
         if(albumState != m_albumStates.cend()) {
             const auto& trackStates = albumState->second;
@@ -310,7 +310,7 @@ void Ebur128Scanner::scanAlbum(bool truePeak, std::stop_token token)
         }
     });
 
-    QObject::connect(albumWatcher, &QFutureWatcher<void>::finished, this, [this, truePeak, album, token]() {
+    QObject::connect(albumWatcher, &QFutureWatcher<void>::finished, this, [this, truePeak, album, token] {
         const auto albumState = m_albumStates.find(album);
         if(albumState != m_albumStates.cend()) {
             const auto& trackStates = albumState->second;

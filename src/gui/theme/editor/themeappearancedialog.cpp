@@ -155,7 +155,7 @@ ThemeAppearanceDialog::ThemeAppearanceDialog(QJsonObject appearance, const QPale
     m_error->setType(HintLabel::Type::Warning);
     m_error->setWordWrap(true);
 
-    QObject::connect(m_resetComponent, &QPushButton::clicked, this, [this]() {
+    QObject::connect(m_resetComponent, &QPushButton::clicked, this, [this] {
         if(m_activeEditor) {
             m_activeEditor->setOverrides({});
         }
@@ -347,7 +347,7 @@ void ThemeAppearanceDialog::showEvent(QShowEvent* event)
     QDialog::showEvent(event);
     QMetaObject::invokeMethod(
         this,
-        [this]() {
+        [this] {
             if(!isVisible()) {
                 return;
             }

@@ -172,13 +172,13 @@ public:
                                        ? QEasingCurve::InOutCubic
                                        : QEasingCurve::OutCubic);
 
-        QObject::connect(&m_animation, &QVariantAnimation::valueChanged, this, [this]() {
+        QObject::connect(&m_animation, &QVariantAnimation::valueChanged, this, [this] {
             if(!m_nextSnapshot.isNull() && isVisible()) {
                 updateNextSnapshot();
             }
             update();
         });
-        QObject::connect(&m_animation, &QVariantAnimation::finished, this, [this]() {
+        QObject::connect(&m_animation, &QVariantAnimation::finished, this, [this] {
             hide();
             deleteLater();
         });
@@ -191,7 +191,7 @@ public:
     {
         QMetaObject::invokeMethod(
             this,
-            [this]() {
+            [this] {
                 if(!isVisible()) {
                     return;
                 }
@@ -476,7 +476,7 @@ EditableLayoutPrivate::EditableLayoutPrivate(EditableLayout* self, ActionManager
     updateMargins();
     m_box->addWidget(m_root);
 
-    QObject::connect(m_layoutHistory, &QUndoStack::indexChanged, m_root, [this]() {
+    QObject::connect(m_layoutHistory, &QUndoStack::indexChanged, m_root, [this] {
         if(!m_root->widget()) {
             m_root->reset();
         }
@@ -489,7 +489,7 @@ EditableLayoutPrivate::EditableLayoutPrivate(EditableLayout* self, ActionManager
     m_dragController = std::make_unique<LayoutDragController>(m_self, m_layoutHistory, m_widgetProvider, m_settings);
 
     m_settings->subscribe<Settings::Gui::LayoutEditing>(m_self, [this](bool enabled) { changeEditingState(enabled); });
-    m_settings->subscribe<Settings::Gui::Internal::EditableLayoutMargin>(m_self, [this]() { updateMargins(); });
+    m_settings->subscribe<Settings::Gui::Internal::EditableLayoutMargin>(m_self, [this] { updateMargins(); });
 }
 
 void EditableLayoutPrivate::setupDefault() const
@@ -852,7 +852,7 @@ void EditableLayoutPrivate::setupMarginsMenu(FyWidget* widget, QMenu* menu)
     auto* reset = new QPushButton(EditableLayout::tr("Restore defaults"), editor);
     form->addRow(reset);
 
-    const auto updateControls = [widget = QPointer{widget}, spinBoxes, reset, editor]() {
+    const auto updateControls = [widget = QPointer{widget}, spinBoxes, reset, editor] {
         if(!widget || !widget->layout()) {
             editor->setEnabled(false);
             return;
@@ -873,7 +873,7 @@ void EditableLayoutPrivate::setupMarginsMenu(FyWidget* widget, QMenu* menu)
     QObject::connect(m_layoutHistory, &QUndoStack::indexChanged, editor, updateControls);
 
     for(const auto* spinBox : spinBoxes) {
-        QObject::connect(spinBox, &QSpinBox::valueChanged, widget, [this, widget, spinBoxes, session]() {
+        QObject::connect(spinBox, &QSpinBox::valueChanged, widget, [this, widget, spinBoxes, session] {
             const QMargins margins{spinBoxes[0]->value(), spinBoxes[1]->value(), spinBoxes[2]->value(),
                                    spinBoxes[3]->value()};
             const auto override
@@ -881,7 +881,7 @@ void EditableLayoutPrivate::setupMarginsMenu(FyWidget* widget, QMenu* menu)
             m_layoutHistory->push(new SetWidgetMarginsCommand(m_self, widget, override, session->id));
         });
     }
-    QObject::connect(reset, &QPushButton::clicked, widget, [this, widget, session]() {
+    QObject::connect(reset, &QPushButton::clicked, widget, [this, widget, session] {
         m_layoutHistory->push(new SetWidgetMarginsCommand(m_self, widget, {}, session->id));
     });
 
@@ -890,7 +890,7 @@ void EditableLayoutPrivate::setupMarginsMenu(FyWidget* widget, QMenu* menu)
     action->setDefaultWidget(editor);
     marginsMenu->addAction(action);
 
-    QObject::connect(marginsMenu, &QMenu::aboutToShow, widget, [widget, session, updateControls]() {
+    QObject::connect(marginsMenu, &QMenu::aboutToShow, widget, [widget, session, updateControls] {
         session->id = Id{Utils::generateUniqueHash()};
         if(const auto* layout = widget->layout()) {
             session->margins = layout->contentsMargins();
@@ -1098,7 +1098,7 @@ void EditableLayout::initialise()
     undoCmd->setDefaultShortcut(QKeySequence::Undo);
     undoCmd->setAttribute(ProxyAction::UpdateText);
     editMenu->addAction(undoCmd);
-    QObject::connect(undo, &QAction::triggered, this, [this]() { p->m_layoutHistory->undo(); });
+    QObject::connect(undo, &QAction::triggered, this, [this] { p->m_layoutHistory->undo(); });
     QObject::connect(p->m_layoutHistory, &QUndoStack::canUndoChanged, this,
                      [undo](bool canUndo) { undo->setEnabled(canUndo); });
     undo->setEnabled(p->m_layoutHistory->canUndo());
@@ -1110,7 +1110,7 @@ void EditableLayout::initialise()
     redoCmd->setDefaultShortcut(QKeySequence::Redo);
     redoCmd->setAttribute(ProxyAction::UpdateText);
     editMenu->addAction(redoCmd);
-    QObject::connect(redo, &QAction::triggered, this, [this]() { p->m_layoutHistory->redo(); });
+    QObject::connect(redo, &QAction::triggered, this, [this] { p->m_layoutHistory->redo(); });
     QObject::connect(p->m_layoutHistory, &QUndoStack::canRedoChanged, this,
                      [redo](bool canRedo) { redo->setEnabled(canRedo); });
     redo->setEnabled(p->m_layoutHistory->canRedo());
@@ -1264,7 +1264,7 @@ bool EditableLayout::eventFilter(QObject* watched, QEvent* event)
 
         p->m_editingMenu = new QMenu(this);
         p->m_editingMenu->setAttribute(Qt::WA_DeleteOnClose);
-        QObject::connect(p->m_editingMenu, &QMenu::aboutToHide, this, [this]() { p->hideOverlay(); });
+        QObject::connect(p->m_editingMenu, &QMenu::aboutToHide, this, [this] { p->hideOverlay(); });
 
         const QPoint pos = mouseEvent->globalPosition().toPoint();
         QWidget* widget  = childAt(mapFromGlobal(pos));

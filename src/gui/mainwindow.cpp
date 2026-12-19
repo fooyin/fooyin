@@ -95,7 +95,7 @@ MainWindow::MainWindow(ActionManager* actionManager, MainMenuBar* menubar, Music
 
     if(windowHandle()) {
         QObject::connect(windowHandle(), &QWindow::screenChanged, this,
-                         [this]() { m_settings->set<Settings::Gui::MainWindowPixelRatio>(devicePixelRatioF()); });
+                         [this] { m_settings->set<Settings::Gui::MainWindowPixelRatio>(devicePixelRatioF()); });
     }
 
     m_settings->subscribe<Settings::Gui::ShowStatusTips>(this, [this](const bool show) { m_showStatusTips = show; });
@@ -433,7 +433,7 @@ void MainWindow::showScanProgress(const ScanProgress& progress)
     }
 
     m_statusWidget->setScanProgress(scanText,
-                                    [library = m_library, scanId = progress.id]() { library->cancelScan(scanId); });
+                                    [library = m_library, scanId = progress.id] { library->cancelScan(scanId); });
 }
 
 MainWindow::WindowState MainWindow::currentState()

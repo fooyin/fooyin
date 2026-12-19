@@ -185,7 +185,7 @@ Application::Application(QObject* parent)
                          }
                      });
     QObject::connect(m_libraryManager, &LibraryManager::librariesChanged, this,
-                     [this]() { m_scriptContext->publish(ScriptSources::Libraries); });
+                     [this] { m_scriptContext->publish(ScriptSources::Libraries); });
     QObject::connect(m_libraryManager, &LibraryManager::libraryAboutToBeRemoved, m_playlistHandler,
                      &PlaylistHandler::savePlaylists);
     QObject::connect(m_engine.get(), &EngineHandler::trackChanged, this, [this](const Track& track) {
@@ -222,7 +222,7 @@ void Application::completeStartup()
     Q_ASSERT(ScriptRegistry::instance().isFinalised());
     QObject::connect(
         m_library, &MusicLibrary::tracksLoaded, this,
-        [timer = Timer{}]() { qCInfo(APP) << "Library loaded in" << timer.elapsedFormatted(); },
+        [timer = Timer{}] { qCInfo(APP) << "Library loaded in" << timer.elapsedFormatted(); },
         Qt::SingleShotConnection);
     m_library->loadAllTracks();
 }
@@ -258,14 +258,14 @@ void Application::shutdown()
 
 void Application::quit()
 {
-    QMetaObject::invokeMethod(QCoreApplication::instance(), []() { QCoreApplication::quit(); }, Qt::QueuedConnection);
+    QMetaObject::invokeMethod(QCoreApplication::instance(), [] { QCoreApplication::quit(); }, Qt::QueuedConnection);
 }
 
 void Application::restart()
 {
     QMetaObject::invokeMethod(
         QCoreApplication::instance(),
-        []() {
+        [] {
             const QString appPath = QCoreApplication::applicationFilePath();
             QCoreApplication::quit();
             QProcess::startDetached(appPath, {u"--skip-single"_s});
@@ -466,13 +466,13 @@ void Application::registerPlaylistParsers()
 void Application::registerInputs()
 {
     m_audioEncoderRegistry->addEncoderBackend(
-        u"ffmpeg"_s, u"FFmpeg"_s, []() { return std::make_unique<FFmpegEncoder>(); },
+        u"ffmpeg"_s, u"FFmpeg"_s, [] { return std::make_unique<FFmpegEncoder>(); },
         AudioEncoderRegistry::BackendPriority::Fallback);
     m_audioLoader->addReader(
-        u"Archive"_s, [this]() { return std::make_unique<GeneralArchiveReader>(m_audioLoader); }, 100, true);
-    m_audioLoader->addReader(u"TagLib"_s, []() { return std::make_unique<TagLibReader>(); }, 100);
-    m_audioLoader->addDecoder(u"FFmpeg"_s, []() { return std::make_unique<FFmpegDecoder>(); }, 1000);
-    m_audioLoader->addReader(u"FFmpeg"_s, []() { return std::make_unique<FFmpegReader>(); }, 1000);
+        u"Archive"_s, [this] { return std::make_unique<GeneralArchiveReader>(m_audioLoader); }, 100, true);
+    m_audioLoader->addReader(u"TagLib"_s, [] { return std::make_unique<TagLibReader>(); }, 100);
+    m_audioLoader->addDecoder(u"FFmpeg"_s, [] { return std::make_unique<FFmpegDecoder>(); }, 1000);
+    m_audioLoader->addReader(u"FFmpeg"_s, [] { return std::make_unique<FFmpegReader>(); }, 1000);
 }
 
 void Application::setupConnections()
@@ -493,7 +493,7 @@ void Application::setupConnections()
     QObject::connect(m_playerController, &PlayerController::currentTrackUpdated, m_engine.get(),
                      &EngineHandler::updateCurrentTrackMetadata);
 
-    m_settings->subscribe<Settings::Core::Shutdown>(this, [this]() {
+    m_settings->subscribe<Settings::Core::Shutdown>(this, [this] {
         const auto state = m_engine->engineState();
         if(state != Engine::PlaybackState::Stopped && state != Engine::PlaybackState::Error) {
             QObject::connect(m_engine.get(), &EngineController::finished, this, Application::quit);

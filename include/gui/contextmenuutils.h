@@ -45,7 +45,7 @@ inline auto normaliseContextMenuModifiers(QMouseEvent* event)
         // Selection should behave like an ordinary right-click so hidden actions are shown
         event->setModifiers(modifiers & ~Qt::ShiftModifier);
     }
-    return scopeGuard([event, modifiers]() { event->setModifiers(modifiers); });
+    return scopeGuard([event, modifiers] { event->setModifiers(modifiers); });
 }
 
 inline bool isSectionEnabled(const QStringList& disabledSections, const char* sectionId,

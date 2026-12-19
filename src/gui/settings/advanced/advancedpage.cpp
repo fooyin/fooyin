@@ -111,7 +111,7 @@ AdvancedPageWidget::AdvancedPageWidget(AdvancedSettingsRegistry* registry)
 
         auto* menu = new QMenu(m_tree);
         menu->setAttribute(Qt::WA_DeleteOnClose);
-        auto* reset = menu->addAction(tr("Reset to default"), m_proxyModel, [this, index]() {
+        auto* reset = menu->addAction(tr("Reset to default"), m_proxyModel, [this, index] {
             m_proxyModel->setData(index, {}, AdvancedSettingsModel::ResetRole);
         });
         reset->setEnabled(index.data(AdvancedSettingsModel::ResetRole).toBool());

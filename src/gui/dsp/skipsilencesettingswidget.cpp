@@ -82,8 +82,8 @@ SkipSilenceSettingsWidget::SkipSilenceSettingsWidget(QWidget* parent)
     m_thresholdValueLabel->setFrameShape(QFrame::NoFrame);
     layout->addWidget(m_thresholdValueLabel);
 
-    QObject::connect(m_minSilenceSlider, &QSlider::valueChanged, this, [this]() { updateLabels(); });
-    QObject::connect(m_thresholdSlider, &QSlider::valueChanged, this, [this]() { updateLabels(); });
+    QObject::connect(m_minSilenceSlider, &QSlider::valueChanged, this, [this] { updateLabels(); });
+    QObject::connect(m_thresholdSlider, &QSlider::valueChanged, this, [this] { updateLabels(); });
 }
 
 void SkipSilenceSettingsWidget::loadSettings(const QByteArray& settings)

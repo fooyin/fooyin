@@ -95,7 +95,7 @@ ExpandedTreeViewPrivate::ExpandedTreeViewPrivate(ExpandedTreeView* self)
 {
     QObject::connect(&m_expansionAnimation, &QVariantAnimation::valueChanged, this,
                      &ExpandedTreeViewPrivate::updateExpansionAnimation);
-    QObject::connect(&m_expansionAnimation, &QVariantAnimation::finished, this, [this]() {
+    QObject::connect(&m_expansionAnimation, &QVariantAnimation::finished, this, [this] {
         stopExpansionAnimation();
         m_self->refreshExpansion();
     });
@@ -116,11 +116,11 @@ void ExpandedTreeViewPrivate::setHeader(QHeaderView* header)
     }
 
     QObject::connect(m_header, &QHeaderView::sectionResized, this, &ExpandedTreeViewPrivate::columnResized);
-    QObject::connect(m_header, &QHeaderView::sectionMoved, this, [this]() { m_self->viewport()->update(); });
+    QObject::connect(m_header, &QHeaderView::sectionMoved, this, [this] { m_self->viewport()->update(); });
     QObject::connect(m_header, &QHeaderView::sectionCountChanged, this, &ExpandedTreeViewPrivate::columnCountChanged);
     QObject::connect(m_header, &QHeaderView::sectionHandleDoubleClicked, this,
                      &ExpandedTreeViewPrivate::resizeColumnToContents);
-    QObject::connect(m_header, &QHeaderView::geometriesChanged, this, [this]() { m_self->updateGeometries(); });
+    QObject::connect(m_header, &QHeaderView::geometriesChanged, this, [this] { m_self->updateGeometries(); });
     QObject::connect(m_header, &QHeaderView::sortIndicatorChanged, this, [this](int section, Qt::SortOrder order) {
         if(m_sortingEnabled && m_model && section >= 0) {
             m_model->sort(section, order);
@@ -1181,7 +1181,7 @@ void ExpandedTreeView::setModel(QAbstractItemModel* model)
     // Do header layout after the tree
     QObject::disconnect(p->m_model, &QAbstractItemModel::layoutChanged, p->m_header, nullptr);
 
-    QObject::connect(p->m_model, &QAbstractItemModel::modelAboutToBeReset, this, [this]() {
+    QObject::connect(p->m_model, &QAbstractItemModel::modelAboutToBeReset, this, [this] {
         p->interruptDelayedItemsLayout();
         p->clearViewItems();
     });
@@ -2268,7 +2268,7 @@ void ExpandedTreeView::dragMoveEvent(QDragMoveEvent* event)
 
     bool changedAction{false};
 
-    const auto acceptAction = [&changedAction, event]() {
+    const auto acceptAction = [&changedAction, event] {
         if(changedAction) {
             event->accept();
         }
@@ -2438,7 +2438,7 @@ void ExpandedTreeView::mousePressEvent(QMouseEvent* event)
     p->m_canStartDrag = true;
 
     if(event->button() == Qt::MiddleButton) {
-        QMetaObject::invokeMethod(this, [this, index]() { Q_EMIT middleClicked(index); }, Qt::QueuedConnection);
+        QMetaObject::invokeMethod(this, [this, index] { Q_EMIT middleClicked(index); }, Qt::QueuedConnection);
     }
 
     if(p->m_selectBeforeDrag && !model()->hasChildren(modelIndex)) {
@@ -2473,7 +2473,7 @@ void ExpandedTreeView::mouseMoveEvent(QMouseEvent* event)
     }
     else {
         const bool enabled     = dragEnabled();
-        const auto restoreDrag = scopeGuard([this, enabled]() { setDragEnabled(enabled); });
+        const auto restoreDrag = scopeGuard([this, enabled] { setDragEnabled(enabled); });
         setDragEnabled(false);
         QAbstractItemView::mouseMoveEvent(event);
     }

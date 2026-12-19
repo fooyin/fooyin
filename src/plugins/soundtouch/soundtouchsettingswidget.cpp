@@ -184,7 +184,7 @@ SoundTouchLayoutEditor::SoundTouchLayoutEditor(const SoundTouchDsp::Parameter pa
 
     SoundTouchLayoutEditor::restoreDefaults();
 
-    QObject::connect(m_slider, &QSlider::valueChanged, this, [this]() {
+    QObject::connect(m_slider, &QSlider::valueChanged, this, [this] {
         setValue(value());
         m_previewTimer.start(PreviewDebounceMs, this);
     });

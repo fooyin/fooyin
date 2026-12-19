@@ -248,7 +248,7 @@ void PlaylistWidgetSession::searchEvent(PlaylistWidgetSessionHost& host, const S
 
     auto* receiver = host.sessionWidget();
 
-    Utils::asyncExec([search = request.text, sourceTracks]() {
+    Utils::asyncExec([search = request.text, sourceTracks] {
         TrackQueryFilter filter;
         return filter.filter(search, sourceTracks);
     })
@@ -598,7 +598,7 @@ void PlaylistWidgetSession::restorePlaylistViewState(PlaylistWidgetSessionHost& 
         return;
     }
 
-    auto restoreDefaultState = [&host]() {
+    auto restoreDefaultState = [&host] {
         host.playlistView()->playlistReset();
         host.playlistView()->scrollToTop();
         host.sessionHandleRestoredState();
@@ -616,7 +616,7 @@ void PlaylistWidgetSession::restorePlaylistViewState(PlaylistWidgetSessionHost& 
         return;
     }
 
-    auto loadState = [hostPtr = &host, state]() {
+    auto loadState = [hostPtr = &host, state] {
         const auto index = hostPtr->playlistModel()->indexAtPlaylistIndex(state->topIndex, false);
 
         if(!index.isValid()) {
@@ -632,7 +632,7 @@ void PlaylistWidgetSession::restorePlaylistViewState(PlaylistWidgetSessionHost& 
 
     if(!loadState()) {
         host.setDelayedStateLoad(QObject::connect(
-            host.playlistModel(), &PlaylistModel::playlistLoaded, host.sessionWidget(), [loadState]() { loadState(); },
+            host.playlistModel(), &PlaylistModel::playlistLoaded, host.sessionWidget(), [loadState] { loadState(); },
             Qt::SingleShotConnection));
     }
 }

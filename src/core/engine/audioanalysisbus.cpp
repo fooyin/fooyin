@@ -196,7 +196,7 @@ void AudioAnalysisBus::run(const std::stop_token& stopToken)
 {
     AudioAnalysisSlot slot;
 
-    const auto canProcessAnyFrames = [this]() {
+    const auto canProcessAnyFrames = [this] {
         const bool levelRequested = hasSubscription(Engine::AnalysisDataType::LevelFrameData)
                                  && m_hasLevelHandler.load(std::memory_order_relaxed);
         const bool pcmRequested   = hasSubscription(Engine::AnalysisDataType::PcmFrameData)
@@ -204,7 +204,7 @@ void AudioAnalysisBus::run(const std::stop_token& stopToken)
         return levelRequested || pcmRequested;
     };
 
-    const auto hasPendingFrames = [this]() {
+    const auto hasPendingFrames = [this] {
         return m_slots.readAvailable() != 0;
     };
 

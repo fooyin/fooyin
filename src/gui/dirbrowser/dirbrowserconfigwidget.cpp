@@ -119,7 +119,7 @@ DirBrowserConfigDialog::DirBrowserConfigDialog(DirBrowser* browser, QWidget* par
     m_startupPath->setToolTip(tr("Leave empty to reopen the last directory."));
 
     auto* browse = new QPushButton(tr("Browse…"), generalPage);
-    QObject::connect(browse, &QPushButton::clicked, this, [this]() {
+    QObject::connect(browse, &QPushButton::clicked, this, [this] {
         const QString start
             = m_startupPath->text().isEmpty() ? widget()->currentConfig().rootPath : m_startupPath->text();
         const QString path = QFileDialog::getExistingDirectory(this, tr("Select Startup Directory"), start,

@@ -43,7 +43,7 @@ QString WasapiPlugin::name() const
 
 OutputCreator WasapiPlugin::creator() const
 {
-    return []() {
+    return [] {
         return std::make_unique<WasapiOutput>();
     };
 }

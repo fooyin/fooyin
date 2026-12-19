@@ -85,7 +85,7 @@ void ScrobblerToggle::populateContextMenu(QMenu* menu)
     menu->addSeparator();
 
     auto* scrobblingSettings = new QAction(tr("Scrobbling settings…"), menu);
-    QObject::connect(scrobblingSettings, &QAction::triggered, this, [this]() {
+    QObject::connect(scrobblingSettings, &QAction::triggered, this, [this] {
         if(m_settings && m_settings->settingsDialog()) {
             m_settings->settingsDialog()->openAtPage(Constants::Page::General);
         }
@@ -93,7 +93,7 @@ void ScrobblerToggle::populateContextMenu(QMenu* menu)
     menu->addAction(scrobblingSettings);
 
     auto* scrobblingServices = new QAction(tr("Scrobbling services…"), menu);
-    QObject::connect(scrobblingServices, &QAction::triggered, this, [this]() {
+    QObject::connect(scrobblingServices, &QAction::triggered, this, [this] {
         if(m_settings && m_settings->settingsDialog()) {
             m_settings->settingsDialog()->openAtPage(Constants::Page::Services);
         }

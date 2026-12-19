@@ -427,8 +427,8 @@ struct LibraryTestContext
         , playlistHandler{dbPool, audioLoader, &library, &settings}
     {
         audioLoader->addReader(u"fake-library-reader"_s,
-                               [state = readerState]() { return std::make_unique<FakeLibraryReader>(state); });
-        audioLoader->addArchiveReader(u"fake-archive-reader"_s, [state = archiveReaderState]() {
+                               [state = readerState] { return std::make_unique<FakeLibraryReader>(state); });
+        audioLoader->addArchiveReader(u"fake-archive-reader"_s, [state = archiveReaderState] {
             return std::make_unique<FakeArchiveReader>(state);
         });
     }
@@ -520,19 +520,19 @@ protected:
 
         createTrackFile(u"statistics_migration.mp3"_s, u"Before"_s);
         const auto libraryInfo = addLibrary(u"Statistics Migration"_s);
-        waitForSuccessfulScan([&]() { return context().library.rescan(libraryInfo); });
+        waitForSuccessfulScan([&] { return context().library.rescan(libraryInfo); });
         ASSERT_EQ(context().library.tracks().size(), 1);
 
         Track lovedTrack = context().library.tracks().front();
         lovedTrack.setLoved(true);
         context().library.updateTrackStats(lovedTrack, Track::Stat::Loved);
-        ASSERT_TRUE(waitForCondition([&]() { return context().library.trackForId(lovedTrack.id()).isLoved(); }));
+        ASSERT_TRUE(waitForCondition([&] { return context().library.trackForId(lovedTrack.id()).isLoved(); }));
 
         PlaybackStatisticsRequest request;
         request.operation    = PlaybackStatisticsRequest::Operation::Rebuild;
         request.config.loved = LovedMergePolicy::All;
         const auto future    = context().library.managePlaybackStatistics(request);
-        ASSERT_TRUE(waitForCondition([&]() { return future.isFinished(); }));
+        ASSERT_TRUE(waitForCondition([&] { return future.isFinished(); }));
         ASSERT_TRUE(future.result().error.isEmpty()) << future.result().error.toStdString();
 
         m_originalTrack = context().library.trackForId(lovedTrack.id());
@@ -549,10 +549,10 @@ protected:
 TEST_F(StatisticsKeyMigrationTest, MissingDestinationKeepsSourceStatistics)
 {
     const auto write = context().library.writeTrackMetadata({m_movedTrack});
-    ASSERT_TRUE(waitForCondition([&]() { return write.finished.isFinished(); }));
+    ASSERT_TRUE(waitForCondition([&] { return write.finished.isFinished(); }));
     ASSERT_EQ(write.finished.result().failed, 0);
     ASSERT_TRUE(waitForCondition(
-        [&]() { return context().library.trackForId(m_originalTrack.id()).title() == m_movedTrack.title(); }));
+        [&] { return context().library.trackForId(m_originalTrack.id()).title() == m_movedTrack.title(); }));
 
     const Track updated = context().library.trackForId(m_originalTrack.id());
     EXPECT_EQ(updated.statisticsKey(), m_movedTrack.hash());
@@ -567,10 +567,10 @@ TEST_F(StatisticsKeyMigrationTest, ExistingEmptyDestinationParticipatesInLovedMe
     ASSERT_TRUE(insert.exec()) << insert.lastError().text().toStdString();
 
     const auto write = context().library.writeTrackMetadata({m_movedTrack});
-    ASSERT_TRUE(waitForCondition([&]() { return write.finished.isFinished(); }));
+    ASSERT_TRUE(waitForCondition([&] { return write.finished.isFinished(); }));
     ASSERT_EQ(write.finished.result().failed, 0);
     ASSERT_TRUE(waitForCondition(
-        [&]() { return context().library.trackForId(m_originalTrack.id()).title() == m_movedTrack.title(); }));
+        [&] { return context().library.trackForId(m_originalTrack.id()).title() == m_movedTrack.title(); }));
 
     const Track updated = context().library.trackForId(m_originalTrack.id());
     EXPECT_EQ(updated.statisticsKey(), m_movedTrack.hash());
@@ -591,7 +591,7 @@ TEST_F(StatisticsKeyMigrationTest, StatisticsQueryFailureKeepsOriginalTrack)
     readable = DbQuery{};
 
     const auto write = context().library.writeTrackMetadata({m_movedTrack});
-    ASSERT_TRUE(waitForCondition([&]() { return write.finished.isFinished(); }));
+    ASSERT_TRUE(waitForCondition([&] { return write.finished.isFinished(); }));
     EXPECT_EQ(write.finished.result().failed, 1);
 
     DbQuery restore{dbProvider.db(), u"ALTER TABLE UnavailableTrackStats RENAME TO TrackStats"_s};
@@ -613,25 +613,24 @@ TEST_F(StatisticsKeyMigrationTest, MetadataMigrationPreservesClearPolicies)
     request.config.rating    = RatingMergePolicy::Clear;
 
     auto rebuilt = context().library.managePlaybackStatistics(request);
-    ASSERT_TRUE(waitForCondition([&]() { return rebuilt.isFinished(); }));
+    ASSERT_TRUE(waitForCondition([&] { return rebuilt.isFinished(); }));
     ASSERT_TRUE(rebuilt.result().error.isEmpty());
 
     context().library.trackWasPlayed(context().library.trackForId(m_originalTrack.id()));
-    ASSERT_TRUE(
-        waitForCondition([&]() { return context().library.trackForId(m_originalTrack.id()).playCount() == 1; }));
+    ASSERT_TRUE(waitForCondition([&] { return context().library.trackForId(m_originalTrack.id()).playCount() == 1; }));
 
     auto rated = context().library.trackForId(m_originalTrack.id());
     rated.setRating(0.5F);
     context().library.updateTrackStats(rated, Track::Stat::Rating);
-    ASSERT_TRUE(waitForCondition([&]() { return context().library.trackForId(rated.id()).rating() == 0.5F; }));
+    ASSERT_TRUE(waitForCondition([&] { return context().library.trackForId(rated.id()).rating() == 0.5F; }));
 
     auto moved = context().library.trackForId(rated.id());
     moved.setTitle(u"After"_s);
 
     const auto written = context().library.writeTrackMetadata({moved});
-    ASSERT_TRUE(waitForCondition([&]() { return written.finished.isFinished(); }));
+    ASSERT_TRUE(waitForCondition([&] { return written.finished.isFinished(); }));
     ASSERT_EQ(written.finished.result().failed, 0);
-    ASSERT_TRUE(waitForCondition([&]() { return context().library.trackForId(moved.id()).title() == u"After"_s; }));
+    ASSERT_TRUE(waitForCondition([&] { return context().library.trackForId(moved.id()).title() == u"After"_s; }));
 
     const PlaybackStatisticsDatabase statistics{DbConnectionProvider{context().dbPool}};
     const auto stored = statistics.trackStatistics(moved.id());
@@ -650,23 +649,23 @@ TEST_F(StatisticsKeyMigrationTest, StaleCoverWritePreservesCurrentMetadataAndSta
     request.resetStats = Track::Stat::Loved;
 
     const auto reset = context().library.managePlaybackStatistics(request);
-    ASSERT_TRUE(waitForCondition([&]() { return reset.isFinished(); }));
+    ASSERT_TRUE(waitForCondition([&] { return reset.isFinished(); }));
     ASSERT_TRUE(reset.result().error.isEmpty());
 
     auto current = context().library.trackForId(m_originalTrack.id());
     current.setTitle(u"Current title"_s);
 
     const auto metadata = context().library.writeTrackMetadata({current});
-    ASSERT_TRUE(waitForCondition([&]() { return metadata.finished.isFinished(); }));
+    ASSERT_TRUE(waitForCondition([&] { return metadata.finished.isFinished(); }));
     ASSERT_EQ(metadata.finished.result().failed, 0);
     ASSERT_TRUE(
-        waitForCondition([&]() { return context().library.trackForId(current.id()).title() == current.title(); }));
+        waitForCondition([&] { return context().library.trackForId(current.id()).title() == current.title(); }));
     current = context().library.trackForId(current.id());
 
     QSignalSpy changed{&context().library, &MusicLibrary::tracksMetadataChanged};
     const auto covers = context().library.writeTrackCovers(
         TrackCoverData{.tracks = {m_originalTrack}, .coverData = {{Track::Cover::Front, {}}}});
-    ASSERT_TRUE(waitForCondition([&]() { return covers.finished.isFinished(); }));
+    ASSERT_TRUE(waitForCondition([&] { return covers.finished.isFinished(); }));
     ASSERT_EQ(covers.finished.result().failed, 0);
     ASSERT_EQ(covers.finished.result().succeeded, 1);
 
@@ -688,8 +687,7 @@ TEST_F(StatisticsKeyMigrationTest, StaleCoverWritePreservesCurrentMetadataAndSta
 TEST_F(StatisticsKeyMigrationTest, ClearingOnlyPlayedDatesDoesNotWritePlaycountTags)
 {
     context().library.trackWasPlayed(m_originalTrack);
-    ASSERT_TRUE(
-        waitForCondition([&]() { return context().library.trackForId(m_originalTrack.id()).playCount() == 1; }));
+    ASSERT_TRUE(waitForCondition([&] { return context().library.trackForId(m_originalTrack.id()).playCount() == 1; }));
     const auto before = context().library.trackForId(m_originalTrack.id());
     ASSERT_GT(before.firstPlayed(), 0);
     ASSERT_GT(before.lastPlayed(), 0);
@@ -703,7 +701,7 @@ TEST_F(StatisticsKeyMigrationTest, ClearingOnlyPlayedDatesDoesNotWritePlaycountT
     context().library.setActivePlaybackTrack(before);
 
     const auto rebuilt = context().library.managePlaybackStatistics(request);
-    ASSERT_TRUE(waitForCondition([&]() { return rebuilt.isFinished(); }));
+    ASSERT_TRUE(waitForCondition([&] { return rebuilt.isFinished(); }));
     ASSERT_TRUE(rebuilt.result().error.isEmpty());
     EXPECT_TRUE(context().readerState->writes().empty());
 
@@ -734,7 +732,7 @@ protected:
         createTrackFile(u"merge_third.mp3"_s, u"B"_s);
 
         const auto library = addLibrary(u"Statistics metadata batch"_s);
-        waitForSuccessfulScan([&]() { return context().library.rescan(library); });
+        waitForSuccessfulScan([&] { return context().library.rescan(library); });
         ASSERT_EQ(context().library.tracks().size(), 3);
 
         for(const auto& track : context().library.tracks()) {
@@ -763,7 +761,7 @@ protected:
         request.config.playcount = PlaycountMergePolicy::Sum;
 
         const auto rebuilt = context().library.managePlaybackStatistics(request);
-        ASSERT_TRUE(waitForCondition([&]() { return rebuilt.isFinished(); }));
+        ASSERT_TRUE(waitForCondition([&] { return rebuilt.isFinished(); }));
         ASSERT_TRUE(rebuilt.result().error.isEmpty());
 
         for(auto& track : m_groupA) {
@@ -784,10 +782,10 @@ TEST_F(StatisticsMetadataBatchTest, CountsEachSourceGroupOnceAndPublishesFinalVa
     }
 
     const auto written = context().library.writeTrackMetadata(edited);
-    ASSERT_TRUE(waitForCondition([&]() { return written.finished.isFinished(); }));
+    ASSERT_TRUE(waitForCondition([&] { return written.finished.isFinished(); }));
     ASSERT_EQ(written.finished.result().failed, 0);
     ASSERT_EQ(written.finished.result().succeeded, 3);
-    ASSERT_TRUE(waitForCondition([&]() {
+    ASSERT_TRUE(waitForCondition([&] {
         return std::ranges::all_of(context().library.tracks(), [](const Track& track) {
             return track.title() == u"Merged"_s && track.playCount() == 4;
         });
@@ -817,11 +815,11 @@ TEST_F(StatisticsMetadataBatchTest, FailedMigrationDoesNotConsumeSourceContribut
     }
 
     const auto written = context().library.writeTrackMetadata(edited);
-    ASSERT_TRUE(waitForCondition([&]() { return written.finished.isFinished(); }));
+    ASSERT_TRUE(waitForCondition([&] { return written.finished.isFinished(); }));
     ASSERT_EQ(written.finished.result().failed, 1);
     ASSERT_EQ(written.finished.result().succeeded, 1);
     ASSERT_TRUE(
-        waitForCondition([&]() { return context().library.trackForId(m_groupA.back().id()).title() == u"Merged"_s; }));
+        waitForCondition([&] { return context().library.trackForId(m_groupA.back().id()).title() == u"Merged"_s; }));
 
     const PlaybackStatisticsDatabase statistics{provider};
     const auto stored = statistics.trackStatistics(m_groupA.back().id());
@@ -836,13 +834,13 @@ TEST_F(UnifiedMusicLibraryTest, StatisticsResetWritesClearedHistoryToFileTags)
     createTrackFile(u"reset_first.mp3"_s, u"First"_s);
     createTrackFile(u"reset_second.mp3"_s, u"Second"_s);
     const auto libraryInfo = addLibrary(u"Statistics Reset"_s);
-    waitForSuccessfulScan([&]() { return context().library.rescan(libraryInfo); });
+    waitForSuccessfulScan([&] { return context().library.rescan(libraryInfo); });
     ASSERT_EQ(context().library.tracks().size(), 2);
 
     for(const auto& track : context().library.tracks()) {
         context().library.trackWasPlayed(track);
     }
-    ASSERT_TRUE(waitForCondition([&]() {
+    ASSERT_TRUE(waitForCondition([&] {
         return std::ranges::all_of(context().library.tracks(),
                                    [](const Track& track) { return track.playCount() == 1; });
     }));
@@ -856,7 +854,7 @@ TEST_F(UnifiedMusicLibraryTest, StatisticsResetWritesClearedHistoryToFileTags)
     }
     MusicLibrary& library = context().library;
     const auto future     = library.managePlaybackStatistics(request);
-    ASSERT_TRUE(waitForCondition([&]() { return future.isFinished(); }));
+    ASSERT_TRUE(waitForCondition([&] { return future.isFinished(); }));
     const auto result = future.result();
     ASSERT_TRUE(result.error.isEmpty()) << result.error.toStdString();
     EXPECT_EQ(result.tracks, 2);
@@ -888,13 +886,13 @@ TEST_F(UnifiedMusicLibraryTest, StatisticsResetCountsTagFailuresAndKeepsDatabase
     createTrackFile(u"successful_second.mp3"_s, u"Second"_s);
     const auto thirdPath   = createTrackFile(u"failed_third.mp3"_s, u"Third"_s);
     const auto libraryInfo = addLibrary(u"Statistics Write Failures"_s);
-    waitForSuccessfulScan([&]() { return context().library.rescan(libraryInfo); });
+    waitForSuccessfulScan([&] { return context().library.rescan(libraryInfo); });
     ASSERT_EQ(context().library.tracks().size(), 3);
 
     for(const auto& track : context().library.tracks()) {
         context().library.trackWasPlayed(track);
     }
-    ASSERT_TRUE(waitForCondition([&]() {
+    ASSERT_TRUE(waitForCondition([&] {
         return std::ranges::all_of(context().library.tracks(),
                                    [](const Track& track) { return track.playCount() == 1; });
     }));
@@ -910,7 +908,7 @@ TEST_F(UnifiedMusicLibraryTest, StatisticsResetCountsTagFailuresAndKeepsDatabase
     }
     MusicLibrary& library = context().library;
     const auto future     = library.managePlaybackStatistics(request);
-    ASSERT_TRUE(waitForCondition([&]() { return future.isFinished(); }));
+    ASSERT_TRUE(waitForCondition([&] { return future.isFinished(); }));
     const auto result = future.result();
     ASSERT_TRUE(result.error.isEmpty()) << result.error.toStdString();
     EXPECT_EQ(result.tracks, 3);
@@ -933,13 +931,13 @@ TEST_F(UnifiedMusicLibraryTest, StatisticsResetDefersActiveTrackTagWrite)
     createTrackFile(u"active_first.mp3"_s, u"First"_s);
     createTrackFile(u"inactive_second.mp3"_s, u"Second"_s);
     const auto libraryInfo = addLibrary(u"Deferred Statistics Reset"_s);
-    waitForSuccessfulScan([&]() { return context().library.rescan(libraryInfo); });
+    waitForSuccessfulScan([&] { return context().library.rescan(libraryInfo); });
     ASSERT_EQ(context().library.tracks().size(), 2);
 
     for(const auto& track : context().library.tracks()) {
         context().library.trackWasPlayed(track);
     }
-    ASSERT_TRUE(waitForCondition([&]() {
+    ASSERT_TRUE(waitForCondition([&] {
         return std::ranges::all_of(context().library.tracks(),
                                    [](const Track& track) { return track.playCount() == 1; });
     }));
@@ -955,7 +953,7 @@ TEST_F(UnifiedMusicLibraryTest, StatisticsResetDefersActiveTrackTagWrite)
     }
     MusicLibrary& library = context().library;
     const auto future     = library.managePlaybackStatistics(request);
-    ASSERT_TRUE(waitForCondition([&]() { return future.isFinished(); }));
+    ASSERT_TRUE(waitForCondition([&] { return future.isFinished(); }));
     ASSERT_TRUE(future.result().error.isEmpty()) << future.result().error.toStdString();
     EXPECT_EQ(future.result().failedTagWrites, 0);
 
@@ -965,7 +963,7 @@ TEST_F(UnifiedMusicLibraryTest, StatisticsResetDefersActiveTrackTagWrite)
     EXPECT_EQ(library.trackForId(activeTrack.id()).playCount(), 0);
 
     context().library.flushPendingWrites();
-    ASSERT_TRUE(waitForCondition([&]() { return context().readerState->writes().size() == 2; }));
+    ASSERT_TRUE(waitForCondition([&] { return context().readerState->writes().size() == 2; }));
     const auto writes = context().readerState->writes();
     EXPECT_EQ(writes.back().first.filepath(), activeTrack.filepath());
     EXPECT_EQ(writes.back().first.playCount(), 0);
@@ -990,13 +988,13 @@ protected:
         createTrackFile(u"tag_options_second.mp3"_s, u"Second"_s);
 
         const auto libraryInfo = addLibrary(u"Statistics Tag Options"_s);
-        waitForSuccessfulScan([&]() { return context().library.rescan(libraryInfo); });
+        waitForSuccessfulScan([&] { return context().library.rescan(libraryInfo); });
         ASSERT_EQ(context().library.tracks().size(), 2);
 
         for(const auto& track : context().library.tracks()) {
             context().library.trackWasPlayed(track);
         }
-        ASSERT_TRUE(waitForCondition([&]() {
+        ASSERT_TRUE(waitForCondition([&] {
             return std::ranges::all_of(context().library.tracks(),
                                        [](const Track& track) { return track.playCount() == 1; });
         }));
@@ -1005,7 +1003,7 @@ protected:
             track.setRating(0.75F);
             context().library.updateTrackStats(track, Track::Stat::Rating);
         }
-        ASSERT_TRUE(waitForCondition([&]() {
+        ASSERT_TRUE(waitForCondition([&] {
             return std::ranges::all_of(context().library.tracks(),
                                        [](const Track& track) { return track.rating() == 0.75F; });
         }));
@@ -1035,7 +1033,7 @@ protected:
         }
 
         const auto future = context().library.managePlaybackStatistics(request);
-        if(!waitForCondition([&]() { return future.isFinished(); })) {
+        if(!waitForCondition([&] { return future.isFinished(); })) {
             ADD_FAILURE() << "Statistics maintenance did not finish";
             PlaybackStatisticsResult result;
             result.error = u"Timed out"_s;
@@ -1124,7 +1122,7 @@ TEST_P(StatisticsFileTagOptionsTest, DeferredWritesKeepDefaultsCapturedForOperat
 
     setTagDefaults(false);
     context().library.flushPendingWrites();
-    ASSERT_TRUE(waitForCondition([&]() { return context().readerState->writes().size() == 2; }));
+    ASSERT_TRUE(waitForCondition([&] { return context().readerState->writes().size() == 2; }));
 
     const auto writes = context().readerState->writes();
     EXPECT_EQ(writes.back().first.filepath(), active.filepath());
@@ -1142,14 +1140,14 @@ TEST_P(StatisticsFileTagOptionsTest, DisabledTagsStayDisabledInDeferredMetadataW
     active.setComment(u"Pending metadata"_s);
 
     const auto write = context().library.writeTrackMetadata({active});
-    ASSERT_TRUE(waitForCondition([&]() { return write.finished.isFinished(); }));
+    ASSERT_TRUE(waitForCondition([&] { return write.finished.isFinished(); }));
 
     const auto result = maintain(Track::Stat::None);
     ASSERT_TRUE(result.error.isEmpty()) << result.error.toStdString();
     ASSERT_TRUE(context().readerState->writes().empty());
 
     context().library.flushPendingWrites();
-    ASSERT_TRUE(waitForCondition([&]() { return !context().readerState->writes().empty(); }));
+    ASSERT_TRUE(waitForCondition([&] { return !context().readerState->writes().empty(); }));
 
     QSignalSpy loaded{&context().library, &MusicLibrary::tracksLoaded};
     context().library.loadAllTracks();
@@ -1175,9 +1173,9 @@ TEST_P(StatisticsFileTagOptionsTest, LaterOrdinaryUpdateRestoresPolicyForItsFiel
     auto rated = context().library.trackForId(active.id());
     rated.setRating(0.5F);
     context().library.updateTrackStats(rated, Track::Stat::Rating);
-    ASSERT_TRUE(waitForCondition([&]() { return context().library.trackForId(active.id()).rating() == 0.5F; }));
+    ASSERT_TRUE(waitForCondition([&] { return context().library.trackForId(active.id()).rating() == 0.5F; }));
     context().library.flushPendingWrites();
-    ASSERT_TRUE(waitForCondition([&]() { return !context().readerState->writes().empty(); }));
+    ASSERT_TRUE(waitForCondition([&] { return !context().readerState->writes().empty(); }));
 
     const auto writes = context().readerState->writes();
     ASSERT_EQ(writes.size(), 1);
@@ -1199,7 +1197,7 @@ TEST_F(UnifiedMusicLibraryTest, ScanForChangesMakesTracksVisibleBeforeScanFinish
     const LibraryInfo libraryInfo = addLibrary(u"Refresh Visibility"_s);
     ASSERT_GE(libraryInfo.id, 0);
 
-    waitForSuccessfulScan([&]() { return context().library.rescan(libraryInfo); });
+    waitForSuccessfulScan([&] { return context().library.rescan(libraryInfo); });
     ASSERT_EQ(context().library.tracks().size(), 1);
 
     createTrackFile(u"new_track.mp3"_s, u"Added Later"_s);
@@ -1229,7 +1227,7 @@ TEST_F(UnifiedMusicLibraryTest, ExcludingArchiveTypeRemovesPreviouslyIndexedEntr
     const LibraryInfo libraryInfo = addLibrary(u"Archive Exclusion"_s);
     ASSERT_GE(libraryInfo.id, 0);
 
-    waitForSuccessfulScan([&]() { return context().library.rescan(libraryInfo); });
+    waitForSuccessfulScan([&] { return context().library.rescan(libraryInfo); });
     ASSERT_EQ(context().library.tracks().size(), 1);
     EXPECT_TRUE(context().library.tracks().front().isInArchive());
 
@@ -1267,7 +1265,7 @@ TEST_F(UnifiedMusicLibraryTest, RemovingCueEntryRemovesOnlyStaleTrack)
     const LibraryInfo libraryInfo = addLibrary(u"Changed CUE"_s);
     ASSERT_GE(libraryInfo.id, 0);
 
-    waitForSuccessfulScan([&]() { return context().library.rescan(libraryInfo); });
+    waitForSuccessfulScan([&] { return context().library.rescan(libraryInfo); });
     ASSERT_EQ(activeTrackTitles(context().library.tracks()), (QStringList{u"Cue One"_s, u"Cue Two"_s}));
 
     writeFile(cuePath, "FILE \"album.mp3\" MP3\n"
@@ -1298,11 +1296,11 @@ TEST_F(UnifiedMusicLibraryTest, PartialCueCoverageKeepsFileAlbumsAndUncoveredTra
     context().settings.fileSet(Settings::Core::Internal::LibraryExcludeTypes, QStringList{u"cue"_s});
     const auto libraryInfo = addLibrary(u"Partial CUE coverage"_s);
     ASSERT_GT(libraryInfo.id, 0);
-    waitForSuccessfulScan([&]() { return context().library.rescan(libraryInfo); });
+    waitForSuccessfulScan([&] { return context().library.rescan(libraryInfo); });
     const auto before = context().library.libraryTracks();
     ASSERT_EQ(before.size(), 2);
     context().settings.fileSet(Settings::Core::Internal::LibraryExcludeTypes, QStringList{});
-    waitForSuccessfulScan([&]() { return context().library.rescan(libraryInfo); });
+    waitForSuccessfulScan([&] { return context().library.rescan(libraryInfo); });
 
     const auto tracks = context().library.libraryTracks();
     ASSERT_EQ(tracks.size(), 2);
@@ -1330,13 +1328,13 @@ TEST_F(UnifiedMusicLibraryTest, MalformedCueDoesNotKeepPreviouslyIndexedCueTrack
     context().settings.fileSet(Settings::Core::Internal::LibraryExcludeTypes, QStringList{});
     const auto libraryInfo = addLibrary(u"Malformed CUE"_s);
     ASSERT_GT(libraryInfo.id, 0);
-    waitForSuccessfulScan([&]() { return context().library.rescan(libraryInfo); });
+    waitForSuccessfulScan([&] { return context().library.rescan(libraryInfo); });
     ASSERT_EQ(context().library.libraryTracks().size(), 2);
     ASSERT_EQ(context().library.libraryTracks().front().offset(), 2000);
     const QSignalSpy failedSpy{&context().library, &MusicLibrary::scanFailed};
 
     writeFile(cuePath, "FILE \"album.mp3\" MP3\n  TRACK 01 AUDIO\n    INDEX 01 invalid\n");
-    waitForSuccessfulScan([&]() { return context().library.refresh(libraryInfo); });
+    waitForSuccessfulScan([&] { return context().library.refresh(libraryInfo); });
 
     EXPECT_TRUE(failedSpy.isEmpty());
     const auto tracks = context().library.libraryTracks();
@@ -1357,11 +1355,11 @@ TEST_F(UnifiedMusicLibraryTest, MissingCueTargetDoesNotKeepPreviouslyIndexedCueT
     context().settings.set<Settings::Core::PlaylistSkipMissing>(true);
     const auto libraryInfo = addLibrary(u"Missing CUE target"_s);
     ASSERT_GT(libraryInfo.id, 0);
-    waitForSuccessfulScan([&]() { return context().library.rescan(libraryInfo); });
+    waitForSuccessfulScan([&] { return context().library.rescan(libraryInfo); });
     ASSERT_EQ(context().library.libraryTracks().size(), 2);
 
     ASSERT_TRUE(QFile::remove(audioPath));
-    waitForSuccessfulScan([&]() { return context().library.refresh(libraryInfo); });
+    waitForSuccessfulScan([&] { return context().library.refresh(libraryInfo); });
 
     EXPECT_TRUE(context().library.libraryTracks().empty());
     EXPECT_TRUE(activeTrackTitles(context().library.tracks()).empty());
@@ -1392,7 +1390,7 @@ TEST_F(UnifiedMusicLibraryTest, MultipleScanUpdatesCommitInOrder)
     QSignalSpy finishedSpy{&context().library, &MusicLibrary::scanFinished};
 
     const ScanRequest request = context().library.rescan(libraryInfo);
-    ASSERT_TRUE(waitForCondition([&]() { return applySpy.count() >= 2; }));
+    ASSERT_TRUE(waitForCondition([&] { return applySpy.count() >= 2; }));
 
     const QVariantList finishedArgs = waitForSignal(finishedSpy);
     const int tracksAtFinish        = static_cast<int>(context().library.tracks().size());
@@ -1422,7 +1420,7 @@ TEST_F(UnifiedMusicLibraryTest, TrackRescanUpdatesMetadataBeforeScanFinished)
     const LibraryInfo libraryInfo = addLibrary(u"Rescan Metadata"_s);
     ASSERT_GE(libraryInfo.id, 0);
 
-    waitForSuccessfulScan([&]() { return context().library.rescan(libraryInfo); });
+    waitForSuccessfulScan([&] { return context().library.rescan(libraryInfo); });
     ASSERT_EQ(context().library.tracks().size(), 1);
 
     const Track existingTrack = context().library.tracks().front();
@@ -1465,7 +1463,7 @@ TEST_F(UnifiedMusicLibraryTest, TrackRescanReloadsEmbeddedCueTracks)
 
     const LibraryInfo libraryInfo = addLibrary(u"Embedded CUE reload"_s);
     ASSERT_GE(libraryInfo.id, 0);
-    waitForSuccessfulScan([&]() { return context().library.rescan(libraryInfo); });
+    waitForSuccessfulScan([&] { return context().library.rescan(libraryInfo); });
 
     TrackList cueTracks = context().library.tracks();
     ASSERT_EQ(2, cueTracks.size());
@@ -1481,7 +1479,7 @@ TEST_F(UnifiedMusicLibraryTest, TrackRescanReloadsEmbeddedCueTracks)
                                                    {u"CUE_TRACK01_CONDUCTOR"_s, {u"First Reloaded"_s}},
                                                    {u"CUE_TRACK02_CONDUCTOR"_s, {u"Second Reloaded"_s}}});
 
-    waitForSuccessfulScan([&]() { return context().library.scanTracks(cueTracks); }, ScanRequest::Tracks);
+    waitForSuccessfulScan([&] { return context().library.scanTracks(cueTracks); }, ScanRequest::Tracks);
 
     cueTracks = context().library.tracks();
     ASSERT_EQ(2, cueTracks.size());
@@ -1512,7 +1510,7 @@ TEST_F(UnifiedMusicLibraryTest, TrackRescanReloadsExternalCueTracks)
 
     const LibraryInfo libraryInfo = addLibrary(u"External CUE reload"_s);
     ASSERT_GE(libraryInfo.id, 0);
-    waitForSuccessfulScan([&]() { return context().library.rescan(libraryInfo); });
+    waitForSuccessfulScan([&] { return context().library.rescan(libraryInfo); });
 
     TrackList cueTracks = context().library.tracks();
     ASSERT_EQ(2, cueTracks.size());
@@ -1532,7 +1530,7 @@ TEST_F(UnifiedMusicLibraryTest, TrackRescanReloadsExternalCueTracks)
                        "    TITLE \"Cue Two Reloaded\"\n"
                        "    INDEX 01 01:00:00\n");
 
-    waitForSuccessfulScan([&]() { return context().library.scanTracks(cueTracks); }, ScanRequest::Tracks);
+    waitForSuccessfulScan([&] { return context().library.scanTracks(cueTracks); }, ScanRequest::Tracks);
 
     cueTracks = context().library.tracks();
     ASSERT_EQ(2, cueTracks.size());
@@ -1555,7 +1553,7 @@ TEST_F(UnifiedMusicLibraryTest, CueAlbumEditRefreshesUnselectedTracksWithoutCoun
     const auto libraryInfo = addLibrary(u"Global CUE edits"_s);
 
     ASSERT_GE(libraryInfo.id, 0);
-    waitForSuccessfulScan([&]() { return context().library.rescan(libraryInfo); });
+    waitForSuccessfulScan([&] { return context().library.rescan(libraryInfo); });
     auto tracks = context().library.tracks();
     ASSERT_EQ(tracks.size(), 2);
 
@@ -1563,10 +1561,10 @@ TEST_F(UnifiedMusicLibraryTest, CueAlbumEditRefreshesUnselectedTracksWithoutCoun
     edited.setAlbum(u"New album"_s);
     CueMetadataIO::setEditDestination(edited, CueEditDestination::CueSheet);
     const auto written = context().library.writeTrackMetadata({edited});
-    ASSERT_TRUE(waitForCondition([&]() { return written.finished.isFinished(); }));
+    ASSERT_TRUE(waitForCondition([&] { return written.finished.isFinished(); }));
     EXPECT_EQ(written.finished.result().failed, 0);
     EXPECT_EQ(written.finished.result().succeeded, 1);
-    ASSERT_TRUE(waitForCondition([&]() {
+    ASSERT_TRUE(waitForCondition([&] {
         return std::ranges::all_of(context().library.tracks(),
                                    [](const Track& track) { return track.album() == u"New album"_s; });
     }));
@@ -1585,7 +1583,7 @@ TEST_F(UnifiedMusicLibraryTest, DeferredWritesMergeMetadataAndStatsSnapshots)
     const LibraryInfo libraryInfo = addLibrary(u"Deferred Writes"_s);
     ASSERT_GE(libraryInfo.id, 0);
 
-    waitForSuccessfulScan([&]() { return context().library.rescan(libraryInfo); });
+    waitForSuccessfulScan([&] { return context().library.rescan(libraryInfo); });
     ASSERT_EQ(context().library.tracks().size(), 1);
 
     const Track originalTrack = context().library.tracks().front();
@@ -1595,14 +1593,14 @@ TEST_F(UnifiedMusicLibraryTest, DeferredWritesMergeMetadataAndStatsSnapshots)
     statsTrack.setRating(0.8F);
     context().library.updateTrackStats(statsTrack, Track::Stat::Rating);
 
-    ASSERT_TRUE(waitForCondition([&]() { return context().library.trackForId(originalTrack.id()).rating() == 0.8F; }));
+    ASSERT_TRUE(waitForCondition([&] { return context().library.trackForId(originalTrack.id()).rating() == 0.8F; }));
 
     Track metadataTrack{originalTrack};
     metadataTrack.setTitle(u"After"_s);
     context().library.writeTrackMetadata({metadataTrack});
     context().library.flushPendingWrites();
 
-    ASSERT_TRUE(waitForCondition([&]() { return context().readerState->writes().size() == 2; }));
+    ASSERT_TRUE(waitForCondition([&] { return context().readerState->writes().size() == 2; }));
 
     const auto writes = context().readerState->writes();
     ASSERT_EQ(writes.size(), 2);
@@ -1653,7 +1651,7 @@ TEST_F(UnifiedMusicLibraryTest, StalePlaycountUpdatePreservesPendingRating)
     const LibraryInfo libraryInfo = addLibrary(u"Stale Playcount"_s);
     ASSERT_GE(libraryInfo.id, 0);
 
-    waitForSuccessfulScan([&]() { return context().library.rescan(libraryInfo); });
+    waitForSuccessfulScan([&] { return context().library.rescan(libraryInfo); });
     ASSERT_EQ(context().library.tracks().size(), 1);
 
     const Track originalTrack = context().library.tracks().front();
@@ -1662,7 +1660,7 @@ TEST_F(UnifiedMusicLibraryTest, StalePlaycountUpdatePreservesPendingRating)
     Track ratingTrack{originalTrack};
     ratingTrack.setRating(0.4F);
     context().library.updateTrackStats(ratingTrack, Track::Stat::Rating);
-    ASSERT_TRUE(waitForCondition([&]() { return context().library.trackForId(originalTrack.id()).rating() == 0.4F; }));
+    ASSERT_TRUE(waitForCondition([&] { return context().library.trackForId(originalTrack.id()).rating() == 0.4F; }));
 
     const Track stalePlaycountTrack{originalTrack};
     QSignalSpy staleUpdateSpy{&context().library, &MusicLibrary::tracksUpdated};
@@ -1681,7 +1679,7 @@ TEST_F(UnifiedMusicLibraryTest, StalePlaycountUpdatePreservesPendingRating)
     EXPECT_FLOAT_EQ(updatedTracks.front().rating(), 0.4F);
 
     context().library.flushPendingWrites();
-    ASSERT_TRUE(waitForCondition([&]() { return context().readerState->writes().size() == 1; }));
+    ASSERT_TRUE(waitForCondition([&] { return context().readerState->writes().size() == 1; }));
 
     const auto writes = context().readerState->writes();
     ASSERT_EQ(writes.size(), 1);
@@ -1700,14 +1698,14 @@ TEST_F(UnifiedMusicLibraryTest, RatingUpdateDoesNotWriteMetadataWhenDisabled)
     const LibraryInfo libraryInfo = addLibrary(u"Rating Update"_s);
     ASSERT_GE(libraryInfo.id, 0);
 
-    waitForSuccessfulScan([&]() { return context().library.rescan(libraryInfo); });
+    waitForSuccessfulScan([&] { return context().library.rescan(libraryInfo); });
     ASSERT_EQ(context().library.tracks().size(), 1);
 
     Track track = context().library.tracks().front();
     track.setRating(0.8F);
     context().library.updateTrackStats(track, Track::Stat::Rating);
 
-    ASSERT_TRUE(waitForCondition([&]() { return context().library.trackForId(track.id()).rating() == 0.8F; }));
+    ASSERT_TRUE(waitForCondition([&] { return context().library.trackForId(track.id()).rating() == 0.8F; }));
     EXPECT_TRUE(context().readerState->writes().empty());
 }
 
@@ -1726,7 +1724,7 @@ TEST_F(UnifiedMusicLibraryTest, RatingWriteUpdatesRawRatingTag)
     const LibraryInfo libraryInfo = addLibrary(u"Raw Rating"_s);
     ASSERT_GE(libraryInfo.id, 0);
 
-    waitForSuccessfulScan([&]() { return context().library.rescan(libraryInfo); });
+    waitForSuccessfulScan([&] { return context().library.rescan(libraryInfo); });
     ASSERT_EQ(context().library.tracks().size(), 1);
 
     Track track = context().library.tracks().front();
@@ -1743,7 +1741,7 @@ TEST_F(UnifiedMusicLibraryTest, RatingWriteUpdatesRawRatingTag)
     track.setRating(1.0F);
     context().library.updateTrackStats(track, Track::Stat::Rating);
 
-    ASSERT_TRUE(waitForCondition([&]() {
+    ASSERT_TRUE(waitForCondition([&] {
         const Track updatedTrack = context().library.trackForId(track.id());
         return updatedTrack.rating() == 1.0F && updatedTrack.rawRatingTag(u"RATING"_s) == u"5"_s;
     }));
@@ -1786,7 +1784,7 @@ TEST_F(UnifiedMusicLibraryTest, MissingCueImageWithNonAudioSidecarDoesNotBlockOt
     QSignalSpy scannedSpy{&context().library, &MusicLibrary::tracksScanned};
     const QSignalSpy failedSpy{&context().library, &MusicLibrary::scanFailed};
     waitForSuccessfulScan(
-        [&]() {
+        [&] {
             return context().library.scanFiles(
                 {QUrl::fromLocalFile(cueDir.path()), QUrl::fromLocalFile(audioDir.path())});
         },
@@ -1827,7 +1825,7 @@ TEST_F(UnifiedMusicLibraryTest, UnreadableCueImageDoesNotRollBackOtherTracks)
     QSignalSpy scannedSpy{&context().library, &MusicLibrary::tracksScanned};
     const QSignalSpy failedSpy{&context().library, &MusicLibrary::scanFailed};
     waitForSuccessfulScan(
-        [&]() {
+        [&] {
             return context().library.scanFiles(
                 {QUrl::fromLocalFile(cueDir.path()), QUrl::fromLocalFile(audioDir.path())});
         },
@@ -1873,8 +1871,7 @@ TEST_F(UnifiedMusicLibraryTest, UnmanagedRatingWriteUpdatesPlaylistRawRatingTag)
     context().readerState->setTitle(path, u"Track"_s);
 
     QSignalSpy scannedSpy{&context().library, &MusicLibrary::tracksScanned};
-    waitForSuccessfulScan([&]() { return context().library.scanFiles({QUrl::fromLocalFile(path)}); },
-                          ScanRequest::Files);
+    waitForSuccessfulScan([&] { return context().library.scanFiles({QUrl::fromLocalFile(path)}); }, ScanRequest::Files);
 
     ASSERT_FALSE(scannedSpy.isEmpty());
     auto tracks = scannedSpy.takeLast().at(1).value<TrackList>();
@@ -1896,7 +1893,7 @@ TEST_F(UnifiedMusicLibraryTest, UnmanagedRatingWriteUpdatesPlaylistRawRatingTag)
     track.setRating(1.0F);
     context().library.updateTrackStats(track, Track::Stat::Rating);
 
-    ASSERT_TRUE(waitForCondition([&]() {
+    ASSERT_TRUE(waitForCondition([&] {
         if(playlist->tracks().empty()) {
             return false;
         }
@@ -1967,7 +1964,7 @@ TEST_F(UnifiedMusicLibraryTest, OverlappingSortAndScanDoNotLoseNewTracks)
     const LibraryInfo libraryInfo = addLibrary(u"Sort Overlap"_s);
     ASSERT_GE(libraryInfo.id, 0);
 
-    waitForSuccessfulScan([&]() { return context().library.rescan(libraryInfo); });
+    waitForSuccessfulScan([&] { return context().library.rescan(libraryInfo); });
     ASSERT_EQ(trackFileNames(context().library.tracks()), (QStringList{u"b.mp3"_s, u"a.mp3"_s}));
 
     createTrackFile(u"c.mp3"_s, u"Beta"_s);
@@ -1998,7 +1995,7 @@ TEST_F(UnifiedMusicLibraryTest, ReaddingLibraryUpdatesExistingPlaylistTracksAndE
 
     const ScanRequest initialRequest = context().library.rescan(originalLibrary);
     ASSERT_GE(initialRequest.id, 0);
-    ASSERT_TRUE(waitForCondition([&]() { return context().library.tracks().size() == 1; }));
+    ASSERT_TRUE(waitForCondition([&] { return context().library.tracks().size() == 1; }));
     ASSERT_EQ(context().library.tracks().size(), 1);
 
     const Track originalTrack = context().library.tracks().front();
@@ -2014,7 +2011,7 @@ TEST_F(UnifiedMusicLibraryTest, ReaddingLibraryUpdatesExistingPlaylistTracksAndE
     const auto removal = context().libraryManager.removeLibrary(originalLibrary.id);
     ASSERT_TRUE(waitForCondition([&] { return removal.isFinished(); }));
     ASSERT_TRUE(removal.result());
-    ASSERT_TRUE(waitForCondition([&]() {
+    ASSERT_TRUE(waitForCondition([&] {
         const Track track = context().library.trackForId(originalTrack.id());
         return track.isValid() && !track.isInLibrary();
     }));
@@ -2031,7 +2028,7 @@ TEST_F(UnifiedMusicLibraryTest, ReaddingLibraryUpdatesExistingPlaylistTracksAndE
     const ScanRequest request = context().library.rescan(readdedLibrary);
     ASSERT_GE(request.id, 0);
 
-    const bool restored = waitForCondition([&]() {
+    const bool restored = waitForCondition([&] {
         const Track track = context().library.trackForId(originalTrack.id());
         if(!track.isValid() || !track.isInLibrary()) {
             return false;
@@ -2223,7 +2220,7 @@ TEST_F(UnifiedMusicLibraryTest, RestoresStatsWhenUnmanagedTrackIsReadded)
 
     QSignalSpy scannedSpy{&context().library, &MusicLibrary::tracksScanned};
     ScanRequest firstRequest = context().library.scanFiles({QUrl::fromLocalFile(path)});
-    waitForSuccessfulScan([&firstRequest]() { return firstRequest; }, ScanRequest::Files);
+    waitForSuccessfulScan([&firstRequest] { return firstRequest; }, ScanRequest::Files);
 
     ASSERT_FALSE(scannedSpy.isEmpty());
     auto tracks = scannedSpy.takeLast().at(1).value<TrackList>();
@@ -2260,12 +2257,12 @@ TEST_F(UnifiedMusicLibraryTest, RestoresStatsWhenUnmanagedTrackIsReadded)
     }
 
     context().library.loadAllTracks();
-    ASSERT_TRUE(waitForCondition([&]() { return context().library.tracks().empty(); }));
+    ASSERT_TRUE(waitForCondition([&] { return context().library.tracks().empty(); }));
 
     scannedSpy.clear();
 
     ScanRequest secondRequest = context().library.scanFiles({QUrl::fromLocalFile(path)});
-    waitForSuccessfulScan([&secondRequest]() { return secondRequest; }, ScanRequest::Files);
+    waitForSuccessfulScan([&secondRequest] { return secondRequest; }, ScanRequest::Files);
 
     ASSERT_FALSE(scannedSpy.isEmpty());
     tracks = scannedSpy.takeLast().at(1).value<TrackList>();
@@ -2300,7 +2297,7 @@ protected:
 
         libraryInfo = addLibrary(u"CUE transition"_s);
         ASSERT_GT(libraryInfo.id, 0);
-        waitForSuccessfulScan([&]() { return context().library.rescan(libraryInfo); });
+        waitForSuccessfulScan([&] { return context().library.rescan(libraryInfo); });
         const auto tracks = context().library.libraryTracks();
         ASSERT_EQ(tracks.size(), 1);
         original = tracks.front();
@@ -2310,7 +2307,7 @@ protected:
         original.setRating(0.8F);
         original.setLoved(true);
         context().library.updateTrackStats(original, Track::Stat::All);
-        ASSERT_TRUE(waitForCondition([&]() { return context().library.trackForId(original.id()).playCount() == 5; }));
+        ASSERT_TRUE(waitForCondition([&] { return context().library.trackForId(original.id()).playCount() == 5; }));
         original = context().library.trackForId(original.id());
     }
 
@@ -2323,9 +2320,8 @@ protected:
 TEST_P(CueLibraryScanTest, ExternalCueImportPreservesLibraryMembershipWithoutDuplicateRecords)
 {
     QSignalSpy scannedSpy{&context().library, &MusicLibrary::tracksScanned};
-    waitForSuccessfulScan(
-        [&]() { return context().library.scanFiles({QUrl::fromLocalFile(context().tempDir.path())}); },
-        ScanRequest::Files);
+    waitForSuccessfulScan([&] { return context().library.scanFiles({QUrl::fromLocalFile(context().tempDir.path())}); },
+                          ScanRequest::Files);
 
     ASSERT_EQ(scannedSpy.size(), 1);
     const auto tracks = scannedSpy.front().at(1).value<TrackList>();
@@ -2362,7 +2358,7 @@ TEST_P(CueLibraryScanTest, EnablingCueScanningReplacesTheStandaloneRecord)
     context().playlistHandler.savePlaylists();
     const auto entries = playlist->playlistTracks();
     context().settings.fileSet(Settings::Core::Internal::LibraryExcludeTypes, QStringList{});
-    waitForSuccessfulScan([&]() { return context().library.rescan(libraryInfo); });
+    waitForSuccessfulScan([&] { return context().library.rescan(libraryInfo); });
 
     const auto tracks = context().library.libraryTracks();
     ASSERT_EQ(tracks.size(), 1);
@@ -2392,7 +2388,7 @@ TEST_P(CueLibraryScanTest, EnablingCueScanningReplacesTheStandaloneRecord)
     EXPECT_EQ(stored.value(0).toInt(), GetParam());
     EXPECT_EQ(stored.value(1).toInt(), libraryInfo.id);
     EXPECT_FALSE(stored.next()) << "The standalone record should be superseded by the CUE track";
-    waitForSuccessfulScan([&]() { return context().library.refresh(libraryInfo); });
+    waitForSuccessfulScan([&] { return context().library.refresh(libraryInfo); });
     EXPECT_EQ(context().library.tracks().size(), 1);
     EXPECT_EQ(context().library.libraryTracks().front().id(), original.id());
 }
@@ -2404,7 +2400,7 @@ TEST_P(CueLibraryScanTest, RepeatedExternalImportsReuseLibraryTracksWithOverlapp
                            QUrl::fromLocalFile(context().tempDir.path())};
     for(int scan{0}; scan < 2; ++scan) {
         QSignalSpy scannedSpy{&context().library, &MusicLibrary::tracksScanned};
-        waitForSuccessfulScan([&]() { return context().library.scanFiles(urls); }, ScanRequest::Files);
+        waitForSuccessfulScan([&] { return context().library.scanFiles(urls); }, ScanRequest::Files);
         ASSERT_EQ(scannedSpy.size(), 1);
         const auto tracks = scannedSpy.front().at(1).value<TrackList>();
         ASSERT_EQ(tracks.size(), 1);

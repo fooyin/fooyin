@@ -199,7 +199,7 @@ StatisticsDialog::StatisticsDialog(PlaybackHistoryService* historyService, Music
     m_breakdownScript->removeAction(editorAction);
     m_breakdownScript->addAction(m_breakdownActions, QLineEdit::TrailingPosition);
     m_breakdownScript->addAction(editorAction, QLineEdit::TrailingPosition);
-    QObject::connect(m_breakdownActions, &QAction::triggered, this, [this, breakdownMenu]() {
+    QObject::connect(m_breakdownActions, &QAction::triggered, this, [this, breakdownMenu] {
         const int x
             = layoutDirection() == Qt::LeftToRight ? m_breakdownScript->width() - breakdownMenu->sizeHint().width() : 0;
         breakdownMenu->popup(m_breakdownScript->mapToGlobal(QPoint{x, m_breakdownScript->height()}));
@@ -238,11 +238,11 @@ StatisticsDialog::StatisticsDialog(PlaybackHistoryService* historyService, Music
     m_libraryBreakdown->addAction(showTracksAction);
     m_libraryBreakdown->setContextMenuPolicy(Qt::ActionsContextMenu);
     QObject::connect(m_libraryBreakdown->selectionModel(), &QItemSelectionModel::selectionChanged, this,
-                     [this, showTracksAction]() {
+                     [this, showTracksAction] {
                          showTracksAction->setEnabled(m_libraryBreakdown->selectionModel()->hasSelection());
                      });
     QObject::connect(showTracksAction, &QAction::triggered, this,
-                     [this]() { showBreakdownTracks(m_libraryBreakdown->selectionModel()->selectedRows()); });
+                     [this] { showBreakdownTracks(m_libraryBreakdown->selectionModel()->selectedRows()); });
     QObject::connect(m_libraryBreakdown, &QTableView::doubleClicked, this,
                      [this](const QModelIndex& index) { showBreakdownTracks({index}); });
 
@@ -343,17 +343,17 @@ StatisticsDialog::StatisticsDialog(PlaybackHistoryService* historyService, Music
     manageButton->setMenu(manageMenu);
 
     manageMenu->addAction(tr("Configure statistics grouping…"), this,
-                          [library, settings, this]() { TrackStatisticsDialog::openRebuild(library, settings, this); });
-    auto* resetStatistics = manageMenu->addAction(tr("Reset track statistics…"), this, [library, settings, this]() {
+                          [library, settings, this] { TrackStatisticsDialog::openRebuild(library, settings, this); });
+    auto* resetStatistics = manageMenu->addAction(tr("Reset track statistics…"), this, [library, settings, this] {
         TrackStatisticsDialog::openReset(library, settings, library->libraryTracks(), this);
     });
     resetStatistics->setToolTip(tr("Reset track statistics for all library tracks and their shared statistics groups"));
     QObject::connect(manageMenu, &QMenu::aboutToShow, this,
-                     [library, resetStatistics]() { resetStatistics->setEnabled(!library->libraryTracks().empty()); });
+                     [library, resetStatistics] { resetStatistics->setEnabled(!library->libraryTracks().empty()); });
     manageMenu->addSeparator();
 
     auto* clearHistory = manageMenu->addAction(tr("Clear listening history…"));
-    QObject::connect(clearHistory, &QAction::triggered, this, [this, clearHistory]() {
+    QObject::connect(clearHistory, &QAction::triggered, this, [this, clearHistory] {
         const auto answer = QMessageBox::question(
             this, tr("Clear listening history"),
             tr("Permanently delete all recorded listening history and listening-time statistics? "
@@ -373,8 +373,8 @@ StatisticsDialog::StatisticsDialog(PlaybackHistoryService* historyService, Music
     });
 
     QObject::connect(buttons, &QDialogButtonBox::rejected, this, &QDialog::reject);
-    QObject::connect(m_scope, &QComboBox::currentIndexChanged, this, [this]() { refresh(); });
-    QObject::connect(m_breakdown, &QComboBox::currentIndexChanged, this, [this]() {
+    QObject::connect(m_scope, &QComboBox::currentIndexChanged, this, [this] { refresh(); });
+    QObject::connect(m_breakdown, &QComboBox::currentIndexChanged, this, [this] {
         const auto script = m_breakdown->currentData(SavedScriptRole);
         if(script.isValid()) {
             const QSignalBlocker blocker{m_breakdownScript};
@@ -384,12 +384,12 @@ StatisticsDialog::StatisticsDialog(PlaybackHistoryService* historyService, Music
         updateLibraryBreakdown();
     });
     QObject::connect(m_saveBreakdown, &QAction::triggered, this, &StatisticsDialog::saveBreakdownAs);
-    QObject::connect(m_updateBreakdown, &QAction::triggered, this, [this]() {
+    QObject::connect(m_updateBreakdown, &QAction::triggered, this, [this] {
         m_breakdown->setItemData(m_breakdown->currentIndex(), m_breakdownScript->text(), SavedScriptRole);
         storeSavedBreakdowns();
         updateBreakdownActions();
     });
-    QObject::connect(m_deleteBreakdown, &QAction::triggered, this, [this]() {
+    QObject::connect(m_deleteBreakdown, &QAction::triggered, this, [this] {
         const QSignalBlocker blocker{m_breakdown};
         m_breakdown->removeItem(m_breakdown->currentIndex());
         m_breakdown->setCurrentIndex(m_breakdown->count() - 1);
@@ -397,17 +397,17 @@ StatisticsDialog::StatisticsDialog(PlaybackHistoryService* historyService, Music
         updateBreakdownActions();
         updateLibraryBreakdown();
     });
-    QObject::connect(m_breakdownScript, &QLineEdit::textChanged, this, [this]() {
+    QObject::connect(m_breakdownScript, &QLineEdit::textChanged, this, [this] {
         updateBreakdownActions();
         if(static_cast<LibraryBreakdown>(m_breakdown->currentData().toInt()) == LibraryBreakdown::Custom) {
             ++m_breakdownRequestToken;
             m_breakdownTimer.start(250, this);
         }
     });
-    QObject::connect(m_historyScope, &QComboBox::currentIndexChanged, this, [this]() { refreshHistory(true); });
+    QObject::connect(m_historyScope, &QComboBox::currentIndexChanged, this, [this] { refreshHistory(true); });
     QObject::connect(m_historyFilter, &QLineEdit::textChanged, m_historyFilterTimer, qOverload<>(&QTimer::start));
-    QObject::connect(m_historyFilterTimer, &QTimer::timeout, this, [this]() { refreshHistory(true); });
-    QObject::connect(m_loadMore, &QPushButton::clicked, this, [this]() { refreshHistory(false); });
+    QObject::connect(m_historyFilterTimer, &QTimer::timeout, this, [this] { refreshHistory(true); });
+    QObject::connect(m_loadMore, &QPushButton::clicked, this, [this] { refreshHistory(false); });
     QObject::connect(m_historyTree, &QTreeView::expanded, this,
                      [this](const QModelIndex& index) { loadMetadataSpans(index); });
 
@@ -428,12 +428,12 @@ StatisticsDialog::StatisticsDialog(PlaybackHistoryService* historyService, Music
         refresh();
         updateHistoryEvent(id);
     });
-    QObject::connect(m_historyService, &PlaybackHistoryService::historyCleared, this, [this]() {
+    QObject::connect(m_historyService, &PlaybackHistoryService::historyCleared, this, [this] {
         refresh();
         refreshHistory(true);
     });
 
-    const auto changed = [this]() {
+    const auto changed = [this] {
         m_libraryDirty = true;
     };
     QObject::connect(library, &MusicLibrary::tracksLoaded, this, changed);
@@ -817,7 +817,7 @@ void StatisticsDialog::showTracks(const QString& title, const std::function<bool
         return;
     }
 
-    Utils::asyncExec([tracks = std::move(tracks), predicate]() mutable {
+    Utils::asyncExec([tracks = std::move(tracks), predicate] mutable {
         std::erase_if(tracks, [&predicate](const Track& track) { return !predicate(track); });
         return tracks;
     }).then(this, [this, title](const TrackList& matchingTracks) { Q_EMIT showLibraryTracks(matchingTracks, title); });

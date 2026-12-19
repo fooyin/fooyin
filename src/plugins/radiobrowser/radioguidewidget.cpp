@@ -216,7 +216,7 @@ RadioGuideWidget::RadioGuideWidget(RadioBrowserController* controller, SettingsM
     QObject::connect(m_controller, &RadioBrowserController::latestSearchChanged, this,
                      &RadioGuideWidget::selectLatestSearch);
 
-    const auto handleThemeChange = [this]() {
+    const auto handleThemeChange = [this] {
         refreshThemeIcons();
     };
     m_settings->subscribe<Settings::Gui::IconTheme>(this, handleThemeChange);
@@ -624,11 +624,11 @@ void RadioGuideWidget::showContextMenu(const QPoint& pos)
 
         auto* renameAction = menu->addAction(tr("Rename saved search"));
         renameAction->setStatusTip(tr("Rename the selected saved search"));
-        QObject::connect(renameAction, &QAction::triggered, this, [this, index]() { m_treeView->edit(index); });
+        QObject::connect(renameAction, &QAction::triggered, this, [this, index] { m_treeView->edit(index); });
 
         auto* removeAction = menu->addAction(tr("Remove saved search"));
         removeAction->setStatusTip(tr("Remove the selected saved search"));
-        QObject::connect(removeAction, &QAction::triggered, this, [this, id]() { removeSavedSearch(id); });
+        QObject::connect(removeAction, &QAction::triggered, this, [this, id] { removeSavedSearch(id); });
 
         menu->addSeparator();
     }

@@ -92,7 +92,7 @@ LogWidget::LogWidget(SettingsManager* settings, QWidget* parent)
     auto* clearButton = new QPushButton(tr("&Clear"), this);
     QObject::connect(clearButton, &QPushButton::clicked, m_model, &LogModel::clear);
     auto* copyButton = new QPushButton(tr("Co&py Log"), this);
-    QObject::connect(copyButton, &QPushButton::clicked, this, [this]() { copyRows(allRowIndexes(m_model)); });
+    QObject::connect(copyButton, &QPushButton::clicked, this, [this] { copyRows(allRowIndexes(m_model)); });
     auto* saveButton = new QPushButton(tr("&Save Log"), this);
     QObject::connect(saveButton, &QPushButton::clicked, this, &LogWidget::saveLog);
 
@@ -136,13 +136,13 @@ LogWidget::LogWidget(SettingsManager* settings, QWidget* parent)
     QObject::connect(copyAction, &QAction::triggered, this, &LogWidget::copySelectedRows);
     m_view->addAction(copyAction);
 
-    QObject::connect(m_level, &QComboBox::currentIndexChanged, this, [this]() {
+    QObject::connect(m_level, &QComboBox::currentIndexChanged, this, [this] {
         MessageHandler::setLevel(static_cast<MessageHandler::Level>(m_level->currentData().toInt()));
     });
     QObject::connect(m_view, &QWidget::customContextMenuRequested, this, &LogWidget::showContextMenu);
 
     m_scrollThrottler->setTimeout(ScrollInterval);
-    QObject::connect(m_scrollThrottler, &SignalThrottler::triggered, this, [this]() {
+    QObject::connect(m_scrollThrottler, &SignalThrottler::triggered, this, [this] {
         if(m_scrollIsAtBottom) {
             m_view->scrollToBottom();
         }
@@ -152,8 +152,8 @@ LogWidget::LogWidget(SettingsManager* settings, QWidget* parent)
     });
 
     QObject::connect(m_view->verticalScrollBar(), &QScrollBar::actionTriggered, this,
-                     [this]() { m_scrollIsAtBottom = false; });
-    QObject::connect(m_model, &QAbstractItemModel::rowsAboutToBeInserted, this, [this]() {
+                     [this] { m_scrollIsAtBottom = false; });
+    QObject::connect(m_model, &QAbstractItemModel::rowsAboutToBeInserted, this, [this] {
         if(!m_scrollThrottler->isActive()) {
             if(const auto* bar = m_view->verticalScrollBar()) {
                 m_scrollIsAtBottom = (bar->value() == bar->maximum());

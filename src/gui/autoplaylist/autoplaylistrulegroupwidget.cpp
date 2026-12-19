@@ -118,7 +118,7 @@ AutoPlaylistRuleGroupWidget::AutoPlaylistRuleGroupWidget(bool root, QWidget* par
         layout->addWidget(m_body);
     }
 
-    QObject::connect(m_match, &QComboBox::currentIndexChanged, this, [this, addRule, addGroup]() {
+    QObject::connect(m_match, &QComboBox::currentIndexChanged, this, [this, addRule, addGroup] {
         m_match->setToolTip(m_match->currentData(Qt::ToolTipRole).toString());
 
         const bool editable = !allTracks();
@@ -127,11 +127,11 @@ AutoPlaylistRuleGroupWidget::AutoPlaylistRuleGroupWidget(bool root, QWidget* par
         addGroup->setEnabled(editable);
         Q_EMIT changed();
     });
-    QObject::connect(addRule, &QPushButton::clicked, this, [this]() {
+    QObject::connect(addRule, &QPushButton::clicked, this, [this] {
         addItem(AutoPlaylistRule{});
         Q_EMIT changed();
     });
-    QObject::connect(addGroup, &QPushButton::clicked, this, [this]() {
+    QObject::connect(addGroup, &QPushButton::clicked, this, [this] {
         AutoPlaylistRuleGroup nested;
         nested.match = m_match->currentIndex() == AutoPlaylistRuleGroup::All ? AutoPlaylistRuleGroup::Any
                                                                              : AutoPlaylistRuleGroup::All;
@@ -252,7 +252,7 @@ void AutoPlaylistRuleGroupWidget::addItem(const AutoPlaylistRuleGroup::Item& ite
     if(const auto* rule = std::get_if<AutoPlaylistRule>(&item)) {
         auto* row = new AutoPlaylistRuleRowWidget(*rule, m_body);
         QObject::connect(row, &AutoPlaylistRuleRowWidget::changed, this, &AutoPlaylistRuleGroupWidget::changed);
-        QObject::connect(row, &AutoPlaylistRuleRowWidget::removeRequested, this, [this, row]() { removeItem(row); });
+        QObject::connect(row, &AutoPlaylistRuleRowWidget::removeRequested, this, [this, row] { removeItem(row); });
         m_items.emplace_back(row);
         m_ruleLayout->addWidget(row);
     }
@@ -266,7 +266,7 @@ void AutoPlaylistRuleGroupWidget::addItem(const AutoPlaylistRuleGroup::Item& ite
         nested->setGroup(std::get<AutoPlaylistRuleGroup>(item));
         QObject::connect(nested, &AutoPlaylistRuleGroupWidget::changed, this, &AutoPlaylistRuleGroupWidget::changed);
         QObject::connect(nested, &AutoPlaylistRuleGroupWidget::removeRequested, this,
-                         [this, nested]() { removeItem(nested); });
+                         [this, nested] { removeItem(nested); });
         m_items.emplace_back(nested);
         layout->addWidget(nested);
 

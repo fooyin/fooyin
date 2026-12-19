@@ -31,7 +31,7 @@ QString PulseAudioPlugin::name() const
 
 OutputCreator PulseAudioPlugin::creator() const
 {
-    return []() {
+    return [] {
         return std::make_unique<PulseAudioOutput>();
     };
 }

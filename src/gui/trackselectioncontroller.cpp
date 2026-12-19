@@ -321,14 +321,12 @@ TrackSelectionControllerPrivate::TrackSelectionControllerPrivate(TrackSelectionC
         this, &TrackSelectionControllerPrivate::refreshDisabledNodes);
 
     QObject::connect(m_playlistController, &PlaylistController::currentPlaylistChanged, this,
-                     [this]() { updateActionState(); });
-    QObject::connect(m_playlistController, &PlaylistController::playlistsLoaded, this,
-                     [this]() { updateActionState(); });
-    QObject::connect(m_playlistHandler, &PlaylistHandler::activePlaylistChanged, this,
-                     [this]() { updateActionState(); });
-    QObject::connect(m_playlistHandler, &PlaylistHandler::playlistUpdated, this, [this]() { updateActionState(); });
-    QObject::connect(m_playlistHandler, &PlaylistHandler::playlistRenamed, this, [this]() { updateActionState(); });
-    QObject::connect(m_playlistHandler, &PlaylistHandler::playlistRemoved, this, [this]() { updateActionState(); });
+                     [this] { updateActionState(); });
+    QObject::connect(m_playlistController, &PlaylistController::playlistsLoaded, this, [this] { updateActionState(); });
+    QObject::connect(m_playlistHandler, &PlaylistHandler::activePlaylistChanged, this, [this] { updateActionState(); });
+    QObject::connect(m_playlistHandler, &PlaylistHandler::playlistUpdated, this, [this] { updateActionState(); });
+    QObject::connect(m_playlistHandler, &PlaylistHandler::playlistRenamed, this, [this] { updateActionState(); });
+    QObject::connect(m_playlistHandler, &PlaylistHandler::playlistRemoved, this, [this] { updateActionState(); });
 
     updateActionState();
 }
@@ -346,14 +344,14 @@ void TrackSelectionControllerPrivate::setupBuiltInMenus()
     addCurrentCmd->setCategories(tracksCategory);
     addCurrentCmd->setDescription(tr("Append to current playlist"));
     addCurrentCmd->setAttribute(ProxyAction::UpdateText);
-    QObject::connect(m_addCurrent, &QAction::triggered, m_self, [this]() { addToCurrentPlaylist(); });
+    QObject::connect(m_addCurrent, &QAction::triggered, m_self, [this] { addToCurrentPlaylist(); });
     registerAction(m_self, TrackContextMenuArea::Playlist, m_playlistRoot.id, Constants::Actions::AddToCurrent,
                    m_addCurrent->text(), [this](QMenu* menu, const TrackSelection&) { menu->addAction(m_addCurrent); });
 
     m_addActive->setStatusTip(tr("Append selected tracks to the playing playlist"));
     auto* addActiveCmd = m_actionManager->registerAction(m_addActive, Constants::Actions::AddToActive);
     addActiveCmd->setCategories(tracksCategory);
-    QObject::connect(m_addActive, &QAction::triggered, m_self, [this]() { addToActivePlaylist(); });
+    QObject::connect(m_addActive, &QAction::triggered, m_self, [this] { addToActivePlaylist(); });
     registerAction(m_self, TrackContextMenuArea::Playlist, m_playlistRoot.id, Constants::Actions::AddToActive,
                    m_addActive->text(), [this](QMenu* menu, const TrackSelection&) { menu->addAction(m_addActive); });
 
@@ -362,7 +360,7 @@ void TrackSelectionControllerPrivate::setupBuiltInMenus()
     sendCurrentCmd->setCategories(tracksCategory);
     sendCurrentCmd->setDescription(tr("Replace current playlist"));
     sendCurrentCmd->setAttribute(ProxyAction::UpdateText);
-    QObject::connect(m_sendCurrent, &QAction::triggered, m_self, [this]() {
+    QObject::connect(m_sendCurrent, &QAction::triggered, m_self, [this] {
         if(const auto* selection = currentSelection()) {
             PlaylistAction::ActionOptions options{PlaylistAction::Switch};
             if(selection->playbackOnSend) {
@@ -378,7 +376,7 @@ void TrackSelectionControllerPrivate::setupBuiltInMenus()
     m_sendNew->setStatusTip(tr("Create or replace a playlist named from the selected tracks"));
     auto* sendNewCmd = m_actionManager->registerAction(m_sendNew, Constants::Actions::SendToNew);
     sendNewCmd->setCategories(tracksCategory);
-    QObject::connect(m_sendNew, &QAction::triggered, m_self, [this]() {
+    QObject::connect(m_sendNew, &QAction::triggered, m_self, [this] {
         if(const auto* selection = currentSelection()) {
             const auto options = PlaylistAction::Switch
                                | (selection->playbackOnSend ? PlaylistAction::StartPlayback : PlaylistAction::Switch);
@@ -391,7 +389,7 @@ void TrackSelectionControllerPrivate::setupBuiltInMenus()
     m_addToQueue->setStatusTip(tr("Add the selected tracks to the playback queue"));
     auto* addQueueCmd = m_actionManager->registerAction(m_addToQueue, Constants::Actions::AddToQueue);
     addQueueCmd->setCategories(queueCategory);
-    QObject::connect(m_addToQueue, &QAction::triggered, m_self, [this]() {
+    QObject::connect(m_addToQueue, &QAction::triggered, m_self, [this] {
         if(const auto* selection = m_self->selectedSelection()) {
             m_playlistController->playerController()->queueTracks(queueTracksForSelection(*selection));
             updateActionState();
@@ -403,7 +401,7 @@ void TrackSelectionControllerPrivate::setupBuiltInMenus()
     m_queueNext->setStatusTip(tr("Add the selected tracks to the front of the playback queue"));
     auto* queueNextCmd = m_actionManager->registerAction(m_queueNext, Constants::Actions::QueueNext);
     queueNextCmd->setCategories(queueCategory);
-    QObject::connect(m_queueNext, &QAction::triggered, m_self, [this]() {
+    QObject::connect(m_queueNext, &QAction::triggered, m_self, [this] {
         if(const auto* selection = m_self->selectedSelection()) {
             m_playlistController->playerController()->queueTracksNext(queueTracksForSelection(*selection));
             updateActionState();
@@ -415,7 +413,7 @@ void TrackSelectionControllerPrivate::setupBuiltInMenus()
     m_sendToQueue->setStatusTip(tr("Replace the playback queue with the selected tracks"));
     auto* sendQueueCmd = m_actionManager->registerAction(m_sendToQueue, Constants::Actions::SendToQueue);
     sendQueueCmd->setCategories(queueCategory);
-    QObject::connect(m_sendToQueue, &QAction::triggered, m_self, [this]() {
+    QObject::connect(m_sendToQueue, &QAction::triggered, m_self, [this] {
         sendToQueue({});
         updateActionState();
     });
@@ -426,7 +424,7 @@ void TrackSelectionControllerPrivate::setupBuiltInMenus()
     m_removeFromQueue->setStatusTip(tr("Remove the selected tracks from the playback queue"));
     auto* removeQueueCmd = m_actionManager->registerAction(m_removeFromQueue, Constants::Actions::RemoveFromQueue);
     removeQueueCmd->setCategories(queueCategory);
-    QObject::connect(m_removeFromQueue, &QAction::triggered, m_self, [this]() {
+    QObject::connect(m_removeFromQueue, &QAction::triggered, m_self, [this] {
         if(const auto* selection = m_self->selectedSelection()) {
             m_playlistController->playerController()->dequeueTracks(queueTracksForSelection(*selection));
             updateActionState();
@@ -443,7 +441,7 @@ void TrackSelectionControllerPrivate::setupBuiltInMenus()
     auto* openFolderCmd = m_actionManager->registerAction(m_openFolder, Constants::Actions::OpenFolder);
     openFolderCmd->setCategories(tracksCategory);
     openFolderCmd->setSupportsShortcutTarget(ShortcutTarget::NowPlaying, true);
-    QObject::connect(m_openFolder, &QAction::triggered, m_self, [this]() {
+    QObject::connect(m_openFolder, &QAction::triggered, m_self, [this] {
         if(const auto* selection = m_self->selectedSelection()) {
             openFolder(*selection);
         }
@@ -455,7 +453,7 @@ void TrackSelectionControllerPrivate::setupBuiltInMenus()
     auto* copyLocationCmd = m_actionManager->registerAction(m_copyLocation, Constants::Actions::CopyLocation);
     copyLocationCmd->setCategories(tracksCategory);
     copyLocationCmd->setSupportsShortcutTarget(ShortcutTarget::NowPlaying, true);
-    QObject::connect(m_copyLocation, &QAction::triggered, m_self, [this]() {
+    QObject::connect(m_copyLocation, &QAction::triggered, m_self, [this] {
         if(const auto* selection = m_self->selectedSelection()) {
             copyLocation(*selection);
         }
@@ -469,7 +467,7 @@ void TrackSelectionControllerPrivate::setupBuiltInMenus()
         = m_actionManager->registerAction(m_copyDirectoryPath, Constants::Actions::CopyDirectoryPath);
     copyDirectoryPathCmd->setCategories(tracksCategory);
     copyDirectoryPathCmd->setSupportsShortcutTarget(ShortcutTarget::NowPlaying, true);
-    QObject::connect(m_copyDirectoryPath, &QAction::triggered, m_self, [this]() {
+    QObject::connect(m_copyDirectoryPath, &QAction::triggered, m_self, [this] {
         if(const auto* selection = m_self->selectedSelection()) {
             copyDirectoryPath(*selection);
         }
@@ -484,7 +482,7 @@ void TrackSelectionControllerPrivate::setupBuiltInMenus()
     m_searchArtwork->setStatusTip(tr("Search for artwork for the selected tracks"));
     auto* searchArtworkCmd = m_actionManager->registerAction(m_searchArtwork, Constants::Actions::SearchArtwork);
     searchArtworkCmd->setCategories(tracksCategory);
-    QObject::connect(m_searchArtwork, &QAction::triggered, m_self, [this]() {
+    QObject::connect(m_searchArtwork, &QAction::triggered, m_self, [this] {
         if(const auto* selection = m_self->selectedSelection()) {
             searchArtwork(*selection, false);
         }
@@ -500,7 +498,7 @@ void TrackSelectionControllerPrivate::setupBuiltInMenus()
         tr("Extract embedded artwork for the selected tracks to files in their directories without prompting"));
     auto* extractArtworkCmd = m_actionManager->registerAction(m_extractArtwork, Constants::Actions::ExportArtwork);
     extractArtworkCmd->setCategories(tracksCategory);
-    QObject::connect(m_extractArtwork, &QAction::triggered, m_self, [this]() {
+    QObject::connect(m_extractArtwork, &QAction::triggered, m_self, [this] {
         if(const auto* selection = m_self->selectedSelection()) {
             extractArtwork(*selection);
         }
@@ -513,7 +511,7 @@ void TrackSelectionControllerPrivate::setupBuiltInMenus()
                     Constants::Menus::Context::ArtworkAttach, tr("Attach image"));
 
     m_attachFrontArtwork->setStatusTip(tr("Attach an image file as the front cover for the selected tracks"));
-    QObject::connect(m_attachFrontArtwork, &QAction::triggered, m_self, [this]() {
+    QObject::connect(m_attachFrontArtwork, &QAction::triggered, m_self, [this] {
         const auto* selection = m_self->selectedSelection();
         if(!selection) {
             return;
@@ -526,7 +524,7 @@ void TrackSelectionControllerPrivate::setupBuiltInMenus()
                    [this](QMenu* menu, const TrackSelection&) { menu->addAction(m_attachFrontArtwork); });
 
     m_attachBackArtwork->setStatusTip(tr("Attach an image file as the back cover for the selected tracks"));
-    QObject::connect(m_attachBackArtwork, &QAction::triggered, m_self, [this]() {
+    QObject::connect(m_attachBackArtwork, &QAction::triggered, m_self, [this] {
         const auto* selection = m_self->selectedSelection();
         if(!selection) {
             return;
@@ -539,7 +537,7 @@ void TrackSelectionControllerPrivate::setupBuiltInMenus()
                    [this](QMenu* menu, const TrackSelection&) { menu->addAction(m_attachBackArtwork); });
 
     m_attachArtistArtwork->setStatusTip(tr("Attach an image file as the artist picture for the selected tracks"));
-    QObject::connect(m_attachArtistArtwork, &QAction::triggered, m_self, [this]() {
+    QObject::connect(m_attachArtistArtwork, &QAction::triggered, m_self, [this] {
         const auto* selection = m_self->selectedSelection();
         if(!selection) {
             return;
@@ -557,7 +555,7 @@ void TrackSelectionControllerPrivate::setupBuiltInMenus()
     m_removeArtwork->setStatusTip(tr("Remove all artwork associated with the selected tracks (embedded, directory)"));
     auto* removeArtworkCmd = m_actionManager->registerAction(m_removeArtwork, Constants::Actions::RemoveArtwork);
     removeArtworkCmd->setCategories(tracksCategory);
-    QObject::connect(m_removeArtwork, &QAction::triggered, m_self, [this]() {
+    QObject::connect(m_removeArtwork, &QAction::triggered, m_self, [this] {
         if(const auto* selection = m_self->selectedSelection()) {
             removeArtwork(*selection);
         }
@@ -573,7 +571,7 @@ void TrackSelectionControllerPrivate::setupBuiltInMenus()
     auto* openPropsCmd = m_actionManager->registerAction(m_openProperties, Constants::Actions::OpenProperties);
     openPropsCmd->setCategories(tracksCategory);
     openPropsCmd->setSupportsShortcutTarget(ShortcutTarget::NowPlaying, true);
-    QObject::connect(m_openProperties, &QAction::triggered, m_self, [this]() {
+    QObject::connect(m_openProperties, &QAction::triggered, m_self, [this] {
         if(const auto* selection = m_self->selectedSelection()) {
             openProperties(*selection);
         }
@@ -726,7 +724,7 @@ void TrackSelectionControllerPrivate::renderArea(QMenu* menu, TrackContextMenuAr
     updateActionState();
 
     const uint64_t generation = ++m_menuSelectionGeneration;
-    QObject::connect(menu, &QObject::destroyed, m_self, [this, generation]() {
+    QObject::connect(menu, &QObject::destroyed, m_self, [this, generation] {
         if(m_menuSelectionGeneration == generation) {
             m_menuSelection.reset();
             updateActionState();
@@ -1014,7 +1012,7 @@ void TrackSelectionControllerPrivate::updateActiveContext(QWidget* widget)
                 if(std::exchange(m_activeContext, widgetContext) != widgetContext) {
                     const bool displayChanged = setDisplaySelection(widgetContext, m_contextSelection[widgetContext]);
                     updateActionState();
-                    QMetaObject::invokeMethod(m_self, [this, displayChanged]() {
+                    QMetaObject::invokeMethod(m_self, [this, displayChanged] {
                         Q_EMIT m_self->selectionChanged();
                         if(displayChanged) {
                             Q_EMIT m_self->displaySelectionChanged();
@@ -1170,7 +1168,7 @@ void TrackSelectionControllerPrivate::addPlaylistTargets(QMenu* menu, const Trac
 
         const auto* action = menu->addAction(playlist->name());
         QObject::connect(action, &QAction::triggered, m_self,
-                         [this, playlistId = playlist->id(), tracks]() { addToPlaylist(playlistId, *tracks); });
+                         [this, playlistId = playlist->id(), tracks] { addToPlaylist(playlistId, *tracks); });
     }
 }
 

@@ -210,7 +210,7 @@ void LyricsView::paintEvent(QPaintEvent* event)
         paintItems(painter, event);
     }
 
-    const auto paintSeekLine = [this, &painter]() {
+    const auto paintSeekLine = [this, &painter] {
         // TODO: Make configurable
         QPen pen{palette().color(QPalette::Text)};
         pen.setStyle(Qt::DotLine);

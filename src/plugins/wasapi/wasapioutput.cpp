@@ -1397,7 +1397,7 @@ void WasapiOutput::notifyDisconnected(const QString& reason)
         qCWarning(WASAPI) << reason;
     }
     QMetaObject::invokeMethod(
-        this, [this]() { Q_EMIT stateChanged(AudioOutput::State::Disconnected); }, Qt::QueuedConnection);
+        this, [this] { Q_EMIT stateChanged(AudioOutput::State::Disconnected); }, Qt::QueuedConnection);
 }
 
 void WasapiOutput::resetClockTracking()
@@ -1515,7 +1515,7 @@ bool WasapiOutput::handleError(const HRESULT result, const QString& action, cons
         }
         else {
             QMetaObject::invokeMethod(
-                this, [this]() { Q_EMIT stateChanged(AudioOutput::State::Error); }, Qt::QueuedConnection);
+                this, [this] { Q_EMIT stateChanged(AudioOutput::State::Error); }, Qt::QueuedConnection);
         }
     }
 

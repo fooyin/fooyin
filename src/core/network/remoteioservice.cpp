@@ -76,7 +76,7 @@ bool completePendingStream(const std::shared_ptr<PendingRemoteStreamState>& stat
 
     QMetaObject::invokeMethod(
         state->network.get(),
-        [weak = state->handle]() {
+        [weak = state->handle] {
             if(const auto handle = weak.lock()) {
                 Q_EMIT handle->finished();
             }
@@ -98,10 +98,10 @@ public:
     {
         const QPointer guard{this};
 
-        m_cancellation.emplace(m_state->cancellation.get_token(), [guard, network = m_state->network]() {
+        m_cancellation.emplace(m_state->cancellation.get_token(), [guard, network = m_state->network] {
             QMetaObject::invokeMethod(
                 network.get(),
-                [guard]() {
+                [guard] {
                     if(guard) {
                         guard->finish(u"Cancelled"_s);
                     }
@@ -125,7 +125,7 @@ public:
                 if(guard) {
                     QMetaObject::invokeMethod(
                         guard,
-                        [guard, error = std::move(error)]() mutable {
+                        [guard, error = std::move(error)] mutable {
                             if(guard) {
                                 guard->finish(std::move(error));
                             }
@@ -220,7 +220,7 @@ bool PendingRemoteStream::waitForReady(std::chrono::milliseconds timeout, std::s
         return false;
     }
 
-    m_state->ready.wait_for(lock, token, std::max(0ms, timeout), [state = m_state]() { return state->finished; });
+    m_state->ready.wait_for(lock, token, std::max(0ms, timeout), [state = m_state] { return state->finished; });
     if(m_state->finished) {
         return m_state->error.isEmpty();
     }
@@ -343,7 +343,7 @@ std::shared_ptr<PendingRemoteStream> RemoteIoService::prepareStream(const QUrl& 
 
     const bool invoked = QMetaObject::invokeMethod(
         m_networkManager.get(),
-        [state, source = std::move(source)]() mutable {
+        [state, source = std::move(source)] mutable {
             auto* preparation = new RemoteStreamPreparation{state, std::move(source)};
             preparation->start();
         },
@@ -365,7 +365,7 @@ std::shared_ptr<RemoteDownloadHandle> RemoteIoService::download(const QUrl& url,
 
     const QPointer contextPtr{context};
     auto startRequest
-        = [network = m_networkManager, url, timeoutMs, contextPtr, handle, callback = std::move(callback)]() mutable {
+        = [network = m_networkManager, url, timeoutMs, contextPtr, handle, callback = std::move(callback)] mutable {
               if(handle->isCancelled()) {
                   return;
               }
@@ -385,7 +385,7 @@ std::shared_ptr<RemoteDownloadHandle> RemoteIoService::download(const QUrl& url,
               });
 
               QObject::connect(reply, &QNetworkReply::finished, reply,
-                               [reply, contextPtr, handle, timedOut, callback = std::move(callback)]() mutable {
+                               [reply, contextPtr, handle, timedOut, callback = std::move(callback)] mutable {
                                    handle->clearReply();
 
                                    std::optional<QByteArray> data;
@@ -409,7 +409,7 @@ std::shared_ptr<RemoteDownloadHandle> RemoteIoService::download(const QUrl& url,
                                    if(contextPtr) {
                                        QMetaObject::invokeMethod(contextPtr, [callback = std::move(callback),
                                                                               data     = std::move(data),
-                                                                              error    = std::move(error)]() mutable {
+                                                                              error    = std::move(error)] mutable {
                                            callback(std::move(data), std::move(error));
                                        });
                                    }

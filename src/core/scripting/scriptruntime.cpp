@@ -1690,7 +1690,7 @@ ParsedScript ScriptRuntime::parse(const QString& input, ScriptScanner::Whitespac
         return {};
     }
 
-    const auto operation = scopeGuard([this]() { m_registry->endOperation(); });
+    const auto operation = scopeGuard([this] { m_registry->endOperation(); });
 
     m_isQuery = false;
     m_scanner.setWhitespaceMode(whitespaceMode);
@@ -1736,7 +1736,7 @@ ParsedScript ScriptRuntime::parseQuery(const QString& input)
         return {};
     }
 
-    const auto operation = scopeGuard([this]() { m_registry->endOperation(); });
+    const auto operation = scopeGuard([this] { m_registry->endOperation(); });
 
     m_isQuery = true;
     m_scanner.setWhitespaceMode(ScriptScanner::WhitespaceMode::IgnoreAll);
@@ -1779,7 +1779,7 @@ ScriptDependencies ScriptRuntime::dependencies(const ParsedScript& input)
         return {};
     }
 
-    const auto operation = scopeGuard([this]() { m_registry->endOperation(); });
+    const auto operation = scopeGuard([this] { m_registry->endOperation(); });
     if(!m_registry->isFinalised()) {
         return {};
     }
@@ -1838,7 +1838,7 @@ QString ScriptRuntime::evaluateImpl(const ParsedScript& input, const Tracks& tra
         return {};
     }
 
-    const auto evaluation = scopeGuard([this]() { m_registry->endOperation(); });
+    const auto evaluation = scopeGuard([this] { m_registry->endOperation(); });
 
     const QScopedValueRollback evaluationOptions{m_evaluator.options, options};
     const QScopedValueRollback missingVariableText{m_missingVariableText, options.missingVariableText};
@@ -1897,7 +1897,7 @@ TrackListType ScriptRuntime::evaluateQuery(const ParsedScript& input, const Trac
         return {};
     }
 
-    const auto evaluation = scopeGuard([this]() { m_registry->endOperation(); });
+    const auto evaluation = scopeGuard([this] { m_registry->endOperation(); });
 
     const BoundScript bound = bind(input);
     if(!bound.isValid()) {
@@ -1934,7 +1934,7 @@ TrackListType ScriptRuntime::evaluateQuery(const ParsedScript& input, const Trac
     };
 
     const auto literalMatches = [&](const auto& item, const QString& search, bool phraseMatch) {
-        const Track& track = [&]() -> const Track& {
+        const Track& track = [&] -> const Track& {
             if constexpr(std::is_same_v<TrackListType, PlaylistTrackList>) {
                 return item.track;
             }

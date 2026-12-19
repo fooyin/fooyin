@@ -59,7 +59,7 @@ void VuMeterPlugin::initialise(const GuiPluginContext& context)
         auto* command = actionManager->registerAction(action, actionId);
         command->setCategories({tr("View"), tr("Visualisations")});
         actionManager->actionContainer(Constants::Menus::Visualisations)->addAction(command);
-        QObject::connect(action, &QAction::triggered, this, [this, type, title, stateKey]() {
+        QObject::connect(action, &QAction::triggered, this, [this, type, title, stateKey] {
             auto* window = new VuMeterWidget(type, m_engine, m_playerController, m_coverRepository, m_trackSelection,
                                              m_settings);
             QObject::connect(m_engine, &EngineController::levelReady, window, &VuMeterWidget::renderLevel);
@@ -74,7 +74,7 @@ void VuMeterPlugin::initialise(const GuiPluginContext& context)
 
     m_widgetProvider->registerWidget(
         u"VUMeter"_s,
-        [this]() {
+        [this] {
             auto* meter = new VuMeterWidget(VuMeterWidget::Type::Rms, m_engine, m_playerController, m_coverRepository,
                                             m_trackSelection, m_settings);
             QObject::connect(m_engine, &EngineController::levelReady, meter, &VuMeterWidget::renderLevel);
@@ -85,7 +85,7 @@ void VuMeterPlugin::initialise(const GuiPluginContext& context)
 
     m_widgetProvider->registerWidget(
         u"PeakMeter"_s,
-        [this]() {
+        [this] {
             auto* meter = new VuMeterWidget(VuMeterWidget::Type::Peak, m_engine, m_playerController, m_coverRepository,
                                             m_trackSelection, m_settings);
             QObject::connect(m_engine, &EngineController::levelReady, meter, &VuMeterWidget::renderLevel);

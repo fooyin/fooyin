@@ -591,7 +591,7 @@ protected:
 
         loader.addDecoder(
             label,
-            [state]() {
+            [state] {
                 ++state->creatorCalls;
                 return std::make_unique<FakeDecoder>(state);
             },
@@ -610,7 +610,7 @@ protected:
 
         loader.addReader(
             label,
-            [state]() {
+            [state] {
                 ++state->creatorCalls;
                 return std::make_unique<FakeReader>(state);
             },
@@ -629,7 +629,7 @@ protected:
 
         loader.addArchiveReader(
             label,
-            [state]() {
+            [state] {
                 ++state->creatorCalls;
                 return std::make_unique<FakeArchiveReader>(state);
             },

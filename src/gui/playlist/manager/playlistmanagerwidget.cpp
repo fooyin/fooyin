@@ -433,7 +433,7 @@ void PlaylistManagerWidget::setupActions()
     m_renameCmd->setDescription(tr("Rename"));
     m_renameCmd->setAttribute(ProxyAction::UpdateText);
     m_renameCmd->setDefaultShortcut(Qt::Key_F2);
-    QObject::connect(m_renameAction, &QAction::triggered, this, [this]() { showRenameEditor(); });
+    QObject::connect(m_renameAction, &QAction::triggered, this, [this] { showRenameEditor(); });
 
     m_removeAction->setStatusTip(tr("Remove the selected playlist"));
     m_removeAction->setShortcutVisibleInContextMenu(true);
@@ -445,7 +445,7 @@ void PlaylistManagerWidget::setupActions()
 
     m_savePlaylistAction->setStatusTip(tr("Save the selected playlist to the specified file"));
     m_savePlaylistCmd->setAttribute(ProxyAction::UpdateText);
-    QObject::connect(m_savePlaylistAction, &QAction::triggered, this, [this]() {
+    QObject::connect(m_savePlaylistAction, &QAction::triggered, this, [this] {
         if(const auto* playlist = actionPlaylist()) {
             Q_EMIT savePlaylistRequested(playlist->id());
         }
@@ -453,15 +453,14 @@ void PlaylistManagerWidget::setupActions()
 
     m_newPlaylistAction->setStatusTip(tr("Create a new empty playlist"));
     m_newPlaylistAction->setShortcutVisibleInContextMenu(true);
-    QObject::connect(m_newPlaylistAction, &QAction::triggered, this, [this]() {
+    QObject::connect(m_newPlaylistAction, &QAction::triggered, this, [this] {
         if(auto* newPlaylist = m_playlistController->playlistHandler()->createEmptyPlaylist()) {
             m_playlistController->changeCurrentPlaylist(newPlaylist);
         }
     });
 
     m_newAutoPlaylistAction->setStatusTip(tr("Create a new autoplaylist"));
-    QObject::connect(m_newAutoPlaylistAction, &QAction::triggered, this,
-                     [this]() { Q_EMIT newAutoPlaylistRequested(); });
+    QObject::connect(m_newAutoPlaylistAction, &QAction::triggered, this, [this] { Q_EMIT newAutoPlaylistRequested(); });
 }
 
 void PlaylistManagerWidget::updateActionState() const
@@ -581,7 +580,7 @@ void PlaylistManagerWidget::showPlaylistContextMenu(const QPoint& pos)
     if(playlist) {
         m_contextMenuIndex = proxyIndex;
         updateActionState();
-        QObject::connect(menu, &QObject::destroyed, this, [this]() {
+        QObject::connect(menu, &QObject::destroyed, this, [this] {
             m_contextMenuIndex = QPersistentModelIndex{};
             updateActionState();
         });
@@ -613,7 +612,7 @@ void PlaylistManagerWidget::showPlaylistContextMenu(const QPoint& pos)
         const auto presets = m_playlistController->presetRegistry()->items();
         for(const auto& preset : presets) {
             auto* action = presetsMenu->addAction(preset.name);
-            QObject::connect(action, &QAction::triggered, this, [this, presetId = preset.id, id = playlist->id()]() {
+            QObject::connect(action, &QAction::triggered, this, [this, presetId = preset.id, id = playlist->id()] {
                 m_playlistController->applyPresetToPlaylists(presetId, {id});
             });
         }
@@ -630,7 +629,7 @@ void PlaylistManagerWidget::showPlaylistContextMenu(const QPoint& pos)
         for(const auto* removedPlaylist : removedPlaylists) {
             const UId removedPlaylistId = removedPlaylist->id();
             auto* restoreAction         = new QAction(removedPlaylist->name(), restoreMenu);
-            QObject::connect(restoreAction, &QAction::triggered, this, [this, removedPlaylistId]() {
+            QObject::connect(restoreAction, &QAction::triggered, this, [this, removedPlaylistId] {
                 m_playlistController->playlistHandler()->restorePlaylist(removedPlaylistId);
             });
             restoreMenu->addAction(restoreAction);
@@ -691,7 +690,7 @@ void PlaylistManagerWidget::showHeaderContextMenu(const QPoint& pos)
     menu->addSeparator();
 
     auto* resetAction = new QAction(tr("Restore playlist order"), menu);
-    QObject::connect(resetAction, &QAction::triggered, this, [this]() { resetToPlaylistIndexOrder(); });
+    QObject::connect(resetAction, &QAction::triggered, this, [this] { resetToPlaylistIndexOrder(); });
     menu->addAction(resetAction);
 
     menu->popup(m_view->header()->viewport()->mapToGlobal(pos));

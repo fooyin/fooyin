@@ -115,30 +115,30 @@ TagEditorEditor::TagEditorEditor(ActionManager* actionManager, TagEditorFieldReg
     m_view->addCustomTool(m_toolsButton);
     m_view->addCustomTool(m_destinationTools, Qt::AlignRight);
 
-    QObject::connect(m_header, &AutoHeaderView::stateRestored, this, [this]() { m_firstReset = false; });
+    QObject::connect(m_header, &AutoHeaderView::stateRestored, this, [this] { m_firstReset = false; });
     QObject::connect(m_model, &QAbstractItemModel::rowsInserted, m_view, &QTableView::resizeRowsToContents);
     QObject::connect(
         m_model, &QAbstractItemModel::modelReset, this,
-        [this]() {
+        [this] {
             m_view->resizeRowsToContents();
 
             if(m_firstReset && m_model->rowCount({}) > 0) {
                 m_firstReset = false;
-                QTimer::singleShot(0, this, [this]() { m_header->resizeColumnToContents(0); });
+                QTimer::singleShot(0, this, [this] { m_header->resizeColumnToContents(0); });
             }
         },
         Qt::QueuedConnection);
     QObject::connect(m_model, &QAbstractItemModel::dataChanged, this, &TagEditorEditor::updatePendingScopeState);
     QObject::connect(m_model, &QAbstractItemModel::rowsInserted, this, &TagEditorEditor::updatePendingScopeState);
     QObject::connect(m_model, &QAbstractItemModel::rowsRemoved, this, &TagEditorEditor::updatePendingScopeState);
-    QObject::connect(m_view->selectionModel(), &QItemSelectionModel::selectionChanged, this, [this]() {
+    QObject::connect(m_view->selectionModel(), &QItemSelectionModel::selectionChanged, this, [this] {
         const QModelIndexList selected = m_view->selectionModel()->selectedIndexes();
         m_view->removeRowAction()->setEnabled(canSave() && !selected.empty());
     });
     QObject::connect(m_autoTrackNum, &QAction::triggered, m_model, &TagEditorModel::autoNumberTracks);
     QObject::connect(m_autoFillValuesAction, &QAction::triggered, this, &TagEditorEditor::autoFillValuesRequested);
     QObject::connect(m_changeFields, &QAction::triggered, this,
-                     [this]() { m_settings->settingsDialog()->openAtPage(Constants::Page::TagEditorFields); });
+                     [this] { m_settings->settingsDialog()->openAtPage(Constants::Page::TagEditorFields); });
     QObject::connect(&m_populator, &TagEditorPopulator::populated, this, &TagEditorEditor::populationFinished);
     QObject::connect(m_cueDestination, &QComboBox::currentIndexChanged, this, &TagEditorEditor::updateDestination);
 
@@ -173,7 +173,7 @@ void TagEditorEditor::setTracks(const TrackList& tracks)
     updateDestination();
     scheduleRefresh();
 
-    const auto refreshEditor = [this]() {
+    const auto refreshEditor = [this] {
         const auto fieldItems = m_registry->items();
         configureDelegates(fieldItems);
         scheduleRefresh();

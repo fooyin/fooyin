@@ -323,7 +323,7 @@ TEST_F(NetworkStreamDeviceTest, CancellationTokenWakesBlockingRead)
     device.setReadCancellationToken(abortSource.get_token());
     device.setNonBlockingReadsEnabled(false);
 
-    auto read = std::async(std::launch::async, [&device]() {
+    auto read = std::async(std::launch::async, [&device] {
         char data{0};
         return device.read(&data, 1);
     });
@@ -407,7 +407,7 @@ TEST_F(NetworkStreamDeviceTest, SeeksUsingValidatedHttpRanges)
     ASSERT_TRUE(device.open(QIODevice::ReadOnly));
     device.setReadCancellationToken(abortSource.get_token());
 
-    auto operation = std::async(std::launch::async, [&device, &audio]() {
+    auto operation = std::async(std::launch::async, [&device, &audio] {
         ASSERT_TRUE(device.waitForReadyRead(1000));
         EXPECT_FALSE(device.isSequential());
         EXPECT_EQ(device.read(4), "abcd");
@@ -452,9 +452,9 @@ TEST_F(NetworkStreamDeviceTest, ReadsDurationAndSeeksInFiniteHttpAudio)
         .filepath = track.filepath(), .device = &device, .remoteStreamDevice = &device, .remoteOpenTimeout = 1s};
     std::stop_source abortSource;
     FFmpegDecoder decoder;
-    std::stop_callback abortDecoder{abortSource.get_token(), [&decoder]() { decoder.requestAbort(); }};
+    std::stop_callback abortDecoder{abortSource.get_token(), [&decoder] { decoder.requestAbort(); }};
 
-    auto operation = std::async(std::launch::async, [&]() {
+    auto operation = std::async(std::launch::async, [&] {
         {
             FFmpegReader reader;
             ASSERT_TRUE(reader.init(source));
@@ -532,7 +532,7 @@ TEST_F(NetworkStreamDeviceTest, DrainsFinishedReplyBeforeReturningEOS)
     EXPECT_FALSE(reply.isNull());
     EXPECT_EQ(device.bufferedByteCount(), BufferBytes);
 
-    auto read = std::async(std::launch::async, [&device]() {
+    auto read = std::async(std::launch::async, [&device] {
         QByteArray received;
         char buffer[4096];
         while(true) {
@@ -583,7 +583,7 @@ TEST_F(NetworkStreamDeviceTest, ReconnectsAfterCleanFinishWhenEnabled)
     EXPECT_FALSE(firstReply.isNull());
     EXPECT_EQ(network->requestCount, 1);
 
-    auto read = std::async(std::launch::async, [&device, &audio]() {
+    auto read = std::async(std::launch::async, [&device, &audio] {
         QByteArray received;
         while(received.size() < audio.size()) {
             const QByteArray data = device.read(4096);
@@ -679,7 +679,7 @@ TEST_F(NetworkStreamDeviceTest, HlsReadsTimedId3MetadataFromEmsg)
     EXPECT_EQ(metadata->streamName, u"LG73"_s);
     EXPECT_EQ(metadata->revision, 1);
 
-    auto read = std::async(std::launch::async, [&device, size = firstMetadata.size()]() { return device.read(size); });
+    auto read = std::async(std::launch::async, [&device, size = firstMetadata.size()] { return device.read(size); });
     ASSERT_EQ(read.wait_for(std::chrono::milliseconds{500}), std::future_status::ready);
     EXPECT_EQ(read.get(), firstMetadata);
 

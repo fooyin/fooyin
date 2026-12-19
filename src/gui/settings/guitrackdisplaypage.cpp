@@ -250,9 +250,9 @@ GuiTrackDisplayPageWidget::GuiTrackDisplayPageWidget(SettingsManager* settings)
         }
     });
 
-    QObject::connect(m_fullStarSymbol, &QLineEdit::textChanged, this, [this]() { updateRatingPreview(); });
-    QObject::connect(m_halfStarSymbol, &QLineEdit::textChanged, this, [this]() { updateRatingPreview(); });
-    QObject::connect(m_emptyStarSymbol, &QLineEdit::textChanged, this, [this]() { updateRatingPreview(); });
+    QObject::connect(m_fullStarSymbol, &QLineEdit::textChanged, this, [this] { updateRatingPreview(); });
+    QObject::connect(m_halfStarSymbol, &QLineEdit::textChanged, this, [this] { updateRatingPreview(); });
+    QObject::connect(m_emptyStarSymbol, &QLineEdit::textChanged, this, [this] { updateRatingPreview(); });
 }
 
 void GuiTrackDisplayPageWidget::updateRatingPreview()

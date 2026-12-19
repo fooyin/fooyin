@@ -150,7 +150,7 @@ CoverWidgetConfigDialog::CoverWidgetConfigDialog(CoverWidget* coverWidget, QWidg
     styleLayout->addWidget(m_spinRampDuration, row++, 1);
     styleLayout->setColumnStretch(1, 1);
 
-    const auto updateStyleControls = [this, artworkScalingLabel, glossLabel, spinSpeedLabel, spinRampLabel]() {
+    const auto updateStyleControls = [this, artworkScalingLabel, glossLabel, spinSpeedLabel, spinRampLabel] {
         const bool disc     = m_style->currentData().toInt() != static_cast<int>(CoverStyle::Cover);
         const bool spinning = disc && m_spinDisc->isChecked();
         m_artworkScaling->setEnabled(!disc);

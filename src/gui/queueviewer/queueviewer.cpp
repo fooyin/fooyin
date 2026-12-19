@@ -405,7 +405,7 @@ void QueueViewer::contextMenuEvent(QContextMenuEvent* event)
                     auto* playingTracks = targetMenu->addAction(m_config.displayMode == DisplayMode::UpcomingTracks
                                                                     ? tr("Show playing tracks")
                                                                     : tr("Show upcoming tracks"));
-                    QObject::connect(playingTracks, &QAction::triggered, this, [this]() {
+                    QObject::connect(playingTracks, &QAction::triggered, this, [this] {
                         auto config{m_config};
                         config.displayMode = m_config.displayMode == DisplayMode::UpcomingTracks
                                                ? DisplayMode::PlayingTracks
@@ -533,7 +533,7 @@ void QueueViewer::setupActions()
     m_removeCmd = m_actionManager->registerAction(m_remove, Constants::Actions::Remove, actionContext);
     m_removeCmd->setDefaultShortcut(QKeySequence::Delete);
     QObject::connect(m_remove, &QAction::triggered, this, &QueueViewer::removeSelectedTracks);
-    QObject::connect(m_view->selectionModel(), &QItemSelectionModel::selectionChanged, this, [this]() {
+    QObject::connect(m_view->selectionModel(), &QItemSelectionModel::selectionChanged, this, [this] {
         m_remove->setEnabled(canRemoveSelected());
         updateSortActionState();
         updateSelectedTracks();
@@ -573,7 +573,7 @@ void QueueViewer::setupActions()
     QObject::connect(m_sortActions.get(), &SortActionHandler::reverseRequested, this, &QueueViewer::reverseTracks);
     QObject::connect(m_sortActions.get(), &SortActionHandler::sortPresetRequested, this, &QueueViewer::sortTracks);
     QObject::connect(m_sortActions.get(), &SortActionHandler::settingsRequested, this,
-                     [this]() { m_settings->settingsDialog()->openAtPage(Constants::Page::LibrarySorting); });
+                     [this] { m_settings->settingsDialog()->openAtPage(Constants::Page::LibrarySorting); });
 
     QObject::connect(m_sortingRegistry, &RegistryBase::itemAdded, this, &QueueViewer::refreshSortActions);
     QObject::connect(m_sortingRegistry, &RegistryBase::itemChanged, this, &QueueViewer::refreshSortActions);
@@ -594,7 +594,7 @@ void QueueViewer::setupConnections()
         }
     };
 
-    QObject::connect(m_playerController, &PlayerController::trackQueueChanged, this, [this, resetQueueModel]() {
+    QObject::connect(m_playerController, &PlayerController::trackQueueChanged, this, [this, resetQueueModel] {
         if(m_updatesPausedForTrackChange) {
             return;
         }
@@ -607,11 +607,11 @@ void QueueViewer::setupConnections()
         }
     });
     QObject::connect(m_playerController, &PlayerController::trackIndexesDequeued, this,
-                     [resetQueueModel]() { resetQueueModel(false); });
+                     [resetQueueModel] { resetQueueModel(false); });
     QObject::connect(m_playerController, &PlayerController::tracksQueued, this,
-                     [resetQueueModel]() { resetQueueModel(false); });
+                     [resetQueueModel] { resetQueueModel(false); });
     QObject::connect(m_playerController, &PlayerController::tracksDequeued, this,
-                     [resetQueueModel]() { resetQueueModel(false); });
+                     [resetQueueModel] { resetQueueModel(false); });
     QObject::connect(m_playerController, &PlayerController::trackChangeRequested, this,
                      [this](const Player::TrackChangeRequest& request) {
                          const bool pauseUpdates
@@ -623,14 +623,14 @@ void QueueViewer::setupConnections()
 
                              // Just in case the track isn't committed
                              const int pauseToken = ++m_updatePauseToken;
-                             QTimer::singleShot(1000, this, [this, pauseToken]() {
+                             QTimer::singleShot(1000, this, [this, pauseToken] {
                                  if(m_updatesPausedForTrackChange && pauseToken == m_updatePauseToken) {
                                      resumeUpdatesAfterTrackChange();
                                  }
                              });
                          }
                      });
-    QObject::connect(m_playerController, &PlayerController::currentTrackChanged, this, [this]() {
+    QObject::connect(m_playerController, &PlayerController::currentTrackChanged, this, [this] {
         if(m_updatesPausedForTrackChange) {
             resumeUpdatesAfterTrackChange();
         }
@@ -643,8 +643,8 @@ void QueueViewer::setupConnections()
     });
     QObject::connect(m_playerController, &PlayerController::currentTrackUpdated, this, &QueueViewer::resetModel);
     QObject::connect(m_playerController, &PlayerController::playModeChanged, this,
-                     [resetQueueModel]() { resetQueueModel(false); });
-    QObject::connect(m_playerController, &PlayerController::playbackQueuePositionChanged, this, [this]() {
+                     [resetQueueModel] { resetQueueModel(false); });
+    QObject::connect(m_playerController, &PlayerController::playbackQueuePositionChanged, this, [this] {
         if(!m_updatesPausedForTrackChange) {
             if(!m_model->updatePlaybackPosition(m_playerController->playbackQueue())) {
                 resetModel();
@@ -1157,7 +1157,7 @@ void QueueViewer::sortTracks(const QString& script, SortScope scope)
         return item.track.track;
     };
 
-    Utils::asyncExec([items, script, indexes, queueItemTrack]() {
+    Utils::asyncExec([items, script, indexes, queueItemTrack] {
         TrackSorter sorter;
         return queueItemIds(sorter.calcSortTracks(script, items, indexes, queueItemTrack));
     }).then(this, [this, originalIds, currentItemId, sortToken](std::vector<PlaybackQueueItemId> sortedIds) {

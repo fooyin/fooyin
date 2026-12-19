@@ -188,16 +188,16 @@ PlaybackMenu::PlaybackMenu(ActionManager* actionManager, PlayerController* playe
     registerRepeatAction(repeatEnabled, Constants::Actions::ABRepeatEnable);
     registerRepeatAction(repeatClear, Constants::Actions::ABRepeatClear);
 
-    QObject::connect(repeatStart, &QAction::triggered, this, [this]() {
+    QObject::connect(repeatStart, &QAction::triggered, this, [this] {
         m_playerController->setABRepeatStart(m_playerController->currentPosition(),
                                              m_settings->value<Settings::Gui::ABRepeatSeekOnAChange>());
     });
     QObject::connect(repeatEnd, &QAction::triggered, this,
-                     [this]() { m_playerController->setABRepeatEnd(m_playerController->currentPosition()); });
+                     [this] { m_playerController->setABRepeatEnd(m_playerController->currentPosition()); });
     QObject::connect(repeatEnabled, &QAction::triggered, playerController, &PlayerController::setABRepeatEnabled);
     QObject::connect(repeatClear, &QAction::triggered, playerController, &PlayerController::clearABRepeat);
 
-    const auto updateRepeatActions = [this, repeatMenu, repeatStart, repeatEnd, repeatEnabled, repeatClear]() {
+    const auto updateRepeatActions = [this, repeatMenu, repeatStart, repeatEnd, repeatEnabled, repeatClear] {
         const bool enabled      = m_settings->value<Settings::Core::ABRepeatEnabled>();
         const auto range        = m_playerController->abRepeatRange();
         const bool canSet       = enabled && m_playerController->currentTrackSeekable()
@@ -286,18 +286,18 @@ PlaybackMenu::PlaybackMenu(ActionManager* actionManager, PlayerController* playe
     randomCmd->setAttribute(ProxyAction::UpdateText);
     orderMenu->addAction(randomCmd);
 
-    QObject::connect(m_defaultPlayback, &QAction::triggered, this, [this]() { setPlayMode(Playlist::Default); });
+    QObject::connect(m_defaultPlayback, &QAction::triggered, this, [this] { setPlayMode(Playlist::Default); });
     QObject::connect(m_repeatTrack, &QAction::triggered, this,
-                     [this]() { setPlayMode(Playlist::PlayMode::RepeatTrack); });
+                     [this] { setPlayMode(Playlist::PlayMode::RepeatTrack); });
     QObject::connect(m_repeatAlbum, &QAction::triggered, this,
-                     [this]() { setPlayMode(Playlist::PlayMode::RepeatAlbum); });
+                     [this] { setPlayMode(Playlist::PlayMode::RepeatAlbum); });
     QObject::connect(m_repeatPlaylist, &QAction::triggered, this,
-                     [this]() { setPlayMode(Playlist::PlayMode::RepeatPlaylist); });
+                     [this] { setPlayMode(Playlist::PlayMode::RepeatPlaylist); });
     QObject::connect(m_shuffleTracks, &QAction::triggered, this,
-                     [this]() { setPlayMode(Playlist::PlayMode::ShuffleTracks); });
+                     [this] { setPlayMode(Playlist::PlayMode::ShuffleTracks); });
     QObject::connect(m_shuffleAlbums, &QAction::triggered, this,
-                     [this]() { setPlayMode(Playlist::PlayMode::ShuffleAlbums); });
-    QObject::connect(m_random, &QAction::triggered, this, [this]() { setPlayMode(Playlist::PlayMode::Random); });
+                     [this] { setPlayMode(Playlist::PlayMode::ShuffleAlbums); });
+    QObject::connect(m_random, &QAction::triggered, this, [this] { setPlayMode(Playlist::PlayMode::Random); });
 
     auto* followPlayback = new QAction(tr("Cursor follows play&back"), this);
     followPlayback->setStatusTip(tr("Select the currently playing track when changed"));

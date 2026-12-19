@@ -183,7 +183,7 @@ InfoPanel::InfoPanel(TrackList tracks, LibraryManager* libraryManager, ActionMan
     m_view->setModel(m_proxyModel);
     m_view->header()->setSectionResizeMode(0, QHeaderView::Interactive);
     m_view->header()->setSectionResizeMode(1, QHeaderView::Fixed);
-    QObject::connect(m_model, &QAbstractItemModel::modelReset, this, [this]() { queueViewReset(); });
+    QObject::connect(m_model, &QAbstractItemModel::modelReset, this, [this] { queueViewReset(); });
 
     m_settings->subscribe<Settings::Gui::ResolvedAppStyle>(
         this, [this, tracker = Gui::StyleChangeTracker{m_settings->value<Settings::Gui::ResolvedAppStyle>()
@@ -251,7 +251,7 @@ InfoPanel::InfoPanel(Application* app, ActionManager* actionManager, TrackSelect
     QObject::connect(m_playerController, &PlayerController::currentTrackChanged, this, startResetTimer);
     QObject::connect(m_playerController, &PlayerController::currentTrackUpdated, this, startResetTimer);
     QObject::connect(m_playerController, &PlayerController::playStateChanged, this, startResetTimer);
-    QObject::connect(m_model, &QAbstractItemModel::modelReset, this, [this]() { queueViewReset(); });
+    QObject::connect(m_model, &QAbstractItemModel::modelReset, this, [this] { queueViewReset(); });
 
     setupActions();
 
@@ -472,7 +472,7 @@ void InfoPanel::queueViewReset()
     m_pendingViewReset = false;
     QMetaObject::invokeMethod(
         this,
-        [this]() {
+        [this] {
             if(!isVisible()) {
                 m_pendingViewReset = true;
                 return;

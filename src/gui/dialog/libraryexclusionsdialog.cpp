@@ -60,7 +60,7 @@ QTreeWidget* createPathTree(QWidget* parent)
     copy->setShortcut(QKeySequence::Copy);
     copy->setShortcutContext(Qt::WidgetWithChildrenShortcut);
     paths->addAction(copy);
-    QObject::connect(copy, &QAction::triggered, paths, [paths]() {
+    QObject::connect(copy, &QAction::triggered, paths, [paths] {
         QStringList selectedPaths;
         const auto items = paths->selectedItems();
         for(const auto* item : items) {
@@ -134,12 +134,12 @@ LibraryExclusionsDialog::LibraryExclusionsDialog(const LibraryInfo& libraryInfo,
     layout->addWidget(m_tools);
     layout->addWidget(m_buttons);
 
-    QObject::connect(addFiles, &QPushButton::clicked, this, [this]() {
+    QObject::connect(addFiles, &QPushButton::clicked, this, [this] {
         addPaths(QFileDialog::getOpenFileNames(this, tr("Exclude Files"), m_libraryInfo.path, {}, nullptr,
                                                QFileDialog::DontResolveSymlinks),
                  false);
     });
-    QObject::connect(addFolder, &QPushButton::clicked, this, [this]() {
+    QObject::connect(addFolder, &QPushButton::clicked, this, [this] {
         const QString folder = QFileDialog::getExistingDirectory(this, tr("Exclude Folder"), m_libraryInfo.path,
                                                                  QFileDialog::DontResolveSymlinks);
         if(!folder.isEmpty()) {
@@ -147,8 +147,8 @@ LibraryExclusionsDialog::LibraryExclusionsDialog(const LibraryInfo& libraryInfo,
         }
     });
     QObject::connect(m_paths, &QTreeWidget::itemSelectionChanged, remove,
-                     [this, remove]() { remove->setEnabled(!m_paths->selectedItems().empty()); });
-    QObject::connect(remove, &QPushButton::clicked, this, [this]() {
+                     [this, remove] { remove->setEnabled(!m_paths->selectedItems().empty()); });
+    QObject::connect(remove, &QPushButton::clicked, this, [this] {
         const auto items = m_paths->selectedItems();
         for(const auto* item : items) {
             auto& paths = item->data(0, Qt::UserRole).toBool() ? m_exclusions.folders : m_exclusions.files;

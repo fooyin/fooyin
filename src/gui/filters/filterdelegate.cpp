@@ -315,7 +315,7 @@ void FilterDelegate::paint(QPainter* painter, const QStyleOptionViewItem& option
                                                 m_artworkScaling);
     }
 
-    const auto drawArtwork = [&]() {
+    const auto drawArtwork = [&] {
         if(iconMode) {
             drawIconArtwork(painter, opt, decorationRect, scaledArtwork);
         }

@@ -51,7 +51,7 @@ InfoModel::InfoModel(LibraryManager* libraryManager, SelectionInfoFieldRegistry*
     QObject::connect(&m_populator, &InfoPopulator::populated, this,
                      [this](InfoDataPtr data) { populate(std::move(data)); });
 
-    const auto resetFields = [this]() {
+    const auto resetFields = [this] {
         resetModel(m_tracks);
     };
     QObject::connect(m_libraryManager, &LibraryManager::librariesChanged, this, resetFields);
@@ -185,7 +185,7 @@ void InfoModel::resetModel(const TrackList& tracks)
     const auto fields = m_fieldRegistry->items();
     QMetaObject::invokeMethod(&m_populator, [worker = &m_populator, tracks, fields, options = m_options,
                                              libraries = m_libraryManager->allLibraries(), generation = m_generation,
-                                             stopToken = m_populator.prepareWork()]() mutable {
+                                             stopToken = m_populator.prepareWork()] mutable {
         worker->run(options, tracks, fields, std::move(libraries), generation, stopToken);
     });
 }

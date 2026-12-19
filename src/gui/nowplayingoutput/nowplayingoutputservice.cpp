@@ -104,9 +104,9 @@ NowPlayingOutputService::NowPlayingOutputService(Application* core, QObject* par
     };
 
     QObject::connect(m_playerController, &PlayerController::currentTrackChanged, this,
-                     [updateIf]() { updateIf(UpdateTrack); });
+                     [updateIf] { updateIf(UpdateTrack); });
     QObject::connect(m_playerController, &PlayerController::currentTrackUpdated, this,
-                     [updateIf]() { updateIf(UpdateTrack); });
+                     [updateIf] { updateIf(UpdateTrack); });
     QObject::connect(m_playerController, &PlayerController::playStateChanged, this,
                      [updateIf](Player::PlayState state) {
                          if(state == Player::PlayState::Stopped) {
@@ -116,11 +116,10 @@ NowPlayingOutputService::NowPlayingOutputService(Application* core, QObject* par
                          updateIf(UpdatePlayPause);
                      });
     QObject::connect(m_playerController, &PlayerController::positionChangedSeconds, this,
-                     [updateIf]() { updateIf(UpdateSecond); });
+                     [updateIf] { updateIf(UpdateSecond); });
     QObject::connect(m_playerController, &PlayerController::playbackOutputInfoChanged, this,
-                     [updateIf]() { updateIf(UpdateTrack); });
-    QObject::connect(m_playerController, &PlayerController::trackPlayed, this,
-                     [updateIf]() { updateIf(UpdatePlayed); });
+                     [updateIf] { updateIf(UpdateTrack); });
+    QObject::connect(m_playerController, &PlayerController::trackPlayed, this, [updateIf] { updateIf(UpdatePlayed); });
 
     m_settings->subscribe<Settings::Gui::Internal::NowPlayingOutputEnabled>(this, [this](bool enabled) {
         if(std::exchange(m_enabled, enabled) != enabled) {

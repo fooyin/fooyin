@@ -336,7 +336,7 @@ void forwardMenuStatusTips(QMenu* menu, QWidget* target)
             action->showStatusText(target ? target.data() : getMainWindow());
         }
     });
-    QObject::connect(menu, &QMenu::aboutToHide, menu, [target = QPointer{target}]() {
+    QObject::connect(menu, &QMenu::aboutToHide, menu, [target = QPointer{target}] {
         QStatusTipEvent event{QString{}};
         QApplication::sendEvent(target ? target.data() : getMainWindow(), &event);
     });

@@ -433,8 +433,7 @@ void PipelineRenderer::applyPerTrackChainPatch(const PerTrackChainPatchPlan& pat
 
     if(registry && m_mixer.canApplyIncrementalPerTrackPatch(mixerPlan)) {
         const bool patchApplied = m_mixer.applyIncrementalPerTrackPatch(
-            mixerPlan,
-            [registry, &patchPlan]() { return buildPerTrackNodesForDefs(patchPlan.newMiddleDefs, registry); },
+            mixerPlan, [registry, &patchPlan] { return buildPerTrackNodesForDefs(patchPlan.newMiddleDefs, registry); },
             preserveBufferedOutput);
         if(patchApplied) {
             return;
@@ -595,7 +594,7 @@ void PipelineRenderer::flushMaster(ProcessingBufferList& chunks, const DspNode::
 
 void PipelineRenderer::rebuildAllPerTrackDsps(DspRegistry* registry, const bool preserveBufferedOutput)
 {
-    m_mixer.rebuildAllPerTrackDsps([this, registry]() { return buildPerTrackNodes(registry); }, preserveBufferedOutput);
+    m_mixer.rebuildAllPerTrackDsps([this, registry] { return buildPerTrackNodes(registry); }, preserveBufferedOutput);
 }
 
 void PipelineRenderer::addTrackProcessorFactory(AudioMixer::TrackProcessorFactory factory)
@@ -751,7 +750,7 @@ void PipelineRenderer::rebuildProcessChunksFromMixerRead(const AudioMixer::ReadR
     uint64_t pendingStartNs{0};
     uint64_t pendingFrameDurationNs{0};
 
-    const auto flushPendingChunk = [&]() -> bool {
+    const auto flushPendingChunk = [&] -> bool {
         if(pendingStartFrame < 0 || pendingFrames <= 0) {
             return true;
         }

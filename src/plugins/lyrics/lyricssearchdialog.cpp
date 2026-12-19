@@ -139,7 +139,7 @@ LyricsSearchDialog::LyricsSearchDialog(const Track& track, std::shared_ptr<Netwo
     QObject::connect(m_resultsTable->selectionModel(), &QItemSelectionModel::selectionChanged, this,
                      [this](const QItemSelection&, const QItemSelection&) { updateSelection(); });
     QObject::connect(m_preview, &QPlainTextEdit::textChanged, this, &LyricsSearchDialog::updateActionState);
-    QObject::connect(m_resultsTable, &QTreeView::doubleClicked, this, [this]() { accept(); });
+    QObject::connect(m_resultsTable, &QTreeView::doubleClicked, this, [this] { accept(); });
     QObject::connect(buttonBox, &QDialogButtonBox::accepted, this, &LyricsSearchDialog::accept);
     QObject::connect(buttonBox->button(QDialogButtonBox::Apply), &QPushButton::clicked, this,
                      &LyricsSearchDialog::applySelection);

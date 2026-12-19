@@ -491,7 +491,7 @@ void ArtworkPaletteController::reloadCover()
             return;
         }
 
-        Utils::asyncExec([image]() {
+        Utils::asyncExec([image] {
             return artworkColours(image);
         }).then(this, [this, requestId, key](const ArtworkColours& colours) {
             if(requestId != m_requestId) {

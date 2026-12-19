@@ -220,7 +220,7 @@ ABRepeatControls::ABRepeatControls(PlayerController* playerController, SettingsM
 {
     widget->installEventFilter(this);
 
-    const auto refresh = [this]() {
+    const auto refresh = [this] {
         p->refreshPlaybackState();
     };
     QObject::connect(playerController, &PlayerController::abRepeatRangeChanged, this, refresh);
@@ -248,7 +248,7 @@ ABRepeatControls::ABRepeatControls(PlayerController* playerController, SettingsM
         p->m_customColourB = value.value<QColor>();
         p->refreshColours();
     });
-    settings->subscribe<Settings::Gui::ResolvedAppStyle>(this, [this]() { p->refreshColours(); });
+    settings->subscribe<Settings::Gui::ResolvedAppStyle>(this, [this] { p->refreshColours(); });
     settings->subscribe<Settings::Gui::ABRepeatSeekOnAChange>(
         this, [this](bool enabled) { p->m_seekToStartOnChange = enabled; });
 }
@@ -374,7 +374,7 @@ void ABRepeatControls::populateMenu(QMenu* menu, ActionManager* actionManager, s
     auto* startAction = actionManager->command(Constants::Actions::ABRepeatSetStart)->action();
     auto* start       = addAction(startAction, clicked ? tr("Set A here") : tr("Set A"), tr("Middle-click"));
     start->setEnabled(p->canEdit() && time < p->m_track.duration());
-    QObject::connect(start, &QAction::triggered, this, [this, time]() {
+    QObject::connect(start, &QAction::triggered, this, [this, time] {
         if(p->canEdit() && p->m_track.sameIdentityAs(p->m_playerController->currentTrack())) {
             p->m_playerController->setABRepeatStart(time, p->m_seekToStartOnChange);
         }
@@ -383,7 +383,7 @@ void ABRepeatControls::populateMenu(QMenu* menu, ActionManager* actionManager, s
     auto* endAction = actionManager->command(Constants::Actions::ABRepeatSetEnd)->action();
     auto* end       = addAction(endAction, clicked ? tr("Set B here") : tr("Set B"), middleClickHint(Qt::SHIFT));
     end->setEnabled(p->canEdit() && range.start && time > *range.start);
-    QObject::connect(end, &QAction::triggered, this, [this, time]() {
+    QObject::connect(end, &QAction::triggered, this, [this, time] {
         if(p->canEdit() && p->m_track.sameIdentityAs(p->m_playerController->currentTrack())) {
             p->m_playerController->setABRepeatEnd(time);
         }
@@ -393,7 +393,7 @@ void ABRepeatControls::populateMenu(QMenu* menu, ActionManager* actionManager, s
     auto* enabled       = addAction(enabledAction, enabledAction->text(), middleClickHint(Qt::SHIFT | Qt::CTRL));
     enabled->setAction(enabledAction);
 
-    const auto updateEnabled = [this, enabled, enabledAction]() {
+    const auto updateEnabled = [this, enabled, enabledAction] {
         enabled->setEnabled(p->canEdit() && enabledAction->isEnabled());
     };
     QObject::connect(enabledAction, &QAction::changed, enabled, updateEnabled);

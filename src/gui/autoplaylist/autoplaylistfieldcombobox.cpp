@@ -70,7 +70,7 @@ AutoPlaylistFieldComboBox::AutoPlaylistFieldComboBox(bool allowScripts, QWidget*
         const auto actions = m_scriptEdit->actions();
         for(const auto* action : actions) {
             QObject::disconnect(action, &QAction::triggered, m_scriptEdit, nullptr);
-            QObject::connect(action, &QAction::triggered, this, [this]() {
+            QObject::connect(action, &QAction::triggered, this, [this] {
                 const QString original{field()};
                 ScriptEditor::openEditor(
                     original,
@@ -96,7 +96,7 @@ AutoPlaylistFieldComboBox::AutoPlaylistFieldComboBox(bool allowScripts, QWidget*
 
     m_previousField = field();
 
-    const auto updateField = [this]() {
+    const auto updateField = [this] {
         if(currentData(MetadataActionRole).toBool() && currentText() == itemText(currentIndex())) {
             return;
         }
@@ -111,13 +111,13 @@ AutoPlaylistFieldComboBox::AutoPlaylistFieldComboBox(bool allowScripts, QWidget*
         m_previousSource = fieldSource;
         Q_EMIT fieldChanged();
     };
-    QObject::connect(this, &QComboBox::editTextChanged, this, [this, updateField]() {
+    QObject::connect(this, &QComboBox::editTextChanged, this, [this, updateField] {
         if(m_allowScripts && !currentData(MetadataActionRole).toBool()) {
             m_showingPresetName = false;
         }
         updateField();
     });
-    QObject::connect(this, &QComboBox::currentIndexChanged, this, [this, updateField]() {
+    QObject::connect(this, &QComboBox::currentIndexChanged, this, [this, updateField] {
         if(m_allowScripts && !currentData(MetadataActionRole).toBool()) {
             m_showingPresetName = true;
         }

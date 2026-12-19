@@ -30,9 +30,9 @@ std::vector<DspNode::Entry> SoundTouchPlugin::dspCreators() const
     auto rate  = std::make_unique<SoundTouchRateDsp>();
 
     return {
-        {.id = tempo->id(), .name = tempo->name(), .factory = []() { return std::make_unique<SoundTouchTempoDsp>(); }},
-        {.id = pitch->id(), .name = pitch->name(), .factory = []() { return std::make_unique<SoundTouchPitchDsp>(); }},
-        {.id = rate->id(), .name = rate->name(), .factory = []() { return std::make_unique<SoundTouchRateDsp>(); }},
+        {.id = tempo->id(), .name = tempo->name(), .factory = [] { return std::make_unique<SoundTouchTempoDsp>(); }},
+        {.id = pitch->id(), .name = pitch->name(), .factory = [] { return std::make_unique<SoundTouchPitchDsp>(); }},
+        {.id = rate->id(), .name = rate->name(), .factory = [] { return std::make_unique<SoundTouchRateDsp>(); }},
     };
 }
 

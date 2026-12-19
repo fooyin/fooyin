@@ -237,16 +237,15 @@ void RadioStationDialog::initialise()
         QObject::connect(m_name, &QLineEdit::textChanged, this, &RadioStationDialog::scheduleValidation);
         QObject::connect(m_streamUrl, &QLineEdit::textChanged, this, &RadioStationDialog::handleStreamUrlChanged);
     }
-    QObject::connect(m_detailsToggle, &ClickableLabel::clicked, this,
-                     [this]() { setDetailsVisible(!m_detailsVisible); });
+    QObject::connect(m_detailsToggle, &ClickableLabel::clicked, this, [this] { setDetailsVisible(!m_detailsVisible); });
 
-    QObject::connect(m_homepage, &QLineEdit::textChanged, this, [this]() { markDetailEdited(DetailField::Homepage); });
-    QObject::connect(m_favicon, &QLineEdit::textChanged, this, [this]() { markDetailEdited(DetailField::Favicon); });
-    QObject::connect(m_tags, &QLineEdit::textChanged, this, [this]() { markDetailEdited(DetailField::Tags); });
-    QObject::connect(m_country, &QLineEdit::textChanged, this, [this]() { markDetailEdited(DetailField::Country); });
-    QObject::connect(m_language, &QLineEdit::textChanged, this, [this]() { markDetailEdited(DetailField::Language); });
-    QObject::connect(m_codec, &QLineEdit::textChanged, this, [this]() { markDetailEdited(DetailField::Codec); });
-    QObject::connect(m_bitrate, &QSpinBox::valueChanged, this, [this]() { markDetailEdited(DetailField::Bitrate); });
+    QObject::connect(m_homepage, &QLineEdit::textChanged, this, [this] { markDetailEdited(DetailField::Homepage); });
+    QObject::connect(m_favicon, &QLineEdit::textChanged, this, [this] { markDetailEdited(DetailField::Favicon); });
+    QObject::connect(m_tags, &QLineEdit::textChanged, this, [this] { markDetailEdited(DetailField::Tags); });
+    QObject::connect(m_country, &QLineEdit::textChanged, this, [this] { markDetailEdited(DetailField::Country); });
+    QObject::connect(m_language, &QLineEdit::textChanged, this, [this] { markDetailEdited(DetailField::Language); });
+    QObject::connect(m_codec, &QLineEdit::textChanged, this, [this] { markDetailEdited(DetailField::Codec); });
+    QObject::connect(m_bitrate, &QSpinBox::valueChanged, this, [this] { markDetailEdited(DetailField::Bitrate); });
 
     QObject::connect(m_controller, &RadioBrowserController::stationValidated, this,
                      [this](const QObject* context, const RadioStation& station) {

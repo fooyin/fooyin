@@ -54,7 +54,7 @@ public:
         const uint64_t revision  = ++m_libraryFilterRevision;
         const QString expression = combinedExpression(m_activeLibraryFilters);
 
-        Utils::asyncExec([expression, tracks = m_self->libraryTracks()]() {
+        Utils::asyncExec([expression, tracks = m_self->libraryTracks()] {
             TrackQueryFilter filter;
             return filter.filter(expression, tracks);
         }).then(m_self, [this, revision](TrackList tracks) {
@@ -77,7 +77,7 @@ MusicLibrary::MusicLibrary(QObject* parent)
     : QObject{parent}
     , p{std::make_unique<MusicLibraryPrivate>(this)}
 {
-    const auto refreshActiveFilter = [this]() {
+    const auto refreshActiveFilter = [this] {
         if(hasActiveLibraryFilters()) {
             p->refreshVisibleLibraryTracks();
         }

@@ -186,7 +186,7 @@ ScriptDisplay::ScriptDisplay(Application* core, TrackSelectionController* trackS
 
     QObject::connect(m_scriptSubscription, &ScriptSubscription::changed, this, &ScriptDisplay::updateText);
 
-    const auto refresh = [this]() {
+    const auto refresh = [this] {
         m_scriptSubscription->refresh();
     };
     QObject::connect(m_playerController, &PlayerController::playStateChanged, this, refresh);
@@ -433,7 +433,7 @@ void ScriptDisplay::contextMenuEvent(QContextMenuEvent* event)
             action->setChecked(currentValue == value);
             group->addAction(action);
 
-            QObject::connect(action, &QAction::triggered, this, [value, applyAlignment, setter]() {
+            QObject::connect(action, &QAction::triggered, this, [value, applyAlignment, setter] {
                 applyAlignment([value, setter](ConfigData& config) { setter(config, value); });
             });
         }
@@ -620,7 +620,7 @@ Track ScriptDisplay::currentTrack() const
         return {};
     }
 
-    const auto playingTrack = [this]() {
+    const auto playingTrack = [this] {
         if(const Track track = m_playerController->currentTrack(); track.isValid()) {
             return track;
         }
@@ -630,7 +630,7 @@ Track ScriptDisplay::currentTrack() const
         return Track{};
     };
 
-    const auto selectedTrack = [this]() {
+    const auto selectedTrack = [this] {
         return m_trackSelection->hasDisplayTracks() ? m_trackSelection->displayTrack() : Track{};
     };
 

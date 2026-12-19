@@ -109,7 +109,7 @@ SearchDialog::SearchDialog(ActionManager* actionManager, PlaylistInteractor* pla
 
     QObject::connect(m_view->view()->selectionModel(), &QItemSelectionModel::selectionChanged, this,
                      &SearchDialog::selectInPlaylist);
-    QObject::connect(m_view->model(), &PlaylistModel::modelReset, this, [this]() {
+    QObject::connect(m_view->model(), &PlaylistModel::modelReset, this, [this] {
         updateTitle();
         if(m_autoSelect && m_target == Target::Playlist) {
             m_view->view()->selectAll();
@@ -273,7 +273,7 @@ void SearchDialog::showOptionsMenu()
 
     auto* searching = new QAction(tr("Help"), menu);
     QObject::connect(searching, &QAction::triggered, this,
-                     []() { QDesktopServices::openUrl(QString::fromLatin1(Constants::Urls::Searching)); });
+                     [] { QDesktopServices::openUrl(QString::fromLatin1(Constants::Urls::Searching)); });
     menu->addAction(searching);
 
     QStyleOptionFrame opt;

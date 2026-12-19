@@ -470,7 +470,7 @@ FilterConfigDialog::GeneralTab FilterConfigDialog::createGeneralTab(QTabWidget* 
                                            .expandedMiddleClick = m_expansionMiddleClick},
                                           generalTab);
 
-    const auto updateSourceMode = [this, selectionPlaylist, clickBehaviour]() {
+    const auto updateSourceMode = [this, selectionPlaylist, clickBehaviour] {
         const bool playlistSource = m_source->currentData().toInt() == static_cast<int>(FilterSource::CurrentPlaylist);
         selectionPlaylist->setEnabled(!playlistSource);
         clickBehaviour->setResultsAvailable(!playlistSource);
@@ -950,7 +950,7 @@ void FilterConfigDialog::setupConnections()
     if(m_coverFlowConfig) {
         QObject::connect(m_coverFlowConfig, &CoverFlowConfigWidget::settingsChanged, this,
                          &FilterConfigDialog::updateArtworkControls);
-        const auto updateCoverFlowArtwork = [this]() {
+        const auto updateCoverFlowArtwork = [this] {
             m_coverFlowConfig->setArtworkSettings({m_iconWidth->value(), m_iconHeight->value()},
                                                   m_artworkCornerRadius->value());
         };
@@ -958,7 +958,7 @@ void FilterConfigDialog::setupConnections()
             QObject::connect(editor, &QSpinBox::valueChanged, this, updateCoverFlowArtwork);
         }
 
-        const auto updateArtworkFrames = [this]() {
+        const auto updateArtworkFrames = [this] {
             const auto current{config()};
             m_coverFlowConfig->setArtworkFrames(current.artworkHoverFrame, current.artworkSelectionFrame);
         };
@@ -979,7 +979,7 @@ void FilterConfigDialog::setupConnections()
     QObject::connect(m_artworkSelectionFrame, &QCheckBox::toggled, m_artworkSelectionFrameWidth, &QWidget::setEnabled);
     QObject::connect(m_artworkSelectionFrame, &QCheckBox::toggled, m_artworkSelectionFrameColour, &QWidget::setEnabled);
 
-    QObject::connect(m_manageColumns, &QPushButton::clicked, this, [this]() {
+    QObject::connect(m_manageColumns, &QPushButton::clicked, this, [this] {
         auto* dialog = new FilterColumnEditorDialog(m_columnRegistry, this);
         dialog->open();
     });

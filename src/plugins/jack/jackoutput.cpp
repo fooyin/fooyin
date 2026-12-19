@@ -485,7 +485,7 @@ void JackOutput::checkEvents()
         m_failureReported = true;
         setError(stopped ? u"JACK server disconnected"_s : u"JACK server sample rate changed"_s);
 
-        QMetaObject::invokeMethod(this, [this]() { Q_EMIT stateChanged(State::Disconnected); }, Qt::QueuedConnection);
+        QMetaObject::invokeMethod(this, [this] { Q_EMIT stateChanged(State::Disconnected); }, Qt::QueuedConnection);
     }
 }
 

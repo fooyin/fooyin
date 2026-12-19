@@ -92,7 +92,7 @@ FillPattern FillPattern::parse(const QString& pattern)
     QString literal;
     int literalStart{-1};
 
-    const auto flushLiteral = [&parsed, &literal, &literalStart]() {
+    const auto flushLiteral = [&parsed, &literal, &literalStart] {
         if(literal.isEmpty()) {
             return;
         }
@@ -189,7 +189,7 @@ std::optional<FillPattern::Match> FillPattern::match(const QString& source) cons
     qsizetype sourcePos{0};
     bool consumedPattern{false};
 
-    const auto finishPartialMatch = [&consumedPattern, &matchResult]() -> std::optional<Match> {
+    const auto finishPartialMatch = [&consumedPattern, &matchResult] -> std::optional<Match> {
         return consumedPattern ? std::optional<Match>{matchResult} : std::nullopt;
     };
 

@@ -290,7 +290,7 @@ FadingPageWidget::FadingPageWidget(SettingsManager* settings)
     mainLayout->addWidget(m_crossfadeBox);
     mainLayout->addStretch(1);
 
-    const auto enforceExclusiveOptions = [this]() {
+    const auto enforceExclusiveOptions = [this] {
         if(m_fadingBoundaryEnabled->isChecked()) {
             m_crossfadeAutoEnabled->setChecked(false);
         }
@@ -299,7 +299,7 @@ FadingPageWidget::FadingPageWidget(SettingsManager* settings)
         }
     };
 
-    const auto updateRowStates = [this]() {
+    const auto updateRowStates = [this] {
         auto setEnabled = []<typename... Widgets>(const bool enabled, Widgets... widgets) {
             (widgets->setEnabled(enabled), ...);
         };
@@ -332,21 +332,20 @@ FadingPageWidget::FadingPageWidget(SettingsManager* settings)
                    m_autoCrossfadeAlbumGroupingLabel, m_autoCrossfadeAlbumGroupingScript);
     };
 
-    const auto updateState = [enforceExclusiveOptions, updateRowStates]() {
+    const auto updateState = [enforceExclusiveOptions, updateRowStates] {
         enforceExclusiveOptions();
         updateRowStates();
     };
 
-    QObject::connect(m_fadingBox, &QGroupBox::toggled, this, [updateRowStates]() { updateRowStates(); });
-    QObject::connect(m_crossfadeBox, &QGroupBox::toggled, this, [updateRowStates]() { updateRowStates(); });
-    QObject::connect(m_fadingPauseEnabled, &QCheckBox::toggled, this, [updateState]() { updateState(); });
-    QObject::connect(m_fadingStopEnabled, &QCheckBox::toggled, this, [updateState]() { updateState(); });
-    QObject::connect(m_fadingBoundaryEnabled, &QCheckBox::toggled, this, [updateState]() { updateState(); });
-    QObject::connect(m_crossfadeSeekEnabled, &QCheckBox::toggled, this, [updateState]() { updateState(); });
-    QObject::connect(m_crossfadeManualEnabled, &QCheckBox::toggled, this, [updateState]() { updateState(); });
-    QObject::connect(m_crossfadeAutoEnabled, &QCheckBox::toggled, this, [updateState]() { updateState(); });
-    QObject::connect(m_skipAutoCrossfadeSameAlbum, &QCheckBox::toggled, this,
-                     [updateRowStates]() { updateRowStates(); });
+    QObject::connect(m_fadingBox, &QGroupBox::toggled, this, [updateRowStates] { updateRowStates(); });
+    QObject::connect(m_crossfadeBox, &QGroupBox::toggled, this, [updateRowStates] { updateRowStates(); });
+    QObject::connect(m_fadingPauseEnabled, &QCheckBox::toggled, this, [updateState] { updateState(); });
+    QObject::connect(m_fadingStopEnabled, &QCheckBox::toggled, this, [updateState] { updateState(); });
+    QObject::connect(m_fadingBoundaryEnabled, &QCheckBox::toggled, this, [updateState] { updateState(); });
+    QObject::connect(m_crossfadeSeekEnabled, &QCheckBox::toggled, this, [updateState] { updateState(); });
+    QObject::connect(m_crossfadeManualEnabled, &QCheckBox::toggled, this, [updateState] { updateState(); });
+    QObject::connect(m_crossfadeAutoEnabled, &QCheckBox::toggled, this, [updateState] { updateState(); });
+    QObject::connect(m_skipAutoCrossfadeSameAlbum, &QCheckBox::toggled, this, [updateRowStates] { updateRowStates(); });
 
     updateRowStates();
 }

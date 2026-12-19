@@ -130,7 +130,7 @@ void RGScannerPlugin::setupReplayGainMenu()
     opusHeaderGainAction->setStatusTip(tr("Manipulate the Opus header gain field"));
     rgRemoveAction->setStatusTip(tr("Remove ReplayGain values from the selected files"));
 
-    const auto removeInfo = [this]() {
+    const auto removeInfo = [this] {
         TrackList tracks = m_selectionController->selectedTracks();
         for(Track& track : tracks) {
             removeReplayGainInfoFromFile(track);
@@ -139,14 +139,14 @@ void RGScannerPlugin::setupReplayGainMenu()
         auto* removeDialog = createRemoveDialog();
 
         QObject::connect(
-            m_library, &MusicLibrary::tracksMetadataChanged, this, [removeDialog]() { removeDialog->accept(); },
+            m_library, &MusicLibrary::tracksMetadataChanged, this, [removeDialog] { removeDialog->accept(); },
             Qt::SingleShotConnection);
 
         const auto request = m_library->writeTrackMetadata(tracks);
 
         QObject::connect(
             removeDialog, &QDialog::rejected, this,
-            [request, removeDialog]() {
+            [request, removeDialog] {
                 request.cancel();
                 removeDialog->reject();
             },
@@ -166,7 +166,7 @@ void RGScannerPlugin::setupReplayGainMenu()
     QObject::connect(rgSingleAlbumAction, &QAction::triggered, this,
                      [this] { calculateReplayGain(RGScanType::SingleAlbum); });
     QObject::connect(rgAlbumAction, &QAction::triggered, this, [this] { calculateReplayGain(RGScanType::Album); });
-    QObject::connect(opusHeaderGainAction, &QAction::triggered, this, [this]() {
+    QObject::connect(opusHeaderGainAction, &QAction::triggered, this, [this] {
         TrackList tracks;
         for(const Track& track : m_selectionController->selectedTracks()) {
             if(isWritableOpusTrack(track)) {

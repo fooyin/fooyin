@@ -40,7 +40,7 @@ QString SdlPlugin::name() const
 
 OutputCreator SdlPlugin::creator() const
 {
-    return [audioSubsystem = m_audioSubsystem]() {
+    return [audioSubsystem = m_audioSubsystem] {
         return std::make_unique<SdlOutput>(audioSubsystem);
     };
 }

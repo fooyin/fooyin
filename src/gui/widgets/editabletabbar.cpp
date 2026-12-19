@@ -49,9 +49,9 @@ void EditableTabBar::showEditor(int index)
         m_lineEdit = new PopupLineEdit(currentText, this);
         m_lineEdit->setAttribute(Qt::WA_DeleteOnClose);
 
-        QObject::connect(m_lineEdit, &QObject::destroyed, this, [this]() { m_lineEdit = nullptr; });
+        QObject::connect(m_lineEdit, &QObject::destroyed, this, [this] { m_lineEdit = nullptr; });
         QObject::connect(m_lineEdit, &PopupLineEdit::editingCancelled, m_lineEdit, &QWidget::close);
-        QObject::connect(m_lineEdit, &PopupLineEdit::editingFinished, this, [this, index, currentText]() {
+        QObject::connect(m_lineEdit, &PopupLineEdit::editingFinished, this, [this, index, currentText] {
             const QString text = m_lineEdit->text();
             if(!text.isEmpty() && text != currentText) {
                 setTabText(index, m_lineEdit->text());

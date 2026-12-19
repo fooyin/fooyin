@@ -301,7 +301,7 @@ void FFmpegReplayGainPrivate::scanAlbum(FFmpegContext& context, TrackList& track
             return;
         }
         QMetaObject::invokeMethod(
-            m_self, [this, filepath = track.prettyFilepath()]() { Q_EMIT m_self->startingCalculation(filepath); });
+            m_self, [this, filepath = track.prettyFilepath()] { Q_EMIT m_self->startingCalculation(filepath); });
 
         if(setupTrack(context, track, context.trackFilter)) {
             const ReplayGainResult trackResult = handleTrack(context, true);
@@ -335,7 +335,7 @@ void FFmpegScanner::closeThread()
 {
     RGWorker::closeThread();
 
-    QMetaObject::invokeMethod(this, [this]() {
+    QMetaObject::invokeMethod(this, [this] {
         if(p->m_future) {
             p->m_future->cancel();
             p->m_future->waitForFinished();
@@ -387,7 +387,7 @@ void FFmpegScanner::calculatePerTrack(const TrackList& tracks, bool truePeak, st
 
     p->m_future->setFuture(future);
 
-    future.then(this, [this, token]() {
+    future.then(this, [this, token] {
         if(mayRun(token)) {
             qCDebug(FFMPEG) << "Finished calculating RG for" << p->m_scannedTracks.size() << "tracks";
             Q_EMIT calculationFinished(p->m_scannedTracks);
@@ -450,7 +450,7 @@ void FFmpegScanner::calculateByAlbumTags(const TrackList& tracks, const QString&
 
     p->m_future->setFuture(future);
 
-    future.then(this, [this, token]() {
+    future.then(this, [this, token] {
         if(mayRun(token)) {
             for(const auto& [_, album] : p->m_albums) {
                 p->m_scannedTracks.insert(p->m_scannedTracks.end(), album.cbegin(), album.cend());

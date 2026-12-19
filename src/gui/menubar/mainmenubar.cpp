@@ -61,7 +61,7 @@ MainMenuBar::MainMenuBar(ActionManager* actionManager, QObject* parent)
 
     ActionContainer* visualisationsMenu = m_actionManager->createMenu(Constants::Menus::Visualisations);
     visualisationsMenu->menu()->setTitle(ActionManager::tr("&Visualisations"));
-    QObject::connect(visualisationsMenu->menu(), &QMenu::aboutToShow, this, [visualisationsMenu]() {
+    QObject::connect(visualisationsMenu->menu(), &QMenu::aboutToShow, this, [visualisationsMenu] {
         auto actions = visualisationsMenu->menu()->actions();
 
         StringCollator collator;

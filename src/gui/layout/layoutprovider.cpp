@@ -629,7 +629,7 @@ void LayoutProvider::importLayout(QWidget* parent)
         return;
     }
 
-    const auto showInvalidMessage = []() {
+    const auto showInvalidMessage = [] {
         Utils::showMessageBox(tr("Invalid Layout"), tr("Layout could not be imported."));
     };
 
@@ -649,7 +649,7 @@ void LayoutProvider::importLayout(QWidget* parent)
     auto* dialog = new ImportLayoutDialog(layout, layoutFile, this, parent);
     dialog->setAttribute(Qt::WA_DeleteOnClose);
 
-    QObject::connect(dialog, &QDialog::accepted, this, [this, dialog, showInvalidMessage]() {
+    QObject::connect(dialog, &QDialog::accepted, this, [this, dialog, showInvalidMessage] {
         const FyLayout imported = p->importLayout(dialog->selectedLayout());
         if(!imported.isValid()) {
             showInvalidMessage();

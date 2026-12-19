@@ -123,7 +123,7 @@ public:
                      }) {
             addPresets(
                 widget->layoutName(),
-                [this]() {
+                [this] {
                     QJsonObject layout;
                     m_widget->saveConfigToLayout(config(), layout);
                     return layout;

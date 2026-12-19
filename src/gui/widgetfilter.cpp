@@ -59,7 +59,7 @@ void WidgetFilter::stop()
 
 bool WidgetFilter::eventFilter(QObject* watched, QEvent* event)
 {
-    auto handleMouseEvent = [this, event]() {
+    auto handleMouseEvent = [this, event] {
         const auto* mouseEvent = static_cast<QMouseEvent*>(event);
 
         if(!mouseEvent) {

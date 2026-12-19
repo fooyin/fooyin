@@ -117,11 +117,11 @@ PlaylistSearchController::PlaylistSearchController(PlaylistController* playlistC
 
     m_previous->setToolTip(tr("Previous match"));
     m_previous->setIcon(Gui::iconFromTheme(Constants::Icons::Up));
-    QObject::connect(m_previous, &QToolButton::clicked, this, [this]() { navigate(-1); });
+    QObject::connect(m_previous, &QToolButton::clicked, this, [this] { navigate(-1); });
 
     m_next->setToolTip(tr("Next match"));
     m_next->setIcon(Gui::iconFromTheme(Constants::Icons::Down));
-    QObject::connect(m_next, &QToolButton::clicked, this, [this]() { navigate(1); });
+    QObject::connect(m_next, &QToolButton::clicked, this, [this] { navigate(1); });
 
     m_close->setToolTip(tr("Close"));
     m_close->setIcon(Gui::iconFromTheme(Constants::Icons::Close));
@@ -141,7 +141,7 @@ PlaylistSearchController::PlaylistSearchController(PlaylistController* playlistC
                      &PlaylistSearchController::markResultsOutOfDate);
     QObject::connect(m_playlistController, &PlaylistController::currentPlaylistTracksChanged, this,
                      &PlaylistSearchController::markResultsOutOfDate);
-    QObject::connect(m_model, &QAbstractItemModel::modelReset, this, [this]() {
+    QObject::connect(m_model, &QAbstractItemModel::modelReset, this, [this] {
         if(!isOpen()) {
             return;
         }
@@ -157,7 +157,7 @@ PlaylistSearchController::PlaylistSearchController(PlaylistController* playlistC
     });
     QObject::connect(
         m_model, &PlaylistModel::playlistLoaded, this,
-        [this]() {
+        [this] {
             if(isOpen() && m_resultsOutOfDate && m_view->selectionModel()) {
                 m_view->selectionModel()->clearSelection();
             }

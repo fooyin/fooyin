@@ -154,7 +154,7 @@ bool createPlaybackQueueTable(const DbConnectionPoolPtr& dbPool)
 struct PlaylistHandlerHarness
 {
     explicit PlaylistHandlerHarness(SettingsManager& settings)
-        : dbPool{[this]() {
+        : dbPool{[this] {
             EXPECT_TRUE(dbDir.isValid());
 
             DbConnection::DbParams params;

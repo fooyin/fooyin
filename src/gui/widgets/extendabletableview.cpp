@@ -158,8 +158,8 @@ ExtendableTableViewPrivate::ExtendableTableViewPrivate(ExtendableTableView* self
     m_remove->setShortcut(QKeySequence::Delete);
     m_remove->setShortcutContext(Qt::WidgetWithChildrenShortcut);
 
-    QObject::connect(m_add, &QAction::triggered, m_self, [this]() { handleNewRow(); });
-    QObject::connect(m_remove, &QAction::triggered, m_self, [this]() { handleRemoveRow(); });
+    QObject::connect(m_add, &QAction::triggered, m_self, [this] { handleNewRow(); });
+    QObject::connect(m_remove, &QAction::triggered, m_self, [this] { handleRemoveRow(); });
 
     m_self->addAction(m_add);
     m_self->addAction(m_remove);
@@ -192,7 +192,7 @@ void ExtendableTableViewPrivate::updateTools()
         if(!m_moveUp) {
             m_moveUp = new QAction(ExtendableTableView::tr("Move Up"), m_self);
             Gui::setThemeIcon(m_moveUp, Constants::Icons::Up);
-            QObject::connect(m_moveUp, &QAction::triggered, m_self, [this]() { handleMoveUp(); });
+            QObject::connect(m_moveUp, &QAction::triggered, m_self, [this] { handleMoveUp(); });
 
             m_moveUpButton = new QToolButton(m_self);
             m_moveUpButton->setDefaultAction(m_moveUp);
@@ -201,7 +201,7 @@ void ExtendableTableViewPrivate::updateTools()
         if(!m_moveDown) {
             m_moveDown = new QAction(ExtendableTableView::tr("Move Down"), m_self);
             Gui::setThemeIcon(m_moveDown, Constants::Icons::Down);
-            QObject::connect(m_moveDown, &QAction::triggered, m_self, [this]() { handleMoveDown(); });
+            QObject::connect(m_moveDown, &QAction::triggered, m_self, [this] { handleMoveDown(); });
 
             m_moveDownButton = new QToolButton(m_self);
             m_moveDownButton->setDefaultAction(m_moveDown);
@@ -363,7 +363,7 @@ void ExtendableTableView::setExtendableModel(ExtendableTableModel* model)
 
     QObject::connect(
         model, &ExtendableTableModel::pendingRowCancelled, this,
-        [model]() {
+        [model] {
             // We can't remove the row in setData, so we use a queued signal to remove it once setData returns
             model->removePendingRow();
         },

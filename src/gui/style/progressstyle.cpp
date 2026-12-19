@@ -222,7 +222,7 @@ void drawLabel(const QStyleOptionProgressBar& option, QPainter& painter, const Q
     const auto group    = Fooyin::Style::colourGroup(option);
     const auto& colours = option.state & QStyle::State_Enabled ? appearance.normal : appearance.disabled;
 
-    const auto text = [&]() {
+    const auto text = [&] {
         painter.save();
 
         QRectF rect{area};

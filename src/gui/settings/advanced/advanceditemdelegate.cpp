@@ -75,7 +75,7 @@ QWidget* AdvancedItemDelegate::createEditor(QWidget* parent, const QStyleOptionV
         spinBox->setSpecialValueText(index.data(Role::SpecialValueText).toString());
 
         QObject::connect(spinBox, &QSpinBox::valueChanged, editor->reset,
-                         [editor]() { editor->reset->setEnabled(true); });
+                         [editor] { editor->reset->setEnabled(true); });
         editor->input = spinBox;
     }
     else if(index.data(Role::IsDoubleSpinBoxEditor).toBool()) {
@@ -87,7 +87,7 @@ QWidget* AdvancedItemDelegate::createEditor(QWidget* parent, const QStyleOptionV
         spinBox->setSpecialValueText(index.data(Role::SpecialValueText).toString());
 
         QObject::connect(spinBox, &QDoubleSpinBox::valueChanged, editor->reset,
-                         [editor]() { editor->reset->setEnabled(true); });
+                         [editor] { editor->reset->setEnabled(true); });
         editor->input = spinBox;
     }
     else {
@@ -106,7 +106,7 @@ QWidget* AdvancedItemDelegate::createEditor(QWidget* parent, const QStyleOptionV
     }
     if(lineEdit) {
         QObject::connect(lineEdit, &QLineEdit::textEdited, editor->reset,
-                         [editor]() { editor->reset->setEnabled(true); });
+                         [editor] { editor->reset->setEnabled(true); });
         lineEdit->installEventFilter(self);
     }
 
@@ -114,7 +114,7 @@ QWidget* AdvancedItemDelegate::createEditor(QWidget* parent, const QStyleOptionV
     editor->reset->installEventFilter(self);
     editor->reset->setToolTip(tr("Reset to default"));
 
-    QObject::connect(editor->reset, &QToolButton::clicked, self, [self, editor]() {
+    QObject::connect(editor->reset, &QToolButton::clicked, self, [self, editor] {
         editor->resetRequested = true;
         Q_EMIT self->commitData(editor);
         editor->input->setFocus();

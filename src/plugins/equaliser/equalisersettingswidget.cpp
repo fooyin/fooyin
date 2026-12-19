@@ -91,7 +91,7 @@ void selectMatchingPreset(QComboBox* presetBox, const QByteArray& settings)
 void addRestorePresetsAction(QMenu* menu, EqualiserPresetStore& presetStore, QWidget* parent)
 {
     auto* action = menu->addAction(EqualiserPresetStore::tr("Restore Built-in Presets"));
-    QObject::connect(action, &QAction::triggered, menu, [parent, &presetStore]() {
+    QObject::connect(action, &QAction::triggered, menu, [parent, &presetStore] {
         const auto answer = QMessageBox::question(
             parent, EqualiserPresetStore::tr("Restore Built-in Presets"),
             EqualiserPresetStore::tr("Restore the original built-in presets? This will replace any changes to them "
@@ -375,10 +375,10 @@ EqualiserLayoutEditor::EqualiserLayoutEditor(EqualiserPresetStore& presetStore, 
             }
         });
         QObject::connect(slider, &QSlider::sliderPressed, this,
-                         [this, slider]() { showSliderToolTip(this, m_sliderToolTip, slider); });
+                         [this, slider] { showSliderToolTip(this, m_sliderToolTip, slider); });
         QObject::connect(slider, &QSlider::sliderMoved, this,
                          [this, slider](int) { showSliderToolTip(this, m_sliderToolTip, slider); });
-        QObject::connect(slider, &QSlider::sliderReleased, this, [this]() { hideSliderToolTip(m_sliderToolTip); });
+        QObject::connect(slider, &QSlider::sliderReleased, this, [this] { hideSliderToolTip(m_sliderToolTip); });
     };
 
     addSlider(0, tr("Preamp"));
@@ -533,7 +533,7 @@ void EqualiserLayoutEditor::populateContextMenu(QMenu* menu)
         for(const auto& preset : presets) {
             auto* action = presetMenu->addAction(preset.name);
             action->setEnabled(m_enabledToggle->isChecked());
-            QObject::connect(action, &QAction::triggered, this, [this, settings = preset.settings]() {
+            QObject::connect(action, &QAction::triggered, this, [this, settings = preset.settings] {
                 loadSettings(settings);
                 m_previewTimer.start(PreviewDebounceMs, this);
             });
@@ -798,8 +798,8 @@ EqualiserSettingsWidget::EqualiserSettingsWidget(EqualiserPresetStore& presetSto
     auto* bandEditorLabel = new QLabel(tr("Band:"), this);
     auto* presetsLabel    = new QLabel(tr("Presets:"), this);
 
-    QObject::connect(zeroButton, &QPushButton::clicked, this, [this]() { zeroAll(); });
-    QObject::connect(autoButton, &QPushButton::clicked, this, [this]() { autoLevel(); });
+    QObject::connect(zeroButton, &QPushButton::clicked, this, [this] { zeroAll(); });
+    QObject::connect(autoButton, &QPushButton::clicked, this, [this] { autoLevel(); });
 
     for(const auto& bandName : BandLabels) {
         m_selectedBandCombo->addItem(QString::fromLatin1(bandName));
@@ -840,11 +840,11 @@ EqualiserSettingsWidget::EqualiserSettingsWidget(EqualiserPresetStore& presetSto
     root->addWidget(controlsWidget, 0, Qt::AlignHCenter | Qt::AlignTop);
     root->addStretch(1);
 
-    QObject::connect(m_loadPresetButton, &QPushButton::clicked, this, [this]() { loadPreset(); });
-    QObject::connect(m_savePresetButton, &QPushButton::clicked, this, [this]() { savePreset(); });
-    QObject::connect(m_deletePresetButton, &QPushButton::clicked, this, [this]() { deletePreset(); });
-    QObject::connect(m_importPresetButton, &QPushButton::clicked, this, [this]() { importPreset(); });
-    QObject::connect(m_exportPresetButton, &QPushButton::clicked, this, [this]() { exportPreset(); });
+    QObject::connect(m_loadPresetButton, &QPushButton::clicked, this, [this] { loadPreset(); });
+    QObject::connect(m_savePresetButton, &QPushButton::clicked, this, [this] { savePreset(); });
+    QObject::connect(m_deletePresetButton, &QPushButton::clicked, this, [this] { deletePreset(); });
+    QObject::connect(m_importPresetButton, &QPushButton::clicked, this, [this] { importPreset(); });
+    QObject::connect(m_exportPresetButton, &QPushButton::clicked, this, [this] { exportPreset(); });
     QObject::connect(m_selectedBandCombo, &QComboBox::currentIndexChanged, this,
                      [this](int) { refreshSelectedBandEditor(); });
     QObject::connect(m_selectedBandSpin, qOverload<double>(&QDoubleSpinBox::valueChanged), this, [this](double value) {
@@ -854,7 +854,7 @@ EqualiserSettingsWidget::EqualiserSettingsWidget(EqualiserPresetStore& presetSto
         }
         m_bandSliders[static_cast<size_t>(bandIndex)]->setValue(gainToSliderValue(value));
     });
-    QObject::connect(m_presetBox, &QComboBox::currentTextChanged, this, [this]() { updatePresetButtons(); });
+    QObject::connect(m_presetBox, &QComboBox::currentTextChanged, this, [this] { updatePresetButtons(); });
 
     QObject::connect(&m_presetStore, &EqualiserPresetStore::presetsChanged, this,
                      &EqualiserSettingsWidget::refreshPresets);
@@ -930,10 +930,10 @@ void EqualiserSettingsWidget::connectSliderSignals(QSlider* slider, const bool r
     });
 
     QObject::connect(slider, &QSlider::sliderPressed, this,
-                     [this, slider]() { showSliderToolTip(this, m_sliderToolTip, slider); });
+                     [this, slider] { showSliderToolTip(this, m_sliderToolTip, slider); });
     QObject::connect(slider, &QSlider::sliderMoved, this,
                      [this, slider](int) { showSliderToolTip(this, m_sliderToolTip, slider); });
-    QObject::connect(slider, &QSlider::sliderReleased, this, [this]() { hideSliderToolTip(m_sliderToolTip); });
+    QObject::connect(slider, &QSlider::sliderReleased, this, [this] { hideSliderToolTip(m_sliderToolTip); });
 }
 
 void EqualiserSettingsWidget::restoreDefaults()

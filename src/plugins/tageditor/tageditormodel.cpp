@@ -260,7 +260,7 @@ TagEditorModel::TagEditorModel(SettingsManager* settings, QObject* parent)
     : ExtendableTableModel{parent}
     , p{std::make_unique<TagEditorModelPrivate>(this, settings)}
 {
-    settings->subscribe<Settings::Gui::TrackEditorAppearance>(this, [this]() { invalidateData(); });
+    settings->subscribe<Settings::Gui::TrackEditorAppearance>(this, [this] { invalidateData(); });
 }
 
 TagEditorModel::~TagEditorModel() = default;

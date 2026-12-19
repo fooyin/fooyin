@@ -253,7 +253,7 @@ ProjectMWidget::ProjectMWidget(ActionManager* actionManager, EngineController* e
         updateActionState();
         QMetaObject::invokeMethod(this, &ProjectMWidget::updateSnapshot, Qt::QueuedConnection);
     });
-    QObject::connect(m_view, &ProjectMView::activated, m_viewContainer, [this]() { m_viewContainer->setFocus(); });
+    QObject::connect(m_view, &ProjectMView::activated, m_viewContainer, [this] { m_viewContainer->setFocus(); });
     QObject::connect(m_view, &ProjectMView::doubleClicked, this, &ProjectMWidget::toggleFullScreen);
     QObject::connect(m_view, &ProjectMView::contextMenuRequested, this, [this](const QPoint& pos) {
         m_viewContainer->setFocus();
@@ -265,7 +265,7 @@ ProjectMWidget::ProjectMWidget(ActionManager* actionManager, EngineController* e
         }
         updateActionState();
     });
-    QObject::connect(m_favourites, &ProjectMFavouriteStore::favouriteChanged, this, [this]() {
+    QObject::connect(m_favourites, &ProjectMFavouriteStore::favouriteChanged, this, [this] {
         updateFavouritePlaylist();
         updateActionState();
     });
@@ -576,10 +576,10 @@ void ProjectMWidget::setupActions()
     m_fullScreenAction->setCheckable(true);
     m_fullScreenCmd = registerAction(m_fullScreenAction, FullScreenAction, tr("Toggle projectM full screen"));
     m_fullScreenCmd->setDefaultShortcut(QKeySequence::FullScreen);
-    QObject::connect(m_fullScreenAction, &QAction::triggered, this, [this]() { toggleFullScreen(); });
+    QObject::connect(m_fullScreenAction, &QAction::triggered, this, [this] { toggleFullScreen(); });
 
     m_selectPresetCmd = registerAction(m_selectPresetAction, SelectPresetAction, tr("Select a projectM preset"));
-    QObject::connect(m_selectPresetAction, &QAction::triggered, this, [this]() { showPresetDialog(); });
+    QObject::connect(m_selectPresetAction, &QAction::triggered, this, [this] { showPresetDialog(); });
 
     m_favouritePresetAction->setCheckable(true);
     Gui::setThemeIcon(m_favouritePresetAction, Constants::Icons::FavoriteOff);
@@ -597,20 +597,20 @@ void ProjectMWidget::setupActions()
 
     m_previousPresetCmd
         = registerAction(m_previousPresetAction, PreviousPresetAction, tr("Switch to the previous projectM preset"));
-    QObject::connect(m_previousPresetAction, &QAction::triggered, this, [this]() {
+    QObject::connect(m_previousPresetAction, &QAction::triggered, this, [this] {
         m_view->selectPreviousPreset();
         saveSelectedPreset();
     });
 
     m_nextPresetCmd = registerAction(m_nextPresetAction, NextPresetAction, tr("Switch to the next projectM preset"));
-    QObject::connect(m_nextPresetAction, &QAction::triggered, this, [this]() {
+    QObject::connect(m_nextPresetAction, &QAction::triggered, this, [this] {
         m_view->selectNextPreset();
         saveSelectedPreset();
     });
 
     m_randomPresetCmd
         = registerAction(m_randomPresetAction, RandomPresetAction, tr("Switch to a random projectM preset"));
-    QObject::connect(m_randomPresetAction, &QAction::triggered, this, [this]() { selectRandomPreset(); });
+    QObject::connect(m_randomPresetAction, &QAction::triggered, this, [this] { selectRandomPreset(); });
 
     m_lockPresetAction->setCheckable(true);
     m_lockPresetCmd = registerAction(m_lockPresetAction, LockPresetAction, tr("Lock the current projectM preset"));
@@ -781,7 +781,7 @@ void ProjectMWidget::openDetachedWindow(bool fullScreen)
 
     m_fullScreenWindow         = window;
     m_detachedWindowFullScreen = fullScreen;
-    QObject::connect(window, &QWidget::destroyed, this, [this]() {
+    QObject::connect(window, &QWidget::destroyed, this, [this] {
         if(m_fullScreenWindow) {
             m_fullScreenWindow = nullptr;
         }

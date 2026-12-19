@@ -308,7 +308,7 @@ void updateReplyCapabilities(NetworkStreamDeviceState& state, QNetworkReply* rep
            || (!reply->rawHeader("Content-Length").isEmpty() && (!lengthOk || length != total - start))) {
             state.error    = u"Server returned an invalid byte range."_s;
             state.finished = true;
-            QMetaObject::invokeMethod(reply, [reply]() { reply->abort(); }, Qt::QueuedConnection);
+            QMetaObject::invokeMethod(reply, [reply] { reply->abort(); }, Qt::QueuedConnection);
         }
     }
     else {
@@ -495,7 +495,7 @@ void readNetworkStreamReply(const std::shared_ptr<QNetworkAccessManager>& networ
 
     reply->deleteLater();
     if(reconnect) {
-        QMetaObject::invokeMethod(network.get(), [network, url, state, requestId]() {
+        QMetaObject::invokeMethod(network.get(), [network, url, state, requestId] {
             startNetworkStreamRequest(network, url, state, requestId);
         });
     }
@@ -550,14 +550,14 @@ void startNetworkStreamRequestOnNetworkThread(const std::shared_ptr<QNetworkAcce
             }
         }
     });
-    QObject::connect(reply, &QNetworkReply::metaDataChanged, reply, [state, reply]() {
+    QObject::connect(reply, &QNetworkReply::metaDataChanged, reply, [state, reply] {
         {
             const std::scoped_lock lock{state->mutex};
             updateReplyMetadata(*state, reply);
         }
         notifyNetworkStreamState(state);
     });
-    QObject::connect(reply, &QIODevice::readyRead, reply, [state, reply]() {
+    QObject::connect(reply, &QIODevice::readyRead, reply, [state, reply] {
         {
             const std::scoped_lock lock{state->mutex};
             updateReplyMetadata(*state, reply);
@@ -566,7 +566,7 @@ void startNetworkStreamRequestOnNetworkThread(const std::shared_ptr<QNetworkAcce
         notifyNetworkStreamState(state);
     });
     QObject::connect(reply, &QNetworkReply::finished, reply,
-                     [network, url, state, reply]() { readNetworkStreamReply(network, url, state, reply); });
+                     [network, url, state, reply] { readNetworkStreamReply(network, url, state, reply); });
     QObject::connect(reply, &QNetworkReply::errorOccurred, reply, [state, reply](QNetworkReply::NetworkError) {
         {
             const std::scoped_lock lock{state->mutex};
@@ -584,7 +584,7 @@ void startNetworkStreamRequestOnNetworkThread(const std::shared_ptr<QNetworkAcce
 void startNetworkStreamRequest(const std::shared_ptr<QNetworkAccessManager>& network, const QUrl& url,
                                const std::shared_ptr<NetworkStreamDeviceState>& state, quint64 requestId, qint64 offset)
 {
-    const bool invoked = QMetaObject::invokeMethod(network.get(), [network, url, state, requestId, offset]() {
+    const bool invoked = QMetaObject::invokeMethod(network.get(), [network, url, state, requestId, offset] {
         startNetworkStreamRequestOnNetworkThread(network, url, state, requestId, offset);
     });
     if(invoked) {
@@ -757,7 +757,7 @@ void NetworkStreamDevice::close()
     m_state->ready.notify_all();
 
     if(reply) {
-        const auto stopRequest = [reply]() {
+        const auto stopRequest = [reply] {
             if(reply) {
                 reply->abort();
                 reply->deleteLater();
@@ -809,7 +809,7 @@ bool NetworkStreamDevice::seek(qint64 position)
     }
 
     QMetaObject::invokeMethod(m_network.get(),
-                              [network = m_network, url = m_url, state = m_state, reply, requestId, position, atEnd]() {
+                              [network = m_network, url = m_url, state = m_state, reply, requestId, position, atEnd] {
                                   if(reply) {
                                       reply->abort();
                                       reply->deleteLater();
@@ -825,7 +825,7 @@ bool NetworkStreamDevice::seek(qint64 position)
 
     std::unique_lock lock{m_state->mutex};
     const auto token = m_state->readCancellationToken;
-    const bool ready = m_state->ready.wait_for(lock, token, m_state->openTimeout, [state = m_state]() {
+    const bool ready = m_state->ready.wait_for(lock, token, m_state->openTimeout, [state = m_state] {
         return state->headersReady || state->finished || state->aborted || !state->error.isEmpty();
     });
 
@@ -849,7 +849,7 @@ bool NetworkStreamDevice::waitForReadyRead(int msecs)
 {
     std::unique_lock lock{m_state->mutex};
     const auto token = m_state->readCancellationToken;
-    const auto ready = [state = m_state]() {
+    const auto ready = [state = m_state] {
         return !state->streamBuffer.data.isEmpty() || state->finished || state->aborted || !state->error.isEmpty();
     };
 
@@ -880,7 +880,7 @@ qint64 NetworkStreamDevice::readData(char* data, qint64 maxSize)
     std::unique_lock lock{m_state->mutex};
 
     const std::stop_token cancellationToken = m_state->readCancellationToken;
-    const auto hasReadableState             = [state = m_state, cancellationToken]() {
+    const auto hasReadableState             = [state = m_state, cancellationToken] {
         return cancellationToken.stop_requested() || !state->streamBuffer.data.isEmpty() || state->finished
             || state->aborted || !state->error.isEmpty();
     };
@@ -927,7 +927,7 @@ qint64 NetworkStreamDevice::readData(char* data, qint64 maxSize)
     if(reply && std::cmp_less(m_state->streamBuffer.data.size(), m_state->streamBuffer.maxBytes)) {
         QMetaObject::invokeMethod(
             m_network.get(),
-            [network = m_network, url = m_url, state = m_state, reply]() {
+            [network = m_network, url = m_url, state = m_state, reply] {
                 if(reply) {
                     readNetworkStreamReply(network, url, state, reply);
                 }

@@ -251,7 +251,7 @@ void LastFmService::updateNowPlaying()
     }
 
     QNetworkReply* reply = createRequest(params);
-    QObject::connect(reply, &QNetworkReply::finished, this, [this, reply]() { updateNowPlayingFinished(reply); });
+    QObject::connect(reply, &QNetworkReply::finished, this, [this, reply] { updateNowPlayingFinished(reply); });
 }
 
 void LastFmService::submit()
@@ -317,7 +317,7 @@ void LastFmService::submit()
 
     QNetworkReply* reply = createRequest(params);
     QObject::connect(reply, &QNetworkReply::finished, this,
-                     [this, reply, sentItems]() { scrobbleFinished(reply, sentItems); });
+                     [this, reply, sentItems] { scrobbleFinished(reply, sentItems); });
 }
 
 void LastFmService::submitLoved(const LovedItem& item)
@@ -327,7 +327,7 @@ void LastFmService::submitLoved(const LovedItem& item)
                                             {u"track"_s, item.metadata.title}};
 
     QNetworkReply* reply = createRequest(params);
-    QObject::connect(reply, &QNetworkReply::finished, this, [this, reply, item]() { lovedFinished(reply, item); });
+    QObject::connect(reply, &QNetworkReply::finished, this, [this, reply, item] { lovedFinished(reply, item); });
 }
 
 void LastFmService::fetchTrackStats(const Track& track)
@@ -362,7 +362,7 @@ void LastFmService::fetchTrackStats(const Track& track)
     QNetworkReply* reply          = addReply(network()->get(request));
     m_trackStatsReplies.insert_or_assign(key, reply);
     QObject::connect(reply, &QNetworkReply::finished, this,
-                     [this, reply, key, track]() { trackStatsFinished(reply, key, track); });
+                     [this, reply, key, track] { trackStatsFinished(reply, key, track); });
 }
 
 AccountStore::Values LastFmService::credentials() const
@@ -401,7 +401,7 @@ void LastFmService::requestAuth(const QString& token)
 
     const QNetworkRequest req = makeNetworkRequest(reqUrl);
     QNetworkReply* reply      = addReply(network()->get(req));
-    QObject::connect(reply, &QNetworkReply::finished, this, [this, reply]() { authFinished(reply); });
+    QObject::connect(reply, &QNetworkReply::finished, this, [this, reply] { authFinished(reply); });
 }
 
 void LastFmService::authFinished(QNetworkReply* reply)

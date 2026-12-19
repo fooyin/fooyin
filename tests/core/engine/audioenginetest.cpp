@@ -379,7 +379,7 @@ public:
         : m_stats{std::move(stats)}
         , m_bufferFrames{std::max(1, bufferFrames)}
     {
-        m_stats->setDisconnectEmitter([self = QPointer(this)]() {
+        m_stats->setDisconnectEmitter([self = QPointer(this)] {
             if(self) {
                 self->simulateDisconnect();
             }
@@ -547,9 +547,9 @@ struct EngineHarness : EngineSettingsFixture
         , visualisationBackend{std::make_shared<VisualisationBackend>()}
         , engine{loader, &settings, &registry, visualisationBackend}
     {
-        loader->addDecoder(u"FakeDecoder"_s, [stats = decoderStats]() { return std::make_unique<FakeDecoder>(stats); });
+        loader->addDecoder(u"FakeDecoder"_s, [stats = decoderStats] { return std::make_unique<FakeDecoder>(stats); });
 
-        engine.setAudioOutput([stats = outputStats]() { return std::make_unique<FakeAudioOutput>(stats); }, QString{});
+        engine.setAudioOutput([stats = outputStats] { return std::make_unique<FakeAudioOutput>(stats); }, QString{});
     }
 
     Track createTrack(const QString& fileName, uint64_t offsetMs, uint64_t durationMs)
@@ -895,7 +895,7 @@ FOOYIN_AUDIOENGINE_SENSITIVE_TEST(AudioEngineTest, LoadTrackFullReinitInitialise
     const Track track = harness.createTrack(u"full-reinit.fyt"_s, 0, 100000);
     harness.engine.loadTrack(makePlaybackItem(track, 1), false);
 
-    ASSERT_TRUE(pumpUntil([&harness]() { return harness.engine.trackStatus() == Engine::TrackStatus::Loaded; }));
+    ASSERT_TRUE(pumpUntil([&harness] { return harness.engine.trackStatus() == Engine::TrackStatus::Loaded; }));
     EXPECT_EQ(harness.engine.playbackState(), Engine::PlaybackState::Stopped);
     EXPECT_GE(harness.decoderStats->initCalls.load(), 1);
     EXPECT_EQ(harness.outputStats->initCalls.load(), 1);
@@ -973,10 +973,10 @@ FOOYIN_AUDIOENGINE_SENSITIVE_TEST(AudioEngineTest, ContiguousSegmentSwitchDoesNo
     Track firstTrack = harness.createTrack(u"segments.fyt"_s, 0, 100000);
     firstTrack.setIsChapter(true);
     harness.engine.loadTrack(makePlaybackItem(firstTrack, 1), false);
-    ASSERT_TRUE(pumpUntil([&harness]() { return harness.engine.trackStatus() == Engine::TrackStatus::Loaded; }));
+    ASSERT_TRUE(pumpUntil([&harness] { return harness.engine.trackStatus() == Engine::TrackStatus::Loaded; }));
 
     harness.engine.play();
-    ASSERT_TRUE(pumpUntil([&harness]() { return harness.engine.playbackState() == Engine::PlaybackState::Playing; }));
+    ASSERT_TRUE(pumpUntil([&harness] { return harness.engine.playbackState() == Engine::PlaybackState::Playing; }));
 
     const int decoderInitBefore  = harness.decoderStats->initCalls.load();
     const int outputInitBefore   = harness.outputStats->initCalls.load();
@@ -1004,10 +1004,10 @@ FOOYIN_AUDIOENGINE_SENSITIVE_TEST(AudioEngineTest, SeekAfterContiguousSegmentSwi
     Track firstTrack = harness.createTrack(u"segments-seek.fyt"_s, 0, 10000);
     firstTrack.setIsChapter(true);
     harness.engine.loadTrack(makePlaybackItem(firstTrack, 1), false);
-    ASSERT_TRUE(pumpUntil([&harness]() { return harness.engine.trackStatus() == Engine::TrackStatus::Loaded; }));
+    ASSERT_TRUE(pumpUntil([&harness] { return harness.engine.trackStatus() == Engine::TrackStatus::Loaded; }));
 
     harness.engine.play();
-    ASSERT_TRUE(pumpUntil([&harness]() { return harness.engine.playbackState() == Engine::PlaybackState::Playing; }));
+    ASSERT_TRUE(pumpUntil([&harness] { return harness.engine.playbackState() == Engine::PlaybackState::Playing; }));
 
     Track nextSegment = firstTrack;
     nextSegment.setIsChapter(true);
@@ -1015,14 +1015,14 @@ FOOYIN_AUDIOENGINE_SENSITIVE_TEST(AudioEngineTest, SeekAfterContiguousSegmentSwi
     nextSegment.setDuration(12000);
 
     harness.engine.loadTrack(makePlaybackItem(nextSegment, 2), false);
-    ASSERT_TRUE(pumpUntil([&harness]() { return AudioEngineTestAccessor::currentTrackItemId(harness.engine) == 2; }));
+    ASSERT_TRUE(pumpUntil([&harness] { return AudioEngineTestAccessor::currentTrackItemId(harness.engine) == 2; }));
 
     static constexpr uint64_t seekPositionMs = 5000;
     harness.engine.seek(seekPositionMs);
 
-    ASSERT_TRUE(pumpUntil([&harness]() { return harness.decoderStats->seekCalls.load() >= 1; }, 2000ms));
+    ASSERT_TRUE(pumpUntil([&harness] { return harness.decoderStats->seekCalls.load() >= 1; }, 2000ms));
     ASSERT_TRUE(pumpUntil(
-        [&harness]() {
+        [&harness] {
             const uint64_t positionMs = harness.engine.position();
             return positionMs >= (seekPositionMs > 1000 ? seekPositionMs - 1000 : 0)
                 && positionMs <= seekPositionMs + 1800;
@@ -1040,24 +1040,24 @@ FOOYIN_AUDIOENGINE_SENSITIVE_TEST(AudioEngineTest, PlayPauseStopWithFadeComplete
 
     const Track track = harness.createTrack(u"fade-smoke.fyt"_s, 0, 100000);
     harness.engine.loadTrack(makePlaybackItem(track, 1), false);
-    ASSERT_TRUE(pumpUntil([&harness]() { return harness.engine.trackStatus() == Engine::TrackStatus::Loaded; }));
+    ASSERT_TRUE(pumpUntil([&harness] { return harness.engine.trackStatus() == Engine::TrackStatus::Loaded; }));
 
     harness.engine.play();
-    ASSERT_TRUE(pumpUntil([&harness]() { return harness.engine.playbackState() == Engine::PlaybackState::Playing; }));
+    ASSERT_TRUE(pumpUntil([&harness] { return harness.engine.playbackState() == Engine::PlaybackState::Playing; }));
 
     harness.engine.pause();
     ASSERT_TRUE(
-        pumpUntil([&harness]() { return harness.engine.playbackState() == Engine::PlaybackState::Paused; }, 3000ms));
+        pumpUntil([&harness] { return harness.engine.playbackState() == Engine::PlaybackState::Paused; }, 3000ms));
 
     harness.engine.play();
-    ASSERT_TRUE(pumpUntil([&harness]() { return harness.engine.playbackState() == Engine::PlaybackState::Playing; }));
+    ASSERT_TRUE(pumpUntil([&harness] { return harness.engine.playbackState() == Engine::PlaybackState::Playing; }));
 
     harness.engine.stop();
     ASSERT_TRUE(
-        pumpUntil([&harness]() { return harness.engine.playbackState() == Engine::PlaybackState::Stopped; }, 3000ms));
+        pumpUntil([&harness] { return harness.engine.playbackState() == Engine::PlaybackState::Stopped; }, 3000ms));
     EXPECT_GE(harness.outputStats->uninitCalls.load(), 1);
     EXPECT_EQ(harness.engine.trackStatus(), Engine::TrackStatus::NoTrack);
-    EXPECT_TRUE(pumpUntil([&harness]() { return harness.engine.position() == 0; }, 1000ms));
+    EXPECT_TRUE(pumpUntil([&harness] { return harness.engine.position() == 0; }, 1000ms));
     EXPECT_EQ(harness.engine.position(), 0);
 }
 
@@ -1071,7 +1071,7 @@ FOOYIN_AUDIOENGINE_SENSITIVE_TEST(AudioEngineTest, PauseFadeCompletesWhenInputEn
 
     const Track shortTrack = harness.createTrack(u"fade-short-tail.fyt"_s, 0, 400);
     harness.engine.loadTrack(makePlaybackItem(shortTrack, 1), false);
-    ASSERT_TRUE(pumpUntil([&harness]() { return harness.engine.trackStatus() == Engine::TrackStatus::Loaded; }));
+    ASSERT_TRUE(pumpUntil([&harness] { return harness.engine.trackStatus() == Engine::TrackStatus::Loaded; }));
     harness.engine.play();
 
     const QSignalSpy pauseCompletedSpy{&harness.engine, &AudioEngine::audiblePauseDrainCompleted};
@@ -1081,11 +1081,11 @@ FOOYIN_AUDIOENGINE_SENSITIVE_TEST(AudioEngineTest, PauseFadeCompletesWhenInputEn
 
     harness.outputStats->setOutputState(256, 256, 120);
     ASSERT_TRUE(
-        pumpUntil([&harness]() { return harness.engine.playbackState() == Engine::PlaybackState::Paused; }, 3000ms));
+        pumpUntil([&harness] { return harness.engine.playbackState() == Engine::PlaybackState::Paused; }, 3000ms));
     EXPECT_TRUE(pauseCompletedSpy.empty());
 
     harness.outputStats->setOutputState(256, 0, 0);
-    ASSERT_TRUE(pumpUntil([&pauseCompletedSpy]() { return pauseCompletedSpy.count() == 1; }));
+    ASSERT_TRUE(pumpUntil([&pauseCompletedSpy] { return pauseCompletedSpy.count() == 1; }));
     EXPECT_EQ(harness.outputStats->resetCalls.load(), resetCallsBeforePause);
     EXPECT_EQ(harness.engine.playbackState(), Engine::PlaybackState::Paused);
 }
@@ -1103,7 +1103,7 @@ FOOYIN_AUDIOENGINE_SENSITIVE_TEST(AudioEngineTest, StopFadeCompletesWhenInputEnd
 
     const Track shortTrack = harness.createTrack(u"stop-fade-short-tail.fyt"_s, 0, 400);
     harness.engine.loadTrack(makePlaybackItem(shortTrack, 1), false);
-    ASSERT_TRUE(pumpUntil([&harness]() { return harness.engine.trackStatus() == Engine::TrackStatus::Loaded; }));
+    ASSERT_TRUE(pumpUntil([&harness] { return harness.engine.trackStatus() == Engine::TrackStatus::Loaded; }));
     harness.engine.play();
 
     const QSignalSpy finishedSpy{&harness.engine, &AudioEngine::finished};
@@ -1112,7 +1112,7 @@ FOOYIN_AUDIOENGINE_SENSITIVE_TEST(AudioEngineTest, StopFadeCompletesWhenInputEnd
 
     harness.outputStats->setOutputState(256, 0, 0);
     ASSERT_TRUE(
-        pumpUntil([&harness]() { return harness.engine.playbackState() == Engine::PlaybackState::Stopped; }, 3000ms));
+        pumpUntil([&harness] { return harness.engine.playbackState() == Engine::PlaybackState::Stopped; }, 3000ms));
     EXPECT_EQ(finishedSpy.count(), 1);
     EXPECT_EQ(harness.engine.trackStatus(), Engine::TrackStatus::NoTrack);
     EXPECT_EQ(harness.engine.position(), 0);
@@ -1131,9 +1131,9 @@ FOOYIN_AUDIOENGINE_SENSITIVE_TEST(AudioEngineTest, SeekAfterEndOfInputRestoresPl
 
     const Track track = harness.createTrack(u"seek-after-eof.fyt"_s, 0, 400);
     harness.engine.loadTrack(makePlaybackItem(track, 1), false);
-    ASSERT_TRUE(pumpUntil([&harness]() { return harness.engine.trackStatus() == Engine::TrackStatus::Loaded; }));
+    ASSERT_TRUE(pumpUntil([&harness] { return harness.engine.trackStatus() == Engine::TrackStatus::Loaded; }));
     harness.engine.play();
-    ASSERT_TRUE(pumpUntil([&harness]() {
+    ASSERT_TRUE(pumpUntil([&harness] {
         const auto stream = AudioEngineTestAccessor::activeStream(harness.engine);
         return harness.engine.trackStatus() == Engine::TrackStatus::End && stream
             && stream->state() == AudioStream::State::Stopped;
@@ -1154,7 +1154,7 @@ FOOYIN_AUDIOENGINE_SENSITIVE_TEST(AudioEngineTest, SeekAfterEndOfInputRestoresPl
 
     harness.outputStats->setOutputState(256, 0, 0);
     ASSERT_TRUE(
-        pumpUntil([&harness]() { return harness.engine.playbackState() == Engine::PlaybackState::Stopped; }, 3000ms));
+        pumpUntil([&harness] { return harness.engine.playbackState() == Engine::PlaybackState::Stopped; }, 3000ms));
     EXPECT_GT(harness.outputStats->writeCalls.load(), writeCallsBeforeResume);
     EXPECT_EQ(finishedSpy.count(), 1);
     EXPECT_EQ(harness.engine.trackStatus(), Engine::TrackStatus::NoTrack);
@@ -1167,10 +1167,10 @@ FOOYIN_AUDIOENGINE_REGULAR_TEST(AudioEngineTest, PauseWhileRemoteBufferingComple
 
     const Track track = makeRemoteTrack(u"https://example.test/stalled-stream.fyt"_s, 0);
     harness.engine.loadTrack(makePlaybackItem(track, 1), false);
-    ASSERT_TRUE(pumpUntil([&harness]() { return harness.engine.trackStatus() == Engine::TrackStatus::Loaded; }));
+    ASSERT_TRUE(pumpUntil([&harness] { return harness.engine.trackStatus() == Engine::TrackStatus::Loaded; }));
 
     harness.engine.play();
-    ASSERT_TRUE(pumpUntil([&harness]() { return harness.engine.playbackState() == Engine::PlaybackState::Playing; }));
+    ASSERT_TRUE(pumpUntil([&harness] { return harness.engine.playbackState() == Engine::PlaybackState::Playing; }));
 
     AudioEngineTestAccessor::setPauseFadeDuration(harness.engine, 1000);
     harness.outputStats->setOutputState(0, 0, 0);
@@ -1178,7 +1178,7 @@ FOOYIN_AUDIOENGINE_REGULAR_TEST(AudioEngineTest, PauseWhileRemoteBufferingComple
     const QSignalSpy pauseCompletedSpy{&harness.engine, &AudioEngine::audiblePauseDrainCompleted};
     harness.engine.pause();
 
-    ASSERT_TRUE(pumpUntil([&pauseCompletedSpy]() { return pauseCompletedSpy.count() == 1; }, 500ms));
+    ASSERT_TRUE(pumpUntil([&pauseCompletedSpy] { return pauseCompletedSpy.count() == 1; }, 500ms));
     EXPECT_EQ(harness.engine.playbackState(), Engine::PlaybackState::Paused);
     EXPECT_FALSE(AudioEngineTestAccessor::inputBufferingActive(harness.engine));
 
@@ -1192,17 +1192,17 @@ FOOYIN_AUDIOENGINE_REGULAR_TEST(AudioEngineTest, StopWhileRemoteBufferingStopsDe
 
     const Track track = makeRemoteTrack(u"https://example.test/stalled-stream.fyt"_s, 0);
     harness.engine.loadTrack(makePlaybackItem(track, 1), false);
-    ASSERT_TRUE(pumpUntil([&harness]() { return harness.engine.trackStatus() == Engine::TrackStatus::Loaded; }));
+    ASSERT_TRUE(pumpUntil([&harness] { return harness.engine.trackStatus() == Engine::TrackStatus::Loaded; }));
 
     harness.engine.play();
-    ASSERT_TRUE(pumpUntil([&harness]() { return harness.engine.playbackState() == Engine::PlaybackState::Playing; }));
+    ASSERT_TRUE(pumpUntil([&harness] { return harness.engine.playbackState() == Engine::PlaybackState::Playing; }));
 
     AudioEngineTestAccessor::enterRemoteBufferingWithLongStopFade(harness.engine);
     const int stopCallsBeforeStop = harness.decoderStats->stopCalls.load();
     harness.engine.stop();
 
     EXPECT_TRUE(pumpUntil(
-        [&harness, stopCallsBeforeStop]() { return harness.decoderStats->stopCalls.load() > stopCallsBeforeStop; },
+        [&harness, stopCallsBeforeStop] { return harness.decoderStats->stopCalls.load() > stopCallsBeforeStop; },
         500ms));
     EXPECT_EQ(harness.engine.playbackState(), Engine::PlaybackState::Stopped);
 }
@@ -1213,16 +1213,16 @@ FOOYIN_AUDIOENGINE_SENSITIVE_TEST(AudioEngineTest, PauseDoesNotResetOutputQueue)
 
     const Track track = harness.createTrack(u"pause-preserves-output.fyt"_s, 0, 100000);
     harness.engine.loadTrack(makePlaybackItem(track, 1), false);
-    ASSERT_TRUE(pumpUntil([&harness]() { return harness.engine.trackStatus() == Engine::TrackStatus::Loaded; }));
+    ASSERT_TRUE(pumpUntil([&harness] { return harness.engine.trackStatus() == Engine::TrackStatus::Loaded; }));
 
     harness.engine.play();
-    ASSERT_TRUE(pumpUntil([&harness]() { return harness.engine.playbackState() == Engine::PlaybackState::Playing; }));
+    ASSERT_TRUE(pumpUntil([&harness] { return harness.engine.playbackState() == Engine::PlaybackState::Playing; }));
 
     const int resetCallsBeforePause = harness.outputStats->resetCalls.load();
 
     harness.engine.pause();
     ASSERT_TRUE(
-        pumpUntil([&harness]() { return harness.engine.playbackState() == Engine::PlaybackState::Paused; }, 3000ms));
+        pumpUntil([&harness] { return harness.engine.playbackState() == Engine::PlaybackState::Paused; }, 3000ms));
 
     EXPECT_EQ(harness.outputStats->resetCalls.load(), resetCallsBeforePause);
 }
@@ -1233,10 +1233,10 @@ FOOYIN_AUDIOENGINE_SENSITIVE_TEST(AudioEngineTest, FadePauseDoesNotResetOutputQu
 
     const Track track = harness.createTrack(u"fade-pause-preserves-output.fyt"_s, 0, 100000);
     harness.engine.loadTrack(makePlaybackItem(track, 1), false);
-    ASSERT_TRUE(pumpUntil([&harness]() { return harness.engine.trackStatus() == Engine::TrackStatus::Loaded; }));
+    ASSERT_TRUE(pumpUntil([&harness] { return harness.engine.trackStatus() == Engine::TrackStatus::Loaded; }));
 
     harness.engine.play();
-    ASSERT_TRUE(pumpUntil([&harness]() { return harness.engine.playbackState() == Engine::PlaybackState::Playing; }));
+    ASSERT_TRUE(pumpUntil([&harness] { return harness.engine.playbackState() == Engine::PlaybackState::Playing; }));
 
     const int resetCallsBeforePause     = harness.outputStats->resetCalls.load();
     const int setPausedCallsBeforePause = harness.outputStats->setPausedCalls.load();
@@ -1244,14 +1244,14 @@ FOOYIN_AUDIOENGINE_SENSITIVE_TEST(AudioEngineTest, FadePauseDoesNotResetOutputQu
 
     harness.engine.pause();
     ASSERT_TRUE(
-        pumpUntil([&harness]() { return harness.engine.playbackState() == Engine::PlaybackState::Paused; }, 3000ms));
+        pumpUntil([&harness] { return harness.engine.playbackState() == Engine::PlaybackState::Paused; }, 3000ms));
 
     EXPECT_EQ(harness.engine.playbackState(), Engine::PlaybackState::Paused);
     EXPECT_EQ(harness.outputStats->resetCalls.load(), resetCallsBeforePause);
 
     harness.outputStats->setOutputState(256, 0, 0);
     ASSERT_TRUE(pumpUntil(
-        [&harness, setPausedCallsBeforePause]() {
+        [&harness, setPausedCallsBeforePause] {
             return harness.outputStats->setPausedCalls.load() > setPausedCallsBeforePause;
         },
         1500ms));
@@ -1266,20 +1266,20 @@ FOOYIN_AUDIOENGINE_SENSITIVE_TEST(AudioEngineTest, FadePauseFinalisesWhenQueuedF
 
     const Track track = harness.createTrack(u"fade-pause-delay-residual.fyt"_s, 0, 100000);
     harness.engine.loadTrack(makePlaybackItem(track, 1), false);
-    ASSERT_TRUE(pumpUntil([&harness]() { return harness.engine.trackStatus() == Engine::TrackStatus::Loaded; }));
+    ASSERT_TRUE(pumpUntil([&harness] { return harness.engine.trackStatus() == Engine::TrackStatus::Loaded; }));
 
     harness.engine.play();
-    ASSERT_TRUE(pumpUntil([&harness]() { return harness.engine.playbackState() == Engine::PlaybackState::Playing; }));
+    ASSERT_TRUE(pumpUntil([&harness] { return harness.engine.playbackState() == Engine::PlaybackState::Playing; }));
 
     const int setPausedCallsBeforePause = harness.outputStats->setPausedCalls.load();
     harness.outputStats->setOutputState(256, 256, 120);
 
     harness.engine.pause();
-    ASSERT_TRUE(pumpUntil([&harness]() { return harness.engine.playbackState() == Engine::PlaybackState::Paused; }));
+    ASSERT_TRUE(pumpUntil([&harness] { return harness.engine.playbackState() == Engine::PlaybackState::Paused; }));
 
     harness.outputStats->setOutputState(256, 0, 53);
     ASSERT_TRUE(pumpUntil(
-        [&harness, setPausedCallsBeforePause]() {
+        [&harness, setPausedCallsBeforePause] {
             return harness.outputStats->setPausedCalls.load() > setPausedCallsBeforePause;
         },
         500ms));
@@ -1291,25 +1291,25 @@ FOOYIN_AUDIOENGINE_SENSITIVE_TEST(AudioEngineTest, PlayCancelsPendingAudiblePaus
 
     const Track track = harness.createTrack(u"fade-pause-cancelled-by-play.fyt"_s, 0, 100000);
     harness.engine.loadTrack(makePlaybackItem(track, 1), false);
-    ASSERT_TRUE(pumpUntil([&harness]() { return harness.engine.trackStatus() == Engine::TrackStatus::Loaded; }));
+    ASSERT_TRUE(pumpUntil([&harness] { return harness.engine.trackStatus() == Engine::TrackStatus::Loaded; }));
 
     harness.engine.play();
-    ASSERT_TRUE(pumpUntil([&harness]() { return harness.engine.playbackState() == Engine::PlaybackState::Playing; }));
+    ASSERT_TRUE(pumpUntil([&harness] { return harness.engine.playbackState() == Engine::PlaybackState::Playing; }));
 
     const int resetCallsBeforePause = harness.outputStats->resetCalls.load();
     harness.outputStats->setOutputState(256, 256, 120);
 
     harness.engine.pause();
     ASSERT_TRUE(
-        pumpUntil([&harness]() { return harness.engine.playbackState() == Engine::PlaybackState::Paused; }, 3000ms));
+        pumpUntil([&harness] { return harness.engine.playbackState() == Engine::PlaybackState::Paused; }, 3000ms));
 
     harness.engine.play();
     harness.outputStats->setOutputState(256, 0, 0);
 
     ASSERT_TRUE(
-        pumpUntil([&harness]() { return harness.engine.playbackState() == Engine::PlaybackState::Playing; }, 3000ms));
+        pumpUntil([&harness] { return harness.engine.playbackState() == Engine::PlaybackState::Playing; }, 3000ms));
     EXPECT_FALSE(pumpUntil(
-        [&harness, resetCallsBeforePause]() { return harness.outputStats->resetCalls.load() != resetCallsBeforePause; },
+        [&harness, resetCallsBeforePause] { return harness.outputStats->resetCalls.load() != resetCallsBeforePause; },
         300ms));
     EXPECT_EQ(harness.engine.playbackState(), Engine::PlaybackState::Playing);
     EXPECT_EQ(harness.outputStats->resetCalls.load(), resetCallsBeforePause);
@@ -1321,19 +1321,19 @@ FOOYIN_AUDIOENGINE_SENSITIVE_TEST(AudioEngineTest, FadePauseWatchdogFinalisesPau
 
     const Track track = harness.createTrack(u"fade-pause-watchdog.fyt"_s, 0, 100000);
     harness.engine.loadTrack(makePlaybackItem(track, 1), false);
-    ASSERT_TRUE(pumpUntil([&harness]() { return harness.engine.trackStatus() == Engine::TrackStatus::Loaded; }));
+    ASSERT_TRUE(pumpUntil([&harness] { return harness.engine.trackStatus() == Engine::TrackStatus::Loaded; }));
 
     harness.engine.play();
-    ASSERT_TRUE(pumpUntil([&harness]() { return harness.engine.playbackState() == Engine::PlaybackState::Playing; }));
+    ASSERT_TRUE(pumpUntil([&harness] { return harness.engine.playbackState() == Engine::PlaybackState::Playing; }));
 
     const int setPausedCallsBeforePause = harness.outputStats->setPausedCalls.load();
     harness.outputStats->setOutputState(256, 256, 120);
 
     harness.engine.pause();
-    ASSERT_TRUE(pumpUntil([&harness]() { return harness.engine.playbackState() == Engine::PlaybackState::Paused; }));
+    ASSERT_TRUE(pumpUntil([&harness] { return harness.engine.playbackState() == Engine::PlaybackState::Paused; }));
 
     ASSERT_TRUE(pumpUntil(
-        [&harness, setPausedCallsBeforePause]() {
+        [&harness, setPausedCallsBeforePause] {
             return harness.outputStats->setPausedCalls.load() > setPausedCallsBeforePause;
         },
         2500ms));
@@ -1345,14 +1345,14 @@ FOOYIN_AUDIOENGINE_SENSITIVE_TEST(AudioEngineTest, DisconnectedOutputReinitialis
 
     const Track track = harness.createTrack(u"output-disconnect-reinit.fyt"_s, 0, 100000);
     harness.engine.loadTrack(makePlaybackItem(track, 1), false);
-    ASSERT_TRUE(pumpUntil([&harness]() { return harness.engine.trackStatus() == Engine::TrackStatus::Loaded; }));
+    ASSERT_TRUE(pumpUntil([&harness] { return harness.engine.trackStatus() == Engine::TrackStatus::Loaded; }));
 
     harness.engine.play();
-    ASSERT_TRUE(pumpUntil([&harness]() { return harness.engine.playbackState() == Engine::PlaybackState::Playing; }));
+    ASSERT_TRUE(pumpUntil([&harness] { return harness.engine.playbackState() == Engine::PlaybackState::Playing; }));
 
     harness.engine.pause();
     ASSERT_TRUE(
-        pumpUntil([&harness]() { return harness.engine.playbackState() == Engine::PlaybackState::Paused; }, 3000ms));
+        pumpUntil([&harness] { return harness.engine.playbackState() == Engine::PlaybackState::Paused; }, 3000ms));
 
     const int initCallsBeforeReconnect   = harness.outputStats->initCalls.load();
     const int uninitCallsBeforeReconnect = harness.outputStats->uninitCalls.load();
@@ -1360,7 +1360,7 @@ FOOYIN_AUDIOENGINE_SENSITIVE_TEST(AudioEngineTest, DisconnectedOutputReinitialis
     harness.outputStats->emitDisconnect();
 
     ASSERT_TRUE(pumpUntil(
-        [&harness, initCallsBeforeReconnect, uninitCallsBeforeReconnect]() {
+        [&harness, initCallsBeforeReconnect, uninitCallsBeforeReconnect] {
             return harness.outputStats->disconnectSignals.load() >= 1
                 && harness.outputStats->initCalls.load() > initCallsBeforeReconnect
                 && harness.outputStats->uninitCalls.load() > uninitCallsBeforeReconnect;
@@ -1371,7 +1371,7 @@ FOOYIN_AUDIOENGINE_SENSITIVE_TEST(AudioEngineTest, DisconnectedOutputReinitialis
 
     harness.engine.play();
 
-    ASSERT_TRUE(pumpUntil([&harness]() { return harness.engine.playbackState() == Engine::PlaybackState::Playing; }));
+    ASSERT_TRUE(pumpUntil([&harness] { return harness.engine.playbackState() == Engine::PlaybackState::Playing; }));
 
     for(const bool pauseBeforeDisconnect : {false, true}) {
         SCOPED_TRACE(pauseBeforeDisconnect);
@@ -1379,7 +1379,7 @@ FOOYIN_AUDIOENGINE_SENSITIVE_TEST(AudioEngineTest, DisconnectedOutputReinitialis
         if(pauseBeforeDisconnect) {
             harness.engine.pause();
             ASSERT_TRUE(pumpUntil(
-                [&harness]() { return harness.engine.playbackState() == Engine::PlaybackState::Paused; }, 3000ms));
+                [&harness] { return harness.engine.playbackState() == Engine::PlaybackState::Paused; }, 3000ms));
         }
 
         const int initCallsBeforeFailure = harness.outputStats->initCalls.load();
@@ -1387,7 +1387,7 @@ FOOYIN_AUDIOENGINE_SENSITIVE_TEST(AudioEngineTest, DisconnectedOutputReinitialis
         harness.outputStats->failInit    = true;
         harness.outputStats->emitDisconnect();
 
-        ASSERT_TRUE(pumpUntil([&harness, initCallsBeforeFailure]() {
+        ASSERT_TRUE(pumpUntil([&harness, initCallsBeforeFailure] {
             return harness.outputStats->initCalls.load() > initCallsBeforeFailure;
         }));
         ASSERT_EQ(harness.engine.playbackState(), Engine::PlaybackState::Paused);
@@ -1396,7 +1396,7 @@ FOOYIN_AUDIOENGINE_SENSITIVE_TEST(AudioEngineTest, DisconnectedOutputReinitialis
         const uint64_t pausedPosition = harness.engine.position();
         EXPECT_GE(pausedPosition, 5000);
         EXPECT_FALSE(
-            pumpUntil([&harness, pausedPosition]() { return harness.engine.position() != pausedPosition; }, 100ms));
+            pumpUntil([&harness, pausedPosition] { return harness.engine.position() != pausedPosition; }, 100ms));
 
         for(int retry{0}; retry < 2; ++retry) {
             const int initCallsBeforeRetry = harness.outputStats->initCalls.load();
@@ -1413,7 +1413,7 @@ FOOYIN_AUDIOENGINE_SENSITIVE_TEST(AudioEngineTest, DisconnectedOutputReinitialis
         harness.outputStats->failInit   = false;
         harness.engine.play();
 
-        ASSERT_TRUE(pumpUntil([&harness, writesBeforeReconnect]() {
+        ASSERT_TRUE(pumpUntil([&harness, writesBeforeReconnect] {
             return harness.engine.playbackState() == Engine::PlaybackState::Playing
                 && harness.outputStats->writeCalls.load() > writesBeforeReconnect;
         }));
@@ -1428,19 +1428,19 @@ FOOYIN_AUDIOENGINE_SENSITIVE_TEST(AudioEngineTest, SeekDiscontinuityPublishesNea
 
     const Track track = harness.createTrack(u"seek-quick-discontinuity.fyt"_s, 0, 120000);
     harness.engine.loadTrack(makePlaybackItem(track, 1), false);
-    ASSERT_TRUE(pumpUntil([&harness]() { return harness.engine.trackStatus() == Engine::TrackStatus::Loaded; }));
+    ASSERT_TRUE(pumpUntil([&harness] { return harness.engine.trackStatus() == Engine::TrackStatus::Loaded; }));
 
     harness.engine.play();
-    ASSERT_TRUE(pumpUntil([&harness]() { return harness.engine.playbackState() == Engine::PlaybackState::Playing; }));
-    ASSERT_TRUE(pumpUntil([&harness]() { return harness.engine.position() > 0; }, 3000ms));
+    ASSERT_TRUE(pumpUntil([&harness] { return harness.engine.playbackState() == Engine::PlaybackState::Playing; }));
+    ASSERT_TRUE(pumpUntil([&harness] { return harness.engine.position() > 0; }, 3000ms));
 
     const uint64_t preSeekPositionMs         = harness.engine.position();
     static constexpr uint64_t seekPositionMs = 8000;
     harness.engine.seek(seekPositionMs);
 
-    ASSERT_TRUE(pumpUntil([&harness]() { return harness.decoderStats->seekCalls.load() >= 1; }, 2000ms));
+    ASSERT_TRUE(pumpUntil([&harness] { return harness.decoderStats->seekCalls.load() >= 1; }, 2000ms));
     ASSERT_TRUE(pumpUntil(
-        [&harness]() {
+        [&harness] {
             const uint64_t positionMs = harness.engine.position();
             return positionMs >= (seekPositionMs > 1000 ? seekPositionMs - 1000 : 0)
                 && positionMs <= seekPositionMs + 1800;
@@ -1485,12 +1485,12 @@ FOOYIN_AUDIOENGINE_SENSITIVE_TEST(AudioEngineTest, DecoderPrebufferHoldsPlayback
     EXPECT_TRUE(AudioEngineTestAccessor::inputBufferingActive(harness.engine));
 
     ASSERT_TRUE(pumpUntil(
-        [&harness]() {
+        [&harness] {
             return harness.engine.trackStatus() == Engine::TrackStatus::Buffered
                 && !AudioEngineTestAccessor::inputBufferingActive(harness.engine);
         },
         2000ms));
-    ASSERT_TRUE(pumpUntil([&harness]() { return harness.engine.position() > 0; }, 1000ms));
+    ASSERT_TRUE(pumpUntil([&harness] { return harness.engine.position() > 0; }, 1000ms));
 }
 
 FOOYIN_AUDIOENGINE_SENSITIVE_TEST(AudioEngineTest, SeekWithRequestPublishesMatchingRequestIds)
@@ -1499,11 +1499,11 @@ FOOYIN_AUDIOENGINE_SENSITIVE_TEST(AudioEngineTest, SeekWithRequestPublishesMatch
 
     const Track track = harness.createTrack(u"seek-request-id.fyt"_s, 0, 120000);
     harness.engine.loadTrack(makePlaybackItem(track, 1), false);
-    ASSERT_TRUE(pumpUntil([&harness]() { return harness.engine.trackStatus() == Engine::TrackStatus::Loaded; }));
+    ASSERT_TRUE(pumpUntil([&harness] { return harness.engine.trackStatus() == Engine::TrackStatus::Loaded; }));
 
     harness.engine.play();
-    ASSERT_TRUE(pumpUntil([&harness]() { return harness.engine.playbackState() == Engine::PlaybackState::Playing; }));
-    ASSERT_TRUE(pumpUntil([&harness]() { return harness.engine.position() > 0; }, 3000ms));
+    ASSERT_TRUE(pumpUntil([&harness] { return harness.engine.playbackState() == Engine::PlaybackState::Playing; }));
+    ASSERT_TRUE(pumpUntil([&harness] { return harness.engine.position() > 0; }, 3000ms));
 
     std::vector<std::pair<uint64_t, uint64_t>> applied;
     QObject::connect(
@@ -1513,7 +1513,7 @@ FOOYIN_AUDIOENGINE_SENSITIVE_TEST(AudioEngineTest, SeekWithRequestPublishesMatch
     harness.engine.seekWithRequest(4000, 11);
     harness.engine.seekWithRequest(4200, 12);
 
-    ASSERT_TRUE(pumpUntil([&applied]() { return applied.size() >= 2; }, 3000ms));
+    ASSERT_TRUE(pumpUntil([&applied] { return applied.size() >= 2; }, 3000ms));
     EXPECT_EQ(applied[0].second, 11U);
     EXPECT_EQ(applied[1].second, 12U);
 }
@@ -1539,8 +1539,8 @@ FOOYIN_AUDIOENGINE_SENSITIVE_TEST(AudioEngineTest, SeekInvalidatesArmedPreparedC
     DspRegistry registry;
     AudioEngine engine{loader, &settings, &registry, visualisationBackend};
 
-    loader->addDecoder(u"FakeDecoder"_s, [decoderStats]() { return std::make_unique<FakeDecoder>(decoderStats); });
-    engine.setAudioOutput([outputStats]() { return std::make_unique<FakeAudioOutput>(outputStats); }, QString{});
+    loader->addDecoder(u"FakeDecoder"_s, [decoderStats] { return std::make_unique<FakeDecoder>(decoderStats); });
+    engine.setAudioOutput([outputStats] { return std::make_unique<FakeAudioOutput>(outputStats); }, QString{});
 
     const Track currentTrack
         = makeTrack(createDummyAudioFile(tempDir, u"seek-invalidates-armed-current.fyt"_s), 0, 120000);
@@ -1556,12 +1556,12 @@ FOOYIN_AUDIOENGINE_SENSITIVE_TEST(AudioEngineTest, SeekInvalidatesArmedPreparedC
                      });
 
     engine.loadTrack(makePlaybackItem(currentTrack, 1), false);
-    ASSERT_TRUE(pumpUntil([&engine]() { return engine.trackStatus() == Engine::TrackStatus::Loaded; }));
-    ASSERT_TRUE(pumpUntil([&currentGeneration]() { return currentGeneration != 0; }));
+    ASSERT_TRUE(pumpUntil([&engine] { return engine.trackStatus() == Engine::TrackStatus::Loaded; }));
+    ASSERT_TRUE(pumpUntil([&currentGeneration] { return currentGeneration != 0; }));
 
     engine.play();
-    ASSERT_TRUE(pumpUntil([&engine]() { return engine.playbackState() == Engine::PlaybackState::Playing; }));
-    ASSERT_TRUE(pumpUntil([&engine]() { return engine.position() > 0; }, 3000ms));
+    ASSERT_TRUE(pumpUntil([&engine] { return engine.playbackState() == Engine::PlaybackState::Playing; }));
+    ASSERT_TRUE(pumpUntil([&engine] { return engine.position() > 0; }, 3000ms));
 
     const AudioFormat preparedFormat{SampleFormat::F64, 1000, 2};
     auto preparedStream = StreamFactory::createStream(preparedFormat, 4000);
@@ -1573,8 +1573,8 @@ FOOYIN_AUDIOENGINE_SENSITIVE_TEST(AudioEngineTest, SeekInvalidatesArmedPreparedC
 
     engine.seek(4000);
 
-    ASSERT_TRUE(pumpUntil([&decoderStats]() { return decoderStats->seekCalls.load() >= 1; }, 3000ms));
-    ASSERT_TRUE(pumpUntil([&engine]() { return engine.position() >= 3000; }, 3000ms));
+    ASSERT_TRUE(pumpUntil([&decoderStats] { return decoderStats->seekCalls.load() >= 1; }, 3000ms));
+    ASSERT_TRUE(pumpUntil([&engine] { return engine.position() >= 3000; }, 3000ms));
     EXPECT_FALSE(AudioEngineTestAccessor::preparedCrossfadeActive(engine));
     EXPECT_FALSE(AudioEngineTestAccessor::hasPreparedNext(engine));
     EXPECT_FALSE(engine.commitPreparedCrossfadeTransition(nextItem));
@@ -1593,11 +1593,11 @@ FOOYIN_AUDIOENGINE_SENSITIVE_TEST(AudioEngineTest, PausedSeekRebuildsCurrentTrac
     const auto nextItem      = makePlaybackItem(nextTrack, 2);
 
     harness.engine.loadTrack(currentItem, false);
-    ASSERT_TRUE(pumpUntil([&harness]() { return harness.engine.trackStatus() == Engine::TrackStatus::Loaded; }));
+    ASSERT_TRUE(pumpUntil([&harness] { return harness.engine.trackStatus() == Engine::TrackStatus::Loaded; }));
 
     harness.engine.play();
-    ASSERT_TRUE(pumpUntil([&harness]() { return harness.engine.playbackState() == Engine::PlaybackState::Playing; }));
-    ASSERT_TRUE(pumpUntil([&harness]() { return harness.engine.position() > 0; }, 3000ms));
+    ASSERT_TRUE(pumpUntil([&harness] { return harness.engine.playbackState() == Engine::PlaybackState::Playing; }));
+    ASSERT_TRUE(pumpUntil([&harness] { return harness.engine.position() > 0; }, 3000ms));
 
     const uint64_t generation = AudioEngineTestAccessor::trackGeneration(harness.engine);
     AudioEngineTestAccessor::setUpcomingTrackCandidate(harness.engine, nextItem);
@@ -1628,7 +1628,7 @@ FOOYIN_AUDIOENGINE_SENSITIVE_TEST(AudioEngineTest, PausedSeekRebuildsCurrentTrac
     const int decoderInitCallsBefore = harness.decoderStats->initCalls.load();
     harness.engine.seekWithRequest(seekPositionMs, seekRequestId);
 
-    ASSERT_TRUE(pumpUntil([&seekApplied]() { return seekApplied.load(std::memory_order_relaxed); }, 3000ms));
+    ASSERT_TRUE(pumpUntil([&seekApplied] { return seekApplied.load(std::memory_order_relaxed); }, 3000ms));
     EXPECT_GT(harness.decoderStats->initCalls.load(), decoderInitCallsBefore);
     EXPECT_EQ(AudioEngineTestAccessor::currentTrackItemId(harness.engine), currentItem.itemId);
     EXPECT_EQ(AudioEngineTestAccessor::decoderTrack(harness.engine).filepath(), currentTrack.filepath());
@@ -1658,11 +1658,11 @@ FOOYIN_AUDIOENGINE_SENSITIVE_TEST(AudioEngineTest, OverlapMidpointSwitchPolicyCo
     const auto nextItem      = makePlaybackItem(nextTrack, 2);
 
     harness.engine.loadTrack(currentItem, false);
-    ASSERT_TRUE(pumpUntil([&harness]() { return harness.engine.trackStatus() == Engine::TrackStatus::Loaded; }));
+    ASSERT_TRUE(pumpUntil([&harness] { return harness.engine.trackStatus() == Engine::TrackStatus::Loaded; }));
 
     harness.engine.play();
-    ASSERT_TRUE(pumpUntil([&harness]() { return harness.engine.playbackState() == Engine::PlaybackState::Playing; }));
-    ASSERT_TRUE(pumpUntil([&harness]() { return harness.engine.position() > 0; }, 3000ms));
+    ASSERT_TRUE(pumpUntil([&harness] { return harness.engine.playbackState() == Engine::PlaybackState::Playing; }));
+    ASSERT_TRUE(pumpUntil([&harness] { return harness.engine.position() > 0; }, 3000ms));
 
     ASSERT_TRUE(AudioEngineTestAccessor::prepareNextTrackImmediate(harness.engine, nextItem, 0));
     AudioEngineTestAccessor::setUpcomingTrackCandidate(harness.engine, nextItem);
@@ -1706,13 +1706,13 @@ FOOYIN_AUDIOENGINE_SENSITIVE_TEST(AudioEngineTest, SeekWithRequestFromStoppedLoa
 
     const Track track = harness.createTrack(u"seek-from-stopped.fyt"_s, 0, 120000);
     harness.engine.loadTrack(makePlaybackItem(track, 1), false);
-    ASSERT_TRUE(pumpUntil([&harness]() { return harness.engine.trackStatus() == Engine::TrackStatus::Loaded; }));
+    ASSERT_TRUE(pumpUntil([&harness] { return harness.engine.trackStatus() == Engine::TrackStatus::Loaded; }));
 
     harness.engine.play();
-    ASSERT_TRUE(pumpUntil([&harness]() { return harness.engine.playbackState() == Engine::PlaybackState::Playing; }));
+    ASSERT_TRUE(pumpUntil([&harness] { return harness.engine.playbackState() == Engine::PlaybackState::Playing; }));
     harness.engine.stop();
     ASSERT_TRUE(
-        pumpUntil([&harness]() { return harness.engine.playbackState() == Engine::PlaybackState::Stopped; }, 3000ms));
+        pumpUntil([&harness] { return harness.engine.playbackState() == Engine::PlaybackState::Stopped; }, 3000ms));
 
     const int seekCallsBefore = harness.decoderStats->seekCalls.load();
     std::vector<uint64_t> appliedRequestIds;
@@ -1721,10 +1721,10 @@ FOOYIN_AUDIOENGINE_SENSITIVE_TEST(AudioEngineTest, SeekWithRequestFromStoppedLoa
 
     harness.engine.seekWithRequest(6000, 42);
 
-    ASSERT_TRUE(pumpUntil([&harness]() { return harness.engine.playbackState() == Engine::PlaybackState::Playing; }));
+    ASSERT_TRUE(pumpUntil([&harness] { return harness.engine.playbackState() == Engine::PlaybackState::Playing; }));
     ASSERT_TRUE(pumpUntil(
-        [&harness, seekCallsBefore]() { return harness.decoderStats->seekCalls.load() > seekCallsBefore; }, 3000ms));
-    ASSERT_TRUE(pumpUntil([&appliedRequestIds]() { return !appliedRequestIds.empty(); }, 3000ms));
+        [&harness, seekCallsBefore] { return harness.decoderStats->seekCalls.load() > seekCallsBefore; }, 3000ms));
+    ASSERT_TRUE(pumpUntil([&appliedRequestIds] { return !appliedRequestIds.empty(); }, 3000ms));
     EXPECT_EQ(appliedRequestIds.back(), 42U);
 }
 
@@ -1773,8 +1773,8 @@ FOOYIN_AUDIOENGINE_SENSITIVE_TEST(AudioEngineTest, ZeroVbrIntervalDisablesLiveBi
     DspRegistry registry;
     AudioEngine engine{loader, &settings, &registry, visualisationBackend};
 
-    loader->addDecoder(u"FakeDecoder"_s, [stats = decoderStats]() { return std::make_unique<FakeDecoder>(stats); });
-    engine.setAudioOutput([stats = outputStats]() { return std::make_unique<FakeAudioOutput>(stats); }, QString{});
+    loader->addDecoder(u"FakeDecoder"_s, [stats = decoderStats] { return std::make_unique<FakeDecoder>(stats); });
+    engine.setAudioOutput([stats = outputStats] { return std::make_unique<FakeAudioOutput>(stats); }, QString{});
 
     settings.set<Settings::Core::Internal::VBRUpdateInterval>(0);
     decoderStats->bitrate.store(192, std::memory_order_relaxed);
@@ -1785,12 +1785,12 @@ FOOYIN_AUDIOENGINE_SENSITIVE_TEST(AudioEngineTest, ZeroVbrIntervalDisablesLiveBi
     const QSignalSpy updates{&engine, &AudioEngine::bitrateChanged};
 
     engine.loadTrack(makePlaybackItem(track, 1), false);
-    ASSERT_TRUE(pumpUntil([&engine]() { return engine.trackStatus() == Engine::TrackStatus::Loaded; }));
+    ASSERT_TRUE(pumpUntil([&engine] { return engine.trackStatus() == Engine::TrackStatus::Loaded; }));
 
     engine.play();
-    ASSERT_TRUE(pumpUntil([&engine]() { return engine.playbackState() == Engine::PlaybackState::Playing; }));
+    ASSERT_TRUE(pumpUntil([&engine] { return engine.playbackState() == Engine::PlaybackState::Playing; }));
 
-    EXPECT_FALSE(pumpUntil([&updates]() { return !updates.empty(); }, 300ms));
+    EXPECT_FALSE(pumpUntil([&updates] { return !updates.empty(); }, 300ms));
     engine.stopImmediate();
 }
 
@@ -1807,8 +1807,8 @@ FOOYIN_AUDIOENGINE_SENSITIVE_TEST(AudioEngineTest, PositiveVbrIntervalAllowsLive
     DspRegistry registry;
     AudioEngine engine{loader, &settings, &registry, visualisationBackend};
 
-    loader->addDecoder(u"FakeDecoder"_s, [stats = decoderStats]() { return std::make_unique<FakeDecoder>(stats); });
-    engine.setAudioOutput([stats = outputStats]() { return std::make_unique<FakeAudioOutput>(stats); }, QString{});
+    loader->addDecoder(u"FakeDecoder"_s, [stats = decoderStats] { return std::make_unique<FakeDecoder>(stats); });
+    engine.setAudioOutput([stats = outputStats] { return std::make_unique<FakeAudioOutput>(stats); }, QString{});
 
     settings.set<Settings::Core::Internal::VBRUpdateInterval>(1);
     decoderStats->bitrate.store(192, std::memory_order_relaxed);
@@ -1819,12 +1819,12 @@ FOOYIN_AUDIOENGINE_SENSITIVE_TEST(AudioEngineTest, PositiveVbrIntervalAllowsLive
     const QSignalSpy updates{&engine, &AudioEngine::bitrateChanged};
 
     engine.loadTrack(makePlaybackItem(track, 1), false);
-    ASSERT_TRUE(pumpUntil([&engine]() { return engine.trackStatus() == Engine::TrackStatus::Loaded; }));
+    ASSERT_TRUE(pumpUntil([&engine] { return engine.trackStatus() == Engine::TrackStatus::Loaded; }));
 
     engine.play();
-    ASSERT_TRUE(pumpUntil([&engine]() { return engine.playbackState() == Engine::PlaybackState::Playing; }));
+    ASSERT_TRUE(pumpUntil([&engine] { return engine.playbackState() == Engine::PlaybackState::Playing; }));
 
-    ASSERT_TRUE(pumpUntil([&updates]() { return !updates.empty(); }, 1000ms));
+    ASSERT_TRUE(pumpUntil([&updates] { return !updates.empty(); }, 1000ms));
     EXPECT_EQ(updates.back().front().toInt(), 192);
     engine.stopImmediate();
 }
@@ -1842,8 +1842,8 @@ FOOYIN_AUDIOENGINE_SENSITIVE_TEST(AudioEngineTest, DisablingVbrUpdatesRestoresSt
     DspRegistry registry;
     AudioEngine engine{loader, &settings, &registry, visualisationBackend};
 
-    loader->addDecoder(u"FakeDecoder"_s, [stats = decoderStats]() { return std::make_unique<FakeDecoder>(stats); });
-    engine.setAudioOutput([stats = outputStats]() { return std::make_unique<FakeAudioOutput>(stats); }, QString{});
+    loader->addDecoder(u"FakeDecoder"_s, [stats = decoderStats] { return std::make_unique<FakeDecoder>(stats); });
+    engine.setAudioOutput([stats = outputStats] { return std::make_unique<FakeAudioOutput>(stats); }, QString{});
 
     settings.set<Settings::Core::Internal::VBRUpdateInterval>(1);
     decoderStats->bitrate.store(192, std::memory_order_relaxed);
@@ -1854,15 +1854,15 @@ FOOYIN_AUDIOENGINE_SENSITIVE_TEST(AudioEngineTest, DisablingVbrUpdatesRestoresSt
     const QSignalSpy updates{&engine, &AudioEngine::bitrateChanged};
 
     engine.loadTrack(makePlaybackItem(track, 1), false);
-    ASSERT_TRUE(pumpUntil([&engine]() { return engine.trackStatus() == Engine::TrackStatus::Loaded; }));
+    ASSERT_TRUE(pumpUntil([&engine] { return engine.trackStatus() == Engine::TrackStatus::Loaded; }));
 
     engine.play();
-    ASSERT_TRUE(pumpUntil([&engine]() { return engine.playbackState() == Engine::PlaybackState::Playing; }));
+    ASSERT_TRUE(pumpUntil([&engine] { return engine.playbackState() == Engine::PlaybackState::Playing; }));
 
-    ASSERT_TRUE(pumpUntil([&updates]() { return !updates.empty() && updates.back().front().toInt() == 192; }, 1000ms));
+    ASSERT_TRUE(pumpUntil([&updates] { return !updates.empty() && updates.back().front().toInt() == 192; }, 1000ms));
 
     settings.set<Settings::Core::Internal::VBRUpdateInterval>(0);
-    ASSERT_TRUE(pumpUntil([&updates]() { return !updates.empty() && updates.back().front().toInt() == 320; }, 1000ms));
+    ASSERT_TRUE(pumpUntil([&updates] { return !updates.empty() && updates.back().front().toInt() == 320; }, 1000ms));
 
     engine.stopImmediate();
 }
@@ -1887,7 +1887,7 @@ FOOYIN_AUDIOENGINE_SENSITIVE_TEST(AudioEngineTest, PrepareNextTrackInvalidTrackE
 
     harness.engine.prepareNextTrack({}, 77);
 
-    ASSERT_TRUE(pumpUntil([&received]() { return received; }, 1000ms));
+    ASSERT_TRUE(pumpUntil([&received] { return received; }, 1000ms));
     EXPECT_FALSE(signalTrack.isValid());
     EXPECT_FALSE(ready);
     EXPECT_EQ(requestId, 77U);
@@ -1899,19 +1899,19 @@ FOOYIN_AUDIOENGINE_SENSITIVE_TEST(AudioEngineTest, SetVolumeClampsAndPropagatesT
 
     const Track track = harness.createTrack(u"volume-clamp.fyt"_s, 0, 100000);
     harness.engine.loadTrack(makePlaybackItem(track, 1), false);
-    ASSERT_TRUE(pumpUntil([&harness]() { return harness.engine.trackStatus() == Engine::TrackStatus::Loaded; }));
+    ASSERT_TRUE(pumpUntil([&harness] { return harness.engine.trackStatus() == Engine::TrackStatus::Loaded; }));
 
     const int volumeCallsBefore = harness.outputStats->setVolumeCalls.load();
     harness.engine.setVolume(2.0);
     ASSERT_TRUE(pumpUntil(
-        [&harness, volumeCallsBefore]() { return harness.outputStats->setVolumeCalls.load() > volumeCallsBefore; },
+        [&harness, volumeCallsBefore] { return harness.outputStats->setVolumeCalls.load() > volumeCallsBefore; },
         2000ms));
     EXPECT_DOUBLE_EQ(harness.outputStats->volume(), 1.0);
 
     const int volumeCallsMid = harness.outputStats->setVolumeCalls.load();
     harness.engine.setVolume(-1.0);
     ASSERT_TRUE(pumpUntil(
-        [&harness, volumeCallsMid]() { return harness.outputStats->setVolumeCalls.load() > volumeCallsMid; }, 2000ms));
+        [&harness, volumeCallsMid] { return harness.outputStats->setVolumeCalls.load() > volumeCallsMid; }, 2000ms));
     EXPECT_DOUBLE_EQ(harness.outputStats->volume(), 0.0);
 }
 
@@ -1921,20 +1921,20 @@ FOOYIN_AUDIOENGINE_SENSITIVE_TEST(AudioEngineTest, SetAudioOutputResumesPlayback
 
     const Track track = harness.createTrack(u"switch-output.fyt"_s, 0, 100000);
     harness.engine.loadTrack(makePlaybackItem(track, 1), false);
-    ASSERT_TRUE(pumpUntil([&harness]() { return harness.engine.trackStatus() == Engine::TrackStatus::Loaded; }));
+    ASSERT_TRUE(pumpUntil([&harness] { return harness.engine.trackStatus() == Engine::TrackStatus::Loaded; }));
     ASSERT_EQ(harness.outputStats->initCalls.load(), 1);
 
     harness.engine.play();
-    ASSERT_TRUE(pumpUntil([&harness]() { return harness.engine.playbackState() == Engine::PlaybackState::Playing; }));
-    ASSERT_TRUE(pumpUntil([&harness]() { return harness.outputStats->writeCalls.load() > 0; }, 2000ms));
+    ASSERT_TRUE(pumpUntil([&harness] { return harness.engine.playbackState() == Engine::PlaybackState::Playing; }));
+    ASSERT_TRUE(pumpUntil([&harness] { return harness.outputStats->writeCalls.load() > 0; }, 2000ms));
 
     auto newOutputStats = std::make_shared<OutputStats>();
-    harness.engine.setAudioOutput([stats = newOutputStats]() { return std::make_unique<FakeAudioOutput>(stats); },
+    harness.engine.setAudioOutput([stats = newOutputStats] { return std::make_unique<FakeAudioOutput>(stats); },
                                   QString{});
 
-    ASSERT_TRUE(pumpUntil([&harness]() { return harness.outputStats->uninitCalls.load() >= 1; }, 2000ms));
-    ASSERT_TRUE(pumpUntil([&newOutputStats]() { return newOutputStats->initCalls.load() >= 1; }, 2000ms));
-    EXPECT_TRUE(pumpUntil([&newOutputStats]() { return newOutputStats->writeCalls.load() > 0; }, 2000ms));
+    ASSERT_TRUE(pumpUntil([&harness] { return harness.outputStats->uninitCalls.load() >= 1; }, 2000ms));
+    ASSERT_TRUE(pumpUntil([&newOutputStats] { return newOutputStats->initCalls.load() >= 1; }, 2000ms));
+    EXPECT_TRUE(pumpUntil([&newOutputStats] { return newOutputStats->writeCalls.load() > 0; }, 2000ms));
 }
 
 FOOYIN_AUDIOENGINE_SENSITIVE_TEST(AudioEngineTest, SetOutputDeviceResumesPlaybackAfterReinitialisingOutput)
@@ -1943,21 +1943,21 @@ FOOYIN_AUDIOENGINE_SENSITIVE_TEST(AudioEngineTest, SetOutputDeviceResumesPlaybac
 
     const Track track = harness.createTrack(u"switch-device.fyt"_s, 0, 100000);
     harness.engine.loadTrack(makePlaybackItem(track, 1), false);
-    ASSERT_TRUE(pumpUntil([&harness]() { return harness.engine.trackStatus() == Engine::TrackStatus::Loaded; }));
+    ASSERT_TRUE(pumpUntil([&harness] { return harness.engine.trackStatus() == Engine::TrackStatus::Loaded; }));
     ASSERT_EQ(harness.outputStats->initCalls.load(), 1);
 
     harness.engine.play();
-    ASSERT_TRUE(pumpUntil([&harness]() { return harness.engine.playbackState() == Engine::PlaybackState::Playing; }));
-    ASSERT_TRUE(pumpUntil([&harness]() { return harness.outputStats->writeCalls.load() > 0; }, 2000ms));
+    ASSERT_TRUE(pumpUntil([&harness] { return harness.engine.playbackState() == Engine::PlaybackState::Playing; }));
+    ASSERT_TRUE(pumpUntil([&harness] { return harness.outputStats->writeCalls.load() > 0; }, 2000ms));
     const int writesBeforeSwitch = harness.outputStats->writeCalls.load();
 
     harness.engine.setOutputDevice(u"hw:test"_s);
 
-    ASSERT_TRUE(pumpUntil([&harness]() { return harness.outputStats->uninitCalls.load() >= 1; }, 2000ms));
-    ASSERT_TRUE(pumpUntil([&harness]() { return harness.outputStats->initCalls.load() >= 2; }, 2000ms));
-    ASSERT_TRUE(pumpUntil([&harness]() { return harness.outputStats->device() == u"hw:test"_s; }, 2000ms));
+    ASSERT_TRUE(pumpUntil([&harness] { return harness.outputStats->uninitCalls.load() >= 1; }, 2000ms));
+    ASSERT_TRUE(pumpUntil([&harness] { return harness.outputStats->initCalls.load() >= 2; }, 2000ms));
+    ASSERT_TRUE(pumpUntil([&harness] { return harness.outputStats->device() == u"hw:test"_s; }, 2000ms));
     EXPECT_TRUE(pumpUntil(
-        [&harness, writesBeforeSwitch]() { return harness.outputStats->writeCalls.load() > writesBeforeSwitch; },
+        [&harness, writesBeforeSwitch] { return harness.outputStats->writeCalls.load() > writesBeforeSwitch; },
         2000ms));
 }
 
@@ -1974,16 +1974,16 @@ FOOYIN_AUDIOENGINE_SENSITIVE_TEST(AudioEngineTest, BufferLengthChangeReconfigure
     DspRegistry registry;
     AudioEngine engine{loader, &settings, &registry, visualisationBackend};
 
-    loader->addDecoder(u"FakeDecoder"_s, [decoderStats]() { return std::make_unique<FakeDecoder>(decoderStats); });
-    engine.setAudioOutput([outputStats]() { return std::make_unique<FakeAudioOutput>(outputStats); }, QString{});
+    loader->addDecoder(u"FakeDecoder"_s, [decoderStats] { return std::make_unique<FakeDecoder>(decoderStats); });
+    engine.setAudioOutput([outputStats] { return std::make_unique<FakeAudioOutput>(outputStats); }, QString{});
 
     const Track track = makeTrack(createDummyAudioFile(tempDir, u"buffer-length-reconfigure.fyt"_s), 0, 120000);
     engine.loadTrack(makePlaybackItem(track, 1), false);
-    ASSERT_TRUE(pumpUntil([&engine]() { return engine.trackStatus() == Engine::TrackStatus::Loaded; }));
+    ASSERT_TRUE(pumpUntil([&engine] { return engine.trackStatus() == Engine::TrackStatus::Loaded; }));
 
     engine.play();
-    ASSERT_TRUE(pumpUntil([&engine]() { return engine.playbackState() == Engine::PlaybackState::Playing; }));
-    ASSERT_TRUE(pumpUntil([&engine]() { return engine.position() >= 250; }, 4000ms));
+    ASSERT_TRUE(pumpUntil([&engine] { return engine.playbackState() == Engine::PlaybackState::Playing; }));
+    ASSERT_TRUE(pumpUntil([&engine] { return engine.position() >= 250; }, 4000ms));
 
     const uint64_t positionBefore           = engine.position();
     const int decoderInitCallsBefore        = decoderStats->initCalls.load();
@@ -1996,12 +1996,12 @@ FOOYIN_AUDIOENGINE_SENSITIVE_TEST(AudioEngineTest, BufferLengthChangeReconfigure
     settings.set<Settings::Core::BufferLength>(8000);
 
     ASSERT_TRUE(pumpUntil(
-        [decoderStats, decoderInitCallsBefore]() { return decoderStats->initCalls.load() > decoderInitCallsBefore; },
+        [decoderStats, decoderInitCallsBefore] { return decoderStats->initCalls.load() > decoderInitCallsBefore; },
         4000ms));
     ASSERT_TRUE(pumpUntil(
-        [decoderStats, decoderSeekCallsBefore]() { return decoderStats->seekCalls.load() > decoderSeekCallsBefore; },
+        [decoderStats, decoderSeekCallsBefore] { return decoderStats->seekCalls.load() > decoderSeekCallsBefore; },
         4000ms));
-    ASSERT_TRUE(pumpUntil([&engine, positionBefore]() { return engine.position() > positionBefore; }, 4000ms));
+    ASSERT_TRUE(pumpUntil([&engine, positionBefore] { return engine.position() > positionBefore; }, 4000ms));
 
     EXPECT_EQ(outputStats->initCalls.load(), outputInitCallsBefore);
     EXPECT_EQ(outputStats->uninitCalls.load(), outputUninitCallsBefore);
@@ -2014,13 +2014,13 @@ FOOYIN_AUDIOENGINE_SENSITIVE_TEST(AudioEngineTest, SetDspChainWithFormatChangeRe
 {
     EngineHarness harness{false};
 
-    harness.registry.registerDsp({.id = u"test.dsp.format_shift"_s, .name = u"FormatShift"_s, .factory = []() {
+    harness.registry.registerDsp({.id = u"test.dsp.format_shift"_s, .name = u"FormatShift"_s, .factory = [] {
                                       return std::make_unique<FormatShiftDsp>();
                                   }});
 
     const Track track = harness.createTrack(u"dsp-format-change.fyt"_s, 0, 100000);
     harness.engine.loadTrack(makePlaybackItem(track, 1), false);
-    ASSERT_TRUE(pumpUntil([&harness]() { return harness.engine.trackStatus() == Engine::TrackStatus::Loaded; }));
+    ASSERT_TRUE(pumpUntil([&harness] { return harness.engine.trackStatus() == Engine::TrackStatus::Loaded; }));
     const int initBefore = harness.outputStats->initCalls.load();
 
     Engine::DspDefinition shift;
@@ -2031,7 +2031,7 @@ FOOYIN_AUDIOENGINE_SENSITIVE_TEST(AudioEngineTest, SetDspChainWithFormatChangeRe
     harness.engine.setDspChain(chains);
 
     ASSERT_TRUE(
-        pumpUntil([&harness, initBefore]() { return harness.outputStats->initCalls.load() > initBefore; }, 3000ms));
+        pumpUntil([&harness, initBefore] { return harness.outputStats->initCalls.load() > initBefore; }, 3000ms));
 }
 
 FOOYIN_AUDIOENGINE_SENSITIVE_TEST(AudioEngineTest, FormatChangeReloadDoesNotReusePreparedDecoderPosition)
@@ -2044,11 +2044,11 @@ FOOYIN_AUDIOENGINE_SENSITIVE_TEST(AudioEngineTest, FormatChangeReloadDoesNotReus
     const auto nextItem      = makePlaybackItem(nextTrack, 2);
 
     harness.engine.loadTrack(currentItem, false);
-    ASSERT_TRUE(pumpUntil([&harness]() { return harness.engine.trackStatus() == Engine::TrackStatus::Loaded; }));
+    ASSERT_TRUE(pumpUntil([&harness] { return harness.engine.trackStatus() == Engine::TrackStatus::Loaded; }));
 
     harness.engine.play();
-    ASSERT_TRUE(pumpUntil([&harness]() { return harness.engine.playbackState() == Engine::PlaybackState::Playing; }));
-    ASSERT_TRUE(pumpUntil([&harness]() { return harness.engine.position() > 0; }, 3000ms));
+    ASSERT_TRUE(pumpUntil([&harness] { return harness.engine.playbackState() == Engine::PlaybackState::Playing; }));
+    ASSERT_TRUE(pumpUntil([&harness] { return harness.engine.position() > 0; }, 3000ms));
 
     ASSERT_TRUE(AudioEngineTestAccessor::prepareNextTrackImmediate(harness.engine, nextItem, 1200));
 
@@ -2067,17 +2067,17 @@ FOOYIN_AUDIOENGINE_SENSITIVE_TEST(AudioEngineTest, FormatChangeReloadDoesNotReus
     harness.engine.loadTrack(nextItem, false);
 
     ASSERT_TRUE(pumpUntil(
-        [&harness, outputUninitBefore]() { return harness.outputStats->uninitCalls.load() > outputUninitBefore; },
+        [&harness, outputUninitBefore] { return harness.outputStats->uninitCalls.load() > outputUninitBefore; },
         4000ms));
     ASSERT_TRUE(pumpUntil(
-        [&harness, decoderInitBeforeSwitch]() {
+        [&harness, decoderInitBeforeSwitch] {
             return harness.decoderStats->initCalls.load() > decoderInitBeforeSwitch;
         },
         4000ms));
     ASSERT_TRUE(
-        pumpUntil([&harness]() { return harness.engine.trackStatus() == Engine::TrackStatus::Buffered; }, 4000ms));
+        pumpUntil([&harness] { return harness.engine.trackStatus() == Engine::TrackStatus::Buffered; }, 4000ms));
     ASSERT_TRUE(
-        pumpUntil([&harness]() { return harness.engine.playbackState() == Engine::PlaybackState::Playing; }, 4000ms));
+        pumpUntil([&harness] { return harness.engine.playbackState() == Engine::PlaybackState::Playing; }, 4000ms));
     EXPECT_TRUE(restartedAtBeginning.load(std::memory_order_relaxed));
 }
 
@@ -2092,11 +2092,11 @@ FOOYIN_AUDIOENGINE_SENSITIVE_TEST(AudioEngineTest, FormatMismatchPreparationDisc
     const auto nextItem      = makePlaybackItem(nextTrack, 2);
 
     harness.engine.loadTrack(currentItem, false);
-    ASSERT_TRUE(pumpUntil([&harness]() { return harness.engine.trackStatus() == Engine::TrackStatus::Loaded; }));
+    ASSERT_TRUE(pumpUntil([&harness] { return harness.engine.trackStatus() == Engine::TrackStatus::Loaded; }));
 
     harness.engine.play();
-    ASSERT_TRUE(pumpUntil([&harness]() { return harness.engine.playbackState() == Engine::PlaybackState::Playing; }));
-    ASSERT_TRUE(pumpUntil([&harness]() { return harness.engine.position() > 0; }, 3000ms));
+    ASSERT_TRUE(pumpUntil([&harness] { return harness.engine.playbackState() == Engine::PlaybackState::Playing; }));
+    ASSERT_TRUE(pumpUntil([&harness] { return harness.engine.position() > 0; }, 3000ms));
 
     ASSERT_TRUE(AudioEngineTestAccessor::prepareNextTrackImmediate(harness.engine, nextItem, 1200));
     ASSERT_TRUE(AudioEngineTestAccessor::hasPreparedNext(harness.engine));
@@ -2115,10 +2115,9 @@ FOOYIN_AUDIOENGINE_SENSITIVE_TEST(AudioEngineTest, ExclusiveDecodersRejectOverla
         const auto nextItem      = makePlaybackItem(nextTrack, 2);
 
         harness.engine.loadTrack(makePlaybackItem(currentTrack, 1), false);
-        ASSERT_TRUE(pumpUntil([&harness]() { return harness.engine.trackStatus() == Engine::TrackStatus::Loaded; }));
+        ASSERT_TRUE(pumpUntil([&harness] { return harness.engine.trackStatus() == Engine::TrackStatus::Loaded; }));
         harness.engine.play();
-        ASSERT_TRUE(
-            pumpUntil([&harness]() { return harness.engine.playbackState() == Engine::PlaybackState::Playing; }));
+        ASSERT_TRUE(pumpUntil([&harness] { return harness.engine.playbackState() == Engine::PlaybackState::Playing; }));
 
         EXPECT_FALSE(AudioEngineTestAccessor::prepareNextTrackImmediate(harness.engine, nextItem, 1200));
         EXPECT_STREQ("current-decoder-exclusive",
@@ -2134,10 +2133,9 @@ FOOYIN_AUDIOENGINE_SENSITIVE_TEST(AudioEngineTest, ExclusiveDecodersRejectOverla
         const auto nextItem      = makePlaybackItem(nextTrack, 2);
 
         harness.engine.loadTrack(makePlaybackItem(currentTrack, 1), false);
-        ASSERT_TRUE(pumpUntil([&harness]() { return harness.engine.trackStatus() == Engine::TrackStatus::Loaded; }));
+        ASSERT_TRUE(pumpUntil([&harness] { return harness.engine.trackStatus() == Engine::TrackStatus::Loaded; }));
         harness.engine.play();
-        ASSERT_TRUE(
-            pumpUntil([&harness]() { return harness.engine.playbackState() == Engine::PlaybackState::Playing; }));
+        ASSERT_TRUE(pumpUntil([&harness] { return harness.engine.playbackState() == Engine::PlaybackState::Playing; }));
 
         ASSERT_TRUE(AudioEngineTestAccessor::prepareNextTrackImmediate(harness.engine, nextItem, 1200));
         EXPECT_STREQ("target-decoder-exclusive",
@@ -2179,14 +2177,14 @@ FOOYIN_AUDIOENGINE_SENSITIVE_TEST(AudioEngineTest, LevelFramesAreDispatchedAtPre
     AudioEngineTestAccessor::deliverLevelFrame(harness.engine, expectedFrame);
 
     EXPECT_FALSE(pumpUntil(
-        [&mutex, &receivedFrame]() {
+        [&mutex, &receivedFrame] {
             const std::scoped_lock lock{mutex};
             return receivedFrame.has_value();
         },
         40ms));
 
     ASSERT_TRUE(pumpUntil(
-        [&mutex, &receivedFrame]() {
+        [&mutex, &receivedFrame] {
             const std::scoped_lock lock{mutex};
             return receivedFrame.has_value();
         },
@@ -2231,7 +2229,7 @@ FOOYIN_AUDIOENGINE_SENSITIVE_TEST(AudioEngineTest, LevelFrameDispatchDropsStaleD
     AudioEngineTestAccessor::deliverLevelFrame(harness.engine, latestFrame);
 
     ASSERT_TRUE(pumpUntil(
-        [&mutex, &receivedCount]() {
+        [&mutex, &receivedCount] {
             const std::scoped_lock lock{mutex};
             return receivedCount > 0;
         },
@@ -2271,13 +2269,13 @@ FOOYIN_AUDIOENGINE_SENSITIVE_TEST(AudioEngineTest, AudioEngineDispatchesPcmFrame
     AudioEngineTestAccessor::deliverPcmFrame(harness.engine, expectedFrame);
 
     ASSERT_TRUE(pumpUntil(
-        [&mutex, &receivedFrame]() {
+        [&mutex, &receivedFrame] {
             const std::scoped_lock lock{mutex};
             return receivedFrame.has_value();
         },
         1000ms));
 
-    const PcmFrame frame = [&mutex, &receivedFrame]() {
+    const PcmFrame frame = [&mutex, &receivedFrame] {
         const std::scoped_lock lock{mutex};
         return *receivedFrame;
     }();
@@ -2337,11 +2335,11 @@ FOOYIN_AUDIOENGINE_SENSITIVE_TEST(AudioEngineTest, ManualChangeCrossfadeReanchor
     const Track secondTrack = harness.createTrack(u"manual-crossfade-second.fyt"_s, 0, 120000);
 
     harness.engine.loadTrack(makePlaybackItem(firstTrack, 1), false);
-    ASSERT_TRUE(pumpUntil([&harness]() { return harness.engine.trackStatus() == Engine::TrackStatus::Loaded; }));
+    ASSERT_TRUE(pumpUntil([&harness] { return harness.engine.trackStatus() == Engine::TrackStatus::Loaded; }));
 
     harness.engine.play();
-    ASSERT_TRUE(pumpUntil([&harness]() { return harness.engine.playbackState() == Engine::PlaybackState::Playing; }));
-    ASSERT_TRUE(pumpUntil([&harness]() { return harness.engine.position() > 0; }, 3000ms));
+    ASSERT_TRUE(pumpUntil([&harness] { return harness.engine.playbackState() == Engine::PlaybackState::Playing; }));
+    ASSERT_TRUE(pumpUntil([&harness] { return harness.engine.position() > 0; }, 3000ms));
 
     const uint64_t positionBeforeSwitch = harness.engine.position();
     const int outputUninitBefore        = harness.outputStats->uninitCalls.load();
@@ -2350,17 +2348,16 @@ FOOYIN_AUDIOENGINE_SENSITIVE_TEST(AudioEngineTest, ManualChangeCrossfadeReanchor
     harness.engine.loadTrack(makePlaybackItem(secondTrack, 2), true);
 
     ASSERT_TRUE(pumpUntil(
-        [&harness, decoderInitBefore]() { return harness.decoderStats->initCalls.load() > decoderInitBefore; },
-        4000ms));
+        [&harness, decoderInitBefore] { return harness.decoderStats->initCalls.load() > decoderInitBefore; }, 4000ms));
     ASSERT_TRUE(
-        pumpUntil([&harness]() { return harness.engine.trackStatus() == Engine::TrackStatus::Buffered; }, 4000ms));
+        pumpUntil([&harness] { return harness.engine.trackStatus() == Engine::TrackStatus::Buffered; }, 4000ms));
     ASSERT_TRUE(
-        pumpUntil([&harness]() { return harness.engine.playbackState() == Engine::PlaybackState::Playing; }, 4000ms));
+        pumpUntil([&harness] { return harness.engine.playbackState() == Engine::PlaybackState::Playing; }, 4000ms));
 
-    ASSERT_TRUE(pumpUntil([&harness]() { return harness.engine.position() <= 300; }, 2000ms));
+    ASSERT_TRUE(pumpUntil([&harness] { return harness.engine.position() <= 300; }, 2000ms));
     const uint64_t resetPosition = harness.engine.position();
     ASSERT_TRUE(
-        pumpUntil([&harness, resetPosition]() { return harness.engine.position() >= (resetPosition + 20); }, 4000ms));
+        pumpUntil([&harness, resetPosition] { return harness.engine.position() >= (resetPosition + 20); }, 4000ms));
 
     EXPECT_GT(positionBeforeSwitch, 0U);
     EXPECT_EQ(harness.outputStats->uninitCalls.load(), outputUninitBefore);
@@ -2374,11 +2371,11 @@ FOOYIN_AUDIOENGINE_SENSITIVE_TEST(AudioEngineTest, ManualChangeCrossfadeToRemote
     const Track remoteTrack = makeRemoteTrack(u"https://example.test/manual-crossfade-remote.fyt"_s, 0);
 
     harness.engine.loadTrack(makePlaybackItem(firstTrack, 1), false);
-    ASSERT_TRUE(pumpUntil([&harness]() { return harness.engine.trackStatus() == Engine::TrackStatus::Loaded; }));
+    ASSERT_TRUE(pumpUntil([&harness] { return harness.engine.trackStatus() == Engine::TrackStatus::Loaded; }));
 
     harness.engine.play();
-    ASSERT_TRUE(pumpUntil([&harness]() { return harness.engine.playbackState() == Engine::PlaybackState::Playing; }));
-    ASSERT_TRUE(pumpUntil([&harness]() { return harness.engine.position() > 0; }, 3000ms));
+    ASSERT_TRUE(pumpUntil([&harness] { return harness.engine.playbackState() == Engine::PlaybackState::Playing; }));
+    ASSERT_TRUE(pumpUntil([&harness] { return harness.engine.position() > 0; }, 3000ms));
 
     const int outputUninitBefore = harness.outputStats->uninitCalls.load();
     const int decoderInitBefore  = harness.decoderStats->initCalls.load();
@@ -2386,12 +2383,11 @@ FOOYIN_AUDIOENGINE_SENSITIVE_TEST(AudioEngineTest, ManualChangeCrossfadeToRemote
     harness.engine.loadTrack(makePlaybackItem(remoteTrack, 2), true);
 
     ASSERT_TRUE(pumpUntil(
-        [&harness, decoderInitBefore]() { return harness.decoderStats->initCalls.load() > decoderInitBefore; },
-        4000ms));
+        [&harness, decoderInitBefore] { return harness.decoderStats->initCalls.load() > decoderInitBefore; }, 4000ms));
     ASSERT_TRUE(
-        pumpUntil([&harness]() { return harness.engine.trackStatus() == Engine::TrackStatus::Buffered; }, 4000ms));
+        pumpUntil([&harness] { return harness.engine.trackStatus() == Engine::TrackStatus::Buffered; }, 4000ms));
     ASSERT_TRUE(
-        pumpUntil([&harness]() { return harness.engine.playbackState() == Engine::PlaybackState::Playing; }, 4000ms));
+        pumpUntil([&harness] { return harness.engine.playbackState() == Engine::PlaybackState::Playing; }, 4000ms));
     EXPECT_TRUE(AudioEngineTestAccessor::currentTrackIsRemote(harness.engine));
     EXPECT_EQ(harness.outputStats->uninitCalls.load(), outputUninitBefore);
 }
@@ -2406,26 +2402,26 @@ FOOYIN_AUDIOENGINE_SENSITIVE_TEST(AudioEngineTest, QueueLedUpcomingChangeDoesNot
     const Track upcomingTrack = harness.createTrack(u"queue-led-upcoming.fyt"_s, 0, 120000);
 
     harness.engine.loadTrack(makePlaybackItem(firstTrack, 1), false);
-    ASSERT_TRUE(pumpUntil([&harness]() { return harness.engine.trackStatus() == Engine::TrackStatus::Loaded; }));
+    ASSERT_TRUE(pumpUntil([&harness] { return harness.engine.trackStatus() == Engine::TrackStatus::Loaded; }));
 
     harness.engine.play();
-    ASSERT_TRUE(pumpUntil([&harness]() { return harness.engine.playbackState() == Engine::PlaybackState::Playing; }));
+    ASSERT_TRUE(pumpUntil([&harness] { return harness.engine.playbackState() == Engine::PlaybackState::Playing; }));
 
     harness.engine.loadTrack(makePlaybackItem(remoteTrack, 2), true);
     harness.engine.setUpcomingTrackCandidate(makePlaybackItem(upcomingTrack, 3));
 
     ASSERT_TRUE(
-        pumpUntil([&harness]() { return AudioEngineTestAccessor::currentTrackItemId(harness.engine) == 2; }, 4000ms));
+        pumpUntil([&harness] { return AudioEngineTestAccessor::currentTrackItemId(harness.engine) == 2; }, 4000ms));
     EXPECT_TRUE(AudioEngineTestAccessor::currentTrackIsRemote(harness.engine));
     ASSERT_TRUE(pumpUntil(
-        [&harness]() { return AudioEngineTestAccessor::playbackPhase(harness.engine) == Playback::Phase::Playing; },
+        [&harness] { return AudioEngineTestAccessor::playbackPhase(harness.engine) == Playback::Phase::Playing; },
         4000ms));
 
     harness.engine.loadTrack(makePlaybackItem(localTrack, 4), true);
     harness.engine.setUpcomingTrackCandidate(makePlaybackItem(upcomingTrack, 5));
 
     ASSERT_TRUE(
-        pumpUntil([&harness]() { return AudioEngineTestAccessor::currentTrackItemId(harness.engine) == 4; }, 4000ms));
+        pumpUntil([&harness] { return AudioEngineTestAccessor::currentTrackItemId(harness.engine) == 4; }, 4000ms));
     EXPECT_FALSE(AudioEngineTestAccessor::currentTrackIsRemote(harness.engine));
 }
 
@@ -2436,12 +2432,12 @@ FOOYIN_AUDIOENGINE_SENSITIVE_TEST(AudioEngineTest, NonCueTracksDoNotForceEndAtMe
     static constexpr uint64_t trackDurationMs = 200;
     const Track track = harness.createTrack(u"non-cue-duration-boundary.fyt"_s, 0, trackDurationMs);
     harness.engine.loadTrack(makePlaybackItem(track, 1), false);
-    ASSERT_TRUE(pumpUntil([&harness]() { return harness.engine.trackStatus() == Engine::TrackStatus::Loaded; }));
+    ASSERT_TRUE(pumpUntil([&harness] { return harness.engine.trackStatus() == Engine::TrackStatus::Loaded; }));
 
     harness.engine.play();
-    ASSERT_TRUE(pumpUntil([&harness]() { return harness.engine.playbackState() == Engine::PlaybackState::Playing; }));
+    ASSERT_TRUE(pumpUntil([&harness] { return harness.engine.playbackState() == Engine::PlaybackState::Playing; }));
 
-    ASSERT_TRUE(pumpUntil([&harness]() { return harness.engine.position() > trackDurationMs + 600; }, 3000ms));
+    ASSERT_TRUE(pumpUntil([&harness] { return harness.engine.position() > trackDurationMs + 600; }, 3000ms));
     EXPECT_NE(harness.engine.trackStatus(), Engine::TrackStatus::End);
 }
 
@@ -2468,7 +2464,7 @@ FOOYIN_AUDIOENGINE_SENSITIVE_TEST(AudioEngineTest, BoundedSegmentWithoutUpcoming
         const auto stream = AudioEngineTestAccessor::activeStream(harness.engine);
         ASSERT_TRUE(stream);
         harness.engine.play();
-        ASSERT_TRUE(pumpUntil([&harness]() { return harness.engine.trackStatus() == Engine::TrackStatus::End; }));
+        ASSERT_TRUE(pumpUntil([&harness] { return harness.engine.trackStatus() == Engine::TrackStatus::End; }));
 
         EXPECT_EQ(stream->positionMs(), track.duration());
         EXPECT_GT(stream->bufferedDurationMs(), 0);
@@ -2517,8 +2513,7 @@ FOOYIN_AUDIOENGINE_SENSITIVE_TEST(AudioEngineTest, NonContiguousSameFileTransiti
         harness.engine.setUpcomingTrackCandidate(targetItem);
         harness.engine.play();
 
-        ASSERT_TRUE(
-            pumpUntil([&harness]() { return AudioEngineTestAccessor::currentTrackItemId(harness.engine) == 2; }));
+        ASSERT_TRUE(pumpUntil([&harness] { return AudioEngineTestAccessor::currentTrackItemId(harness.engine) == 2; }));
         EXPECT_EQ(outgoingStream->positionMs(), current.duration());
         EXPECT_GT(outgoingStream->bufferedDurationMs(), 0);
         const auto targetStream = AudioEngineTestAccessor::activeStream(harness.engine);
@@ -2578,14 +2573,14 @@ FOOYIN_AUDIOENGINE_SENSITIVE_TEST(AudioEngineTest, CuePlaylistRepeatRestartsSame
     const auto firstItem = makePlaybackItem(firstSegment, 6);
 
     harness.engine.loadTrack(lastItem, false);
-    ASSERT_TRUE(pumpUntil([&harness]() { return harness.engine.trackStatus() == Engine::TrackStatus::Loaded; }));
+    ASSERT_TRUE(pumpUntil([&harness] { return harness.engine.trackStatus() == Engine::TrackStatus::Loaded; }));
 
     harness.engine.setUpcomingTrackCandidate(firstItem);
     harness.engine.play();
-    ASSERT_TRUE(pumpUntil([&harness]() { return harness.engine.playbackState() == Engine::PlaybackState::Playing; }));
+    ASSERT_TRUE(pumpUntil([&harness] { return harness.engine.playbackState() == Engine::PlaybackState::Playing; }));
 
     ASSERT_TRUE(pumpUntil(
-        [&harness, &firstItem]() {
+        [&harness, &firstItem] {
             return AudioEngineTestAccessor::currentTrackItemId(harness.engine) == firstItem.itemId;
         },
         3000ms));
@@ -2605,11 +2600,11 @@ FOOYIN_AUDIOENGINE_SENSITIVE_TEST(AudioEngineTest, FiniteRepeatOccurrenceUsesPre
     const auto repeatItem  = makePlaybackItem(track, 2);
 
     harness.engine.loadTrack(currentItem, false);
-    ASSERT_TRUE(pumpUntil([&harness]() { return harness.engine.trackStatus() == Engine::TrackStatus::Loaded; }));
+    ASSERT_TRUE(pumpUntil([&harness] { return harness.engine.trackStatus() == Engine::TrackStatus::Loaded; }));
 
     harness.engine.play();
-    ASSERT_TRUE(pumpUntil([&harness]() { return harness.engine.playbackState() == Engine::PlaybackState::Playing; }));
-    ASSERT_TRUE(pumpUntil([&harness]() { return harness.engine.position() > 0; }, 3000ms));
+    ASSERT_TRUE(pumpUntil([&harness] { return harness.engine.playbackState() == Engine::PlaybackState::Playing; }));
+    ASSERT_TRUE(pumpUntil([&harness] { return harness.engine.position() > 0; }, 3000ms));
 
     ASSERT_TRUE(AudioEngineTestAccessor::prepareNextTrackImmediate(harness.engine, repeatItem, 1200));
 
@@ -2649,10 +2644,9 @@ FOOYIN_AUDIOENGINE_SENSITIVE_TEST(AudioEngineTest, PreparedTransitionsReleasePre
         const auto nextItem    = makePlaybackItem(harness.createTrack(u"release-next.fyt"_s, 0, 2000), 2);
 
         harness.engine.loadTrack(currentItem, false);
-        ASSERT_TRUE(pumpUntil([&harness]() { return harness.engine.trackStatus() == Engine::TrackStatus::Loaded; }));
+        ASSERT_TRUE(pumpUntil([&harness] { return harness.engine.trackStatus() == Engine::TrackStatus::Loaded; }));
         harness.engine.play();
-        ASSERT_TRUE(
-            pumpUntil([&harness]() { return harness.engine.playbackState() == Engine::PlaybackState::Playing; }));
+        ASSERT_TRUE(pumpUntil([&harness] { return harness.engine.playbackState() == Engine::PlaybackState::Playing; }));
 
         const std::weak_ptr previousStream = AudioEngineTestAccessor::activeStream(harness.engine);
         ASSERT_FALSE(previousStream.expired());
@@ -2665,7 +2659,7 @@ FOOYIN_AUDIOENGINE_SENSITIVE_TEST(AudioEngineTest, PreparedTransitionsReleasePre
 
         if(late) {
             AudioEngineTestAccessor::stopActiveStream(harness.engine);
-            ASSERT_TRUE(pumpUntil([&previousStream]() {
+            ASSERT_TRUE(pumpUntil([&previousStream] {
                 const auto stream = previousStream.lock();
                 return stream && stream->state() == AudioStream::State::Stopped;
             }));
@@ -2689,11 +2683,11 @@ FOOYIN_AUDIOENGINE_SENSITIVE_TEST(AudioEngineTest, PreparedTransitionsReleasePre
         }
         harness.outputStats->freeFrames.store(256, std::memory_order_relaxed);
 
-        ASSERT_TRUE(pumpUntil([&previousStream]() {
+        ASSERT_TRUE(pumpUntil([&previousStream] {
             const auto stream = previousStream.lock();
             return !stream || stream->state() == AudioStream::State::Stopped;
         }));
-        EXPECT_TRUE(pumpUntil([&previousStream]() { return previousStream.expired(); }))
+        EXPECT_TRUE(pumpUntil([&previousStream] { return previousStream.expired(); }))
             << "The outgoing stream is still owned after playback has finished";
     }
 }

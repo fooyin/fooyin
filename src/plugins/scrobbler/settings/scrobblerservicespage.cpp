@@ -270,9 +270,9 @@ void ScrobblerServicesPageWidget::addService(ScrobblerService* service)
 
     if(isCustom) {
         auto* editBtn = new QPushButton(tr("Edit"), this);
-        QObject::connect(editBtn, &QPushButton::clicked, this, [this, service]() { editCustomService(service); });
+        QObject::connect(editBtn, &QPushButton::clicked, this, [this, service] { editCustomService(service); });
         auto* deleteBtn = new QPushButton(tr("Delete"), this);
-        QObject::connect(deleteBtn, &QPushButton::clicked, this, [this, service]() { deleteCustomService(service); });
+        QObject::connect(deleteBtn, &QPushButton::clicked, this, [this, service] { deleteCustomService(service); });
 
         layout->addWidget(editBtn, 0, 2, Qt::AlignRight);
         layout->addWidget(deleteBtn, 1, 2, Qt::AlignRight);
@@ -283,7 +283,7 @@ void ScrobblerServicesPageWidget::addService(ScrobblerService* service)
         layout->addWidget(context.statusLabel, 0, 0, 1, 2);
 
         context.loginBtn = new QPushButton(this);
-        QObject::connect(context.loginBtn, &QPushButton::clicked, this, [this, service]() { toggleLogin(service); });
+        QObject::connect(context.loginBtn, &QPushButton::clicked, this, [this, service] { toggleLogin(service); });
 
         layout->addWidget(context.loginBtn, 0, 3, Qt::AlignRight);
     }
@@ -348,7 +348,7 @@ void ScrobblerServicesPageWidget::addCustomService()
     auto* dialog = new CustomServiceDialog(m_scrobbler, this);
     dialog->setAttribute(Qt::WA_DeleteOnClose);
 
-    QObject::connect(dialog, &QDialog::accepted, this, [this, dialog]() {
+    QObject::connect(dialog, &QDialog::accepted, this, [this, dialog] {
         const auto details = dialog->serviceDetails();
         if(auto* service = m_scrobbler->addCustomService(details)) {
             addService(service);
@@ -363,7 +363,7 @@ void ScrobblerServicesPageWidget::editCustomService(ScrobblerService* service)
     auto* dialog = new CustomServiceDialog(service, m_scrobbler, this);
     dialog->setAttribute(Qt::WA_DeleteOnClose);
 
-    QObject::connect(dialog, &QDialog::accepted, this, [this, service, dialog]() {
+    QObject::connect(dialog, &QDialog::accepted, this, [this, service, dialog] {
         const auto details = dialog->serviceDetails();
         service->updateDetails(details);
         service->saveSession();

@@ -145,7 +145,7 @@ protected:
         auto* reply = new FakeNetworkReply{request, operation, m_finishRepliesOnAbort};
         lastReply   = reply;
         if(onRequest) {
-            QMetaObject::invokeMethod(reply, [reply, respond = onRequest]() { respond(reply); }, Qt::QueuedConnection);
+            QMetaObject::invokeMethod(reply, [reply, respond = onRequest] { respond(reply); }, Qt::QueuedConnection);
         }
         return reply;
     }

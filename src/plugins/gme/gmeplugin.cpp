@@ -45,10 +45,10 @@ InputCreator GmePlugin::inputCreator() const
 {
     InputCreator creator;
     creator.priority = 100;
-    creator.decoder  = []() {
+    creator.decoder  = [] {
         return std::make_unique<GmeDecoder>();
     };
-    creator.reader = []() {
+    creator.reader = [] {
         return std::make_unique<GmeReader>();
     };
     return creator;

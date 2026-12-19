@@ -206,15 +206,14 @@ SeekContainer::SeekContainer(PlayerController* playerController, QWidget* parent
                      [this](const Track& track) { p->trackChanged(track); });
     QObject::connect(p->m_playerController, &PlayerController::currentTrackUpdated, this,
                      [this](const Track& track) { p->trackUpdated(track); });
-    QObject::connect(p->m_playerController, &PlayerController::currentTrackSeekableChanged, this, [this]() {
+    QObject::connect(p->m_playerController, &PlayerController::currentTrackSeekableChanged, this, [this] {
         p->updateLabels(p->m_playerController->currentPosition());
         p->updateLabelWidths();
     });
     QObject::connect(p->m_playerController, &PlayerController::positionChanged, this,
                      [this](uint64_t pos) { p->updateLabels(pos); });
 
-    QObject::connect(this, &SeekContainer::totalClicked, this,
-                     [this]() { setShowRemainingTime(!showRemainingTime()); });
+    QObject::connect(this, &SeekContainer::totalClicked, this, [this] { setShowRemainingTime(!showRemainingTime()); });
 }
 
 SeekContainer::~SeekContainer() = default;

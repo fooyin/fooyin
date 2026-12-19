@@ -151,7 +151,7 @@ protected:
             for(const auto& function : definitions)
                 m_registry.registerFunction(function);
         }
-        m_registry.registerVariable(makeScriptVariableDescriptor<[]() {
+        m_registry.registerVariable(makeScriptVariableDescriptor<[] {
             return uR"(\<b>provider</b>\)"_s;
         }>(VariableKind::Generic, u"ESCAPETEST"_s));
         m_registry.finalise();
@@ -1838,17 +1838,17 @@ TEST_F(ScriptParserTest, QueryAndLiteralCachesStaySeparate)
 TEST(ScriptRegistryTest, AliasCollisionsRejectTheWholeRegistration)
 {
     ScriptRegistry registry;
-    const auto variable = makeScriptVariableDescriptor<[]() {
+    const auto variable = makeScriptVariableDescriptor<[] {
         return u"plugin"_s;
     }>(VariableKind::Generic, u"plugin_title"_s, {}, {}, {u"plugin_alias"_s, u"TRACKNUMBER"_s});
 
     EXPECT_FALSE(registry.registerVariable(variable));
     EXPECT_FALSE(registry.isVariable(u"plugin_title"_s));
     EXPECT_FALSE(registry.isVariable(u"plugin_alias"_s));
-    EXPECT_FALSE(registry.registerVariable(makeScriptVariableDescriptor<[]() {
+    EXPECT_FALSE(registry.registerVariable(makeScriptVariableDescriptor<[] {
         return u"plugin"_s;
     }>(VariableKind::Generic, u"plugin_title"_s, {}, {}, {u"same"_s, u"SAME"_s})));
-    EXPECT_FALSE(registry.registerVariable(makeScriptVariableDescriptor<[]() {
+    EXPECT_FALSE(registry.registerVariable(makeScriptVariableDescriptor<[] {
         return u"plugin"_s;
     }>(VariableKind::Generic, u"plugin_title"_s, {}, {}, {QString{}})));
 
@@ -1879,7 +1879,7 @@ TEST(ScriptRegistryTest, BindingWaitsForFinalisation)
 TEST(ScriptRegistryTest, RejectsDuplicateReservedAndLateDefinitions)
 {
     ScriptRegistry registry;
-    const auto resolver = makeScriptVariableInvoker<[]() {
+    const auto resolver = makeScriptVariableInvoker<[] {
         return u"plugin"_s;
     }>();
 

@@ -170,7 +170,7 @@ void LayoutMenu::refreshLayouts()
         layoutCmd->setCategories({tr("Layout"), tr("Switch")});
         m_layoutActionGroup->addAction(layoutCmd->action());
 
-        QObject::connect(layoutAction, &QAction::triggered, this, [this, name]() {
+        QObject::connect(layoutAction, &QAction::triggered, this, [this, name] {
             if(name == m_layoutProvider->currentLayout().name()) {
                 return;
             }

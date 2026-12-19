@@ -92,7 +92,7 @@ WidgetPalette::WidgetPalette(WidgetProvider* provider, SettingsManager* settings
 
     QObject::connect(m_search, &QLineEdit::textChanged, this, &WidgetPalette::refresh);
     QObject::connect(m_search, &QLineEdit::returnPressed, m_entries,
-                     [this]() { m_entries->setFocus(Qt::OtherFocusReason); });
+                     [this] { m_entries->setFocus(Qt::OtherFocusReason); });
     QObject::connect(m_entries, &PaletteTree::widgetDragRequested, this, &WidgetPalette::widgetDragRequested);
 }
 

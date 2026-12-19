@@ -102,7 +102,7 @@ LibrarySortingPageWidget::LibrarySortingPageWidget(SortingRegistry* sortingRegis
                      &LibrarySortingPageWidget::updateButtonState);
     QObject::connect(m_model, &QAbstractItemModel::modelReset, this, &LibrarySortingPageWidget::updateButtonState);
 
-    QObject::connect(m_openEditor, &QToolButton::clicked, this, [this]() {
+    QObject::connect(m_openEditor, &QToolButton::clicked, this, [this] {
         const auto selection = m_sortList->selectionModel()->selectedIndexes();
         if(selection.size() != 1 || selection.front().column() != 3) {
             return;

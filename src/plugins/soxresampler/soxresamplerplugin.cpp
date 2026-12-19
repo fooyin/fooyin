@@ -26,7 +26,7 @@ namespace Fooyin::Soxr {
 std::vector<DspNode::Entry> SoxResamplerPlugin::dspCreators() const
 {
     auto dsp = std::make_unique<SoxResamplerDSP>();
-    return {{.id = dsp->id(), .name = QStringLiteral("Resampler (SoX)"), .factory = []() {
+    return {{.id = dsp->id(), .name = QStringLiteral("Resampler (SoX)"), .factory = [] {
                  return std::make_unique<SoxResamplerDSP>();
              }}};
 }

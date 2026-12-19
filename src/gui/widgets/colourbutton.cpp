@@ -192,7 +192,7 @@ ColourButton::ColourButton(const QString& text, const QColor& colour, bool check
         }
     });
 
-    QObject::connect(p->m_swatch, &QAbstractButton::clicked, this, [this]() {
+    QObject::connect(p->m_swatch, &QAbstractButton::clicked, this, [this] {
         const QPointer guard{this};
         Q_EMIT clicked();
         if(guard) {

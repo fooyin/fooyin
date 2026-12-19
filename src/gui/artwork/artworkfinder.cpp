@@ -211,9 +211,9 @@ void ArtworkFinder::onSearchResults(const SearchResults& results)
                              onDownloadProgress(url, bytesReceived, bytesTotal);
                          });
         QObject::connect(reply, &QNetworkReply::errorOccurred, this,
-                         [this, url = result.imageUrl]() { Q_EMIT coverLoadError(url); });
+                         [this, url = result.imageUrl] { Q_EMIT coverLoadError(url); });
         QObject::connect(reply, &QNetworkReply::finished, this,
-                         [this, reply, url = result.imageUrl]() { onImageResult(url, reply); });
+                         [this, reply, url = result.imageUrl] { onImageResult(url, reply); });
     }
 
     finishOrStartNextSource();

@@ -144,18 +144,18 @@ LibraryTreeGroupEditorWidget::LibraryTreeGroupEditorWidget(LibraryTreeGroupRegis
     QObject::connect(m_groupList->selectionModel(), &QItemSelectionModel::selectionChanged, this,
                      &LibraryTreeGroupEditorWidget::updateButtonState);
     QObject::connect(m_model, &QAbstractItemModel::dataChanged, this, &LibraryTreeGroupEditorWidget::updateButtonState);
-    QObject::connect(m_model, &QAbstractItemModel::modelReset, this, [this]() {
+    QObject::connect(m_model, &QAbstractItemModel::modelReset, this, [this] {
         if(m_model->rowCount({}) > 0) {
             m_groupList->setCurrentIndex(m_model->index(0, 2, {}));
         }
         loadCurrentGroup();
     });
     QObject::connect(m_name, &QLineEdit::textEdited, this, [this](const QString& text) { setField(2, text); });
-    QObject::connect(m_grouping, &QPlainTextEdit::textChanged, this, [this]() { setField(3, m_grouping->text()); });
-    QObject::connect(m_display, &QPlainTextEdit::textChanged, this, [this]() { setField(4, m_display->text()); });
-    QObject::connect(m_sort, &QPlainTextEdit::textChanged, this, [this]() { setField(5, m_sort->text()); });
+    QObject::connect(m_grouping, &QPlainTextEdit::textChanged, this, [this] { setField(3, m_grouping->text()); });
+    QObject::connect(m_display, &QPlainTextEdit::textChanged, this, [this] { setField(4, m_display->text()); });
+    QObject::connect(m_sort, &QPlainTextEdit::textChanged, this, [this] { setField(5, m_sort->text()); });
 
-    QObject::connect(m_groupList->addRowAction(), &QAction::triggered, this, [this]() {
+    QObject::connect(m_groupList->addRowAction(), &QAction::triggered, this, [this] {
         m_name->setFocus();
         m_name->selectAll();
     });
@@ -272,7 +272,7 @@ LibraryTreeGroupEditorDialog::LibraryTreeGroupEditorDialog(LibraryTreeGroupRegis
                      &LibraryTreeGroupEditorWidget::apply);
     QObject::connect(buttons->button(QDialogButtonBox::StandardButton::Reset), &QPushButton::clicked, editor,
                      &LibraryTreeGroupEditorWidget::reset);
-    QObject::connect(buttons, &QDialogButtonBox::accepted, this, [this, editor]() {
+    QObject::connect(buttons, &QDialogButtonBox::accepted, this, [this, editor] {
         editor->apply();
         accept();
     });

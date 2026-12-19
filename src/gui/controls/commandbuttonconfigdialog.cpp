@@ -79,7 +79,7 @@ CommandButtonConfigDialog::CommandButtonConfigDialog(CommandButton* button, Acti
     QObject::connect(m_chooseIcon, &QPushButton::clicked, this, &CommandButtonConfigDialog::chooseIcon);
     QObject::connect(m_iconPreview, &QAbstractButton::clicked, this, &CommandButtonConfigDialog::chooseIcon);
     QObject::connect(m_target, &QComboBox::currentIndexChanged, this,
-                     [this]() { m_target->setToolTip(m_target->currentData(Qt::ToolTipRole).toString()); });
+                     [this] { m_target->setToolTip(m_target->currentData(Qt::ToolTipRole).toString()); });
 
     m_iconPreview->setIconSize({64, 64});
     m_iconPreview->setFixedSize(92, 92);
@@ -152,7 +152,7 @@ void CommandButtonConfigDialog::chooseCommand()
     m_commandPicker->setAttribute(Qt::WA_DeleteOnClose);
     m_commandPicker->setCommandId(m_commandId);
 
-    QObject::connect(m_commandPicker, &QDialog::accepted, this, [this]() {
+    QObject::connect(m_commandPicker, &QDialog::accepted, this, [this] {
         m_commandId = m_commandPicker->commandId();
         updateCommandDisplay();
         updatePreview();
@@ -182,7 +182,7 @@ void CommandButtonConfigDialog::chooseIcon()
     m_iconPicker->setAttribute(Qt::WA_DeleteOnClose);
     m_iconPicker->setSelection({.themeName = m_iconName, .customPath = m_iconPath});
 
-    QObject::connect(m_iconPicker, &QDialog::accepted, this, [this]() {
+    QObject::connect(m_iconPicker, &QDialog::accepted, this, [this] {
         const IconSelection selection = m_iconPicker->selection();
         m_iconName                    = selection.themeName;
         m_iconPath                    = selection.customPath;

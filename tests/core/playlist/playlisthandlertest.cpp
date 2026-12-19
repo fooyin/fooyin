@@ -91,7 +91,7 @@ struct PlaylistHandlerHarness
 {
     explicit PlaylistHandlerHarness(SettingsManager& settings, QString dbFilePath = {})
         : m_dbFilePath{std::move(dbFilePath)}
-        , dbPool{[this]() {
+        , dbPool{[this] {
             EXPECT_TRUE(dbDir.isValid());
 
             DbConnection::DbParams params;

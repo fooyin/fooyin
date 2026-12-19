@@ -180,7 +180,7 @@ CommandPickerDialog::CommandPickerDialog(ActionManager* actionManager, QWidget* 
     QObject::connect(m_commands, &QAbstractItemView::doubleClicked, this, &CommandPickerDialog::activateCurrent);
     QObject::connect(buttons, &QDialogButtonBox::accepted, this, &QDialog::accept);
     QObject::connect(buttons, &QDialogButtonBox::rejected, this, &QDialog::reject);
-    QObject::connect(m_actionManager, &ActionManager::commandsChanged, this, [this]() {
+    QObject::connect(m_actionManager, &ActionManager::commandsChanged, this, [this] {
         const QString currentId = commandId();
         populate();
         setCommandId(currentId);

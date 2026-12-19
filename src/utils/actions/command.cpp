@@ -398,7 +398,7 @@ void Command::addOverrideAction(QAction* action, const Context& context, bool ch
         p->m_action->initialise(action);
     }
 
-    QObject::connect(action, &QObject::destroyed, this, [this, action]() { p->removeOverrideAction(action); });
+    QObject::connect(action, &QObject::destroyed, this, [this, action] { p->removeOverrideAction(action); });
 
     if(context.empty()) {
         if(auto it = p->m_contextActionMap.find(Constants::Context::Global); it != p->m_contextActionMap.end()) {

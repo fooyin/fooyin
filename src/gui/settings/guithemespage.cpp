@@ -821,8 +821,8 @@ void GuiColoursPageWidget::addColourOption(QGridLayout* layout, const QString& t
     layout->addWidget(colour, row, 0);
 
     m_colourMapping[PaletteKey{.role = role, .group = group}] = colour;
-    QObject::connect(colour, &ColourButton::colourUpdated, this, [this]() { updateDraftState(); });
-    QObject::connect(colour, &ColourButton::toggled, this, [this]() { updateDraftState(); });
+    QObject::connect(colour, &ColourButton::colourUpdated, this, [this] { updateDraftState(); });
+    QObject::connect(colour, &ColourButton::toggled, this, [this] { updateDraftState(); });
 }
 
 void GuiColoursPageWidget::addFontOption(QGridLayout* layout, const QString& title, const QString& className)
@@ -838,7 +838,7 @@ void GuiColoursPageWidget::addFontOption(QGridLayout* layout, const QString& tit
         updateFontOptions();
         updateDraftState();
     });
-    QObject::connect(font, &FontButton::fontUpdated, this, [this, font]() {
+    QObject::connect(font, &FontButton::fontUpdated, this, [this, font] {
         if(font->isChecked()) {
             updateFontOptions();
             updateDraftState();
@@ -1214,17 +1214,17 @@ GuiThemesPage::GuiThemesPage(ThemeRegistry* colourRegistry, SettingsManager* set
     setId(Constants::Page::InterfaceTheme);
     setName(tr("Theme"));
     setCategory({tr("Interface"), tr("Theme")});
-    setWidgetCreator([this]() { return new GuiColoursPageWidget(m_themeRegistry, m_settings, this); });
+    setWidgetCreator([this] { return new GuiColoursPageWidget(m_themeRegistry, m_settings, this); });
 
     auto* editAppearance = new QAction(tr("Edit theme appearance…"), this);
     editAppearance->setStatusTip(tr("Open the Theme Editor for the active appearance"));
     auto* command = actionManager->registerAction(editAppearance, Constants::Actions::EditThemeAppearance);
     command->setCategories({tr("Edit")});
-    QObject::connect(editAppearance, &QAction::triggered, this, [this]() {
+    QObject::connect(editAppearance, &QAction::triggered, this, [this] {
         this->editAppearance(m_settings->value<Settings::Gui::CustomTheme>().value<FyTheme>());
     });
 
-    const auto updateAction = [this, editAppearance]() {
+    const auto updateAction = [this, editAppearance] {
         const auto style    = m_settings->value<Settings::Gui::Style>();
         const auto resolved = style.isEmpty() ? m_settings->value<Settings::Gui::Internal::SystemStyle>() : style;
         editAppearance->setEnabled(resolved.compare("fooyin"_L1, Qt::CaseInsensitive) == 0);
@@ -1232,7 +1232,7 @@ GuiThemesPage::GuiThemesPage(ThemeRegistry* colourRegistry, SettingsManager* set
     m_settings->subscribe<Settings::Gui::Style>(this, updateAction);
     updateAction();
 
-    m_settings->subscribe<Settings::Gui::CustomTheme>(this, [this]() {
+    m_settings->subscribe<Settings::Gui::CustomTheme>(this, [this] {
         if(!m_appearanceEditor || m_applyingAppearance) {
             return;
         }
@@ -1266,7 +1266,7 @@ void GuiThemesPage::editAppearance(const FyTheme& theme)
     m_appearanceEditor->setAttribute(Qt::WA_DeleteOnClose);
     QObject::connect(m_appearanceEditor, &ThemeAppearanceDialog::appearanceApplied, this,
                      &GuiThemesPage::applyAppearance);
-    QObject::connect(m_appearanceEditor, &QDialog::finished, this, [this]() { m_appearanceEditor = nullptr; });
+    QObject::connect(m_appearanceEditor, &QDialog::finished, this, [this] { m_appearanceEditor = nullptr; });
     m_appearanceEditor->show();
 }
 

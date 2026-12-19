@@ -33,10 +33,10 @@ InputCreator RawAudioPlugin::inputCreator() const
 {
     InputCreator creator;
     creator.priority = 100;
-    creator.decoder  = []() {
+    creator.decoder  = [] {
         return std::make_unique<RawAudioDecoder>();
     };
-    creator.reader = []() {
+    creator.reader = [] {
         return std::make_unique<RawAudioReader>();
     };
     return creator;

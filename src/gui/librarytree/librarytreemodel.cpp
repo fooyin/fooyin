@@ -485,10 +485,10 @@ void LibraryTreeModelPrivate::startRichTitleUpdate(ItemKeyMap items)
         m_populatorThread.start();
     }
 
-    QMetaObject::invokeMethod(
-        &m_populator, [worker = &m_populator, items = std::move(items), context = populationContext()]() mutable {
-            worker->updateItems(std::move(items), std::move(context));
-        });
+    QMetaObject::invokeMethod(&m_populator,
+                              [worker = &m_populator, items = std::move(items), context = populationContext()] mutable {
+                                  worker->updateItems(std::move(items), std::move(context));
+                              });
 }
 
 QFont LibraryTreeModelPrivate::libraryTreeFont() const
@@ -1396,7 +1396,7 @@ void LibraryTreeModel::addTracks(const TrackList& tracks)
     p->m_populatorThread.start();
 
     QMetaObject::invokeMethod(&p->m_populator, [worker = &p->m_populator, tracksToAdd = std::move(tracksToAdd),
-                                                grouping = p->m_grouping, context = p->populationContext()]() mutable {
+                                                grouping = p->m_grouping, context = p->populationContext()] mutable {
         worker->run(grouping, tracksToAdd, std::move(context));
     });
 }
@@ -1418,7 +1418,7 @@ void LibraryTreeModel::updateTracks(const TrackList& tracks)
     p->m_populatorThread.start();
 
     QMetaObject::invokeMethod(&p->m_populator, [worker = &p->m_populator, tracksToUpdate = std::move(tracksToUpdate),
-                                                grouping = p->m_grouping, context = p->populationContext()]() mutable {
+                                                grouping = p->m_grouping, context = p->populationContext()] mutable {
         worker->run(grouping, tracksToUpdate, std::move(context));
     });
 
@@ -1477,7 +1477,7 @@ void LibraryTreeModel::reset(const TrackList& tracks)
     p->m_tracksPendingRemoval.clear();
 
     QMetaObject::invokeMethod(&p->m_populator, [worker = &p->m_populator, tracks, grouping = p->m_grouping,
-                                                context = p->populationContext()]() mutable {
+                                                context = p->populationContext()] mutable {
         worker->run(grouping, tracks, std::move(context), LibraryTreePopulator::PopulationMode::Atomic);
     });
 }

@@ -256,17 +256,17 @@ public:
         m_buttonBox->button(QDialogButtonBox::Ok)->setText(dialogText("Start"));
         m_buttonBox->button(QDialogButtonBox::Cancel)->setText(dialogText("Cancel"));
 
-        QObject::connect(m_applyTrack, &QRadioButton::toggled, this, [this]() { refreshControls(); });
-        QObject::connect(m_applyAlbum, &QRadioButton::toggled, this, [this]() { refreshControls(); });
-        QObject::connect(m_setExplicit, &QRadioButton::toggled, this, [this]() { refreshControls(); });
-        QObject::connect(m_clearHeader, &QRadioButton::toggled, this, [this]() { refreshControls(); });
+        QObject::connect(m_applyTrack, &QRadioButton::toggled, this, [this] { refreshControls(); });
+        QObject::connect(m_applyAlbum, &QRadioButton::toggled, this, [this] { refreshControls(); });
+        QObject::connect(m_setExplicit, &QRadioButton::toggled, this, [this] { refreshControls(); });
+        QObject::connect(m_clearHeader, &QRadioButton::toggled, this, [this] { refreshControls(); });
 
-        QObject::connect(m_buttonBox, &QDialogButtonBox::accepted, this, [this]() {
+        QObject::connect(m_buttonBox, &QDialogButtonBox::accepted, this, [this] {
             if(!m_running) {
                 start();
             }
         });
-        QObject::connect(m_buttonBox, &QDialogButtonBox::rejected, this, [this]() {
+        QObject::connect(m_buttonBox, &QDialogButtonBox::rejected, this, [this] {
             if(m_running) {
                 m_cancelled->store(true, std::memory_order_release);
                 m_summary->setText(dialogText("Cancelling after the current file…"));
@@ -276,7 +276,7 @@ public:
             }
         });
 
-        QObject::connect(m_watcher, &QFutureWatcher<OpusHeaderGainBatchResult>::finished, this, [this]() {
+        QObject::connect(m_watcher, &QFutureWatcher<OpusHeaderGainBatchResult>::finished, this, [this] {
             m_running = false;
 
             const auto result = m_watcher->result();
@@ -402,7 +402,7 @@ private:
         const auto cancel             = m_cancelled;
 
         m_watcher->setFuture(
-            QtConcurrent::run([this, tracks, cancel, mode, explicitGain, headerOptions, preserveTimestamps]() {
+            QtConcurrent::run([this, tracks, cancel, mode, explicitGain, headerOptions, preserveTimestamps] {
                 OpusHeaderGainBatchResult result;
 
                 for(size_t i{0}; i < tracks.size(); ++i) {
@@ -412,7 +412,7 @@ private:
                     }
 
                     const Track& track = tracks.at(i);
-                    QMetaObject::invokeMethod(this, [this, i, filepath = track.prettyFilepath()]() {
+                    QMetaObject::invokeMethod(this, [this, i, filepath = track.prettyFilepath()] {
                         m_progress->setValue(static_cast<int>(i));
                         m_currentFile->setText(filepath);
                     });
@@ -433,7 +433,7 @@ private:
                 }
 
                 QMetaObject::invokeMethod(
-                    this, [this]() { m_progress->setValue(m_progress->maximum()); }, Qt::QueuedConnection);
+                    this, [this] { m_progress->setValue(m_progress->maximum()); }, Qt::QueuedConnection);
                 return result;
             }));
     }

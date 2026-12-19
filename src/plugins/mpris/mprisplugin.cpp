@@ -166,7 +166,7 @@ void MprisPlugin::initialise(const CorePluginContext& context)
                                                             u"MPRIS/VolumeCurve"_s);
     m_settings->createSetting<Settings::Mpris::Enabled>(true, u"MPRIS/Enabled"_s);
 
-    QObject::connect(m_playerController, &PlayerController::playModeChanged, this, [this]() {
+    QObject::connect(m_playerController, &PlayerController::playModeChanged, this, [this] {
         notify({{u"LoopStatus"_s, loopStatus()},
                 {u"Shuffle"_s, shuffle()},
                 {u"CanGoNext"_s, canGoNext()},
@@ -196,7 +196,7 @@ void MprisPlugin::initialise(const CorePluginContext& context)
     QObject::connect(m_playerController, &PlayerController::positionMoved, this, [this](uint64_t ms) {
         Q_EMIT Seeked(static_cast<qlonglong>(ms) * static_cast<qlonglong>(Time::UsPerMs));
     });
-    QObject::connect(context.engine, &EngineController::audiblePauseDrainCompleted, this, [this]() {
+    QObject::connect(context.engine, &EngineController::audiblePauseDrainCompleted, this, [this] {
         if(!m_mprisPausePending || m_playerController->playState() != Player::PlayState::Paused) {
             return;
         }
@@ -205,7 +205,7 @@ void MprisPlugin::initialise(const CorePluginContext& context)
         notify(u"PlaybackStatus"_s, playbackStatus());
     });
 
-    const auto updateVolume = [this]() {
+    const auto updateVolume = [this] {
         const double currentVolume = volume();
         notify(u"Volume"_s, currentVolume);
         Q_EMIT volumeChanged(currentVolume);
@@ -214,7 +214,7 @@ void MprisPlugin::initialise(const CorePluginContext& context)
     m_settings->subscribe<Settings::Core::VolumeControlEnabled>(this, updateVolume);
     m_settings->subscribe<Settings::Mpris::VolumeCurve>(this, updateVolume);
 
-    QObject::connect(this, &MprisPlugin::reloadMetadata, this, [this]() { notify(u"Metadata"_s, metadata()); });
+    QObject::connect(this, &MprisPlugin::reloadMetadata, this, [this] { notify(u"Metadata"_s, metadata()); });
 }
 
 void MprisPlugin::initialise(const GuiPluginContext& context)
@@ -227,7 +227,7 @@ void MprisPlugin::initialise(const GuiPluginContext& context)
     new MprisPage(m_settings, this);
 
     QObject::connect(m_windowController, &WindowController::isFullScreenChanged, this,
-                     [this]() { notify(u"Fullscreen"_s, fullscreen()); });
+                     [this] { notify(u"Fullscreen"_s, fullscreen()); });
 
     new MprisRoot(this);
     new MprisPlayer(this);
@@ -633,7 +633,7 @@ void MprisPlugin::loadMetaData(const PlaylistTrack& playlistTrack)
         return;
     }
 
-    const auto loadArtAndReload = [this]() {
+    const auto loadArtAndReload = [this] {
         if(const QString coverPath = currentCoverPath(); !coverPath.isEmpty()) {
             m_currentMetaData[u"mpris:artUrl"_s] = QUrl::fromLocalFile(coverPath).toString();
         }

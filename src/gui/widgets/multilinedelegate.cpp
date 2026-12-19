@@ -32,7 +32,7 @@ QWidget* MultiLineEditDelegate::createEditor(QWidget* parent, const QStyleOption
     editor->setTabChangesFocus(true);
 
     connect(editor, &QPlainTextEdit::textChanged, this,
-            [this, editor, option, index]() { adjustEditorHeight(editor, option, index); });
+            [this, editor, option, index] { adjustEditorHeight(editor, option, index); });
 
     return editor;
 }

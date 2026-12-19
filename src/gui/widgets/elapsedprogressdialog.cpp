@@ -69,7 +69,7 @@ ElapsedProgressDialog::ElapsedProgressDialog(const QString& labelText, const QSt
 
     m_updateTimer->setInterval(1000);
     QObject::connect(m_updateTimer, &QTimer::timeout, this, &ElapsedProgressDialog::updateStatus);
-    QObject::connect(m_cancelButton, &QAbstractButton::clicked, this, [this]() {
+    QObject::connect(m_cancelButton, &QAbstractButton::clicked, this, [this] {
         m_wasCancelled = true;
         m_updateTimer->stop();
         hide();
@@ -88,7 +88,7 @@ void ElapsedProgressDialog::ensureStarted()
         return;
     }
 
-    QTimer::singleShot(m_minDuration, this, [this]() {
+    QTimer::singleShot(m_minDuration, this, [this] {
         if(!m_isFinished && !m_wasCancelled) {
             m_updateTimer->start();
             updateStatus();

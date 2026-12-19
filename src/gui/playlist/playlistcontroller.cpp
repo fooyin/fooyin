@@ -85,7 +85,7 @@ PlaylistController::PlaylistController(Application* app, QObject* parent)
     QObject::connect(m_playerController, &PlayerController::playStateChanged, this,
                      &PlaylistController::playStateChanged);
 
-    m_settings->subscribe<Settings::Gui::PlaylistShowQueueIndexes>(this, [this]() {
+    m_settings->subscribe<Settings::Gui::PlaylistShowQueueIndexes>(this, [this] {
         const auto* playlist = currentPlaylist();
         if(!playlist) {
             return;

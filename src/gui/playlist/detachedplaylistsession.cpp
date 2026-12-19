@@ -91,7 +91,7 @@ void DetachedSearchSession::finalise(PlaylistWidgetSessionHost& host)
 {
     auto* receiver = host.sessionWidget();
     auto* hostPtr  = &host;
-    QMetaObject::invokeMethod(receiver, [hostPtr]() { hostPtr->resetSort(true); }, Qt::QueuedConnection);
+    QMetaObject::invokeMethod(receiver, [hostPtr] { hostPtr->resetSort(true); }, Qt::QueuedConnection);
 }
 
 PlaylistWidget::ModeCapabilities DetachedPlaylistSession::capabilities() const
@@ -177,7 +177,7 @@ void DetachedLibrarySession::setupConnections(PlaylistWidgetSessionHost& host)
 {
     auto* widget  = host.sessionWidget();
     auto* hostPtr = &host;
-    auto refresh  = [this, hostPtr]() {
+    auto refresh  = [this, hostPtr] {
         handleTracksChanged(*hostPtr, {}, false);
     };
 

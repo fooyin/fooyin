@@ -149,7 +149,7 @@ void DiscogsArtwork::handleSearchReply()
 
         const auto& releaseReply = m_requests.emplace(releaseId, network()->get(req)).first->second;
         QObject::connect(releaseReply, &QNetworkReply::finished, this,
-                         [this, releaseId]() { handleReleaseReply(releaseId); });
+                         [this, releaseId] { handleReleaseReply(releaseId); });
     }
 }
 
@@ -220,7 +220,7 @@ void DiscogsArtwork::handleReleaseReply(uint64_t id)
 
             auto* artistReply = network()->get(req);
             QObject::connect(artistReply, &QNetworkReply::finished, this,
-                             [this, artistNames, artistReply]() { handleArtistReply(artistNames, artistReply); });
+                             [this, artistNames, artistReply] { handleArtistReply(artistNames, artistReply); });
         }
         else {
             endSearchIfFinished();

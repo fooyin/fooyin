@@ -52,7 +52,7 @@ void PlaylistUiController::addPlaylistMenu(QMenu* menu) const
             auto* switchPlaylist = new QAction(playlist->name(), playlistMenu);
             const UId id         = playlist->id();
             QObject::connect(switchPlaylist, &QAction::triggered, playlistMenu,
-                             [controller = m_playlistController, id]() { controller->changeCurrentPlaylist(id); });
+                             [controller = m_playlistController, id] { controller->changeCurrentPlaylist(id); });
             playlistMenu->addAction(switchPlaylist);
         }
     }
@@ -64,7 +64,7 @@ void PlaylistUiController::addPlaybackActions(QMenu* menu, const Playlist& playl
 {
     auto* player  = m_playlistController->playerController();
     const auto id = playlist.id();
-    auto* play    = menu->addAction(tr("Play"), this, [this, player, id]() {
+    auto* play    = menu->addAction(tr("Play"), this, [this, player, id] {
         if(auto* target = m_playlistController->playlistHandler()->playlistById(id);
            target && target->trackCount() > 0) {
             target->changeCurrentIndex(0);
@@ -74,7 +74,7 @@ void PlaylistUiController::addPlaybackActions(QMenu* menu, const Playlist& playl
     play->setEnabled(playlist.trackCount() > 0);
 
     if(const auto point = player->playlistResumePoint(id)) {
-        auto* resume = menu->addAction(tr("Resume playback"), player, [player, id]() { player->resumePlaylist(id); });
+        auto* resume = menu->addAction(tr("Resume playback"), player, [player, id] { player->resumePlaylist(id); });
         resume->setEnabled(player->playState() != Player::PlayState::Playing
                            || !point->track.sameOccurrenceAs(player->currentPlaylistTrack()));
         const auto title = point->track.track.effectiveTitle();
@@ -82,8 +82,7 @@ void PlaylistUiController::addPlaybackActions(QMenu* menu, const Playlist& playl
                              ? tr("Resume ‘%1’ at %2").arg(title, Utils::msToString(point->positionMs))
                              : tr("Resume ‘%1’").arg(title);
         resume->setStatusTip(tip);
-        menu->addAction(tr("Clear playback position"), player,
-                        [player, id]() { player->clearPlaylistResumePoint(id); });
+        menu->addAction(tr("Clear playback position"), player, [player, id] { player->clearPlaylistResumePoint(id); });
     }
     menu->addSeparator();
 }

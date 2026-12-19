@@ -1012,7 +1012,7 @@ TEST(AudioMixerTest, IncrementalPerTrackPatchReplacesChangedNodes)
         .hasChanges     = true,
     };
 
-    const bool applied = mixer.applyIncrementalPerTrackPatch(patchPlan, []() {
+    const bool applied = mixer.applyIncrementalPerTrackPatch(patchPlan, [] {
         std::vector<DspNodePtr> replacement;
         replacement.push_back(std::make_unique<GainNode>(u"gain-4"_s, 4.0));
         return replacement;
@@ -1044,7 +1044,7 @@ TEST(AudioMixerTest, IncrementalPerTrackPatchRejectsInvalidRange)
     };
 
     EXPECT_FALSE(mixer.canApplyIncrementalPerTrackPatch(invalidPlan));
-    EXPECT_FALSE(mixer.applyIncrementalPerTrackPatch(invalidPlan, []() { return std::vector<DspNodePtr>{}; }));
+    EXPECT_FALSE(mixer.applyIncrementalPerTrackPatch(invalidPlan, [] { return std::vector<DspNodePtr>{}; }));
 }
 
 TEST(AudioMixerTest, RebuildAllPerTrackDspsClearsPendingPerTrackOutputAfterStreamReset)
@@ -1061,7 +1061,7 @@ TEST(AudioMixerTest, RebuildAllPerTrackDspsClearsPendingPerTrackOutputAfterStrea
 
     stream->applyCommand(AudioStream::Command::ResetForSeek);
 
-    mixer.rebuildAllPerTrackDsps([]() {
+    mixer.rebuildAllPerTrackDsps([] {
         std::vector<DspNodePtr> nodes;
         nodes.push_back(std::make_unique<DuplicateFramesNode>());
         return nodes;
@@ -1092,7 +1092,7 @@ TEST(AudioMixerTest, IncrementalPerTrackPatchClearsPendingPerTrackOutputAfterStr
         .hasChanges     = true,
     };
 
-    ASSERT_TRUE(mixer.applyIncrementalPerTrackPatch(patchPlan, []() {
+    ASSERT_TRUE(mixer.applyIncrementalPerTrackPatch(patchPlan, [] {
         std::vector<DspNodePtr> nodes;
         nodes.push_back(std::make_unique<GainNode>(u"gain-2"_s, 2.0));
         return nodes;

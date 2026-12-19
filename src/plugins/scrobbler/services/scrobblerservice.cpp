@@ -216,9 +216,9 @@ void ScrobblerService::authenticate()
     auto* copyButton = new QPushButton(tr("Copy URL"), message);
     message->addButton(copyButton, QMessageBox::ActionRole);
 
-    QObject::connect(openButton, &QPushButton::clicked, this, [url]() { QDesktopServices::openUrl(url); });
+    QObject::connect(openButton, &QPushButton::clicked, this, [url] { QDesktopServices::openUrl(url); });
     QObject::connect(copyButton, &QPushButton::clicked, this,
-                     [url]() { QApplication::clipboard()->setText(url.toString()); });
+                     [url] { QApplication::clipboard()->setText(url.toString()); });
 
     QObject::connect(this, &ScrobblerService::authenticationFinished, this, [this, message](const bool success) {
         if(success) {

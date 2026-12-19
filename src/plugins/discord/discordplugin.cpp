@@ -149,15 +149,15 @@ void DiscordPlugin::initialise(const CorePluginContext& context)
     m_settings->subscribe<Settings::Discord::TitleField>(m_throttler, &SignalThrottler::throttle);
     m_settings->subscribe<Settings::Discord::ArtistField>(m_throttler, &SignalThrottler::throttle);
     m_settings->subscribe<Settings::Discord::AlbumField>(m_throttler, &SignalThrottler::throttle);
-    m_settings->subscribe<Settings::Discord::ArtworkEnabled>(this, [this]() {
+    m_settings->subscribe<Settings::Discord::ArtworkEnabled>(this, [this] {
         restartArtwork();
         m_throttler->throttle();
     });
-    m_settings->subscribe<Settings::Discord::ArtworkSource>(this, [this]() {
+    m_settings->subscribe<Settings::Discord::ArtworkSource>(this, [this] {
         restartArtwork();
         m_throttler->throttle();
     });
-    m_settings->subscribe<Settings::Discord::ArtworkRetention>(this, [this]() {
+    m_settings->subscribe<Settings::Discord::ArtworkRetention>(this, [this] {
         restartArtwork(true);
         m_throttler->throttle();
     });

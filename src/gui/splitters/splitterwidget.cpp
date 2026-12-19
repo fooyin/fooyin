@@ -132,7 +132,7 @@ protected:
         m_settings->subscribe<Settings::Gui::ShowSplitterHandles>(handle, &SplitterHandle::showHandle);
         m_settings->subscribe<Settings::Gui::LockSplitterHandles>(handle, &SplitterHandle::setHandleLocked);
         m_settings->subscribe<Settings::Gui::SplitterHandleSize>(
-            handle, [this, handle]() { handle->setHandleSize(effectiveHandleSize()); });
+            handle, [this, handle] { handle->setHandleSize(effectiveHandleSize()); });
         m_settings->subscribe<Settings::Gui::LayoutEditing>(handle, [this, handle](const bool enabled) {
             handle->showHandle(enabled || m_settings->value<Settings::Gui::ShowSplitterHandles>());
             handle->setHandleLocked(!enabled && m_settings->value<Settings::Gui::LockSplitterHandles>());
@@ -500,7 +500,7 @@ void SplitterWidget::loadLayoutData(const QJsonObject& layout)
 
 void SplitterWidget::finalise()
 {
-    auto addDummy = [this]() {
+    auto addDummy = [this] {
         auto* dummy = new Dummy(m_settings, this);
         m_widgets.emplace_back(dummy);
         m_splitter->addWidget(dummy);

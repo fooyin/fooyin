@@ -235,7 +235,7 @@ RatingControl::RatingControl(PlayerController* playerController, SettingsManager
     QObject::connect(m_playerController, &PlayerController::currentTrackChanged, this, &RatingControl::updateTrack);
     QObject::connect(m_playerController, &PlayerController::currentTrackUpdated, this, &RatingControl::updateTrack);
     QObject::connect(m_playerController, &PlayerController::playStateChanged, this,
-                     [this]() { updateTrack(m_playerController->currentTrack()); });
+                     [this] { updateTrack(m_playerController->currentTrack()); });
 
     const auto updateToolButtonOptions = [this](int value) {
         const auto options = static_cast<Settings::Gui::ToolButtonOptions>(value);

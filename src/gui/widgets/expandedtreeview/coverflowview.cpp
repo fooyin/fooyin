@@ -57,7 +57,7 @@ void CoverFlowView::doItemLayout()
     m_position     = std::clamp(horizontalScrollBar()->value(), 0, std::max(0, itemCount() - 1));
     m_contentsSize = viewport()->size();
 
-    QMetaObject::invokeMethod(&m_animation, [this]() { updateCurrentIndex(); }, Qt::QueuedConnection);
+    QMetaObject::invokeMethod(&m_animation, [this] { updateCurrentIndex(); }, Qt::QueuedConnection);
 }
 
 void CoverFlowView::drawView(QPainter* painter, const QRegion& /*region*/) const

@@ -58,7 +58,7 @@ public:
 void ProxyActionPrivate::connectToolTipUpdater()
 {
     m_toolTipChangedConnection
-        = QObject::connect(m_self, &ProxyAction::changed, m_self, [this]() { updateToolTipWithShortcut(); });
+        = QObject::connect(m_self, &ProxyAction::changed, m_self, [this] { updateToolTipWithShortcut(); });
 }
 
 void ProxyActionPrivate::updateToolTipWithShortcut()
@@ -148,7 +148,7 @@ void ProxyActionPrivate::actionChanged()
 void ProxyActionPrivate::connectAction()
 {
     if(m_action) {
-        QObject::connect(m_action, &QAction::changed, m_self, [this]() { actionChanged(); });
+        QObject::connect(m_action, &QAction::changed, m_self, [this] { actionChanged(); });
         QObject::connect(m_self, &ProxyAction::triggered, m_action, &QAction::triggered);
         QObject::connect(m_self, &ProxyAction::toggled, m_action, &QAction::setChecked);
     }

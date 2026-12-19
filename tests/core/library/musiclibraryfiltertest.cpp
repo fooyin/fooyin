@@ -48,7 +48,7 @@ LibraryFilter makeFilter(int id, const QString& expression)
 
 bool waitForSignalCount(const QSignalSpy& spy, qsizetype expectedCount)
 {
-    return QTest::qWaitFor([&spy, expectedCount]() { return spy.count() == expectedCount; }, 5000);
+    return QTest::qWaitFor([&spy, expectedCount] { return spy.count() == expectedCount; }, 5000);
 }
 } // namespace
 

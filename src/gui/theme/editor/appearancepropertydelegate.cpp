@@ -109,7 +109,7 @@ QWidget* AppearancePropertyDelegate::createEditor(QWidget* parent, const QStyleO
             number->setSpecialValueText(entry.specialValueText);
 
             QObject::connect(number, &QDoubleSpinBox::valueChanged, self,
-                             [self, editor]() { Q_EMIT self->commitData(editor); });
+                             [self, editor] { Q_EMIT self->commitData(editor); });
 
             number->findChild<QLineEdit*>()->installEventFilter(self);
             editor->input = number;
@@ -151,13 +151,13 @@ QWidget* AppearancePropertyDelegate::createEditor(QWidget* parent, const QStyleO
                 combo->addItem(label, value);
             }
             QObject::connect(combo, &QComboBox::currentIndexChanged, self,
-                             [self, editor]() { Q_EMIT self->commitData(editor); });
+                             [self, editor] { Q_EMIT self->commitData(editor); });
             editor->input = combo;
             break;
         }
         case AppearanceProperty::Type::Boolean: {
             auto* check = new QCheckBox(editor);
-            QObject::connect(check, &QCheckBox::toggled, self, [self, editor]() { Q_EMIT self->commitData(editor); });
+            QObject::connect(check, &QCheckBox::toggled, self, [self, editor] { Q_EMIT self->commitData(editor); });
             editor->input = check;
             break;
         }
@@ -165,7 +165,7 @@ QWidget* AppearancePropertyDelegate::createEditor(QWidget* parent, const QStyleO
         case AppearanceProperty::Type::FontBold: {
             auto* check = new QCheckBox(editor);
             check->setTristate(true);
-            QObject::connect(check, &QCheckBox::clicked, self, [self, editor]() { Q_EMIT self->commitData(editor); });
+            QObject::connect(check, &QCheckBox::clicked, self, [self, editor] { Q_EMIT self->commitData(editor); });
             editor->input = check;
             break;
         }
@@ -181,7 +181,7 @@ QWidget* AppearancePropertyDelegate::createEditor(QWidget* parent, const QStyleO
               .arg(entry.label);
     editor->reset->setToolTip(resetText);
 
-    QObject::connect(editor->reset, &QToolButton::clicked, self, [self, editor]() {
+    QObject::connect(editor->reset, &QToolButton::clicked, self, [self, editor] {
         editor->pendingEdit = PropertyEditor::Edit{.role = AppearancePropertyModel::ResetRole, .value = {}};
         Q_EMIT self->commitData(editor);
         editor->input->setFocus();

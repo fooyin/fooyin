@@ -1278,7 +1278,7 @@ AudioMixer::PerTrackResult AudioMixer::processPerTrackDsps(MixerChannel& channel
         }
     }
 
-    const auto buildResult = [&]() -> PerTrackResult {
+    const auto buildResult = [&] -> PerTrackResult {
         return {.data           = outputData,
                 .frames         = outputFrames,
                 .channels       = outputChannels,

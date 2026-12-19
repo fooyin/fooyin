@@ -60,7 +60,7 @@ DirTree::DirTree(QWidget* parent)
     QObject::connect(this, &QTreeView::expanded, this, &DirTree::resizeView);
     QObject::connect(this, &QTreeView::collapsed, this, &DirTree::resizeView);
     QObject::connect(m_header, &QHeaderView::customContextMenuRequested, this, &DirTree::showHeaderContextMenu);
-    QObject::connect(m_header, &AutoHeaderView::stateRestored, this, [this]() {
+    QObject::connect(m_header, &AutoHeaderView::stateRestored, this, [this] {
         sortByColumn(m_header->sortIndicatorSection(), m_header->sortIndicatorOrder());
         resizeView();
     });

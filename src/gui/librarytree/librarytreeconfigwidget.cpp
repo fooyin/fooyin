@@ -243,7 +243,7 @@ LibraryTreeConfigDialog::LibraryTreeConfigDialog(LibraryTreeWidget* libraryTree,
     QObject::connect(m_overrideRowHeight, &QCheckBox::toggled, m_rowHeight, &QWidget::setEnabled);
     QObject::connect(m_showSummaryNode, &QCheckBox::toggled, m_summaryNodeTitle, &QWidget::setEnabled);
     QObject::connect(m_showControls, &QCheckBox::toggled, m_controlsPosition, &QWidget::setEnabled);
-    QObject::connect(m_manageGroupings, &QPushButton::clicked, this, [this]() {
+    QObject::connect(m_manageGroupings, &QPushButton::clicked, this, [this] {
         auto* dialog = new LibraryTreeGroupEditorDialog(m_groupsRegistry, this);
         dialog->open();
     });

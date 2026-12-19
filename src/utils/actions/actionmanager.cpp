@@ -250,7 +250,7 @@ void ActionManagerPrivate::scheduleContainerUpdate(ActionContainer* actionContai
     const bool needsSchedule = m_scheduledContainerUpdates.empty();
     m_scheduledContainerUpdates.emplace(actionContainer);
     if(needsSchedule) {
-        QMetaObject::invokeMethod(m_self, [this]() { updateContainer(); }, Qt::QueuedConnection);
+        QMetaObject::invokeMethod(m_self, [this] { updateContainer(); }, Qt::QueuedConnection);
     }
 }
 

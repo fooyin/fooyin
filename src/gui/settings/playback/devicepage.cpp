@@ -281,12 +281,12 @@ void DevicePageWidget::showDevicesMenu(const QPoint& pos)
 
     auto* selectAllAction = new QAction(tr("Select all"), menu);
     selectAllAction->setEnabled(m_model->hasDisabledDevices());
-    QObject::connect(selectAllAction, &QAction::triggered, this, [this]() { m_model->setAllEnabled(true); });
+    QObject::connect(selectAllAction, &QAction::triggered, this, [this] { m_model->setAllEnabled(true); });
     menu->addAction(selectAllAction);
 
     auto* selectNoneAction = new QAction(tr("Select none"), menu);
     selectNoneAction->setEnabled(m_model->hasEnabledDevices());
-    QObject::connect(selectNoneAction, &QAction::triggered, this, [this]() { m_model->setAllEnabled(false); });
+    QObject::connect(selectNoneAction, &QAction::triggered, this, [this] { m_model->setAllEnabled(false); });
     menu->addAction(selectNoneAction);
 
     menu->popup(m_devices->viewport()->mapToGlobal(pos));

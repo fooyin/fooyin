@@ -1467,7 +1467,7 @@ PlayerController::PlayerController(SettingsManager* settings, PlaylistHandler* p
     : QObject{parent}
     , p{std::make_unique<PlayerControllerPrivate>(this, settings, playlistHandler)}
 {
-    settings->subscribe<Settings::Core::PlayMode>(this, [this]() {
+    settings->subscribe<Settings::Core::PlayMode>(this, [this] {
         const auto mode = static_cast<Playlist::PlayModes>(p->m_settings->value<Settings::Core::PlayMode>());
         if(std::exchange(p->m_playMode, mode) != mode) {
             p->rematerialisePlaybackSequence(mode);
@@ -1475,12 +1475,12 @@ PlayerController::PlayerController(SettingsManager* settings, PlaylistHandler* p
             p->emitUpcomingTrackChangedIfNeeded();
         }
     });
-    settings->subscribe<Settings::Core::PlaybackQueueMode>(this, [this]() {
+    settings->subscribe<Settings::Core::PlaybackQueueMode>(this, [this] {
         const auto mode = static_cast<PlaybackQueueMode>(p->m_settings->value<Settings::Core::PlaybackQueueMode>());
         p->normalisePlaybackQueueMode(mode);
         Q_EMIT playbackQueueModeChanged(mode);
     });
-    settings->subscribe<Settings::Core::PlaybackQueueHistoryLimit>(this, [this]() { p->prunePlaybackQueueHistory(); });
+    settings->subscribe<Settings::Core::PlaybackQueueHistoryLimit>(this, [this] { p->prunePlaybackQueueHistory(); });
     settings->subscribe<Settings::Core::StopAfterCurrent>(this, [this](bool enabled) {
         p->setStopAfterCurrentArmed(enabled);
         if(enabled) {
@@ -1505,7 +1505,7 @@ PlayerController::PlayerController(SettingsManager* settings, PlaylistHandler* p
             }
         }
     });
-    settings->subscribe<Settings::Core::Shutdown>(this, [this]() {
+    settings->subscribe<Settings::Core::Shutdown>(this, [this] {
         p->saveActiveTrack();
         p->rememberPlaylistTrack();
         p->savePlaylistProgress();
@@ -1522,14 +1522,14 @@ PlayerController::PlayerController(SettingsManager* settings, PlaylistHandler* p
     };
 
     QObject::connect(playlistHandler, &PlaylistHandler::activePlaylistChanged, this,
-                     [this]() { p->emitUpcomingTrackChangedIfNeeded(); });
+                     [this] { p->emitUpcomingTrackChangedIfNeeded(); });
     QObject::connect(playlistHandler, &PlaylistHandler::tracksAdded, this, changeUpcomingTrack);
     QObject::connect(playlistHandler, &PlaylistHandler::tracksPatched, this, changeUpcomingTrack);
     QObject::connect(playlistHandler, &PlaylistHandler::tracksChanged, this, changeUpcomingTrack);
     QObject::connect(playlistHandler, &PlaylistHandler::tracksUpdated, this, changeUpcomingTrack);
     QObject::connect(playlistHandler, &PlaylistHandler::tracksRemoved, this, changeUpcomingTrack);
 
-    QObject::connect(playlistHandler, &PlaylistHandler::activePlaylistDeleted, this, [this]() {
+    QObject::connect(playlistHandler, &PlaylistHandler::activePlaylistDeleted, this, [this] {
         if(p->m_settings->value<Settings::Core::StopIfActivePlaylistDeleted>()) {
             stop();
         }
@@ -1547,7 +1547,7 @@ PlayerController::PlayerController(SettingsManager* settings, PlaylistHandler* p
                      [this](Playlist* playlist) { p->syncPlaylistTrackState(playlist ? playlist->id() : UId{}); });
     QObject::connect(playlistHandler, &PlaylistHandler::tracksRemoved, this,
                      [this](Playlist* playlist) { p->syncPlaylistTrackState(playlist ? playlist->id() : UId{}); });
-    QObject::connect(playlistHandler, &PlaylistHandler::playlistsPopulated, this, [this]() {
+    QObject::connect(playlistHandler, &PlaylistHandler::playlistsPopulated, this, [this] {
         p->restorePlaylistProgress();
         if(!p->isQueueSourceMode() && !p->m_settings->value<Settings::Core::ClearPlaybackQueueOnStartup>()) {
             p->restoreActiveTrack();

@@ -188,7 +188,7 @@ FillValuesDialog::FillValuesDialog(TrackList tracks, SettingsManager* settings, 
 
     QObject::connect(m_buttons, &QDialogButtonBox::accepted, this, &QDialog::accept);
     QObject::connect(m_buttons, &QDialogButtonBox::rejected, this, &QDialog::reject);
-    QObject::connect(m_sourceMode, &QComboBox::currentIndexChanged, this, [this]() {
+    QObject::connect(m_sourceMode, &QComboBox::currentIndexChanged, this, [this] {
         updateSourceScriptState();
         updatePreview();
     });
@@ -394,7 +394,7 @@ QDialog* openFillDialog(const TrackList& tracks, SettingsManager* settings, QWid
     auto* dialog = new FillValuesDialog(tracks, settings, parent);
     dialog->setAttribute(Qt::WA_DeleteOnClose);
 
-    QObject::connect(dialog, &QDialog::accepted, dialog, [dialog, onAccepted = std::move(onAccepted)]() {
+    QObject::connect(dialog, &QDialog::accepted, dialog, [dialog, onAccepted = std::move(onAccepted)] {
         dialog->saveState();
         if(onAccepted) {
             onAccepted(dialog->fillResult());

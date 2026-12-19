@@ -212,7 +212,7 @@ AutoPlaylistDialog::AutoPlaylistDialog(ActionManager* actionManager, MusicLibrar
     QObject::connect(m_saveButton, &QAbstractButton::clicked, this, &AutoPlaylistDialog::saveQuery);
     QObject::connect(m_deleteButton, &QAbstractButton::clicked, this, &AutoPlaylistDialog::deleteQuery);
     QObject::connect(m_resetButton, &QAbstractButton::clicked, this, &AutoPlaylistDialog::resetQueries);
-    QObject::connect(m_formatAction, &QAction::triggered, this, [this]() {
+    QObject::connect(m_formatAction, &QAction::triggered, this, [this] {
         const QString query     = m_queryEdit->text();
         const QString formatted = AutoPlaylistQueryBuilder::formatQuery(query);
         if(formatted != query) {
@@ -226,11 +226,11 @@ AutoPlaylistDialog::AutoPlaylistDialog(ActionManager* actionManager, MusicLibrar
     });
     QObject::connect(m_presetBox, &QComboBox::currentTextChanged, this, &AutoPlaylistDialog::updateButtonState);
     QObject::connect(m_nameEdit, &QLineEdit::textChanged, this, &AutoPlaylistDialog::updateButtonState);
-    QObject::connect(m_queryEdit, &QPlainTextEdit::textChanged, this, [this]() {
+    QObject::connect(m_queryEdit, &QPlainTextEdit::textChanged, this, [this] {
         m_modeLabel->clear();
         updateButtonState();
     });
-    QObject::connect(m_sortQueryEdit, &QLineEdit::textChanged, this, [this]() {
+    QObject::connect(m_sortQueryEdit, &QLineEdit::textChanged, this, [this] {
         m_modeLabel->clear();
         updateButtonState();
     });
@@ -398,7 +398,7 @@ void AutoPlaylistDialog::startTrackCount()
     const auto generation{m_countGeneration};
     const auto options = TrackQueryFilter::defaultSearchOptions();
 
-    Utils::asyncExec([query = m_countQuery, tracks = m_library->libraryTracks(), options]() {
+    Utils::asyncExec([query = m_countQuery, tracks = m_library->libraryTracks(), options] {
         TrackQueryFilter filter{options};
         return filter.filter(query, tracks);
     }).then(this, [this, generation](const TrackList& tracks) {

@@ -668,7 +668,7 @@ bool FilterModel::setRows(const FilterColumnList& columns, const FilterRowList& 
         }
     }
 
-    const auto resetRows = [this, &columns, &rows]() {
+    const auto resetRows = [this, &columns, &rows] {
         beginResetModel();
 
         p->m_columns = columns;

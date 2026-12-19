@@ -65,7 +65,7 @@ FileOpsDeleteDialog::FileOpsDeleteDialog(const TrackList& tracks, SettingsManage
     cancelButton->setFocus(Qt::ActiveWindowFocusReason);
     layout->addWidget(buttons);
 
-    QObject::connect(deleteButton, &QPushButton::clicked, this, [this, dontAsk, settings]() {
+    QObject::connect(deleteButton, &QPushButton::clicked, this, [this, dontAsk, settings] {
         if(dontAsk->isChecked()) {
             settings->fileSet(Settings::ConfirmDelete, false);
         }

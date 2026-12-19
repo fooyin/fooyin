@@ -82,22 +82,22 @@ void TagEditorView::setupActions()
     m_copyCmd->setDefaultShortcut(QKeySequence::Copy);
     m_copyAction->setVisible(selectionModel()->hasSelection());
     QObject::connect(selectionModel(), &QItemSelectionModel::selectionChanged, this,
-                     [this]() { m_copyAction->setVisible(selectionModel()->hasSelection()); });
+                     [this] { m_copyAction->setVisible(selectionModel()->hasSelection()); });
     QObject::connect(m_copyAction, &QAction::triggered, this, &TagEditorView::copySelection);
 
     m_pasteCmd->setDefaultShortcut(QKeySequence::Paste);
     m_pasteAction->setVisible(selectionModel()->hasSelection());
     m_pasteAction->setEnabled(!QApplication::clipboard()->text().isEmpty());
     QObject::connect(selectionModel(), &QItemSelectionModel::selectionChanged, this,
-                     [this]() { m_pasteAction->setVisible(selectionModel()->hasSelection()); });
+                     [this] { m_pasteAction->setVisible(selectionModel()->hasSelection()); });
     QObject::connect(QApplication::clipboard(), &QClipboard::changed, this,
-                     [this]() { m_pasteAction->setEnabled(!QApplication::clipboard()->text().isEmpty()); });
-    QObject::connect(m_pasteAction, &QAction::triggered, this, [this]() { pasteSelection(false); });
+                     [this] { m_pasteAction->setEnabled(!QApplication::clipboard()->text().isEmpty()); });
+    QObject::connect(m_pasteAction, &QAction::triggered, this, [this] { pasteSelection(false); });
 
     m_pasteFields->setShortcut(Qt::CTRL | Qt::SHIFT | Qt::Key_V);
     QObject::connect(QApplication::clipboard(), &QClipboard::changed, this,
-                     [this]() { m_pasteFields->setEnabled(QApplication::clipboard()->text().contains(" : "_L1)); });
-    QObject::connect(m_pasteFields, &QAction::triggered, this, [this]() { pasteSelection(true); });
+                     [this] { m_pasteFields->setEnabled(QApplication::clipboard()->text().contains(" : "_L1)); });
+    QObject::connect(m_pasteFields, &QAction::triggered, this, [this] { pasteSelection(true); });
     m_pasteFields->setEnabled(QApplication::clipboard()->text().contains(" : "_L1));
 }
 
@@ -288,7 +288,7 @@ void TagEditorView::reopenEditor(const QModelIndex& index)
         return;
     }
 
-    QTimer::singleShot(0, this, [this, index]() {
+    QTimer::singleShot(0, this, [this, index] {
         if(state() != EditingState && currentIndex() == index) {
             edit(index);
         }

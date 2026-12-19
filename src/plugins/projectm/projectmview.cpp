@@ -202,7 +202,7 @@ void ProjectMView::shutdown()
 void ProjectMView::selectNextPreset()
 {
     if(isReady()) {
-        queueGLOperation([this]() {
+        queueGLOperation([this] {
             if(isReady()) {
                 leaveIdleForUserSelection();
                 m_projectM->selectNext(true);
@@ -215,7 +215,7 @@ void ProjectMView::selectNextPreset()
 void ProjectMView::selectPreviousPreset()
 {
     if(isReady()) {
-        queueGLOperation([this]() {
+        queueGLOperation([this] {
             if(isReady()) {
                 leaveIdleForUserSelection();
                 m_projectM->selectPrevious(true);
@@ -228,7 +228,7 @@ void ProjectMView::selectPreviousPreset()
 void ProjectMView::selectRandomPreset()
 {
     if(isReady()) {
-        queueGLOperation([this]() {
+        queueGLOperation([this] {
             if(isReady()) {
                 leaveIdleForUserSelection();
                 m_projectM->selectRandom(true);
@@ -240,7 +240,7 @@ void ProjectMView::selectRandomPreset()
 void ProjectMView::selectPreset(int index)
 {
     if(isReady() && index >= 0) {
-        queueGLOperation([this, index]() {
+        queueGLOperation([this, index] {
             if(isReady() && index >= 0 && index < m_projectM->playlistSize()) {
                 leaveIdleForUserSelection();
                 m_projectM->selectPreset(index, true);
@@ -253,7 +253,7 @@ void ProjectMView::selectPreset(const QString& path)
 {
     m_pendingPresetPath = path;
     if(isReady()) {
-        queueGLOperation([this, path]() {
+        queueGLOperation([this, path] {
             if(isReady()) {
                 leaveIdleForUserSelection();
                 m_projectM->selectPreset(path, true);
@@ -270,7 +270,7 @@ void ProjectMView::setPlaylistPresetPaths(const QStringList& presetPaths)
     }
 
     if(isReady()) {
-        queueGLOperation([this, normalised]() {
+        queueGLOperation([this, normalised] {
             if(isReady()) {
                 m_projectM->setPlaylistPresetPaths(normalised);
                 m_projectM->setShuffle(m_shuffle);
@@ -286,7 +286,7 @@ void ProjectMView::setPlaybackIdle(bool idle)
     }
 
     if(isReady()) {
-        queueGLOperation([this]() { applyIdleState(); });
+        queueGLOperation([this] { applyIdleState(); });
     }
 }
 
@@ -294,7 +294,7 @@ void ProjectMView::setPresetLocked(bool locked)
 {
     m_presetLocked = locked;
     if(isReady()) {
-        queueGLOperation([this]() { applyIdleState(); });
+        queueGLOperation([this] { applyIdleState(); });
     }
 }
 
@@ -302,7 +302,7 @@ void ProjectMView::setShuffle(bool shuffle)
 {
     m_shuffle = shuffle;
     if(isReady()) {
-        queueGLOperation([this, shuffle]() {
+        queueGLOperation([this, shuffle] {
             if(isReady()) {
                 m_projectM->setShuffle(shuffle);
             }
@@ -322,7 +322,7 @@ void ProjectMView::applySettings(const ProjectMSettings& settings)
     }
 
     if(isReady()) {
-        queueGLOperation([this, settings]() {
+        queueGLOperation([this, settings] {
             if(isReady()) {
                 m_projectM->applySettings(settings);
             }

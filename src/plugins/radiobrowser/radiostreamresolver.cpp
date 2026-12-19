@@ -164,12 +164,12 @@ void RadioStreamResolver::fetchStreamInfo(int requestId, const QUrl& url, bool f
     const QPointer<QNetworkReply> guardedReply{reply};
 
     QObject::connect(reply, &QNetworkReply::metaDataChanged, this,
-                     [this, requestId, guardedReply]() { handleMetadataChanged(requestId, guardedReply); });
+                     [this, requestId, guardedReply] { handleMetadataChanged(requestId, guardedReply); });
     QObject::connect(reply, &QNetworkReply::readyRead, this,
-                     [this, requestId, guardedReply]() { handleReadyRead(requestId, guardedReply); });
-    QObject::connect(reply, &QNetworkReply::redirected, reply, [reply]() { Q_EMIT reply->redirectAllowed(); });
+                     [this, requestId, guardedReply] { handleReadyRead(requestId, guardedReply); });
+    QObject::connect(reply, &QNetworkReply::redirected, reply, [reply] { Q_EMIT reply->redirectAllowed(); });
     QObject::connect(reply, &QNetworkReply::finished, this,
-                     [this, requestId, guardedReply, url]() { handleReply(requestId, guardedReply, url); });
+                     [this, requestId, guardedReply, url] { handleReply(requestId, guardedReply, url); });
 }
 
 void RadioStreamResolver::handleMetadataChanged(int requestId, const QPointer<QNetworkReply>& reply)
@@ -315,7 +315,7 @@ void RadioStreamResolver::finishReply(const QPointer<QNetworkReply>& reply) cons
 void RadioStreamResolver::queueCompleteDirectStream(int requestId, const QPointer<QNetworkReply>& reply, QUrl url)
 {
     QMetaObject::invokeMethod(
-        this, [this, requestId, reply, url = std::move(url)]() { completeDirectStream(requestId, reply, url); },
+        this, [this, requestId, reply, url = std::move(url)] { completeDirectStream(requestId, reply, url); },
         Qt::QueuedConnection);
 }
 

@@ -133,7 +133,7 @@ private:
 
         QMetaObject::invokeMethod(
             m_engine,
-            [engine = m_engine, method, params = std::move(params)]() mutable {
+            [engine = m_engine, method, params = std::move(params)] mutable {
                 std::apply(
                     [engine, method](auto&&... unpackedArgs) {
                         (engine->*method)(std::forward<decltype(unpackedArgs)>(unpackedArgs)...);

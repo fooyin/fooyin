@@ -65,7 +65,7 @@ public:
     void waitFor(const std::chrono::duration<Rep, Period>& duration)
     {
         std::unique_lock lock{m_commandMutex};
-        m_wakeCondition.wait_for(lock, duration, [this]() { return isShutdownRequested() || !m_commandQueue.empty(); });
+        m_wakeCondition.wait_for(lock, duration, [this] { return isShutdownRequested() || !m_commandQueue.empty(); });
     }
 
     static uint64_t currentThreadIdHash();
