@@ -988,6 +988,29 @@ void applyFileProperties(QIODevice* device, RemoteStreamDevice* remoteDevice, Tr
     }
 }
 
+void applyLiveStreamTags(const AVFormatContext* context, const AVStream* stream, Track& track)
+{
+    const auto tag = [&](const char* key) {
+        for(const auto* tags : {stream->metadata, context->metadata}) {
+            if(const auto* entry = av_dict_get(tags, key, nullptr, 0)) {
+                return QString::fromUtf8(entry->value).trimmed();
+            }
+        }
+        return QString{};
+    };
+
+    const QString title = tag("title");
+    if(title.isEmpty()) {
+        return;
+    }
+
+    const QString artist = tag("artist");
+    track.setTitle(title);
+    track.setArtists(artist.isEmpty() ? QStringList{} : QStringList{artist});
+    track.setAlbum(tag("album"));
+    track.replaceExtraTag(u"STREAMTITLE"_s, artist.isEmpty() ? title : u"%1 - %2"_s.arg(artist, title));
+}
+
 void applyCodecMetadata(AVFormatContext* context, AVStream* stream, QByteArrayView header, Track& track)
 {
     for(const auto* metadata : {context->metadata, stream->metadata}) {
@@ -1156,7 +1179,7 @@ public:
     int receiveAVFrames();
 
     void applyStreamProperties(Track& track) const;
-    void updateNetworkMetadata() const;
+    void updateNetworkMetadata(bool initial = false) const;
     void processTimedMetadataPacket(const AVPacket& packet);
     void readNext();
     void seek(uint64_t pos);
@@ -1480,15 +1503,31 @@ int FFmpegInputPrivate::receiveAVFrames()
     return result;
 }
 
-void FFmpegInputPrivate::updateNetworkMetadata() const
+void FFmpegInputPrivate::updateNetworkMetadata(bool initial) const
 {
     if(!m_remoteDevice || !m_options.testFlag(AudioDecoder::UpdateTracks)) {
         return;
     }
 
-    const auto metadata = m_remoteDevice->remoteStreamMetadata();
-    if(!metadata.has_value() || metadata->revision == 0 || metadata->revision == m_networkMetadataRevision) {
+    auto* stream           = m_stream.avStream();
+    const bool liveStream  = m_isLiveStream && stream && m_context;
+    const bool tagsChanged = liveStream
+                          && (initial || (stream->event_flags & AVSTREAM_EVENT_FLAG_METADATA_UPDATED)
+                              || (m_context->event_flags & AVFMT_EVENT_FLAG_METADATA_UPDATED));
+    if(tagsChanged) {
+        stream->event_flags &= ~AVSTREAM_EVENT_FLAG_METADATA_UPDATED;
+        m_context->event_flags &= ~AVFMT_EVENT_FLAG_METADATA_UPDATED;
+    }
+
+    auto metadata             = m_remoteDevice->remoteStreamMetadata();
+    const bool networkChanged = metadata && metadata->revision != 0 && metadata->revision != m_networkMetadataRevision;
+    const bool useEmbeddedTags
+        = liveStream && !m_lastTimedTrack.isValid() && (!metadata || metadata->streamTitle.isEmpty());
+    if(!networkChanged && !(tagsChanged && useEmbeddedTags)) {
         return;
+    }
+    if(!metadata) {
+        metadata.emplace();
     }
     m_networkMetadataRevision = metadata->revision;
 
@@ -1497,10 +1536,10 @@ void FFmpegInputPrivate::updateNetworkMetadata() const
     if(!metadata->streamTitle.isEmpty()) {
         if(!metadata->title.isEmpty()) {
             track.setTitle(metadata->title);
-            if(!metadata->artist.isEmpty() && track.artists().isEmpty()) {
+            if(!metadata->artist.isEmpty() && (liveStream || track.artists().isEmpty())) {
                 track.setArtists({metadata->artist});
             }
-            if(!metadata->album.isEmpty() && track.album().isEmpty()) {
+            if(!metadata->album.isEmpty() && (liveStream || track.album().isEmpty())) {
                 track.setAlbum(metadata->album);
             }
         }
@@ -1525,6 +1564,10 @@ void FFmpegInputPrivate::updateNetworkMetadata() const
     }
     if(metadata->bitrateKbps > 0) {
         track.setBitrate(metadata->bitrateKbps);
+    }
+
+    if(useEmbeddedTags) {
+        applyLiveStreamTags(m_context.get(), stream, track);
     }
 
     applyStreamProperties(track);
@@ -1812,6 +1855,7 @@ std::optional<AudioFormat> FFmpegDecoder::init(const AudioSource& source, const 
         p->m_changedTrack = runtimeTrack;
         p->m_trackChanged = track.isRemote() && options.testFlag(UpdateTracks) && !runtimeTrack.sameDataAs(track);
 
+        p->updateNetworkMetadata(true);
         p->checkIsVbr(track);
         return p->m_audioFormat;
     }
@@ -2086,6 +2130,23 @@ bool FFmpegReader::readTrack(const AudioSource& source, Track& track)
     }
     if(bitrate > 0) {
         track.setBitrate(bitrate);
+    }
+
+    // Embedded tags on radio streams describe the current track
+    if(const auto* device = dynamic_cast<const RemoteStationDevice*>(source.remoteStreamDevice)) {
+        if(const auto station = device->stationMetadata()) {
+            if(!station->name.isEmpty()) {
+                track.setTitle(station->name);
+                track.replaceExtraTag(u"STATION"_s, station->name);
+            }
+            if(!station->genre.isEmpty()) {
+                track.setGenres({station->genre});
+            }
+            if(!station->url.isEmpty()) {
+                track.replaceExtraTag(u"URL"_s, station->url);
+            }
+            return true;
+        }
     }
 
     const auto tagType     = getTagType(source.device);

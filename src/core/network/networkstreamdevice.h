@@ -35,7 +35,8 @@ struct NetworkStreamDeviceState;
 
 class FYCORE_EXPORT NetworkStreamDevice : public QIODevice,
                                           public RemoteStreamDevice,
-                                          public RemoteFileDevice
+                                          public RemoteFileDevice,
+                                          public RemoteStationDevice
 {
     Q_OBJECT
 
@@ -49,6 +50,7 @@ public:
     [[nodiscard]] bool readWouldBlock() const override;
     [[nodiscard]] qsizetype bufferedByteCount() const override;
     [[nodiscard]] NetworkStreamMetadata metadata() const;
+    [[nodiscard]] std::optional<RemoteStationMetadata> stationMetadata() const override;
     [[nodiscard]] std::optional<NetworkStreamMetadata> remoteStreamMetadata() const override;
     [[nodiscard]] RemoteFileInfo remoteFileInfo() const override;
 

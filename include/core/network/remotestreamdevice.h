@@ -41,6 +41,13 @@ struct NetworkStreamMetadata
     quint64 revision{0};
 };
 
+struct RemoteStationMetadata
+{
+    QString name;
+    QString genre;
+    QString url;
+};
+
 struct RemoteFileInfo
 {
     qint64 size{-1};
@@ -49,13 +56,23 @@ struct RemoteFileInfo
 };
 
 //! Optional file properties
-// TODO: Add to RemoteStreamDevice for 1.0
+// TODO (1.0): Add to RemoteStreamDevice
 class FYCORE_EXPORT RemoteFileDevice
 {
 public:
     virtual ~RemoteFileDevice() = default;
 
     [[nodiscard]] virtual RemoteFileInfo remoteFileInfo() const = 0;
+};
+
+//! Optional radio station metadata
+// TODO (1.0): Add to RemoteStreamDevice
+class FYCORE_EXPORT RemoteStationDevice
+{
+public:
+    virtual ~RemoteStationDevice() = default;
+
+    [[nodiscard]] virtual std::optional<RemoteStationMetadata> stationMetadata() const = 0;
 };
 
 class FYCORE_EXPORT RemoteStreamDevice

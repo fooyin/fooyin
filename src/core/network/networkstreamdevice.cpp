@@ -64,6 +64,7 @@ struct NetworkStreamReconnectState
 struct IcyMetadataState
 {
     NetworkStreamMetadata metadata;
+    QString stationUrl;
     int metaInterval{0};
     int bytesUntilMetadata{0};
     int metadataBytesRemaining{-1};
@@ -71,7 +72,8 @@ struct IcyMetadataState
 
     void reset()
     {
-        metadata               = {};
+        metadata = {};
+        stationUrl.clear();
         metaInterval           = 0;
         bytesUntilMetadata     = 0;
         metadataBytesRemaining = -1;
@@ -331,6 +333,7 @@ void updateReplyMetadata(NetworkStreamDeviceState& state, QNetworkReply* reply)
     NetworkStreamMetadata metadata{state.icy.metadata};
     metadata.streamName  = decodeIcyText(reply->rawHeader("icy-name"));
     metadata.streamGenre = decodeIcyText(reply->rawHeader("icy-genre"));
+    state.icy.stationUrl = decodeIcyText(reply->rawHeader("icy-url"));
 
     bool bitrateOk{false};
     const int bitrateKbps = decodeIcyText(reply->rawHeader("icy-br")).toInt(&bitrateOk);
@@ -642,6 +645,19 @@ NetworkStreamMetadata NetworkStreamDevice::metadata() const
 {
     const std::scoped_lock lock{m_state->mutex};
     return m_state->icy.metadata;
+}
+
+std::optional<RemoteStationMetadata> NetworkStreamDevice::stationMetadata() const
+{
+    const std::scoped_lock lock{m_state->mutex};
+    const auto& icy = m_state->icy;
+    if(m_state->contentLength >= 0
+       || (icy.metaInterval == 0 && icy.metadata.streamName.isEmpty() && icy.metadata.streamGenre.isEmpty()
+           && icy.stationUrl.isEmpty())) {
+        return {};
+    }
+    return RemoteStationMetadata{
+        .name = icy.metadata.streamName, .genre = icy.metadata.streamGenre, .url = icy.stationUrl};
 }
 
 std::optional<NetworkStreamMetadata> NetworkStreamDevice::remoteStreamMetadata() const
