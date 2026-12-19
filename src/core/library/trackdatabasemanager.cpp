@@ -42,6 +42,8 @@
 #include <map>
 #include <ranges>
 #include <set>
+#include <unordered_map>
+#include <unordered_set>
 
 Q_LOGGING_CATEGORY(TRK_DBMAN, "fy.trackdbmanager")
 
@@ -288,31 +290,37 @@ void TrackDatabaseManager::updateTracks(const TrackList& tracks, bool write, int
     }
 
     if(!writtenCueSources.empty()) {
+        std::unordered_map<int, size_t> updatedIndexById;
+        updatedIndexById.reserve(tracksUpdated.size());
+        for(size_t i{0}; i < tracksUpdated.size(); ++i) {
+            updatedIndexById.emplace(tracksUpdated[i].id(), i);
+        }
+
         TrackList affected;
         const auto dbTracks = m_trackDatabase.getAllTracks();
         for(const auto& track : dbTracks) {
             if(track.hasCue()
                && writtenCueSources.contains(
                    {track.hasEmbeddedCue(), track.hasEmbeddedCue() ? track.filepath() : track.cuePath()})) {
-                const auto edited = std::ranges::find(tracksUpdated, track.id(), &Track::id);
-                affected.push_back(edited != tracksUpdated.end() ? *edited : track);
+                const auto edited = updatedIndexById.find(track.id());
+                affected.push_back(edited != updatedIndexById.end() ? tracksUpdated[edited->second] : track);
             }
         }
 
         const CueTrackReloader reloader{m_audioLoader.get(), m_metadataStore};
         const auto reloaded = reloader.reload(affected, false, {}, [] { return true; }, [](int, const QString&) { });
         for(const auto& track : reloaded.updatedTracks) {
-            const auto edited = std::ranges::find(tracksUpdated, track.id(), &Track::id);
-            if(edited != tracksUpdated.end()) {
-                *edited = track;
+            if(const auto edited = updatedIndexById.find(track.id()); edited != updatedIndexById.end()) {
+                tracksUpdated[edited->second] = track;
             }
             else {
+                updatedIndexById.emplace(track.id(), tracksUpdated.size());
                 tracksUpdated.push_back(track);
             }
         }
     }
 
-    auto committed = m_trackDatabase.updateTrackMetadata(std::move(tracksUpdated));
+    auto committed = m_trackDatabase.updateTrackMetadata(tracksUpdated);
     failedCount += committed.failed;
     tracksUpdated = std::move(committed.tracks);
 
@@ -359,9 +367,13 @@ void TrackDatabaseManager::updateTracks(const TrackList& tracks, bool write, int
 
     Q_EMIT updatedTracks(tracksUpdated);
     if(operationId >= 0) {
-        std::erase_if(tracksUpdated, [&failedStatisticsWrites, &tracks](const Track& track) {
-            return failedStatisticsWrites.contains(track.id())
-                || std::ranges::find(tracks, track.id(), &Track::id) == tracks.end();
+        std::unordered_set<int> requestedTrackIds;
+        requestedTrackIds.reserve(tracks.size());
+        for(const Track& track : tracks) {
+            requestedTrackIds.insert(track.id());
+        }
+        std::erase_if(tracksUpdated, [&failedStatisticsWrites, &requestedTrackIds](const Track& track) {
+            return failedStatisticsWrites.contains(track.id()) || !requestedTrackIds.contains(track.id());
         });
         Q_EMIT trackWriteCompleted(operationId, tracksUpdated, failedCount, cancelled);
     }
