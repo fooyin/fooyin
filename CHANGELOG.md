@@ -1,5 +1,42 @@
 # Changelog
 
+## Unreleased
+
+### Improvements
+
+- **General** 
+  - Add secure credential storage using QtKeychain ([#1999](https://github.com/fooyin/fooyin/pull/1999))
+  - Suppress sensitive and binary values in database query failure logs
+- **Interface**
+  - Support artwork source overrides for widgets and backgrounds ([#1991](https://github.com/fooyin/fooyin/issues/1991))
+  - Add background image support to Playlist Manager and Organiser ([#1996](https://github.com/fooyin/fooyin/issues/1996))
+  - Add dedicated Album Grid and Cover Flow layout widgets and move Cover Flow out of Library Filter ([#1988](https://github.com/fooyin/fooyin/issues/1988))
+  - Add a shortcut to global background settings from widget configs
+- **Playback & Playlists**
+  - Add playback actions to Playlist Organiser and improve context menu behaviour ([#2002](https://github.com/fooyin/fooyin/issues/2002))
+
+### Fixes
+
+- **Interface**
+  - Fix incorrect row selection in Quick Setup after style change
+  - Prevent status icons from increasing item view row heights
+  - Fix selected row icon colour in Playlist Organiser
+  - Fix word-wrapped size hints in HintLabel
+  - Let the Library Filter switcher combobox fill available space
+  - Ensure the MultiColumnComboBox popup fills the widget width
+  - Fix rare crash when replacing all playlist tracks
+  - Fix stale list indexes after undo when removing tracks ([#2010](https://github.com/fooyin/fooyin/issues/2010))
+  - Fix a crash on close when relinking radio browser widgets
+- **Playback**
+  - Honour the prebuffer target before starting playback
+  - Fix pipeline thread command wake synchronisation
+  - Preserve radio station metadata and refresh live stream tags ([#2011](https://github.com/fooyin/fooyin/issues/2011))
+
+### Build/System
+
+- **Dependencies:** Add QtKeychain as a required dependency
+
+
 ## [0.16.2](https://github.com/fooyin/fooyin/releases/tag/v0.16.2) (2026-12-14)
 
 ### Improvements
