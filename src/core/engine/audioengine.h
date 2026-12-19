@@ -314,7 +314,7 @@ private:
     void handleOutputStateChange(AudioOutput::State state);
 
     void clearInputBufferingState(bool resumePipeline = true);
-    void maybeUpdateInputBuffering(const char* reason);
+    void maybeUpdateInputBuffering(const char* reason, bool startingPlayback = false);
     [[nodiscard]] int streamBufferLengthMs(const Track& track) const;
     [[nodiscard]] int remotePrebufferTargetMs(int capacityMs) const;
     [[nodiscard]] int remotePrebufferTargetMs(const AudioStreamPtr& stream) const;

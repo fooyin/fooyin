@@ -203,7 +203,7 @@ public:
     // ========================================================================
 
     //! Start output processing loop.
-    void play();
+    void play(bool buffering = false);
     //! Stop rendering new audio but keep draining queued output until final pause.
     void beginPauseDrain();
     //! Pause output processing loop.

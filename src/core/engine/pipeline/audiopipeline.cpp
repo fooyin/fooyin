@@ -687,25 +687,30 @@ void AudioPipeline::unregisterStream(StreamId id)
     m_streamRegistry.unregisterStream(id);
 }
 
-void AudioPipeline::play()
+void AudioPipeline::play(bool buffering)
 {
-    enqueueAsync([](AudioPipeline& pipeline) {
+    enqueueAsync([buffering](AudioPipeline& pipeline) {
         const auto previousState = pipeline.m_playbackState.load(std::memory_order_acquire);
         pipeline.m_playing.store(true, std::memory_order_release);
         pipeline.m_pauseDrainActive.store(false, std::memory_order_release);
-        pipeline.m_bufferingPaused.store(false, std::memory_order_release);
+        pipeline.m_bufferingPaused.store(buffering, std::memory_order_release);
         pipeline.m_playbackState.store(PipelinePlaybackState::Playing, std::memory_order_release);
-        pipeline.m_renderPhase = RenderPhase::Preroll;
+        pipeline.m_renderPhase = buffering ? RenderPhase::Stopped : RenderPhase::Preroll;
 
         if(pipeline.m_outputUnit.output() && pipeline.m_outputUnit.output()->initialised()) {
-            pipeline.m_outputUnit.output()->setPaused(false);
+            pipeline.m_outputUnit.output()->setPaused(buffering);
 
             if(previousState != PipelinePlaybackState::Paused) {
                 pipeline.clearPendingOutput();
             }
         }
 
-        pipeline.m_renderer.resumeAll();
+        if(buffering) {
+            pipeline.m_renderer.pauseAll();
+        }
+        else {
+            pipeline.m_renderer.resumeAll();
+        }
     });
 }
 

@@ -1214,16 +1214,16 @@ void AudioEngine::play()
     }
 
     m_decoder.startDecoding();
-    m_pipeline.play();
     updatePosition();
     updatePlaybackState(Engine::PlaybackState::Playing);
     if(resumeLoadedTrack && m_phase == Playback::Phase::Loading) {
         setPhase(Playback::Phase::Playing, PhaseChangeReason::PlaybackStatePlaying);
     }
-    updateTrackStatus(Engine::TrackStatus::Buffered);
-    maybeUpdateInputBuffering("play");
+    maybeUpdateInputBuffering("play", true);
+    m_pipeline.play(m_inputBuffering.active);
 
     if(!m_inputBuffering.active) {
+        updateTrackStatus(Engine::TrackStatus::Buffered);
         m_audioClock.start();
     }
 }
@@ -4255,15 +4255,15 @@ void AudioEngine::clearInputBufferingState(bool resumePipeline)
     }
 }
 
-void AudioEngine::maybeUpdateInputBuffering(const char* reason)
+void AudioEngine::maybeUpdateInputBuffering(const char* reason, bool startingPlayback)
 {
     if((!m_currentTrack.isRemote() && m_decoder.playbackPrebufferMs() <= 0) || !m_decoder.isValid()) {
         clearInputBufferingState(false);
         return;
     }
 
-    auto stream = m_decoder.activeStream();
-    if(!stream || stream->endOfInput() || !hasPlaybackState(Engine::PlaybackState::Playing)) {
+    const auto stream = m_decoder.activeStream();
+    if(!stream || !hasPlaybackState(Engine::PlaybackState::Playing)) {
         clearInputBufferingState();
         return;
     }
@@ -4271,18 +4271,14 @@ void AudioEngine::maybeUpdateInputBuffering(const char* reason)
     const uint64_t bufferedMs = stream->bufferedDurationMs();
     const int targetMs        = inputPrebufferTargetMs(stream);
 
-    if(!m_inputBuffering.active && std::cmp_less(bufferedMs, static_cast<uint64_t>(targetMs))) {
-        m_decoder.requestDecodeReserveMs(targetMs);
-        m_decoder.ensureDecodeTimerRunning();
+    if(m_inputBuffering.active
+       && (m_inputBuffering.generation != m_trackGeneration || m_inputBuffering.streamId != stream->id())) {
+        clearInputBufferingState();
+        return;
     }
 
-    if(m_inputBuffering.active) {
-        if(m_inputBuffering.generation != m_trackGeneration || m_inputBuffering.streamId != stream->id()) {
-            clearInputBufferingState();
-            return;
-        }
-
-        if(std::cmp_greater_equal(bufferedMs, targetMs)) {
+    if(stream->endOfInput() || std::cmp_greater_equal(bufferedMs, targetMs)) {
+        if(m_inputBuffering.active) {
             qCInfo(ENGINE) << "Input stream recovered:" << "trackId=" << m_currentTrack.id()
                            << "generation=" << m_trackGeneration << "streamId=" << stream->id()
                            << "bufferedMs=" << bufferedMs << "targetMs=" << targetMs
@@ -4292,19 +4288,21 @@ void AudioEngine::maybeUpdateInputBuffering(const char* reason)
             m_audioClock.start();
             updateTrackStatus(Engine::TrackStatus::Buffered);
         }
-        else {
-            m_decoder.requestDecodeReserveMs(targetMs);
-            m_decoder.ensureDecodeTimerRunning();
-        }
         return;
     }
 
-    const bool belowCriticalFloor = std::cmp_less_equal(bufferedMs, static_cast<uint64_t>(InputRebufferFloorMs));
-    if(!belowCriticalFloor) {
+    m_decoder.requestDecodeReserveMs(targetMs);
+    m_decoder.ensureDecodeTimerRunning();
+
+    // A non-blocking prefill can stop short, so wait for the full reserve before starting the output
+    if(m_inputBuffering.active || (!startingPlayback && std::cmp_greater(bufferedMs, InputRebufferFloorMs))) {
         return;
     }
 
-    ++m_inputBuffering.rebufferCount;
+    if(!startingPlayback) {
+        ++m_inputBuffering.rebufferCount;
+        m_pipeline.setBufferingPaused(true);
+    }
     m_inputBuffering.active     = true;
     m_inputBuffering.generation = m_trackGeneration;
     m_inputBuffering.streamId   = stream->id();
@@ -4318,12 +4316,8 @@ void AudioEngine::maybeUpdateInputBuffering(const char* reason)
                    << "neededMs=" << neededMs << "floorMs=" << InputRebufferFloorMs << "targetMs=" << targetMs
                    << "inputNeedsMoreData=" << inputNeedsMoreData << "rebufferCount=" << m_inputBuffering.rebufferCount;
 
-    m_pipeline.setBufferingPaused(true);
     m_audioClock.setPaused();
     updateTrackStatus(Engine::TrackStatus::Buffering);
-
-    m_decoder.requestDecodeReserveMs(targetMs);
-    m_decoder.ensureDecodeTimerRunning();
     applyFadeResult(m_fadeController.finishPauseFade());
 }
 
