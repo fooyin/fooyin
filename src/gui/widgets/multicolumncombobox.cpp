@@ -89,18 +89,24 @@ void MultiColumnComboBox::showPopup()
     cell.rwidth() += fontMetrics().horizontalAdvance(u"  "_s);
     cell = cell.expandedTo(QSize{1, 1});
 
-    const auto available = screen()->availableGeometry().size();
-    cell.setWidth(std::min(cell.width(), std::max(1, available.width() - 16)));
+    const auto available    = screen()->availableGeometry().size();
+    const int maxPopupWidth = std::max(1, available.width() - 16);
+    cell.setWidth(std::min(cell.width(), maxPopupWidth));
 
-    const int maxColumns   = std::clamp(available.width() / cell.width(), 1, p->m_maximumColumnCount);
+    const int maxColumns   = std::clamp(maxPopupWidth / cell.width(), 1, p->m_maximumColumnCount);
     const int columns      = std::clamp(1 + ((count() - 1) / p->m_preferredRowCount), 1, maxColumns);
     const int maxRows      = std::max(1, available.height() / 2 / cell.height());
     const int rows         = std::min(1 + ((count() - 1) / columns), maxRows);
     const int scrollHeight = count() > rows * columns ? list->horizontalScrollBar()->sizeHint().height() : 0;
 
+    const auto margins = list->window()->contentsMargins();
+    const int popupWidth
+        = std::clamp(width() - margins.left() - margins.right(), columns * cell.width(), maxPopupWidth);
+    cell.setWidth(popupWidth / columns);
+
     list->setHorizontalScrollBarPolicy(scrollHeight > 0 ? Qt::ScrollBarAlwaysOn : Qt::ScrollBarAlwaysOff);
     list->setGridSize(cell);
-    list->setFixedSize(columns * cell.width(), (rows * cell.height()) + scrollHeight + 2);
+    list->setFixedSize(popupWidth, (rows * cell.height()) + scrollHeight + 2);
     list->doItemsLayout();
 
     list->window()->layout()->activate();
