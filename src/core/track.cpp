@@ -494,15 +494,7 @@ public:
     QString statisticsKey;
     QString filepath;
     QString title;
-    QString trackNumber;
-    QString trackTotal;
-    QString discNumber;
-    QString discTotal;
     QString comment;
-    QString date;
-    QString codecProfile;
-    QString tool;
-    QStringList tagTypes;
 
     StoredExtraTags extraTags;
     QStringList removedTags;
@@ -530,9 +522,17 @@ public:
     StringPool::StringListRef genres;
     StringPool::StringListRef composers;
     StringPool::StringListRef performers;
+    StringPool::StringListRef tagTypes;
     StringPool::StringId codec{StringPool::EmptyStringId};
     StringPool::StringId album{StringPool::EmptyStringId};
     StringPool::StringId encoding{StringPool::EmptyStringId};
+    StringPool::StringId trackNumber{StringPool::EmptyStringId};
+    StringPool::StringId trackTotal{StringPool::EmptyStringId};
+    StringPool::StringId discNumber{StringPool::EmptyStringId};
+    StringPool::StringId discTotal{StringPool::EmptyStringId};
+    StringPool::StringId date{StringPool::EmptyStringId};
+    StringPool::StringId codecProfile{StringPool::EmptyStringId};
+    StringPool::StringId tool{StringPool::EmptyStringId};
 
     int id{-1};
     int year{-1};
@@ -772,36 +772,40 @@ bool Track::sameDataAs(const Track& other) const
         return true;
     }
 
+    const bool sharedStore = p->metadataStore == other.p->metadataStore;
+    const auto sameString  = [&](StringPool::Domain domain, StringPool::StringId lhs, StringPool::StringId rhs) {
+        return sharedStore ? lhs == rhs : resolveString(*p, domain, lhs) == resolveString(*other.p, domain, rhs);
+    };
+    const auto sameList = [&](StringPool::Domain domain, StringPool::StringListRef lhs, StringPool::StringListRef rhs) {
+        return sharedStore ? lhs.offset == rhs.offset && lhs.size == rhs.size
+                           : resolveStrings(*p, domain, lhs) == resolveStrings(*other.p, domain, rhs);
+    };
+
     return p->libraryId == other.p->libraryId && p->enabled == other.p->enabled && p->id == other.p->id
-        && p->hash == other.p->hash
-        && resolveString(*p, StringPool::Domain::Codec, p->codec)
-               == resolveString(*other.p, StringPool::Domain::Codec, other.p->codec)
+        && p->hash == other.p->hash && sameString(StringPool::Domain::Codec, p->codec, other.p->codec)
         && p->filepath == other.p->filepath && p->title == other.p->title
-        && resolveStrings(*p, StringPool::Domain::Artist, p->artists)
-               == resolveStrings(*other.p, StringPool::Domain::Artist, other.p->artists)
-        && resolveString(*p, StringPool::Domain::Album, p->album)
-               == resolveString(*other.p, StringPool::Domain::Album, other.p->album)
-        && resolveStrings(*p, StringPool::Domain::AlbumArtist, p->albumArtists)
-               == resolveStrings(*other.p, StringPool::Domain::AlbumArtist, other.p->albumArtists)
-        && p->trackNumber == other.p->trackNumber && p->trackTotal == other.p->trackTotal
-        && p->discNumber == other.p->discNumber && p->discTotal == other.p->discTotal
-        && resolveStrings(*p, StringPool::Domain::Genre, p->genres)
-               == resolveStrings(*other.p, StringPool::Domain::Genre, other.p->genres)
-        && resolveStrings(*p, StringPool::Domain::Composer, p->composers)
-               == resolveStrings(*other.p, StringPool::Domain::Composer, other.p->composers)
-        && resolveStrings(*p, StringPool::Domain::Performer, p->performers)
-               == resolveStrings(*other.p, StringPool::Domain::Performer, other.p->performers)
-        && p->comment == other.p->comment && p->date == other.p->date && p->year == other.p->year
+        && sameList(StringPool::Domain::Artist, p->artists, other.p->artists)
+        && sameString(StringPool::Domain::Album, p->album, other.p->album)
+        && sameList(StringPool::Domain::AlbumArtist, p->albumArtists, other.p->albumArtists)
+        && sameString(StringPool::Domain::TrackNumber, p->trackNumber, other.p->trackNumber)
+        && sameString(StringPool::Domain::TrackNumber, p->trackTotal, other.p->trackTotal)
+        && sameString(StringPool::Domain::TrackNumber, p->discNumber, other.p->discNumber)
+        && sameString(StringPool::Domain::TrackNumber, p->discTotal, other.p->discTotal)
+        && sameList(StringPool::Domain::Genre, p->genres, other.p->genres)
+        && sameList(StringPool::Domain::Composer, p->composers, other.p->composers)
+        && sameList(StringPool::Domain::Performer, p->performers, other.p->performers) && p->comment == other.p->comment
+        && sameString(StringPool::Domain::Date, p->date, other.p->date) && p->year == other.p->year
         && p->dateSinceEpoch == other.p->dateSinceEpoch && p->yearSinceEpoch == other.p->yearSinceEpoch
         && sameFlatStringMap(p->extraTags, other.p->extraTags) && p->removedTags == other.p->removedTags
         && sameFlatStringMap(p->extraProps, other.p->extraProps) && p->cuePath == other.p->cuePath
         && p->subsong == other.p->subsong && p->offset == other.p->offset && p->duration == other.p->duration
         && p->filesize == other.p->filesize && p->bitrate == other.p->bitrate && p->sampleRate == other.p->sampleRate
         && p->sampleFrames == other.p->sampleFrames && p->channels == other.p->channels
-        && p->bitDepth == other.p->bitDepth && p->codecProfile == other.p->codecProfile && p->tool == other.p->tool
-        && p->tagTypes == other.p->tagTypes
-        && resolveString(*p, StringPool::Domain::Encoding, p->encoding)
-               == resolveString(*other.p, StringPool::Domain::Encoding, other.p->encoding)
+        && p->bitDepth == other.p->bitDepth
+        && sameString(StringPool::Domain::CodecProfile, p->codecProfile, other.p->codecProfile)
+        && sameString(StringPool::Domain::Tool, p->tool, other.p->tool)
+        && sameList(StringPool::Domain::TagType, p->tagTypes, other.p->tagTypes)
+        && sameString(StringPool::Domain::Encoding, p->encoding, other.p->encoding)
         && p->statisticsKey == other.p->statisticsKey && p->statisticsRevision == other.p->statisticsRevision
         && p->loved == other.p->loved && p->rating == other.p->rating && p->playcount == other.p->playcount
         && p->createdTime == other.p->createdTime && p->addedTime == other.p->addedTime
@@ -828,7 +832,7 @@ QString Track::generateHash()
     }
 
     p->hash = Utils::generateHash(joinStrings(*p, StringPool::Domain::Artist, p->artists, ","_L1),
-                                  resolveString(*p, StringPool::Domain::Album, p->album), p->discNumber, p->trackNumber,
+                                  resolveString(*p, StringPool::Domain::Album, p->album), discNumber(), trackNumber(),
                                   title, QString::number(p->subsong));
     return p->hash;
 }
@@ -943,8 +947,8 @@ QString Track::albumHash() const
     const auto artists      = this->artists();
     const auto album        = this->album();
 
-    if(!p->date.isEmpty()) {
-        hash.append(p->date);
+    if(const auto releaseDate = date(); !releaseDate.isEmpty()) {
+        hash.append(releaseDate);
     }
     if(!albumArtists.isEmpty()) {
         hash.append(albumArtists.join(","_L1));
@@ -1205,22 +1209,22 @@ QString Track::effectiveAlbumArtist(bool useVarious) const
 
 QString Track::trackNumber() const
 {
-    return p->trackNumber;
+    return resolveString(*p, StringPool::Domain::TrackNumber, p->trackNumber);
 }
 
 QString Track::trackTotal() const
 {
-    return p->trackTotal;
+    return resolveString(*p, StringPool::Domain::TrackNumber, p->trackTotal);
 }
 
 QString Track::discNumber() const
 {
-    return p->discNumber;
+    return resolveString(*p, StringPool::Domain::TrackNumber, p->discNumber);
 }
 
 QString Track::discTotal() const
 {
-    return p->discTotal;
+    return resolveString(*p, StringPool::Domain::TrackNumber, p->discTotal);
 }
 
 bool Track::hasGenres() const
@@ -1280,7 +1284,7 @@ QString Track::comment() const
 
 QString Track::date() const
 {
-    return p->date;
+    return resolveString(*p, StringPool::Domain::Date, p->date);
 }
 
 int Track::year() const
@@ -1611,15 +1615,15 @@ QMap<QString, QString> Track::metadata() const
     addField(ArtistKey, artists());
     addField(AlbumKey, album());
     addField(AlbumArtistKey, albumArtists());
-    addField(TrackKey, p->trackNumber);
-    addField(TrackTotalKey, p->trackTotal);
-    addField(DiscKey, p->discNumber);
-    addField(DiscTotalKey, p->discTotal);
+    addField(TrackKey, trackNumber());
+    addField(TrackTotalKey, trackTotal());
+    addField(DiscKey, discNumber());
+    addField(DiscTotalKey, discTotal());
     addField(GenreKey, genres());
     addField(ComposerKey, composers());
     addField(PerformerKey, performers());
     addField(CommentKey, p->comment);
-    addField(DateKey, p->date);
+    addField(DateKey, date());
 
     return map;
 }
@@ -1713,23 +1717,23 @@ QString Track::codec() const
 
 QString Track::codecProfile() const
 {
-    return p->codecProfile;
+    return resolveString(*p, StringPool::Domain::CodecProfile, p->codecProfile);
 }
 
 QString Track::tool() const
 {
-    return p->tool;
+    return resolveString(*p, StringPool::Domain::Tool, p->tool);
 }
 
 QString Track::tagType(const QString& sep) const
 {
-    return p->tagTypes.empty() ? QString{}
-                               : p->tagTypes.join(!sep.isEmpty() ? sep : QLatin1String{Constants::UnitSeparator});
+    return joinStrings(*p, StringPool::Domain::TagType, p->tagTypes,
+                       !sep.isEmpty() ? sep : QLatin1String{Constants::UnitSeparator});
 }
 
 QStringList Track::tagTypes() const
 {
-    return p->tagTypes;
+    return resolveStrings(*p, StringPool::Domain::TagType, p->tagTypes);
 }
 
 QString Track::encoding() const
@@ -1809,38 +1813,38 @@ void Track::setMetadataStore(std::shared_ptr<TrackMetadataStore> store)
     if(!store) {
         store = std::make_shared<TrackMetadataStore>();
     }
-
     if(p.constData()->metadataStore == store) {
         return;
     }
 
     p.detach();
 
-    const auto oldStore = p->metadataStore;
-
-    const auto resolveOld = [&oldStore](StringPool::Domain domain, StringPool::StringId id) {
-        return oldStore ? oldStore->stringPool().resolve(domain, id) : QString{};
+    auto& pool               = store->stringPool();
+    const auto migrateString = [&](StringPool::Domain domain, StringPool::StringId& id) {
+        id = pool.internId(domain, resolveString(*p, domain, id));
     };
-    const auto resolveOldList = [&oldStore](StringPool::Domain domain, StringPool::StringListRef ref) {
-        return oldStore ? oldStore->stringPool().resolveList(domain, ref) : QStringList{};
+    const auto migrateList = [&](StringPool::Domain domain, StringPool::StringListRef& ref) {
+        ref = pool.internList(domain, resolveStrings(*p, domain, ref));
     };
 
-    p->codec = store->stringPool().internId(StringPool::Domain::Codec, resolveOld(StringPool::Domain::Codec, p->codec));
-    p->artists = store->stringPool().internList(StringPool::Domain::Artist,
-                                                resolveOldList(StringPool::Domain::Artist, p->artists));
-    p->album = store->stringPool().internId(StringPool::Domain::Album, resolveOld(StringPool::Domain::Album, p->album));
-    p->albumArtists = store->stringPool().internList(StringPool::Domain::AlbumArtist,
-                                                     resolveOldList(StringPool::Domain::AlbumArtist, p->albumArtists));
-    p->genres       = store->stringPool().internList(StringPool::Domain::Genre,
-                                                     resolveOldList(StringPool::Domain::Genre, p->genres));
-    p->composers    = store->stringPool().internList(StringPool::Domain::Composer,
-                                                     resolveOldList(StringPool::Domain::Composer, p->composers));
-    p->performers   = store->stringPool().internList(StringPool::Domain::Performer,
-                                                     resolveOldList(StringPool::Domain::Performer, p->performers));
-    p->encoding     = store->stringPool().internId(StringPool::Domain::Encoding,
-                                                   resolveOld(StringPool::Domain::Encoding, p->encoding));
+    migrateString(StringPool::Domain::Codec, p->codec);
+    migrateList(StringPool::Domain::Artist, p->artists);
+    migrateString(StringPool::Domain::Album, p->album);
+    migrateList(StringPool::Domain::AlbumArtist, p->albumArtists);
+    migrateList(StringPool::Domain::Genre, p->genres);
+    migrateList(StringPool::Domain::Composer, p->composers);
+    migrateList(StringPool::Domain::Performer, p->performers);
+    migrateString(StringPool::Domain::Encoding, p->encoding);
+    migrateString(StringPool::Domain::TrackNumber, p->trackNumber);
+    migrateString(StringPool::Domain::TrackNumber, p->trackTotal);
+    migrateString(StringPool::Domain::TrackNumber, p->discNumber);
+    migrateString(StringPool::Domain::TrackNumber, p->discTotal);
+    migrateString(StringPool::Domain::Date, p->date);
+    migrateString(StringPool::Domain::CodecProfile, p->codecProfile);
+    migrateString(StringPool::Domain::Tool, p->tool);
+    migrateList(StringPool::Domain::TagType, p->tagTypes);
 
-    p->metadataStore = store;
+    p->metadataStore = std::move(store);
 
     if(!p->extraTags.empty()) {
         p->extraTags = internExtraTags(*p, p->extraTags);
@@ -1958,14 +1962,14 @@ void Track::setTrackNumber(const QString& number)
     if(number.contains(u'/')) {
         const auto& parts = number.split(u'/', Qt::SkipEmptyParts);
         if(!parts.empty()) {
-            p->trackNumber = parts.at(0);
+            p->trackNumber = internStringId(*p, StringPool::Domain::TrackNumber, parts.at(0));
             if(parts.size() > 1) {
-                p->trackTotal = parts.at(1);
+                p->trackTotal = internStringId(*p, StringPool::Domain::TrackNumber, parts.at(1));
             }
         }
     }
     else {
-        p->trackNumber = number;
+        p->trackNumber = internStringId(*p, StringPool::Domain::TrackNumber, number);
     }
 
     if(!p->hash.isEmpty()) {
@@ -1975,7 +1979,7 @@ void Track::setTrackNumber(const QString& number)
 
 void Track::setTrackTotal(const QString& total)
 {
-    p->trackTotal = total;
+    p->trackTotal = internStringId(*p, StringPool::Domain::TrackNumber, total);
 }
 
 void Track::setDiscNumber(const QString& number)
@@ -1983,14 +1987,14 @@ void Track::setDiscNumber(const QString& number)
     if(number.contains(u'/')) {
         const auto& parts = number.split(u'/', Qt::SkipEmptyParts);
         if(!parts.empty()) {
-            p->discNumber = parts.at(0);
+            p->discNumber = internStringId(*p, StringPool::Domain::TrackNumber, parts.at(0));
             if(parts.size() > 1) {
-                p->discTotal = parts.at(1);
+                p->discTotal = internStringId(*p, StringPool::Domain::TrackNumber, parts.at(1));
             }
         }
     }
     else {
-        p->discNumber = number;
+        p->discNumber = internStringId(*p, StringPool::Domain::TrackNumber, number);
     }
 
     if(!p->hash.isEmpty()) {
@@ -2000,7 +2004,7 @@ void Track::setDiscNumber(const QString& number)
 
 void Track::setDiscTotal(const QString& total)
 {
-    p->discTotal = total;
+    p->discTotal = internStringId(*p, StringPool::Domain::TrackNumber, total);
 }
 
 void Track::setGenres(const QStringList& genres)
@@ -2046,7 +2050,7 @@ void Track::setDate(const QString& date)
         p->yearSinceEpoch = 0;
     };
 
-    p->date = date;
+    p->date = internStringId(*p, StringPool::Domain::Date, date);
     if(date.isEmpty()) {
         clearDerivedDateFields();
         return;
@@ -2058,15 +2062,15 @@ void Track::setDate(const QString& date)
     static const QRegularExpression yearMonthRegex{QLatin1String{YearMonthRegex}};
     static const QRegularExpression yearRegex{QLatin1String{YearRegex}};
 
-    auto processDate = [this](const std::chrono::year_month_day& ymd) {
+    const auto processDate = [this](const std::chrono::year_month_day& ymd) {
         const std::chrono::sys_days days{ymd};
-        auto timePoint    = std::chrono::time_point_cast<std::chrono::milliseconds>(days);
-        p->dateSinceEpoch = timePoint.time_since_epoch().count();
+        const auto timePoint = std::chrono::time_point_cast<std::chrono::milliseconds>(days);
+        p->dateSinceEpoch    = timePoint.time_since_epoch().count();
 
         const std::chrono::sys_days startOfYear{ymd.year() / 1 / 1};
-        auto yearTimePoint = std::chrono::time_point_cast<std::chrono::milliseconds>(startOfYear);
-        p->yearSinceEpoch  = yearTimePoint.time_since_epoch().count();
-        p->year            = static_cast<int>(ymd.year());
+        const auto yearTimePoint = std::chrono::time_point_cast<std::chrono::milliseconds>(startOfYear);
+        p->yearSinceEpoch        = yearTimePoint.time_since_epoch().count();
+        p->year                  = static_cast<int>(ymd.year());
     };
 
     // First try to match the full date
@@ -2561,17 +2565,17 @@ void Track::setCodec(const QString& codec)
 
 void Track::setCodecProfile(const QString& profile)
 {
-    p->codecProfile = profile;
+    p->codecProfile = internStringId(*p, StringPool::Domain::CodecProfile, profile);
 }
 
 void Track::setTool(const QString& tool)
 {
-    p->tool = tool;
+    p->tool = internStringId(*p, StringPool::Domain::Tool, tool);
 }
 
 void Track::setTagTypes(const QStringList& tagTypes)
 {
-    p->tagTypes = tagTypes;
+    p->tagTypes = internStrings(*p, StringPool::Domain::TagType, tagTypes);
 }
 
 void Track::setEncoding(const QString& encoding)

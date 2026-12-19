@@ -378,9 +378,26 @@ TEST(TrackTest, MigratesPooledMetadataToExplicitStore)
     track.setPerformers({u"Performer A"_s});
     track.addExtraTag(u"custom"_s, u"value"_s);
 
+    track.setTrackNumber(u"03/12"_s);
+    track.setDiscNumber(u"1/2"_s);
+    track.setDate(u"2024-01-02"_s);
+    track.setCodecProfile(u"LC"_s);
+    track.setTool(u"Encoder"_s);
+    track.setTagTypes({u"ID3v2"_s, u"APEv2"_s});
+
+    const Track original{track};
     auto sharedStore = std::make_shared<TrackMetadataStore>();
     track.setMetadataStore(sharedStore);
 
+    EXPECT_TRUE(track.sameDataAs(original));
+    EXPECT_EQ(track.trackNumber(), u"03"_s);
+    EXPECT_EQ(track.trackTotal(), u"12"_s);
+    EXPECT_EQ(track.discNumber(), u"1"_s);
+    EXPECT_EQ(track.discTotal(), u"2"_s);
+    EXPECT_EQ(track.date(), u"2024-01-02"_s);
+    EXPECT_EQ(track.codecProfile(), u"LC"_s);
+    EXPECT_EQ(track.tool(), u"Encoder"_s);
+    EXPECT_EQ(track.tagTypes(), (QStringList{u"ID3v2"_s, u"APEv2"_s}));
     EXPECT_EQ(track.metadataStore(), sharedStore);
     EXPECT_EQ(track.artists(), (QStringList{u"Artist A"_s, u"Artist B"_s}));
     EXPECT_EQ(track.album(), u"Shared Album"_s);

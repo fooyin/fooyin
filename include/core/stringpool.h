@@ -76,6 +76,11 @@ public:
         Codec,
         Encoding,
         ExtraTagKey,
+        CodecProfile,
+        Tool,
+        TagType,
+        Date,
+        TrackNumber,
     };
 
     StringPool();

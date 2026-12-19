@@ -50,7 +50,7 @@ public:
         std::unordered_map<std::vector<StringPool::StringId>, StringPool::StringListRef, ListKeyHash> lists;
     };
 
-    static constexpr auto DomainCount = static_cast<size_t>(StringPool::Domain::ExtraTagKey) + 1;
+    static constexpr auto DomainCount = static_cast<size_t>(StringPool::Domain::TrackNumber) + 1;
 
     [[nodiscard]] Bucket& bucket(StringPool::Domain domain)
     {
