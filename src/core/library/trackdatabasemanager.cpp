@@ -77,7 +77,7 @@ bool syncRawRatingTag(Track& track, const AudioLoader* audioLoader = nullptr, Au
         const QDateTime accessTime
             = options.testFlag(AudioReader::PreserveTimestamps) ? QFileInfo{track.filepath()}.lastRead() : QDateTime{};
 
-        Track writtenTrack{track.filepath(), track.subsong()};
+        Track writtenTrack{track.filepath(), track.subsong(), track.metadataStore()};
         const bool read = audioLoader->readTrackMetadata(writtenTrack);
         if(accessTime.isValid()) {
             QFile file{track.filepath()};

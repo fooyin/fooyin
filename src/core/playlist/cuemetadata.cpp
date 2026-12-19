@@ -275,7 +275,7 @@ bool canWrite(const AudioLoader& loader, const Track& track)
     }
 
     if(track.hasEmbeddedCue()) {
-        const Track source{track.filepath(), track.subsong()};
+        const Track source{track.filepath(), track.subsong(), track.metadataStore()};
         return loader.canWriteMetadata(source);
     }
 
@@ -314,7 +314,7 @@ bool write(const AudioLoader& loader, const Track& track, AudioReader::WriteOpti
     static std::mutex writeMutex;
     const std::scoped_lock lock{writeMutex};
 
-    Track parent{track.filepath(), track.subsong()};
+    Track parent{track.filepath(), track.subsong(), track.metadataStore()};
     QFile file{track.cuePath()};
     QFileDevice::Permissions permissions{};
     QDateTime modified;
