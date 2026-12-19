@@ -487,72 +487,73 @@ public:
     static bool readPropsToVector(QDataStream& stream, Track::ExtraProperties& out);
     [[nodiscard]] StringPool& stringPool() const;
 
-    std::shared_ptr<TrackMetadataStore> metadataStore;
     int libraryId{-1};
-    bool enabled{true};
-    int id{-1};
+
+    std::shared_ptr<TrackMetadataStore> metadataStore;
     QString hash;
     QString statisticsKey;
-    uint64_t statisticsRevision{0};
-    StringPool::StringId codec{StringPool::EmptyStringId};
     QString filepath;
     QString title;
-    StringPool::StringListRef artists;
-    StringPool::StringId album{StringPool::EmptyStringId};
-    StringPool::StringListRef albumArtists;
     QString trackNumber;
     QString trackTotal;
     QString discNumber;
     QString discTotal;
-    StringPool::StringListRef genres;
-    StringPool::StringListRef composers;
-    StringPool::StringListRef performers;
     QString comment;
     QString date;
-    int year{-1};
-    int64_t dateSinceEpoch{0};
-    int64_t yearSinceEpoch{0};
+    QString codecProfile;
+    QString tool;
+    QStringList tagTypes;
+
     StoredExtraTags extraTags;
     QStringList removedTags;
     Track::ExtraProperties extraProps;
 
     QString cuePath;
+    QString archivePath;
+    QString filepathWithinArchive;
 
-    int subsong{0};
+    uint64_t statisticsRevision{0};
+    int64_t dateSinceEpoch{0};
+    int64_t yearSinceEpoch{0};
     uint64_t offset{0};
     uint64_t duration{0};
     uint64_t filesize{0};
-    int bitrate{0};
-    int sampleRate{0};
     uint64_t sampleFrames{0};
-    int channels{2};
-    int bitDepth{-1};
-    QString codecProfile;
-    QString tool;
-    QStringList tagTypes;
-    StringPool::StringId encoding{StringPool::EmptyStringId};
-
-    bool loved{false};
-    float rating{-1};
-    int playcount{0};
     uint64_t createdTime{0};
     uint64_t addedTime{0};
     uint64_t modifiedTime{0};
     uint64_t firstPlayed{0};
     uint64_t lastPlayed{0};
 
+    StringPool::StringListRef artists;
+    StringPool::StringListRef albumArtists;
+    StringPool::StringListRef genres;
+    StringPool::StringListRef composers;
+    StringPool::StringListRef performers;
+    StringPool::StringId codec{StringPool::EmptyStringId};
+    StringPool::StringId album{StringPool::EmptyStringId};
+    StringPool::StringId encoding{StringPool::EmptyStringId};
+
+    int id{-1};
+    int year{-1};
+    int subsong{0};
+    int bitrate{0};
+    int sampleRate{0};
+    int channels{2};
+    int bitDepth{-1};
+    int playcount{0};
+    float rating{-1};
+
     float rgTrackGain{Constants::InvalidGain};
     float rgAlbumGain{Constants::InvalidGain};
     float rgTrackPeak{Constants::InvalidPeak};
     float rgAlbumPeak{Constants::InvalidPeak};
 
+    bool enabled{true};
+    bool loved{false};
     bool metadataWasRead{false};
     bool metadataWasModified{false};
-
-    // Archive related
     bool isInArchive{false};
-    QString archivePath;
-    QString filepathWithinArchive;
 };
 
 void TrackPrivate::splitArchiveUrl()
