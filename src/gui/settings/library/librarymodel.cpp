@@ -614,7 +614,7 @@ bool LibraryModel::removeRows(int row, int count, const QModelIndex& /*parent*/)
                 m_saveFailures.erase(item->info().path);
                 m_nodes.erase(item->info().path);
             }
-            else {
+            else if(item->status() != LibraryItem::Removed) {
                 item->setStatus(LibraryItem::Removed);
                 if(const auto source = m_libraryManager->sourceInfo(item->info().id)) {
                     const auto& connection = source->connection;

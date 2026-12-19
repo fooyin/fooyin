@@ -50,6 +50,9 @@
 #include <QMessageBox>
 #include <QToolButton>
 
+#include <map>
+#include <ranges>
+
 using namespace Qt::StringLiterals;
 
 namespace Fooyin {
@@ -128,6 +131,7 @@ private:
     void configureSource(const LibraryInfo& library) const;
 
     void lastLibraryOfConnectionRemoved(const QString& uuid, const QString& name);
+    void confirmConnectionRemoval();
 
     [[nodiscard]] LibraryInfo selectedLibrary() const;
     void manageExclusions(const LibraryInfo& info) const;
@@ -138,6 +142,7 @@ private:
 
     LibraryTableView* m_libraryView;
     LibraryModel* m_model;
+    std::map<QString, QString> m_unusedConnections;
     QToolButton* m_manageExclusions;
     QToolButton* m_configureSource;
     QLineEdit* m_restrictTypes;
@@ -443,17 +448,37 @@ void LibraryGeneralPageWidget::configureSource(const LibraryInfo& library) const
 
 void LibraryGeneralPageWidget::lastLibraryOfConnectionRemoved(const QString& uuid, const QString& name)
 {
-    auto* question = new QMessageBox{
-        QMessageBox::Question, tr("Remove Connection"),
-        tr("This is the last library using ‘%1’. Remove the connection and its saved credentials as well?").arg(name),
-        QMessageBox::Yes | QMessageBox::No, this};
+    if(m_unusedConnections.empty()) {
+        QMetaObject::invokeMethod(this, &LibraryGeneralPageWidget::confirmConnectionRemoval, Qt::QueuedConnection);
+    }
+    m_unusedConnections.emplace(uuid, name);
+}
+
+void LibraryGeneralPageWidget::confirmConnectionRemoval()
+{
+    auto connections = std::exchange(m_unusedConnections, {});
+    QStringList names;
+    for(const auto& name : connections | std::views::values) {
+        names.push_back(name);
+    }
+
+    const bool single = names.size() == 1;
+    const auto title  = single ? tr("Remove Connection") : tr("Remove Connections");
+    const auto message
+        = single
+            ? tr("This is the last library using ‘%1’. Remove the connection and its saved credentials as well?")
+                  .arg(names.front())
+            : tr("Remove these unused connections and their saved credentials as well?\n\n%1").arg(names.join(u'\n'));
+    auto* question = new QMessageBox{QMessageBox::Question, title, message, QMessageBox::Yes | QMessageBox::No, this};
     question->setAttribute(Qt::WA_DeleteOnClose);
     question->setTextFormat(Qt::PlainText);
     question->setDefaultButton(QMessageBox::No);
 
-    QObject::connect(question, &QDialog::finished, this, [this, uuid](int result) {
+    QObject::connect(question, &QDialog::finished, this, [this, connections = std::move(connections)](int result) {
         if(result == QMessageBox::Yes) {
-            m_model->removeUnusedConnection(uuid);
+            for(const auto& uuid : connections | std::views::keys) {
+                m_model->removeUnusedConnection(uuid);
+            }
         }
     });
 
