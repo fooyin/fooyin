@@ -58,7 +58,7 @@ LibraryFilterSwitcher::LibraryFilterSwitcher(LibraryFilterRegistry* registry, Mu
     auto* layout = new QHBoxLayout(this);
     layout->setContentsMargins({});
     layout->addWidget(m_label);
-    layout->addWidget(m_presets);
+    layout->addWidget(m_presets, 1);
 
     m_label->setContentsMargins(5, 0, 0, 0);
     m_label->setContextMenuPolicy(Qt::CustomContextMenu);
