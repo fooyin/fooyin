@@ -185,6 +185,10 @@ QString StringPool::joined(Domain domain, StringListRef ref, const QString& sepa
         return {};
     }
 
+    if(ref.size == 1) {
+        return valueAt(domain, ref, 0);
+    }
+
     const auto& bucket = p->bucket(domain);
 
     const std::scoped_lock lock{bucket.mutex};
