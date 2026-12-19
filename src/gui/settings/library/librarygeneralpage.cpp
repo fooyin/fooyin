@@ -67,7 +67,7 @@ Q_SIGNALS:
     void refreshLibrary(const Fooyin::LibraryInfo& info);
     void rescanLibrary(const Fooyin::LibraryInfo& info);
     void cancelLibraryScan(int id);
-    void manageExclusions(const Fooyin::LibraryInfo& info);
+    void setupLibraryActions(QMenu* menu, const Fooyin::LibraryInfo& info);
 };
 
 void LibraryTableView::setupContextActions(QMenu* menu, const QPoint& pos)
@@ -101,11 +101,7 @@ void LibraryTableView::setupContextActions(QMenu* menu, const QPoint& pos)
         menu->addAction(cancel);
     }
 
-    if(library.id >= 0 && !isPending) {
-        menu->addSeparator();
-        const auto* exclusions = menu->addAction(tr("Exclusions…"));
-        QObject::connect(exclusions, &QAction::triggered, this, [this, library] { Q_EMIT manageExclusions(library); });
-    }
+    Q_EMIT setupLibraryActions(menu, library);
 }
 
 class LibraryGeneralPageWidget : public SettingsPageWidget
@@ -120,13 +116,16 @@ public:
     void reset() override;
 
 private:
+    void setupLibraryActions(QMenu* menu, const LibraryInfo& info) const;
     void updateAddMenu();
     void addLocalFolder() const;
 
     [[nodiscard]] LibrarySourceGuiPlugin* sourceGui(const QString& providerId) const;
     void setupSource(const LibrarySourceSetupContext& context, const LibraryInfo& library = {}) const;
     void addSource(const LibrarySourceDescriptor& provider) const;
-    void configureSource();
+
+    [[nodiscard]] bool canConfigureSource(const LibraryInfo& library) const;
+    void configureSource(const LibraryInfo& library) const;
 
     void lastLibraryOfConnectionRemoved(const QString& uuid, const QString& name);
 
@@ -188,18 +187,17 @@ LibraryGeneralPageWidget::LibraryGeneralPageWidget(LibraryManager* libraryManage
 
     m_configureSource->setText(tr("Configure…"));
     m_libraryView->addCustomTool(m_configureSource);
-    QObject::connect(m_configureSource, &QToolButton::clicked, this, &LibraryGeneralPageWidget::configureSource);
+    QObject::connect(m_configureSource, &QToolButton::clicked, this, [this] { configureSource(selectedLibrary()); });
 
     m_manageExclusions->setText(tr("Manage Exclusions…"));
     m_manageExclusions->setToolTip(tr("Manage excluded files and folders for the selected library"));
     m_libraryView->addCustomTool(m_manageExclusions);
 
     const auto updateActions = [this] {
-        const auto info   = selectedLibrary();
-        const bool source = isLibrarySourceUrl(QUrl{info.path});
+        const auto info = selectedLibrary();
         m_libraryView->removeRowAction()->setEnabled(m_libraryView->selectionModel()->hasSelection());
         m_manageExclusions->setEnabled(info.id >= 0 && info.status != LibraryInfo::Status::Pending);
-        m_configureSource->setEnabled(source && sourceGui(QUrl{info.path}.scheme()));
+        m_configureSource->setEnabled(canConfigureSource(info));
     };
     QObject::connect(m_libraryView->selectionModel(), &QItemSelectionModel::selectionChanged, this, updateActions);
     QObject::connect(m_model, &LibraryModel::dataChanged, this, updateActions);
@@ -208,8 +206,8 @@ LibraryGeneralPageWidget::LibraryGeneralPageWidget(LibraryManager* libraryManage
     updateActions();
 
     QObject::connect(m_manageExclusions, &QToolButton::clicked, this, [this] { manageExclusions(selectedLibrary()); });
-    QObject::connect(m_libraryView, &LibraryTableView::manageExclusions, this,
-                     &LibraryGeneralPageWidget::manageExclusions);
+    QObject::connect(m_libraryView, &LibraryTableView::setupLibraryActions, this,
+                     &LibraryGeneralPageWidget::setupLibraryActions);
 
     m_autoRefresh->setToolTip(tr("Scan libraries for changes on startup"));
     m_monitorLibraryDirectories->setToolTip(
@@ -336,6 +334,21 @@ void LibraryGeneralPageWidget::reset()
     m_settings->fileRemove(Settings::Core::Internal::MarkUnavailableStartup);
 }
 
+void LibraryGeneralPageWidget::setupLibraryActions(QMenu* menu, const LibraryInfo& info) const
+{
+    const bool configure  = canConfigureSource(info);
+    const bool exclusions = info.id >= 0 && info.status != LibraryInfo::Status::Pending;
+    if(configure || exclusions) {
+        menu->addSeparator();
+    }
+    if(configure) {
+        menu->addAction(tr("Configure…"), this, [this, info] { configureSource(info); });
+    }
+    if(exclusions) {
+        menu->addAction(LibraryTableView::tr("Exclusions…"), this, [this, info] { manageExclusions(info); });
+    }
+}
+
 void LibraryGeneralPageWidget::updateAddMenu()
 {
     auto* action = m_libraryView->addRowAction();
@@ -414,9 +427,14 @@ void LibraryGeneralPageWidget::addSource(const LibrarySourceDescriptor& provider
     setupSource(context);
 }
 
-void LibraryGeneralPageWidget::configureSource()
+bool LibraryGeneralPageWidget::canConfigureSource(const LibraryInfo& library) const
 {
-    const auto library = selectedLibrary();
+    const QUrl url{library.path};
+    return isLibrarySourceUrl(url) && sourceGui(url.scheme());
+}
+
+void LibraryGeneralPageWidget::configureSource(const LibraryInfo& library) const
+{
     const auto context = m_model->setupContext(QUrl{library.path}.scheme(), library);
     if(!context.initial.libraries.empty()) {
         setupSource(context, library);
