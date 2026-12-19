@@ -124,6 +124,11 @@ QFuture<LibraryPlaylistEntries> LibrarySource::playlistEntries(const QString& /*
         std::unexpected(QCoreApplication::translate("LibrarySource", "Playlists are not supported."))});
 }
 
+QString LibrarySource::artworkCacheKey(const QString& /*id*/) const
+{
+    return {};
+}
+
 QUrl librarySourceUrl(const QString& providerId, const QString& uuid, const QString& itemId)
 {
     QUrl url;

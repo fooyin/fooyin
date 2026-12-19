@@ -237,6 +237,10 @@ public:
     virtual QFuture<LibraryPlaylistResult> playlists(std::stop_token token);
     //! Return ordered library item IDs, including repeated occurrences.
     virtual QFuture<LibraryPlaylistEntries> playlistEntries(const QString& id, std::stop_token token);
+
+    //! Stable artwork identity within this provider, scoped to the server and account. Return an empty
+    //! string to use the source URL. Must be thread-safe, non-blocking and free of credentials.
+    [[nodiscard]] virtual QString artworkCacheKey(const QString& id) const;
 };
 
 //! An instance lease remains valid until its source is changed, removed, or shut down.
