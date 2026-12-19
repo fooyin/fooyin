@@ -96,6 +96,7 @@ constexpr auto Quit           = "application-exit";
 constexpr auto Settings       = "preferences-system";
 constexpr auto RescanLibrary  = "view-refresh";
 constexpr auto PlaylistPlay   = "media-playlist-play";
+constexpr auto PlaylistRemote = "media-playlist-remote";
 constexpr auto Randomize      = "randomize";
 constexpr auto LayoutEditing  = "applications-graphics";
 constexpr auto GripHorizontal = "grip-horizontal";

@@ -22,6 +22,7 @@
 #include "application.h"
 #include "database/playlistdatabase.h"
 #include "internalcoresettings.h"
+#include "libraryplaylistsync.h"
 #include "playback/playbackstatestore.h"
 #include "playback/playlistnavigator.h"
 
@@ -42,6 +43,7 @@
 #include <QFileInfo>
 #include <QFuture>
 #include <QLoggingCategory>
+#include <QPointer>
 
 #include <deque>
 #include <ranges>
@@ -232,6 +234,9 @@ public:
     void replacePlaylistTracks(Playlist* playlist, const PlaylistTrackList& tracks,
                                PlaylistTrackChangeSource source           = PlaylistTrackChangeSource::External,
                                const TrackEntryIdSet& updatedTrackEntries = {});
+    void applyRemoteTracks(const QString& uuid, const LibraryPlaylist& remote, const TrackList& tracks, bool complete);
+    void renameRemotePlaylist(const UId& id, const QString& name);
+    void detachRemotePlaylist(const UId& id, bool remove);
     void cancelPendingRemovedPlaylist(const QString& name, Playlist* expected = nullptr);
     void trackPendingRemovedPlaylist(const std::shared_ptr<Playlist>& playlist);
 
@@ -253,6 +258,7 @@ public:
     PlaylistNavigator m_playlistNavigator;
     MusicLibrary* m_library;
     SettingsManager* m_settings;
+    QPointer<LibraryPlaylistSync> m_sync;
     bool m_databaseReady{false};
     bool m_populated{false};
     std::unordered_map<int, InitialPlaylistTracks> m_initialTracks;
@@ -872,6 +878,65 @@ void PlaylistHandlerPrivate::replacePlaylistTracks(Playlist* playlist, const Pla
     }
     else {
         Q_EMIT m_self->tracksChanged(playlist, {}, source);
+    }
+}
+
+void PlaylistHandlerPrivate::applyRemoteTracks(const QString& uuid, const LibraryPlaylist& remote,
+                                               const TrackList& tracks, bool complete)
+{
+    auto* playlist   = RemotePlaylist::find(*m_self, uuid, remote.id);
+    const bool isNew = !playlist;
+    if(isNew) {
+        playlist = addNewPlaylist(findUniqueName(remote.name));
+        if(!playlist) {
+            return;
+        }
+        playlist->setExtraProperty(RemotePlaylist::connectionKey(), uuid);
+        playlist->setExtraProperty(RemotePlaylist::remoteIdKey(), remote.id);
+        playlist->setExtraProperty(RemotePlaylist::remoteNameKey(), remote.name);
+    }
+    else if(!complete && playlist->hasExtraProperty(RemotePlaylist::changedKey())) {
+        // Keep the last complete snapshot until all tracks can be resolved
+        return;
+    }
+
+    playlist->setExtraProperty(RemotePlaylist::changedKey(), complete ? remote.changed : QString{});
+    replacePlaylistTracks(playlist, rebuildPlaylistTracks(playlist, tracks), PlaylistTrackChangeSource::External);
+
+    if(isNew) {
+        Q_EMIT m_self->playlistAdded(playlist);
+    }
+    else {
+        Q_EMIT m_self->playlistUpdated(playlist);
+    }
+}
+
+void PlaylistHandlerPrivate::renameRemotePlaylist(const UId& id, const QString& name)
+{
+    if(auto* playlist = m_self->playlistById(id); playlist && playlist->isRemote()) {
+        m_self->renamePlaylist(id, name);
+        playlist->setExtraProperty(RemotePlaylist::remoteNameKey(), name);
+        Q_EMIT m_self->playlistUpdated(playlist);
+    }
+}
+
+void PlaylistHandlerPrivate::detachRemotePlaylist(const UId& id, bool remove)
+{
+    auto* playlist = m_self->playlistById(id);
+    if(!playlist || !playlist->isRemote()) {
+        return;
+    }
+
+    playlist->removeExtraProperty(RemotePlaylist::connectionKey());
+    playlist->removeExtraProperty(RemotePlaylist::remoteIdKey());
+    playlist->removeExtraProperty(RemotePlaylist::remoteNameKey());
+    playlist->removeExtraProperty(RemotePlaylist::changedKey());
+
+    if(remove) {
+        m_self->removePlaylist(id);
+    }
+    else {
+        Q_EMIT m_self->playlistUpdated(playlist);
     }
 }
 
@@ -1579,12 +1644,39 @@ void PlaylistHandler::renamePlaylist(const UId& id, const QString& name)
 void PlaylistHandler::setPlaylistLocked(const UId& id, bool locked)
 {
     auto* playlist = playlistById(id);
-    if(!playlist || playlist->isAutoPlaylist() || playlist->isLocked() == locked) {
+    if(!playlist || playlist->isAutoPlaylist() || playlist->isRemote() || playlist->isLocked() == locked) {
         return;
     }
 
     playlist->setLocked(locked);
     Q_EMIT playlistUpdated(playlist);
+}
+
+void PlaylistHandler::connectPlaylistSync(LibraryPlaylistSync* sync)
+{
+    p->m_sync = sync;
+
+    QObject::connect(sync, &LibraryPlaylistSync::tracksReady, this,
+                     [this](const QString& uuid, const LibraryPlaylist& remote, const TrackList& tracks,
+                            bool complete) { p->applyRemoteTracks(uuid, remote, tracks, complete); });
+    QObject::connect(sync, &LibraryPlaylistSync::renameRequested, this,
+                     [this](const UId& id, const QString& name) { p->renameRemotePlaylist(id, name); });
+    QObject::connect(sync, &LibraryPlaylistSync::detachRequested, this,
+                     [this](const UId& id, bool remove) { p->detachRemotePlaylist(id, remove); });
+}
+
+void PlaylistHandler::refreshRemotePlaylist(const UId& id)
+{
+    if(const auto* playlist = playlistById(id); p->m_sync && playlist && playlist->isRemote()) {
+        p->m_sync->refresh(*playlist);
+    }
+}
+
+void PlaylistHandler::stopPlaylistSync(const UId& id)
+{
+    if(const auto* playlist = playlistById(id); p->m_sync && playlist && playlist->isRemote()) {
+        p->m_sync->stop(*playlist, false);
+    }
 }
 
 void PlaylistHandler::removePlaylist(const UId& id)
@@ -1596,6 +1688,13 @@ void PlaylistHandler::removePlaylist(const UId& id)
 
     if(playlist->name() == "Default"_L1 && playlist->trackCount() == 0 && playlistCount() == 1
        && !playlist->isTemporary()) {
+        return;
+    }
+
+    if(playlist->isRemote()) {
+        if(p->m_sync) {
+            p->m_sync->stop(*playlist, true);
+        }
         return;
     }
 

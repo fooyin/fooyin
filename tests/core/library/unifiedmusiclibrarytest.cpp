@@ -28,6 +28,7 @@
 #include "core/library/unifiedmusiclibrary.h"
 #include "core/network/networkaccessmanager.h"
 #include "core/network/remoteioservice.h"
+#include "core/playlist/libraryplaylistsync.h"
 #include "core/playlist/parsers/cueparser.h"
 #include "core/playlist/playlisthandler.h"
 #include "core/playlist/playlistloader.h"
@@ -435,6 +436,7 @@ struct LibraryTestContext
         , remoteIo{std::make_shared<Fooyin::RemoteIoService>(network, &settings)}
         , library{&libraryManager, dbPool, playlistLoader, audioLoader, remoteIo, &settings}
         , playlistHandler{dbPool, audioLoader, &library, &settings}
+        , playlistSync{&libraryManager, &library, library.scanCoordinator(), &playlistHandler}
     {
         audioLoader->addReader(u"fake-library-reader"_s,
                                [state = readerState] { return std::make_unique<FakeLibraryReader>(state); });
@@ -457,6 +459,7 @@ struct LibraryTestContext
     std::shared_ptr<Fooyin::RemoteIoService> remoteIo;
     Fooyin::UnifiedMusicLibrary library;
     Fooyin::PlaylistHandler playlistHandler;
+    Fooyin::LibraryPlaylistSync playlistSync;
 };
 } // namespace
 

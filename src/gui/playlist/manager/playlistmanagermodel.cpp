@@ -164,6 +164,9 @@ QVariant PlaylistManagerModel::data(const QModelIndex& index, int role) const
             }
         }
         if(playlist->isLocked()) {
+            if(playlist->isRemote()) {
+                return Gui::pixmapFromTheme(Constants::Icons::PlaylistRemote);
+            }
             return Gui::pixmapFromTheme(Constants::Icons::ReadOnly);
         }
     }

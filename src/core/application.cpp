@@ -35,6 +35,7 @@
 #include "library/librarysourceplaybackreporter.h"
 #include "library/sortingregistry.h"
 #include "library/unifiedmusiclibrary.h"
+#include "playlist/libraryplaylistsync.h"
 #include "playlist/parsers/cueparser.h"
 #include "playlist/parsers/m3uparser.h"
 #include "playlist/parsers/plsparser.h"
@@ -122,6 +123,8 @@ Application::Application(QObject* parent)
     , m_library{new UnifiedMusicLibrary(m_libraryManager, m_database->connectionPool(), m_playlistLoader, m_audioLoader,
                                         m_remoteIo, m_settings, this)}
     , m_playlistHandler{new PlaylistHandler(m_database->connectionPool(), m_audioLoader, m_library, m_settings, this)}
+    , m_playlistSync{std::make_unique<LibraryPlaylistSync>(m_libraryManager, m_library, m_library->scanCoordinator(),
+                                                           m_playlistHandler)}
     , m_playerController{new PlayerController(m_settings, m_playlistHandler, this)}
     , m_scriptContext{new ScriptContextService(m_playerController, m_playlistHandler, this)}
     , m_playbackHistoryService{std::make_unique<PlaybackHistoryService>(m_playerController,
@@ -155,6 +158,7 @@ Application::Application(QObject* parent)
     m_settings->subscribe<Settings::Core::ListeningHistoryMode>(m_playbackHistoryService.get(),
                                                                 &PlaybackHistoryService::setTrackingMode);
 
+    QObject::connect(m_playlistHandler, &PlaylistHandler::playlistUpdated, this, &Application::startSaveTimer);
     QObject::connect(m_playlistHandler, &PlaylistHandler::playlistAdded, this, &Application::startSaveTimer);
     QObject::connect(m_playlistHandler, &PlaylistHandler::playlistRemoved, this, &Application::startSaveTimer);
     QObject::connect(m_playlistHandler, &PlaylistHandler::tracksAdded, this, &Application::startSaveTimer);
@@ -253,6 +257,7 @@ void Application::shutdown()
     m_sourcePlayback->stop();
     RemoteTrackRegistry::instance().cancelOperations();
     m_libraryManager->sourceRegistry()->cancelOperations();
+    m_playlistSync.reset();
     m_library->shutdownSources();
     m_libraryManager->finishPendingUpdates();
     m_playlistHandler->finishPendingUpdates();

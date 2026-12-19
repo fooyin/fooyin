@@ -43,6 +43,7 @@ class DspRegistry;
 class EngineController;
 class EngineHandler;
 class LibraryManager;
+class LibraryPlaylistSync;
 class LibrarySourcePlaybackReporter;
 class MusicLibrary;
 class NetworkAccessManager;
@@ -139,6 +140,7 @@ private:
     std::shared_ptr<PlaylistLoader> m_playlistLoader;
     UnifiedMusicLibrary* m_library;
     PlaylistHandler* m_playlistHandler;
+    std::unique_ptr<LibraryPlaylistSync> m_playlistSync;
     PlayerController* m_playerController;
     ScriptContextService* m_scriptContext;
     std::unique_ptr<PlaybackHistoryService> m_playbackHistoryService;

@@ -594,7 +594,7 @@ void PlaylistManagerWidget::showPlaylistContextMenu(const QPoint& pos)
 
         menu->addAction(m_renameCmd->action());
 
-        if(!playlist->isAutoPlaylist()) {
+        if(!playlist->isAutoPlaylist() && !playlist->isRemote()) {
             auto* lockAction = new QAction(Gui::iconFromTheme(Constants::Icons::ReadOnly), tr("Lock playlist"), menu);
             lockAction->setCheckable(true);
             lockAction->setChecked(playlist->isLocked());

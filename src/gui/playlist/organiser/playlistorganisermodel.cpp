@@ -521,6 +521,9 @@ QVariant PlaylistOrganiserModel::data(const QModelIndex& index, int role) const
                 }
             }
             if(type == PlaylistOrganiserItem::PlaylistItem && item->playlist()->isLocked()) {
+                if(item->playlist()->isRemote()) {
+                    return Gui::pixmapFromTheme(Constants::Icons::PlaylistRemote);
+                }
                 return Gui::pixmapFromTheme(Constants::Icons::ReadOnly);
             }
             break;

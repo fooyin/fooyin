@@ -142,6 +142,8 @@ public:
     explicit MusicLibrary(QObject* parent = nullptr);
     ~MusicLibrary() override;
 
+    /** Returns @c true if there are no tracks */
+    [[nodiscard]] virtual bool isEmpty() const = 0;
     /** Returns @c true if a library has been added by the user */
     [[nodiscard]] virtual bool hasLibrary() const = 0;
     /** Returns the library info with the id @p id if it exists */
@@ -152,14 +154,10 @@ public:
     /** Loads all tracks from the database */
     virtual void loadAllTracks() = 0;
 
-    /** Returns @c true if there are no tracks */
-    [[nodiscard]] virtual bool isEmpty() const = 0;
-
     /** Rescans modified tracks in all libraries */
     virtual void refreshAll() = 0;
     /** Rescans all tracks in all libraries */
     virtual void rescanAll() = 0;
-
     /** Rescans the modified tracks in @p library */
     virtual ScanRequest refresh(const LibraryInfo& library) = 0;
     /** Rescans the tracks in @p library */

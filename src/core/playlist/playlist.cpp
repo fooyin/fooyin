@@ -1007,7 +1007,12 @@ bool Playlist::isLocked() const
 {
     assertMainThread();
 
-    return p->m_extraProps.value(PlaylistLockedProperty) == "1"_L1;
+    return isRemote() || p->m_extraProps.value(PlaylistLockedProperty) == "1"_L1;
+}
+
+bool Playlist::isRemote() const
+{
+    return hasExtraProperty(u"core/remotePlaylist"_s);
 }
 
 QString Playlist::query() const

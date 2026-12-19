@@ -63,6 +63,7 @@ public:
     QFuture<std::vector<int>> saveSources(const LibraryConnectionInfo& connection,
                                           const std::vector<LibrarySourceSelection>& libraries,
                                           const AccountStore::Values& credentials);
+    QFuture<bool> stopPlaylistSync(const QString& uuid, const QString& playlistId);
     void setSourceScanCanceller(std::function<QFuture<void>(int)> cancel);
     QFuture<bool> removeLibrary(int id, bool removeUnusedConnection = true);
     QFuture<bool> renameLibrary(int id, const QString& name);

@@ -23,6 +23,7 @@
 #include "database/librarydatabase.h"
 #include "database/trackdatabase.h"
 
+#include <core/library/librarysource.h>
 #include <core/library/librarysourceregistry.h>
 #include <utils/async.h>
 #include <utils/database/dbexecutor.h>
@@ -76,6 +77,7 @@ enum class LibraryChange : uint8_t
     Renamed,
     Exclusions,
     Source,
+    PlaylistSelection,
 };
 
 struct StoredConnection : LibraryDatabase::Connection
@@ -588,6 +590,10 @@ void LibraryManagerPrivate::applyReady()
                     Q_EMIT m_self->librariesChanged();
                     break;
                 }
+                case LibraryChange::PlaylistSelection:
+                    m_connections = result.connections;
+                    m_sources     = result.sources;
+                    break;
                 case LibraryChange::None:
                     break;
             }
@@ -681,6 +687,47 @@ QFuture<std::vector<int>> LibraryManager::saveSources(const LibraryConnectionInf
                             return state.saveSources(connection, libraries, credentials, provider);
                         })
         .then([](const LibraryResult& result) { return result.saved; });
+}
+
+QFuture<bool> LibraryManager::stopPlaylistSync(const QString& uuid, const QString& playlistId)
+{
+    assertMainThread();
+
+    // Update the latest selection on the database worker so bulk removals accumulate
+    // without restarting the sources or rescanning the connection’s libraries
+
+    return p
+        ->dispatch([uuid, playlistId](LibraryState& state, const DbConnectionProvider&) -> LibraryResult {
+            if(!state.ensureLoaded() || !state.connections.contains(uuid)) {
+                return {};
+            }
+
+            auto connection = state.connections.at(uuid);
+            auto selection  = LibraryPlaylistSelection::read(connection.configuration);
+            if(selection.includeByDefault) {
+                selection.ids.insert(playlistId);
+            }
+            else {
+                selection.ids.erase(playlistId);
+            }
+            selection.write(connection.configuration);
+            if(!state.database.saveConnection(connection)) {
+                return {};
+            }
+
+            state.connections.at(uuid) = connection;
+            for(auto& source : state.sources | std::views::values) {
+                if(source.connection.uuid == uuid) {
+                    source.connection = connection;
+                }
+            }
+            return {.success     = true,
+                    .change      = LibraryChange::PlaylistSelection,
+                    .sources     = state.sources,
+                    .connections = state.connections};
+        })
+        ->promise.future()
+        .then([](const LibraryResult& result) { return result.success; });
 }
 
 void LibraryManager::setSourceScanCanceller(std::function<QFuture<void>(int)> cancel)

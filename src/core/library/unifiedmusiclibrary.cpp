@@ -1166,6 +1166,11 @@ void UnifiedMusicLibrary::shutdownSources()
     p->m_scans.shutdownSources();
 }
 
+bool UnifiedMusicLibrary::isEmpty() const
+{
+    return p->m_tracks.empty();
+}
+
 bool UnifiedMusicLibrary::hasLibrary() const
 {
     return p->m_libraryManager->hasLibrary();
@@ -1198,11 +1203,6 @@ std::optional<LibraryInfo> UnifiedMusicLibrary::libraryForPath(const QString& pa
 void UnifiedMusicLibrary::loadAllTracks()
 {
     p->m_writes.getAllTracks();
-}
-
-bool UnifiedMusicLibrary::isEmpty() const
-{
-    return p->m_tracks.empty();
 }
 
 void UnifiedMusicLibrary::refreshAll()
@@ -1241,6 +1241,11 @@ ScanRequest UnifiedMusicLibrary::rescan(const LibraryInfo& library)
 void UnifiedMusicLibrary::cancelScan(int id)
 {
     p->m_scans.cancelScan(id);
+}
+
+const LibraryScanCoordinator* UnifiedMusicLibrary::scanCoordinator() const
+{
+    return &p->m_scans;
 }
 
 ScanRequest UnifiedMusicLibrary::scanTracks(const TrackList& tracks)

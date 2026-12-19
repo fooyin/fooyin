@@ -30,8 +30,10 @@
 #include <QUrl>
 
 #include <chrono>
+#include <expected>
 #include <memory>
 #include <optional>
+#include <set>
 #include <stop_token>
 #include <vector>
 
@@ -54,6 +56,17 @@ struct LibrarySourceSelection
     QString remoteId;
     QJsonObject configuration;
     int libraryId{-1};
+};
+
+struct FYCORE_EXPORT LibraryPlaylistSelection
+{
+    // When enabled, ids lists exclusions, otherwise the selected playlists
+    bool includeByDefault{false};
+    std::set<QString> ids;
+
+    [[nodiscard]] bool includes(const QString& id) const;
+    static LibraryPlaylistSelection read(const QJsonObject& configuration);
+    void write(QJsonObject& configuration) const;
 };
 
 struct LibrarySourceInfo
@@ -117,6 +130,17 @@ struct LibrarySourceStatistics
         return result;
     }
 };
+
+//! Playlist and track IDs are scoped to the connection across all its libraries.
+struct LibraryPlaylist
+{
+    QString id;
+    QString name;
+    QString changed;
+    int trackCount{-1};
+};
+using LibraryPlaylistResult  = std::expected<std::vector<LibraryPlaylist>, QString>;
+using LibraryPlaylistEntries = std::expected<std::vector<QString>, QString>;
 
 struct LibrarySourceWriteResult
 {
@@ -206,6 +230,13 @@ public:
     //! Writes run from a worker and must finish on cancellation or shutdown.
     virtual QFuture<LibrarySourceWriteResult> writeMetadata(const QString& id, const Track& track,
                                                             std::stop_token token);
+
+    //! Thread-safe, non-blocking capability check for connection-wide playlists.
+    [[nodiscard]] virtual bool supportsPlaylists() const;
+    //! Only return a complete listing on success. Missing playlists are detached locally.
+    virtual QFuture<LibraryPlaylistResult> playlists(std::stop_token token);
+    //! Return ordered library item IDs, including repeated occurrences.
+    virtual QFuture<LibraryPlaylistEntries> playlistEntries(const QString& id, std::stop_token token);
 };
 
 //! An instance lease remains valid until its source is changed, removed, or shut down.

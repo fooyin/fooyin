@@ -22,9 +22,47 @@
 #include <core/network/remotetrackregistry.h>
 #include <utils/async.h>
 
+#include <QCoreApplication>
+#include <QJsonArray>
+
 using namespace Qt::StringLiterals;
 
 namespace Fooyin {
+bool LibraryPlaylistSelection::includes(const QString& id) const
+{
+    return includeByDefault != ids.contains(id);
+}
+
+LibraryPlaylistSelection LibraryPlaylistSelection::read(const QJsonObject& configuration)
+{
+    const auto mode = configuration.value("playlistSync"_L1).toString();
+    if(mode != "all"_L1 && mode != "selected"_L1) {
+        return {};
+    }
+
+    LibraryPlaylistSelection selection;
+    selection.includeByDefault = mode == "all"_L1;
+    for(const auto& id : configuration.value("playlistIds"_L1).toArray()) {
+        selection.ids.insert(id.toString());
+    }
+    return selection;
+}
+
+void LibraryPlaylistSelection::write(QJsonObject& configuration) const
+{
+    configuration.remove(u"playlistSync"_s);
+    configuration.remove(u"playlistIds"_s);
+
+    if(includeByDefault || !ids.empty()) {
+        configuration.insert(u"playlistSync"_s, includeByDefault ? u"all"_s : u"selected"_s);
+        QJsonArray array;
+        for(const auto& id : ids) {
+            array.append(id);
+        }
+        configuration.insert(u"playlistIds"_s, array);
+    }
+}
+
 LibrarySourceScan::~LibrarySourceScan() = default;
 
 LibrarySource::~LibrarySource() = default;
@@ -67,6 +105,23 @@ QFuture<LibrarySourceWriteResult> LibrarySource::writeMetadata(const QString& /*
                                                                std::stop_token /*token*/)
 {
     return Utils::makeReadyFuture(LibrarySourceWriteResult{.status = LibrarySourceWriteResult::Status::Rejected});
+}
+
+bool LibrarySource::supportsPlaylists() const
+{
+    return false;
+}
+
+QFuture<LibraryPlaylistResult> LibrarySource::playlists(std::stop_token /*token*/)
+{
+    return Utils::makeReadyFuture(LibraryPlaylistResult{
+        std::unexpected(QCoreApplication::translate("LibrarySource", "Playlists are not supported."))});
+}
+
+QFuture<LibraryPlaylistEntries> LibrarySource::playlistEntries(const QString& /*id*/, std::stop_token /*token*/)
+{
+    return Utils::makeReadyFuture(LibraryPlaylistEntries{
+        std::unexpected(QCoreApplication::translate("LibrarySource", "Playlists are not supported."))});
 }
 
 QUrl librarySourceUrl(const QString& providerId, const QString& uuid, const QString& itemId)
