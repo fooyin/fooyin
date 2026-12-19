@@ -101,7 +101,6 @@ private:
     bool updateTracks(TrackList& tracks, bool overwritePlaycount,
                       std::set<std::pair<QString, QString>>& migratedGroups);
     [[nodiscard]] int trackCount() const;
-    [[nodiscard]] bool insertTrack(Track& track, bool ignoreDuplicates = false) const;
     std::expected<Track, QSqlError> updateTrack(Track track, PlaybackStatisticsDatabase& statistics,
                                                 std::set<std::pair<QString, QString>>& migratedGroups,
                                                 bool importStatistics, bool overwritePlaycount = false);

@@ -59,11 +59,18 @@ bool TrackDatabase::storeTracks(TrackList& tracks)
     }
 
     const PlaybackStatisticsDatabase statistics{dbProvider()};
+    DbQuery insertQuery{db(), Database::trackInsertStatement(true)};
+
     for(auto& track : tracks) {
         statistics.prepareTrack(track);
         if(track.id() < 0) {
-            if(!insertTrack(track, true)) {
+            Database::bindTrack(insertQuery, track);
+            if(!Database::execTrackQuery(insertQuery, track)) {
                 return false;
+            }
+
+            if(insertQuery.numRowsAffected() != 0) {
+                track.setId(insertQuery.lastInsertId().toInt());
             }
 
             if(track.id() < 0) {
@@ -476,8 +483,12 @@ bool TrackDatabase::deleteTracks(const TrackList& tracks)
         return false;
     }
 
+    static const QString statement = u"DELETE FROM Tracks WHERE TrackID = :trackID;"_s;
+    DbQuery query{db(), statement};
+
     for(const Track& track : tracks) {
-        if(!deleteTrack(track.id())) {
+        query.bindValue(u":trackID"_s, track.id());
+        if(!query.exec()) {
             return false;
         }
     }
@@ -712,27 +723,6 @@ int TrackDatabase::trackCount() const
     return -1;
 }
 
-bool TrackDatabase::insertTrack(Track& track, bool ignoreDuplicates) const
-{
-    DbQuery query{db(), Database::trackInsertStatement(ignoreDuplicates)};
-
-    const auto bindings = Database::trackBindings(track);
-    for(const auto& [name, value] : bindings) {
-        query.bindValue(name, value);
-    }
-
-    if(!Database::execTrackQuery(query, track)) {
-        return false;
-    }
-
-    if(ignoreDuplicates && query.numRowsAffected() == 0) {
-        return true;
-    }
-
-    track.setId(query.lastInsertId().toInt());
-    return true;
-}
-
 std::expected<Track, QSqlError> TrackDatabase::updateTrack(Track track, PlaybackStatisticsDatabase& statistics,
                                                            std::set<std::pair<QString, QString>>& migratedGroups,
                                                            bool importStatistics, bool overwritePlaycount)
@@ -842,10 +832,7 @@ std::expected<Track, QSqlError> TrackDatabase::updateTrack(Track track, Playback
 
     query.bindValue(u":trackId"_s, track.id());
 
-    const auto bindings = Database::trackBindings(track);
-    for(const auto& [name, value] : bindings) {
-        query.bindValue(name, value);
-    }
+    Database::bindTrack(query, track);
     query.bindValue(u":statisticsKey"_s, track.statisticsKey());
 
     if(!Database::execTrackQuery(query, track)) {

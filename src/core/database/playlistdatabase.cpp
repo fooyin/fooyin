@@ -124,10 +124,7 @@ Track PlaylistDatabase::ensureTrack(Track track) const
 
     DbQuery insertQuery{db(), Database::trackInsertStatement(true)};
 
-    const auto bindings = Database::trackBindings(track);
-    for(const auto& [name, value] : bindings) {
-        insertQuery.bindValue(name, value);
-    }
+    Database::bindTrack(insertQuery, track);
 
     if(!Database::execTrackQuery(insertQuery, track)) {
         return track;
