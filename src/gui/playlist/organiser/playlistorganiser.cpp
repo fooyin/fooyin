@@ -21,6 +21,7 @@
 
 #include "guistyleutils.h"
 #include "playlist/playlistcontroller.h"
+#include "playlist/playlistuicontroller.h"
 #include "playlist/presetregistry.h"
 #include "playlistorganiserconfigwidget.h"
 #include "playlistorganiserdelegate.h"
@@ -229,6 +230,9 @@ protected:
 
     void mousePressEvent(QMouseEvent* event) override
     {
+        if(event->button() == Qt::RightButton && !indexAt(event->pos()).isValid()) {
+            clearSelection();
+        }
         if(event->button() > Qt::LeftButton) {
             event->ignore();
             return;
@@ -627,6 +631,71 @@ void PlaylistOrganiser::contextMenuEvent(QContextMenuEvent* event)
     m_removePlaylist->setEnabled(index.isValid());
     m_renamePlaylist->setEnabled(actionRows.size() == 1 && index.isValid());
 
+    if(playlistCount == 1 && groupCount == 0) {
+        if(const auto* playlist = actionIndex().data(PlaylistOrganiserItem::PlaylistData).value<Playlist*>()) {
+            m_playlistInteractor->playlistController()->uiController()->addPlaybackActions(menu, *playlist);
+
+            if(playlist->isAutoPlaylist()) {
+                menu->addAction(m_editAutoPlaylistCmd->action());
+            }
+            else {
+                auto* lockAction
+                    = new QAction(Gui::iconFromTheme(Constants::Icons::ReadOnly), tr("Lock playlist"), menu);
+                lockAction->setCheckable(true);
+                lockAction->setChecked(playlist->isLocked());
+                QObject::connect(lockAction, &QAction::toggled, this, [this, id = playlist->id()](bool locked) {
+                    m_playlistInteractor->handler()->setPlaylistLocked(id, locked);
+                });
+                menu->addAction(lockAction);
+            }
+        }
+    }
+
+    menu->addAction(m_renameCmd->action());
+
+    std::set<UId> presetPlaylists;
+    std::vector<QModelIndex> pendingIndexes{actionRows.begin(), actionRows.end()};
+    while(!pendingIndexes.empty()) {
+        const auto selected = pendingIndexes.back();
+        pendingIndexes.pop_back();
+
+        if(const auto* playlist = selected.data(PlaylistOrganiserItem::PlaylistData).value<Playlist*>()) {
+            presetPlaylists.emplace(playlist->id());
+        }
+        else {
+            for(int row{0}; row < m_model->rowCount(selected); ++row) {
+                pendingIndexes.emplace_back(m_model->index(row, 0, selected));
+            }
+        }
+    }
+
+    if(!presetPlaylists.empty()) {
+        auto* presetsMenu
+            = menu->addMenu(groupCount > 0 ? tr("Apply preset to playlists in group") : tr("Apply preset"));
+        for(const auto& preset : m_playlistInteractor->playlistController()->presetRegistry()->items()) {
+            const auto* action = presetsMenu->addAction(preset.name);
+            QObject::connect(
+                action, &QAction::triggered, this,
+                [this, presetId = preset.id, ids = std::vector<UId>{presetPlaylists.begin(), presetPlaylists.end()}]() {
+                    m_playlistInteractor->playlistController()->applyPresetToPlaylists(presetId, ids);
+                });
+        }
+    }
+
+    menu->addAction(m_removeCmd->action());
+
+    if(index.data(PlaylistOrganiserItem::ItemType).toInt() == PlaylistOrganiserItem::PlaylistItem) {
+        if(const auto* savePlaylist = m_actionManager->command(Constants::Actions::SavePlaylist)) {
+            menu->addSeparator();
+            menu->addAction(savePlaylist->action());
+            if(const auto* saveAllPlaylists = m_actionManager->command(Constants::Actions::SaveAllPlaylists)) {
+                menu->addAction(saveAllPlaylists->action());
+            }
+        }
+    }
+
+    menu->addSeparator();
+
     menu->addAction(m_newPlaylistCmd->action());
     menu->addAction(m_newAutoPlaylistCmd->action());
     menu->addAction(m_newGroupCmd->action());
@@ -650,72 +719,11 @@ void PlaylistOrganiser::contextMenuEvent(QContextMenuEvent* event)
 
     menu->addAction(m_sortAllPlaylistsCmd->action());
     menu->addAction(m_sortGroupPlaylistsCmd->action());
+
     m_sortGroupPlaylists->setEnabled(groupCount == 1 && playlistCount == 0); // only enable if a group is selected
-
-    std::set<UId> presetPlaylists;
-    std::vector<QModelIndex> pendingIndexes{actionRows.begin(), actionRows.end()};
-    while(!pendingIndexes.empty()) {
-        const auto selected = pendingIndexes.back();
-        pendingIndexes.pop_back();
-
-        if(auto* playlist = selected.data(PlaylistOrganiserItem::PlaylistData).value<Playlist*>()) {
-            presetPlaylists.emplace(playlist->id());
-        }
-        else {
-            for(int row{0}; row < m_model->rowCount(selected); ++row) {
-                pendingIndexes.emplace_back(m_model->index(row, 0, selected));
-            }
-        }
-    }
-
-    if(!presetPlaylists.empty()) {
-        auto* presetsMenu
-            = menu->addMenu(groupCount > 0 ? tr("Apply preset to playlists in group") : tr("Apply preset"));
-        for(const auto& preset : m_playlistInteractor->playlistController()->presetRegistry()->items()) {
-            auto* action = presetsMenu->addAction(preset.name);
-            QObject::connect(
-                action, &QAction::triggered, this,
-                [this, presetId = preset.id, ids = std::vector<UId>{presetPlaylists.begin(), presetPlaylists.end()}]() {
-                    m_playlistInteractor->playlistController()->applyPresetToPlaylists(presetId, ids);
-                });
-        }
-    }
 
     menu->addSeparator();
     addConfigureAction(menu, false);
-
-    if(index.data(PlaylistOrganiserItem::ItemType).toInt() == PlaylistOrganiserItem::PlaylistItem) {
-        if(auto* savePlaylist = m_actionManager->command(Constants::Actions::SavePlaylist)) {
-            menu->addSeparator();
-            menu->addAction(savePlaylist->action());
-            if(auto* saveAllPlaylists = m_actionManager->command(Constants::Actions::SaveAllPlaylists)) {
-                menu->addAction(saveAllPlaylists->action());
-            }
-        }
-    }
-
-    menu->addSeparator();
-
-    if(playlistCount == 1 && groupCount == 0) {
-        if(auto* playlist = actionIndex().data(PlaylistOrganiserItem::PlaylistData).value<Playlist*>()) {
-            if(playlist->isAutoPlaylist()) {
-                menu->addAction(m_editAutoPlaylistCmd->action());
-            }
-            if(!playlist->isAutoPlaylist()) {
-                auto* lockAction
-                    = new QAction(Gui::iconFromTheme(Constants::Icons::ReadOnly), tr("Lock playlist"), menu);
-                lockAction->setCheckable(true);
-                lockAction->setChecked(playlist->isLocked());
-                QObject::connect(lockAction, &QAction::toggled, this, [this, id = playlist->id()](bool locked) {
-                    m_playlistInteractor->handler()->setPlaylistLocked(id, locked);
-                });
-                menu->addAction(lockAction);
-            }
-        }
-    }
-
-    menu->addAction(m_renameCmd->action());
-    menu->addAction(m_removeCmd->action());
 
     menu->popup(event->globalPos());
 }
