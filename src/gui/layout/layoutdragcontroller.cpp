@@ -1158,7 +1158,7 @@ void LayoutDragController::updateStackOverlay(PanelOverlay& panel, const QRect& 
 {
     auto* tabs     = panel.tabs.data();
     auto* selector = panel.selector.data();
-    auto* bar      = tabs ? tabs->tabBar() : selector->tabBar();
+    auto* bar      = tabs ? tabs->tabBar() : selector->activeTabBar();
 
     const bool vertical = tabs && (tabs->tabPosition() == QTabWidget::West || tabs->tabPosition() == QTabWidget::East);
     panel.grip->setOrientation(vertical ? Qt::Vertical : Qt::Horizontal);
@@ -1207,8 +1207,9 @@ void LayoutDragController::updateStackOverlay(PanelOverlay& panel, const QRect& 
     }
 
     QRegion mask{strip.intersected(panel.overlay->rect())};
-    for(int i{0}; i < bar->count(); ++i) {
-        const QRect tab = bar->tabRect(i);
+    const int tabCount = tabs ? tabs->count() : selector->count();
+    for(int i{0}; i < tabCount; ++i) {
+        const QRect tab = tabs ? tabs->tabBar()->tabRect(i) : selector->tabRect(i);
         mask -= QRect{bar->mapTo(m_layout, tab.topLeft()) - panel.overlay->pos(), tab.size()};
     }
 

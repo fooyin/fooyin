@@ -57,6 +57,11 @@ public:
     int insertTab(int index, const QString& label);
     int insertTab(int index, const QIcon& icon, const QString& label);
     void removeTab(int index);
+    void moveTab(int from, int to);
+
+    // Positions and rectangles are relative to the active tab bar
+    [[nodiscard]] int tabAt(const QPoint& pos) const;
+    [[nodiscard]] QRect tabRect(int index) const;
 
     [[nodiscard]] bool isTabEnabled(int index) const;
     void setTabEnabled(int index, bool enabled);
@@ -69,6 +74,9 @@ public:
 
     [[nodiscard]] QIcon tabIcon(int index) const;
     void setTabIcon(int index, const QIcon& icon);
+
+    [[nodiscard]] QVariant tabData(int index) const;
+    void setTabData(int index, const QVariant& value);
 
     [[nodiscard]] int currentIndex() const;
     [[nodiscard]] QWidget* currentWidget() const;
@@ -100,6 +108,12 @@ public:
     [[nodiscard]] QSize iconSize() const;
     void setIconSize(const QSize& size);
 
+    [[nodiscard]] bool multiRow() const;
+    void setMultiRow(bool enabled);
+
+    [[nodiscard]] bool expanding() const;
+    void setExpanding(bool enabled);
+
     [[nodiscard]] bool usesScrollButtons() const;
     void setUsesScrollButtons(bool useButtons);
 
@@ -110,8 +124,11 @@ public:
     void setTabBarAutoHide(bool enabled);
 
     void clear();
+    void clearHoverState();
 
+    // tabBar() always returns the single-row bar, even while it is hidden
     [[nodiscard]] EditableTabBar* tabBar() const;
+    [[nodiscard]] QWidget* activeTabBar() const;
 
 Q_SIGNALS:
     void currentChanged(int index);

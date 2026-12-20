@@ -19,6 +19,8 @@
 
 #include <gui/widgets/singletabbedwidget.h>
 
+#include "splitters/fytabbar.h"
+
 #include <gui/widgets/editabletabbar.h>
 
 #include <QApplication>
@@ -26,6 +28,7 @@
 #include <QKeyEvent>
 #include <QPointer>
 #include <QScreen>
+#include <QSignalBlocker>
 #include <QStackedWidget>
 #include <QStyleOption>
 #include <QStylePainter>
@@ -38,7 +41,7 @@ QSize basicSize(const QSize& lc, const QSize& rc, const QSize& widgetSize, const
             widgetSize.height() + (std::max(rc.height(), std::max(lc.height(), tabSize.height())))};
 }
 
-void initStyleBaseOption(QStyleOptionTabBarBase* optTabBase, QTabBar* tabBar, QSize size)
+void initStyleBaseOption(QStyleOptionTabBarBase* optTabBase, auto* tabBar, QSize size)
 {
     QStyleOptionTab tabOverlap;
 
@@ -81,13 +84,36 @@ public:
     [[nodiscard]] bool isAutoHidden() const;
 
     void initBasicStyleOption(QStyleOptionTabWidgetFrame* option) const;
-    void initStyleOption(QStyleOptionTabWidgetFrame* option) const;
+    void initStyleOption(QStyleOptionTabWidgetFrame* option, int width = -1) const;
 
     void setupLayout(bool onlyCheck = false);
 
-    SingleTabbedWidget* m_self;
+    [[nodiscard]] QWidget* barWidget() const
+    {
+        return m_multiRowBar ? static_cast<QWidget*>(m_multiRowBar) : m_tabBar;
+    }
 
+    auto withBar(auto fn) const
+    {
+        if(m_multiRowBar) {
+            return fn(m_multiRowBar.data());
+        }
+        return fn(m_tabBar);
+    }
+
+    template <typename Bar>
+    void connectBar(Bar* bar)
+    {
+        QObject::connect(bar, &Bar::currentChanged, m_self, &SingleTabbedWidget::currentChanged);
+        QObject::connect(bar, &Bar::tabMoved, m_self, &SingleTabbedWidget::tabMoved);
+        QObject::connect(bar, &Bar::tabBarClicked, m_self, &SingleTabbedWidget::tabBarClicked);
+        QObject::connect(bar, &Bar::tabBarDoubleClicked, m_self, &SingleTabbedWidget::tabBarDoubleClicked);
+        QObject::connect(bar, &Bar::tabCloseRequested, m_self, &SingleTabbedWidget::tabCloseRequested);
+    }
+
+    SingleTabbedWidget* m_self;
     EditableTabBar* m_tabBar;
+    QPointer<FyTabBar> m_multiRowBar;
     TabShape m_shape{TabShape::Rounded};
     TabPosition m_position{TabPosition::Top};
     QRect m_panelRect;
@@ -106,7 +132,7 @@ SingleTabbedWidgetPrivate::SingleTabbedWidgetPrivate(SingleTabbedWidget* self)
 
 bool SingleTabbedWidgetPrivate::isAutoHidden() const
 {
-    return (m_tabBar->autoHide() && m_tabBar->count() <= 1);
+    return m_self->tabBarAutoHide() && m_self->count() <= 1;
 }
 
 void SingleTabbedWidgetPrivate::initBasicStyleOption(QStyleOptionTabWidgetFrame* option) const
@@ -127,24 +153,27 @@ void SingleTabbedWidgetPrivate::initBasicStyleOption(QStyleOptionTabWidgetFrame*
         option->shape = m_shape == TabShape::Rounded ? QTabBar::RoundedSouth : QTabBar::TriangularSouth;
     }
 
-    option->tabBarRect = m_tabBar->geometry();
+    option->tabBarRect = barWidget()->geometry();
 }
 
-void SingleTabbedWidgetPrivate::initStyleOption(QStyleOptionTabWidgetFrame* option) const
+void SingleTabbedWidgetPrivate::initStyleOption(QStyleOptionTabWidgetFrame* option, int width) const
 {
     if(!option) {
         return;
     }
 
     initBasicStyleOption(option);
+    if(width >= 0) {
+        option->rect.setWidth(width);
+    }
 
     const int baseHeight = m_self->style()->pixelMetric(QStyle::PM_TabBarBaseHeight, nullptr, m_self);
     QSize tabsSize{0, m_widget ? m_widget->width() : 0};
 
-    if(m_tabBar->isVisibleTo(m_self)) {
-        tabsSize = m_tabBar->sizeHint();
+    if(barWidget()->isVisibleTo(m_self)) {
+        tabsSize = barWidget()->sizeHint();
         if(m_self->documentMode()) {
-            tabsSize.setWidth(m_self->width());
+            tabsSize.setWidth(option->rect.width());
         }
     }
 
@@ -167,8 +196,13 @@ void SingleTabbedWidgetPrivate::initStyleOption(QStyleOptionTabWidgetFrame* opti
     }
 
     option->tabBarSize = tabsSize;
+    if(m_multiRowBar && !tabsSize.isEmpty()) {
+        // The style reserves space for corner widgets before placing the bar
+        const auto barRect = m_self->style()->subElementRect(QStyle::SE_TabWidgetTabBar, option, m_self);
+        option->tabBarSize.setHeight(m_multiRowBar->heightForWidth(barRect.width()));
+    }
 
-    QRect selectedTabRect = m_tabBar->tabRect(m_tabBar->currentIndex());
+    QRect selectedTabRect = withBar([](auto* bar) { return bar->tabRect(bar->currentIndex()); });
     selectedTabRect.moveTopLeft(selectedTabRect.topLeft() + option->tabBarRect.topLeft());
     option->selectedTabRect = selectedTabRect;
 }
@@ -189,14 +223,26 @@ void SingleTabbedWidgetPrivate::setupLayout(bool onlyCheck)
     QStyleOptionTabWidgetFrame option;
     initStyleOption(&option);
 
-    auto* style                 = m_self->style();
-    m_panelRect                 = style->subElementRect(QStyle::SE_TabWidgetTabPane, &option, m_self);
-    const QRect tabRect         = style->subElementRect(QStyle::SE_TabWidgetTabBar, &option, m_self);
-    const QRect contentsRect    = style->subElementRect(QStyle::SE_TabWidgetTabContents, &option, m_self);
-    const QRect leftCornerRect  = style->subElementRect(QStyle::SE_TabWidgetLeftCorner, &option, m_self);
-    const QRect rightCornerRect = style->subElementRect(QStyle::SE_TabWidgetRightCorner, &option, m_self);
+    auto* style              = m_self->style();
+    m_panelRect              = style->subElementRect(QStyle::SE_TabWidgetTabPane, &option, m_self);
+    const QRect tabRect      = style->subElementRect(QStyle::SE_TabWidgetTabBar, &option, m_self);
+    const QRect contentsRect = style->subElementRect(QStyle::SE_TabWidgetTabContents, &option, m_self);
 
-    m_tabBar->setGeometry(tabRect);
+    const auto cornerRect = [&](QStyle::SubElement element) {
+        auto rect = style->subElementRect(element, &option, m_self);
+        if(m_multiRowBar && rect.height() > m_multiRowBar->sizeHint().height()) {
+            const int height = m_multiRowBar->sizeHint().height();
+            if(m_position == TabPosition::Top) {
+                rect.setTop(rect.bottom() - height + 1);
+            }
+            else {
+                rect.setHeight(height);
+            }
+        }
+        return rect;
+    };
+
+    barWidget()->setGeometry(tabRect);
     if(m_widget) {
         if(m_position == TabPosition::Top) {
             m_widget->setGeometry(m_panelRect.x(), contentsRect.y(), m_panelRect.width(),
@@ -208,10 +254,10 @@ void SingleTabbedWidgetPrivate::setupLayout(bool onlyCheck)
         }
     }
     if(m_leftCornerWidget) {
-        m_leftCornerWidget->setGeometry(leftCornerRect);
+        m_leftCornerWidget->setGeometry(cornerRect(QStyle::SE_TabWidgetLeftCorner));
     }
     if(m_rightCornerWidget) {
-        m_rightCornerWidget->setGeometry(rightCornerRect);
+        m_rightCornerWidget->setGeometry(cornerRect(QStyle::SE_TabWidgetRightCorner));
     }
 
     if(!onlyCheck) {
@@ -229,15 +275,7 @@ SingleTabbedWidget::SingleTabbedWidget(QWidget* parent)
 
     setSizePolicy({QSizePolicy::Expanding, QSizePolicy::Expanding, QSizePolicy::TabWidget});
 
-    QObject::connect(p->m_tabBar, &QTabBar::currentChanged, this, &SingleTabbedWidget::currentChanged);
-    QObject::connect(p->m_tabBar, &QTabBar::tabMoved, this, &SingleTabbedWidget::tabMoved);
-    QObject::connect(p->m_tabBar, &QTabBar::tabBarClicked, this, &SingleTabbedWidget::tabBarClicked);
-    QObject::connect(p->m_tabBar, &QTabBar::tabBarDoubleClicked, this, &SingleTabbedWidget::tabBarDoubleClicked);
-
-    if(p->m_tabBar->tabsClosable()) {
-        QObject::connect(p->m_tabBar, &QTabBar::tabCloseRequested, this, &SingleTabbedWidget::tabCloseRequested);
-    }
-
+    p->connectBar(p->m_tabBar);
     p->setupLayout();
 }
 
@@ -291,36 +329,51 @@ int SingleTabbedWidget::insertTab(int index, const QString& label)
 
 int SingleTabbedWidget::insertTab(int index, const QIcon& icon, const QString& label)
 {
-    index = p->m_tabBar->insertTab(index, icon, label);
+    index = p->withBar([&](auto* bar) { return bar->insertTab(index, icon, label); });
     p->setupLayout();
     return index;
 }
 
 void SingleTabbedWidget::removeTab(int index)
 {
-    p->m_tabBar->removeTab(index);
+    p->withBar([&](auto* bar) { bar->removeTab(index); });
     p->setupLayout();
+}
+
+void SingleTabbedWidget::moveTab(int from, int to)
+{
+    p->withBar([from, to](auto* bar) { bar->moveTab(from, to); });
+}
+
+int SingleTabbedWidget::tabAt(const QPoint& pos) const
+{
+    return p->withBar([&pos](auto* bar) { return bar->tabAt(pos); });
+}
+
+QRect SingleTabbedWidget::tabRect(int index) const
+{
+    return p->withBar([index](auto* bar) { return bar->tabRect(index); });
 }
 
 bool SingleTabbedWidget::isTabEnabled(int index) const
 {
-    return p->m_tabBar->isTabEnabled(index);
+    return p->withBar([&](auto* bar) { return bar->isTabEnabled(index); });
 }
 
 void SingleTabbedWidget::setTabEnabled(int index, bool enabled)
 {
-    p->m_tabBar->setTabEnabled(index, enabled);
+    p->withBar([&](auto* bar) { bar->setTabEnabled(index, enabled); });
 }
 
 bool SingleTabbedWidget::isTabVisible(int index) const
 {
-    return p->m_tabBar->isTabVisible(index);
+    return p->withBar([&](auto* bar) { return bar->isTabVisible(index); });
 }
 
 void SingleTabbedWidget::setTabVisible(int index, bool visible)
 {
-    const bool currentIsVisible = p->m_tabBar->isTabVisible(p->m_tabBar->currentIndex());
-    p->m_tabBar->setTabVisible(index, visible);
+    const bool currentIsVisible = isTabVisible(currentIndex());
+    p->withBar([&](auto* bar) { bar->setTabVisible(index, visible); });
 
     if(visible && !currentIsVisible) {
         setCurrentIndex(index);
@@ -331,29 +384,39 @@ void SingleTabbedWidget::setTabVisible(int index, bool visible)
 
 QString SingleTabbedWidget::tabText(int index) const
 {
-    return p->m_tabBar->tabText(index);
+    return p->withBar([&](auto* bar) { return bar->tabText(index); });
 }
 
 void SingleTabbedWidget::setTabText(int index, const QString& text)
 {
-    p->m_tabBar->setTabText(index, text);
+    p->withBar([&](auto* bar) { bar->setTabText(index, text); });
     p->setupLayout();
 }
 
 QIcon SingleTabbedWidget::tabIcon(int index) const
 {
-    return p->m_tabBar->tabIcon(index);
+    return p->withBar([&](auto* bar) { return bar->tabIcon(index); });
 }
 
 void SingleTabbedWidget::setTabIcon(int index, const QIcon& icon)
 {
-    p->m_tabBar->setTabIcon(index, icon);
+    p->withBar([&](auto* bar) { bar->setTabIcon(index, icon); });
     p->setupLayout();
+}
+
+QVariant SingleTabbedWidget::tabData(int index) const
+{
+    return p->withBar([index](auto* bar) { return bar->tabData(index); });
+}
+
+void SingleTabbedWidget::setTabData(int index, const QVariant& value)
+{
+    p->withBar([index, &value](auto* bar) { bar->setTabData(index, value); });
 }
 
 int SingleTabbedWidget::currentIndex() const
 {
-    return p->m_tabBar->currentIndex();
+    return p->withBar([](auto* bar) { return bar->currentIndex(); });
 }
 
 QWidget* SingleTabbedWidget::currentWidget() const
@@ -363,12 +426,12 @@ QWidget* SingleTabbedWidget::currentWidget() const
 
 int SingleTabbedWidget::count() const
 {
-    return p->m_tabBar->count();
+    return p->withBar([](auto* bar) { return bar->count(); });
 }
 
 bool SingleTabbedWidget::tabsClosable() const
 {
-    return p->m_tabBar->tabsClosable();
+    return p->withBar([](auto* bar) { return bar->tabsClosable(); });
 }
 
 void SingleTabbedWidget::setTabsClosable(bool closeable)
@@ -377,26 +440,19 @@ void SingleTabbedWidget::setTabsClosable(bool closeable)
         return;
     }
 
-    p->m_tabBar->setTabsClosable(closeable);
-
-    if(closeable) {
-        QObject::connect(p->m_tabBar, &QTabBar::tabCloseRequested, this, &SingleTabbedWidget::tabCloseRequested);
-    }
-    else {
-        QObject::disconnect(p->m_tabBar, &QTabBar::tabCloseRequested, this, &SingleTabbedWidget::tabCloseRequested);
-    }
+    p->withBar([&](auto* bar) { bar->setTabsClosable(closeable); });
 
     p->setupLayout();
 }
 
 bool SingleTabbedWidget::isMovable() const
 {
-    return p->m_tabBar->isMovable();
+    return p->withBar([](auto* bar) { return bar->isMovable(); });
 }
 
 void SingleTabbedWidget::setMovable(bool movable)
 {
-    p->m_tabBar->setMovable(movable);
+    p->withBar([&](auto* bar) { bar->setMovable(movable); });
 }
 
 SingleTabbedWidget::TabShape SingleTabbedWidget::tabShape() const
@@ -408,8 +464,10 @@ void SingleTabbedWidget::setTabShape(TabShape shape)
 {
     if(std::exchange(p->m_shape, shape) != shape) {
         const bool top = p->m_position == TabPosition::Top;
-        p->m_tabBar->setShape(shape == TabShape::Rounded ? (top ? QTabBar::RoundedNorth : QTabBar::RoundedSouth)
-                                                         : (top ? QTabBar::TriangularNorth : QTabBar::TriangularSouth));
+        p->withBar([&](auto* bar) {
+            bar->setShape(shape == TabShape::Rounded ? (top ? QTabBar::RoundedNorth : QTabBar::RoundedSouth)
+                                                     : (top ? QTabBar::TriangularNorth : QTabBar::TriangularSouth));
+        });
         p->setupLayout();
     }
 }
@@ -423,9 +481,10 @@ void SingleTabbedWidget::setTabPosition(TabPosition position)
 {
     if(std::exchange(p->m_position, position) != position) {
         const bool rounded = p->m_shape == TabShape::Rounded;
-        p->m_tabBar->setShape(position == TabPosition::Top
-                                  ? (rounded ? QTabBar::RoundedNorth : QTabBar::TriangularNorth)
-                                  : (rounded ? QTabBar::RoundedSouth : QTabBar::TriangularSouth));
+        p->withBar([&](auto* bar) {
+            bar->setShape(position == TabPosition::Top ? (rounded ? QTabBar::RoundedNorth : QTabBar::TriangularNorth)
+                                                       : (rounded ? QTabBar::RoundedSouth : QTabBar::TriangularSouth));
+        });
         p->setupLayout();
     }
 }
@@ -455,8 +514,8 @@ QSize SingleTabbedWidget::sizeHint() const
 
     QSize tabSize;
     if(!p->isAutoHidden()) {
-        tabSize = p->m_tabBar->sizeHint();
-        if(usesScrollButtons()) {
+        tabSize = p->barWidget()->sizeHint();
+        if(p->m_multiRowBar || usesScrollButtons()) {
             tabSize = tabSize.boundedTo({200, 200});
         }
         else {
@@ -491,7 +550,7 @@ QSize SingleTabbedWidget::minimumSizeHint() const
 
     QSize tabSize;
     if(!p->isAutoHidden()) {
-        tabSize = p->m_tabBar->minimumSizeHint();
+        tabSize = p->barWidget()->minimumSizeHint();
     }
 
     const QSize size = basicSize(lc, rc, widgetSize, tabSize);
@@ -506,7 +565,7 @@ QSize SingleTabbedWidget::minimumSizeHint() const
 int SingleTabbedWidget::heightForWidth(int width) const
 {
     QStyleOptionTabWidgetFrame opt;
-    p->initStyleOption(&opt);
+    p->initStyleOption(&opt, width);
     opt.state = QStyle::State_None;
 
     const QSize zero{0, 0};
@@ -526,8 +585,11 @@ int SingleTabbedWidget::heightForWidth(int width) const
 
     QSize tabSize;
     if(!p->isAutoHidden()) {
-        tabSize = p->m_tabBar->sizeHint();
-        if(usesScrollButtons()) {
+        tabSize = p->barWidget()->sizeHint();
+        if(p->m_multiRowBar) {
+            tabSize = opt.tabBarSize;
+        }
+        else if(usesScrollButtons()) {
             tabSize = tabSize.boundedTo({200, 200});
         }
         else {
@@ -537,7 +599,10 @@ int SingleTabbedWidget::heightForWidth(int width) const
 
     const int contentsWidth = width - padding.width();
     const int widgetWidth   = contentsWidth;
-    const int widgetHeight  = p->m_widget ? p->m_widget->heightForWidth(widgetWidth) : 0;
+    int widgetHeight        = p->m_widget ? p->m_widget->heightForWidth(widgetWidth) : 0;
+    if(p->m_multiRowBar && p->m_widget && widgetHeight < 0) {
+        widgetHeight = p->m_widget->sizeHint().height();
+    }
     const QSize size{widgetWidth, widgetHeight};
     const QSize contentSize = basicSize(lc, rc, size, tabSize);
 
@@ -546,6 +611,9 @@ int SingleTabbedWidget::heightForWidth(int width) const
 
 bool SingleTabbedWidget::hasHeightForWidth() const
 {
+    if(p->m_multiRowBar) {
+        return true;
+    }
     if(p->m_widget) {
         return p->m_widget->hasHeightForWidth();
     }
@@ -587,27 +655,114 @@ void SingleTabbedWidget::setCornerWidget(QWidget* widget, Qt::Corner corner)
 
 Qt::TextElideMode SingleTabbedWidget::elideMode() const
 {
-    return p->m_tabBar->elideMode();
+    return p->withBar([](auto* bar) { return bar->elideMode(); });
 }
 
 void SingleTabbedWidget::setElideMode(Qt::TextElideMode mode)
 {
-    p->m_tabBar->setElideMode(mode);
+    p->withBar([&](auto* bar) { bar->setElideMode(mode); });
 }
 
 QSize SingleTabbedWidget::iconSize() const
 {
-    return p->m_tabBar->iconSize();
+    return p->withBar([](auto* bar) { return bar->iconSize(); });
 }
 
 void SingleTabbedWidget::setIconSize(const QSize& size)
 {
-    p->m_tabBar->setIconSize(size);
+    p->withBar([&](auto* bar) { bar->setIconSize(size); });
+}
+
+bool SingleTabbedWidget::multiRow() const
+{
+    return p->m_multiRowBar != nullptr;
+}
+
+void SingleTabbedWidget::setMultiRow(bool enabled)
+{
+    if(enabled == multiRow()) {
+        return;
+    }
+
+    const bool hadFocus = activeTabBar()->hasFocus();
+
+    const auto transfer = [](auto* from, auto* to) {
+        const QSignalBlocker sourceBlocker{from};
+        const QSignalBlocker targetBlocker{to};
+        const bool autoHide = from->autoHide();
+        if(autoHide) {
+            // Removing tabs can otherwise show the outgoing bar again
+            from->setAutoHide(false);
+        }
+        from->hide();
+
+        to->setShape(from->shape());
+        to->setDocumentMode(from->documentMode());
+        to->setDrawBase(from->drawBase());
+        to->setMovable(from->isMovable());
+        to->setExpanding(from->expanding());
+        to->setTabsClosable(from->tabsClosable());
+        if(to->iconSize() != from->iconSize()) {
+            to->setIconSize(from->iconSize());
+        }
+        if(to->elideMode() != from->elideMode()) {
+            to->setElideMode(from->elideMode());
+        }
+        to->setSelectionBehaviorOnRemove(from->selectionBehaviorOnRemove());
+        to->setChangeCurrentOnDrag(from->changeCurrentOnDrag());
+
+        for(int i{0}; i < from->count(); ++i) {
+            to->addTab(from->tabIcon(i), from->tabText(i));
+            to->setTabData(i, from->tabData(i));
+            to->setTabToolTip(i, from->tabToolTip(i));
+            if(const auto colour = from->tabTextColor(i); colour.isValid()) {
+                to->setTabTextColor(i, colour);
+            }
+            to->setTabEnabled(i, from->isTabEnabled(i));
+            to->setTabVisible(i, from->isTabVisible(i));
+        }
+        to->setCurrentIndex(from->currentIndex());
+        to->setAutoHide(autoHide);
+
+        while(from->count() > 0) {
+            from->removeTab(from->count() - 1);
+        }
+    };
+
+    if(enabled) {
+        p->m_tabBar->closeEditor();
+        auto* bar = new FyTabBar(this);
+        transfer(p->m_tabBar, bar);
+        p->m_multiRowBar = bar;
+        p->connectBar(bar);
+    }
+    else {
+        transfer(p->m_multiRowBar.data(), p->m_tabBar);
+        p->m_multiRowBar->deleteLater();
+        p->m_multiRowBar.clear();
+    }
+
+    setFocusProxy(activeTabBar());
+    activeTabBar()->setVisible(!p->isAutoHidden());
+    if(hadFocus) {
+        activeTabBar()->setFocus();
+    }
+    p->setupLayout();
+}
+
+bool SingleTabbedWidget::expanding() const
+{
+    return p->withBar([](auto* bar) { return bar->expanding(); });
+}
+
+void SingleTabbedWidget::setExpanding(bool enabled)
+{
+    p->withBar([enabled](auto* bar) { bar->setExpanding(enabled); });
 }
 
 bool SingleTabbedWidget::usesScrollButtons() const
 {
-    return p->m_tabBar->usesScrollButtons();
+    return !p->m_multiRowBar && p->m_tabBar->usesScrollButtons();
 }
 
 void SingleTabbedWidget::setUsesScrollButtons(bool useButtons)
@@ -617,24 +772,24 @@ void SingleTabbedWidget::setUsesScrollButtons(bool useButtons)
 
 bool SingleTabbedWidget::documentMode() const
 {
-    return p->m_tabBar->documentMode();
+    return p->withBar([](auto* bar) { return bar->documentMode(); });
 }
 
 void SingleTabbedWidget::setDocumentMode(bool enabled)
 {
-    p->m_tabBar->setDocumentMode(enabled);
-    p->m_tabBar->setDrawBase(enabled);
+    p->withBar([&](auto* bar) { bar->setDocumentMode(enabled); });
+    p->withBar([&](auto* bar) { bar->setDrawBase(enabled); });
     p->setupLayout();
 }
 
 bool SingleTabbedWidget::tabBarAutoHide() const
 {
-    return p->m_tabBar->autoHide();
+    return p->withBar([](auto* bar) { return bar->autoHide(); });
 }
 
 void SingleTabbedWidget::setTabBarAutoHide(bool enabled)
 {
-    p->m_tabBar->setAutoHide(enabled);
+    p->withBar([&](auto* bar) { bar->setAutoHide(enabled); });
 }
 
 void SingleTabbedWidget::clear()
@@ -644,14 +799,24 @@ void SingleTabbedWidget::clear()
     }
 }
 
+void SingleTabbedWidget::clearHoverState()
+{
+    p->withBar([](auto* bar) { bar->clearHoverState(); });
+}
+
 EditableTabBar* SingleTabbedWidget::tabBar() const
 {
     return p->m_tabBar;
 }
 
+QWidget* SingleTabbedWidget::activeTabBar() const
+{
+    return p->barWidget();
+}
+
 void SingleTabbedWidget::setCurrentIndex(int index)
 {
-    p->m_tabBar->setCurrentIndex(index);
+    p->withBar([&](auto* bar) { bar->setCurrentIndex(index); });
 }
 
 void SingleTabbedWidget::showEvent(QShowEvent* /*event*/)
@@ -680,13 +845,13 @@ void SingleTabbedWidget::keyPressEvent(QKeyEvent* event)
             else if(tab >= tabCount) {
                 tab = 0;
             }
-            if(p->m_tabBar->isTabEnabled(tab) && p->m_tabBar->isTabVisible(tab)) {
+            if(isTabEnabled(tab) && isTabVisible(tab)) {
                 setCurrentIndex(tab);
                 break;
             }
         }
         if(!QApplication::focusWidget()) {
-            p->m_tabBar->setFocus();
+            p->barWidget()->setFocus();
         }
     }
     else {
@@ -700,14 +865,14 @@ void SingleTabbedWidget::paintEvent(QPaintEvent* /*event*/)
         QStylePainter painter{this};
         if(auto* w = cornerWidget(Qt::TopLeftCorner)) {
             QStyleOptionTabBarBase opt;
-            initStyleBaseOption(&opt, tabBar(), w->size());
+            p->withBar([&](auto* bar) { initStyleBaseOption(&opt, bar, w->size()); });
             opt.rect.moveLeft(w->x() + opt.rect.x());
             opt.rect.moveTop(w->y() + opt.rect.y());
             painter.drawPrimitive(QStyle::PE_FrameTabBarBase, opt);
         }
         if(auto* w = cornerWidget(Qt::TopRightCorner)) {
             QStyleOptionTabBarBase opt;
-            initStyleBaseOption(&opt, tabBar(), w->size());
+            p->withBar([&](auto* bar) { initStyleBaseOption(&opt, bar, w->size()); });
             opt.rect.moveLeft(w->x() + opt.rect.x());
             opt.rect.moveTop(w->y() + opt.rect.y());
             painter.drawPrimitive(QStyle::PE_FrameTabBarBase, opt);

@@ -662,6 +662,8 @@ set(SOURCES
     sortactionhandler.h
     splitters/fysplitter.cpp
     splitters/fysplitter.h
+    splitters/fytabbar.cpp
+    splitters/fytabbar.h
     splitters/splittergraboverlay.cpp
     splitters/splittergraboverlay.h
     splitters/splitterstate.cpp

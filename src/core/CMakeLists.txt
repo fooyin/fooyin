@@ -341,6 +341,8 @@ set(SOURCES
     playlist/cuemetadata.h
     playlist/cuewriter.cpp
     playlist/cuewriter.h
+    playlist/libraryplaylistsync.cpp
+    playlist/libraryplaylistsync.h
     playlist/parsers/cueparser.cpp
     playlist/parsers/cueparser.h
     playlist/parsers/m3uparser.cpp
@@ -351,8 +353,6 @@ set(SOURCES
     playlist/parsers/plsparser.h
     playlist/playlist.cpp
     playlist/playlistchangeset.cpp
-    playlist/libraryplaylistsync.cpp
-    playlist/libraryplaylistsync.h
     playlist/playlisthandler.cpp
     playlist/playlistloader.cpp
     playlist/playlistparser.cpp

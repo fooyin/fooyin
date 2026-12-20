@@ -47,6 +47,7 @@ private:
     QComboBox* m_position;
     QComboBox* m_doubleClick;
     QCheckBox* m_expand;
+    QCheckBox* m_multiRow;
     QCheckBox* m_showAddButton;
     QCheckBox* m_showClearButton;
     QCheckBox* m_showCloseButton;

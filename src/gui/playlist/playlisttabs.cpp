@@ -34,6 +34,7 @@
 #include <gui/trackselectioncontroller.h>
 #include <gui/widgetprovider.h>
 #include <gui/widgets/editabletabbar.h>
+#include <gui/widgets/popuplineedit.h>
 #include <gui/widgets/singletabbedwidget.h>
 #include <gui/widgets/toolbutton.h>
 #include <utils/actions/actionmanager.h>
@@ -55,7 +56,6 @@
 #include <QMimeData>
 #include <QMouseEvent>
 #include <QPointer>
-#include <QTabBar>
 #include <QTimer>
 
 #if (QT_VERSION >= QT_VERSION_CHECK(6, 5, 0))
@@ -68,6 +68,7 @@ using namespace Qt::StringLiterals;
 constexpr auto PlaylistTabsTitleScriptKey = u"PlaylistTabs/TitleScript";
 constexpr auto PlaylistTabsPositionKey    = u"PlaylistTabs/Position";
 constexpr auto PlaylistTabsExpandKey      = u"PlaylistTabs/ExpandToFill";
+constexpr auto PlaylistTabsMultiRowKey    = u"PlaylistTabs/MultiRow";
 constexpr auto PlaylistTabsAddButtonKey   = u"PlaylistTabs/ShowAddButton";
 constexpr auto PlaylistTabsClearButtonKey = u"PlaylistTabs/ShowClearButton";
 constexpr auto PlaylistTabsCloseButtonKey = u"PlaylistTabs/ShowCloseButton";
@@ -79,7 +80,7 @@ namespace {
 class PlaylistTabButton : public ToolButton
 {
 public:
-    PlaylistTabButton(QTabBar* tabBar, SettingsManager* settings, QWidget* parent)
+    PlaylistTabButton(QWidget* tabBar, SettingsManager* settings, QWidget* parent)
         : ToolButton{parent}
         , m_tabBar{tabBar}
     {
@@ -104,7 +105,7 @@ public:
     }
 
 private:
-    QTabBar* m_tabBar;
+    QWidget* m_tabBar;
 };
 } // namespace
 
@@ -146,10 +147,10 @@ PlaylistTabs::PlaylistTabs(ActionManager* actionManager, WidgetProvider* widgetP
     m_layout->setAlignment(Qt::AlignTop);
     m_layout->addWidget(m_tabs);
 
-    m_tabs->tabBar()->installEventFilter(this);
+    m_tabs->activeTabBar()->installEventFilter(this);
     m_tabs->tabBar()->setEditTextProvider([this](int index) {
-        const auto* playlist = m_playlistHandler->playlistById(m_tabs->tabBar()->tabData(index).value<UId>());
-        return playlist ? playlist->name() : m_tabs->tabBar()->tabText(index);
+        const auto* playlist = m_playlistHandler->playlistById(playlistId(index));
+        return playlist ? playlist->name() : m_tabs->tabText(index);
     });
     m_tabs->setDocumentMode(true);
     m_tabs->setMovable(true);
@@ -178,6 +179,7 @@ PlaylistTabs::ConfigData PlaylistTabs::defaultConfig() const
     config.position    = static_cast<PlaylistTabPosition>(
         m_settings->fileValue(PlaylistTabsPositionKey, static_cast<int>(config.position)).toInt());
     config.expand             = m_settings->fileValue(PlaylistTabsExpandKey, config.expand).toBool();
+    config.multiRow           = m_settings->fileValue(PlaylistTabsMultiRowKey, config.multiRow).toBool();
     config.showAddButton      = m_settings->fileValue(PlaylistTabsAddButtonKey, config.showAddButton).toBool();
     config.showClearButton    = m_settings->fileValue(PlaylistTabsClearButtonKey, config.showClearButton).toBool();
     config.showCloseButton    = m_settings->fileValue(PlaylistTabsCloseButtonKey, config.showCloseButton).toBool();
@@ -204,10 +206,19 @@ void PlaylistTabs::applyConfig(const ConfigData& config)
         = config.position == PlaylistTabPosition::Bottom ? PlaylistTabPosition::Bottom : PlaylistTabPosition::Top;
     m_config.doubleClickAction = playlistClickActionFromInt(static_cast<int>(config.doubleClickAction));
 
+    if(m_tabs->multiRow() != m_config.multiRow) {
+        if(m_editor) {
+            m_editor->close();
+        }
+        m_tabs->activeTabBar()->removeEventFilter(this);
+        m_tabs->setMultiRow(m_config.multiRow);
+        m_tabs->activeTabBar()->installEventFilter(this);
+    }
+
     m_tabs->setTabPosition(m_config.position == PlaylistTabPosition::Bottom ? SingleTabbedWidget::TabPosition::Bottom
                                                                             : SingleTabbedWidget::TabPosition::Top);
     m_tabs->setTabsClosable(m_config.showCloseButton);
-    m_tabs->tabBar()->setExpanding(m_config.expand);
+    m_tabs->setExpanding(m_config.expand);
 
     setupButtons();
 
@@ -223,6 +234,7 @@ void PlaylistTabs::saveDefaults(const ConfigData& config) const
     m_settings->fileSet(PlaylistTabsTitleScriptKey, config.titleScript);
     m_settings->fileSet(PlaylistTabsPositionKey, static_cast<int>(config.position));
     m_settings->fileSet(PlaylistTabsExpandKey, config.expand);
+    m_settings->fileSet(PlaylistTabsMultiRowKey, config.multiRow);
     m_settings->fileSet(PlaylistTabsAddButtonKey, config.showAddButton);
     m_settings->fileSet(PlaylistTabsClearButtonKey, config.showClearButton);
     m_settings->fileSet(PlaylistTabsCloseButtonKey, config.showCloseButton);
@@ -235,6 +247,7 @@ void PlaylistTabs::clearSavedDefaults() const
     m_settings->fileRemove(PlaylistTabsTitleScriptKey);
     m_settings->fileRemove(PlaylistTabsPositionKey);
     m_settings->fileRemove(PlaylistTabsExpandKey);
+    m_settings->fileRemove(PlaylistTabsMultiRowKey);
     m_settings->fileRemove(PlaylistTabsAddButtonKey);
     m_settings->fileRemove(PlaylistTabsClearButtonKey);
     m_settings->fileRemove(PlaylistTabsCloseButtonKey);
@@ -250,6 +263,7 @@ PlaylistTabs::ConfigData PlaylistTabs::configFromLayout(const QJsonObject& layou
     config.position
         = static_cast<PlaylistTabPosition>(layout.value("TabPosition"_L1).toInt(static_cast<int>(config.position)));
     config.expand             = layout.value("ExpandTabs"_L1).toBool(config.expand);
+    config.multiRow           = layout.value("MultiRow"_L1).toBool(config.multiRow);
     config.showAddButton      = layout.value("ShowAddButton"_L1).toBool(config.showAddButton);
     config.showClearButton    = layout.value("ShowClearButton"_L1).toBool(config.showClearButton);
     config.showCloseButton    = layout.value("ShowCloseButton"_L1).toBool(config.showCloseButton);
@@ -269,6 +283,7 @@ void PlaylistTabs::saveConfigToLayout(const ConfigData& config, QJsonObject& lay
     layout["TitleScript"_L1]        = config.titleScript;
     layout["TabPosition"_L1]        = static_cast<int>(config.position);
     layout["ExpandTabs"_L1]         = config.expand;
+    layout["MultiRow"_L1]           = config.multiRow;
     layout["ShowAddButton"_L1]      = config.showAddButton;
     layout["ShowClearButton"_L1]    = config.showClearButton;
     layout["ShowCloseButton"_L1]    = config.showCloseButton;
@@ -283,7 +298,7 @@ void PlaylistTabs::setupTabs()
         addPlaylist(playlist);
     }
     // Workaround for issue where QTabBar is scrolled to the right when initialised, hiding tabs before current.
-    m_tabs->tabBar()->adjustSize();
+    m_tabs->activeTabBar()->adjustSize();
 }
 
 int PlaylistTabs::addPlaylist(const Playlist* playlist)
@@ -294,7 +309,7 @@ int PlaylistTabs::addPlaylist(const Playlist* playlist)
 
     const int index = addNewTab(playlistTitle(playlist, m_config.titleScript));
     if(index >= 0) {
-        m_tabs->tabBar()->setTabData(index, QVariant::fromValue(playlist->id()));
+        m_tabs->setTabData(index, QVariant::fromValue(playlist->id()));
         updateTabIcon(index, Player::PlayState::Stopped);
         if(playlist->id() == m_playlistController->currentPlaylistId()) {
             m_tabs->setCurrentIndex(index);
@@ -311,7 +326,7 @@ void PlaylistTabs::removePlaylist(const Playlist* playlist)
     }
 
     for(int i{0}; i < m_tabs->count(); ++i) {
-        if(m_tabs->tabBar()->tabData(i).value<UId>() == playlist->id()) {
+        if(playlistId(i) == playlist->id()) {
             m_tabs->removeTab(i);
         }
     }
@@ -419,7 +434,7 @@ FyWidget* PlaylistTabs::widgetAtIndex(int index) const
 
 FyWidget* PlaylistTabs::widgetAtPosition(const QPoint& pos) const
 {
-    const QRect tabBarRect{m_tabs->tabBar()->mapTo(this, QPoint{}), m_tabs->tabBar()->size()};
+    const QRect tabBarRect{m_tabs->activeTabBar()->mapTo(this, QPoint{}), m_tabs->activeTabBar()->size()};
     if(tabBarRect.contains(pos)) {
         return const_cast<PlaylistTabs*>(this); // NOLINT
     }
@@ -511,18 +526,39 @@ void PlaylistTabs::restoreEditingState(const QJsonObject& state)
 
 bool PlaylistTabs::eventFilter(QObject* watched, QEvent* event)
 {
-    if(watched == m_tabs->tabBar() && event->type() == QEvent::Resize && m_buttonsWidget && m_buttonsLayout) {
+    const auto* bar = m_tabs->activeTabBar();
+    if(watched != bar) {
+        return WidgetContainer::eventFilter(watched, event);
+    }
+
+    if(event->type() == QEvent::Resize && m_buttonsWidget && m_buttonsLayout) {
         m_buttonsLayout->invalidate();
         m_buttonsWidget->updateGeometry();
     }
 
-    if(watched == m_tabs->tabBar() && event->type() == QEvent::MouseButtonDblClick
-       && m_config.doubleClickAction != PlaylistClickAction::Rename) {
+    if(m_tabs->multiRow() && (event->type() == QEvent::MouseButtonPress || event->type() == QEvent::MouseButtonDblClick)
+       && static_cast<QMouseEvent*>(event)->button() != Qt::LeftButton) {
+        event->ignore();
+        return true;
+    }
+
+    if(m_tabs->multiRow() && event->type() == QEvent::MouseButtonRelease) {
+        const auto* mouse = static_cast<QMouseEvent*>(event);
+        if(mouse->button() == Qt::MiddleButton) {
+            const auto pos = mouse->position().toPoint();
+            if(bar->rect().contains(pos)) {
+                middleClicked(m_tabs->tabAt(pos));
+            }
+            return true;
+        }
+    }
+
+    if(event->type() == QEvent::MouseButtonDblClick && m_config.doubleClickAction != PlaylistClickAction::Rename) {
         const auto* mouseEvent = static_cast<QMouseEvent*>(event);
-        const int index        = m_tabs->tabBar()->tabAt(mouseEvent->position().toPoint());
+        const int index        = m_tabs->tabAt(mouseEvent->position().toPoint());
         if(mouseEvent->button() == Qt::LeftButton && index >= 0) {
             if(m_config.doubleClickAction == PlaylistClickAction::Play) {
-                const auto id = m_tabs->tabBar()->tabData(index).value<UId>();
+                const auto id = playlistId(index);
                 m_playlistController->changeCurrentPlaylist(id);
                 m_playlistController->playerController()->startPlayback(id);
             }
@@ -552,13 +588,13 @@ void PlaylistTabs::changeEvent(QEvent* event)
 void PlaylistTabs::contextMenuEvent(QContextMenuEvent* event)
 {
     const QPoint point = event->pos();
-    auto* tabBar       = m_tabs->tabBar();
-    const int index    = tabBar->tabAt(tabBar->mapFrom(this, point));
+    const int index    = m_tabs->tabAt(m_tabs->activeTabBar()->mapFrom(this, point));
 
     auto* menu = new QMenu(this);
     menu->setAttribute(Qt::WA_DeleteOnClose);
     Utils::forwardMenuStatusTips(menu);
-    QObject::connect(menu, &QMenu::aboutToHide, tabBar, &EditableTabBar::clearHoverState);
+
+    QObject::connect(menu, &QMenu::aboutToHide, m_tabs, &SingleTabbedWidget::clearHoverState);
 
     auto* createPlaylist = new QAction(tr("Add new playlist"), menu);
     QObject::connect(createPlaylist, &QAction::triggered, this, [this] {
@@ -570,7 +606,7 @@ void PlaylistTabs::contextMenuEvent(QContextMenuEvent* event)
     auto* createAutoPlaylist = new QAction(tr("Add new autoplaylist"), menu);
     QObject::connect(createAutoPlaylist, &QAction::triggered, this, [this] { Q_EMIT newAutoPlaylistRequested(); });
 
-    const auto id         = tabBar->tabData(index).value<UId>();
+    const auto id         = playlistId(index);
     const auto* playlist  = m_playlistHandler->playlistById(id);
     m_contextMenuPlaylist = playlist ? id : UId{};
     m_savePlaylistAction->setEnabled(playlist && playlist->trackCount() > 0);
@@ -593,7 +629,7 @@ void PlaylistTabs::contextMenuEvent(QContextMenuEvent* event)
 
         auto* renameAction
             = new QAction(playlist->isAutoPlaylist() ? tr("Rename autoplaylist") : tr("Rename playlist"), menu);
-        QObject::connect(renameAction, &QAction::triggered, tabBar, [tabBar, index] { tabBar->showEditor(index); });
+        QObject::connect(renameAction, &QAction::triggered, this, [this, index] { showEditor(index); });
 
         menu->addAction(renameAction);
 
@@ -641,12 +677,11 @@ void PlaylistTabs::contextMenuEvent(QContextMenuEvent* event)
 
         auto* moveLeft = new QAction(tr("Move left"), menu);
         moveLeft->setEnabled(index > 0);
-        QObject::connect(moveLeft, &QAction::triggered, m_tabs, [tabBar, index] { tabBar->moveTab(index, index - 1); });
+        QObject::connect(moveLeft, &QAction::triggered, m_tabs, [this, index] { m_tabs->moveTab(index, index - 1); });
 
         auto* moveRight = new QAction(tr("Move right"), menu);
         moveRight->setEnabled(index < m_tabs->count() - 1);
-        QObject::connect(moveRight, &QAction::triggered, m_tabs,
-                         [tabBar, index] { tabBar->moveTab(index, index + 1); });
+        QObject::connect(moveRight, &QAction::triggered, m_tabs, [this, index] { m_tabs->moveTab(index, index + 1); });
 
         menu->addAction(moveLeft);
         menu->addAction(moveRight);
@@ -654,7 +689,7 @@ void PlaylistTabs::contextMenuEvent(QContextMenuEvent* event)
         menu->addSeparator();
 
         menu->addAction(m_savePlaylistAction);
-        if(auto* saveAllPlaylists = m_actionManager->command(Constants::Actions::SaveAllPlaylists)) {
+        if(const auto* saveAllPlaylists = m_actionManager->command(Constants::Actions::SaveAllPlaylists)) {
             menu->addAction(saveAllPlaylists->action());
         }
 
@@ -734,13 +769,13 @@ void PlaylistTabs::dragEnterEvent(QDragEnterEvent* event)
 
 void PlaylistTabs::dragMoveEvent(QDragMoveEvent* event)
 {
-    m_currentHoverIndex = m_tabs->tabBar()->tabAt(event->position().toPoint());
+    m_currentHoverIndex = m_tabs->tabAt(m_tabs->activeTabBar()->mapFrom(this, event->position().toPoint()));
 
     if(m_currentHoverIndex >= 0) {
         bool readOnly{false};
 
-        const auto id = m_tabs->tabBar()->tabData(m_currentHoverIndex).value<UId>();
-        if(auto* playlist = m_playlistHandler->playlistById(id)) {
+        const auto id = playlistId(m_currentHoverIndex);
+        if(const auto* playlist = m_playlistHandler->playlistById(id)) {
             readOnly = playlist->isAutoPlaylist() || playlist->isLocked();
         }
 
@@ -750,7 +785,8 @@ void PlaylistTabs::dragMoveEvent(QDragMoveEvent* event)
         }
         else {
             event->setDropAction(Qt::CopyAction);
-            event->accept(m_tabs->tabBar()->tabRect(m_currentHoverIndex));
+            const auto rect = m_tabs->tabRect(m_currentHoverIndex);
+            event->accept(rect.translated(m_tabs->activeTabBar()->mapTo(this, QPoint{})));
         }
 
         if(!m_hoverTimer.isActive()) {
@@ -789,11 +825,10 @@ void PlaylistTabs::dropEvent(QDropEvent* event)
     m_hoverTimer.stop();
 
     const QPoint point = event->position().toPoint();
-    auto* tabBar       = m_tabs->tabBar();
-    const int index    = tabBar->tabAt(tabBar->mapFrom(this, point));
+    const int index    = m_tabs->tabAt(m_tabs->activeTabBar()->mapFrom(this, point));
 
-    const auto id = tabBar->tabData(index).value<UId>();
-    if(auto* playlist = m_playlistHandler->playlistById(id)) {
+    const auto id = playlistId(index);
+    if(const auto* playlist = m_playlistHandler->playlistById(id)) {
         if(playlist->isAutoPlaylist() || playlist->isLocked()) {
             event->ignore();
             return;
@@ -832,36 +867,24 @@ FyWidget* PlaylistTabs::exchangeWidgetImpl(int index, FyWidget* newWidget)
 
 void PlaylistTabs::setupConnections()
 {
-    QObject::connect(m_tabs->tabBar(), &EditableTabBar::middleClicked, this, [this](const int index) {
-        if(index < 0) {
-            createEmptyPlaylist();
-        }
-        else if(m_config.closeOnMiddleClick) {
-            const auto id = m_tabs->tabBar()->tabData(index).value<UId>();
-            m_playlistController->removePlaylist(id, this);
-        }
-    });
+    QObject::connect(m_tabs->tabBar(), &EditableTabBar::middleClicked, this, &PlaylistTabs::middleClicked);
     QObject::connect(m_tabs, &SingleTabbedWidget::tabCloseRequested, this, [this](const int index) {
         if(index >= 0) {
-            const auto id = m_tabs->tabBar()->tabData(index).value<UId>();
+            const auto id = playlistId(index);
             m_playlistController->removePlaylist(id, this);
         }
     });
     QObject::connect(m_tabs, &SingleTabbedWidget::tabBarDoubleClicked, this, [this](const int index) {
-        if(index < 0) {
+        if(index >= 0 && m_tabs->multiRow() && m_config.doubleClickAction == PlaylistClickAction::Rename) {
+            showEditor(index);
+        }
+        else if(index < 0) {
             if(auto* playlist = m_playlistHandler->createEmptyPlaylist()) {
                 m_playlistController->changeCurrentPlaylist(playlist);
             }
         }
     });
-    QObject::connect(m_tabs->tabBar(), &EditableTabBar::tabTextChanged, this, [this](int index, const QString& text) {
-        const auto id        = m_tabs->tabBar()->tabData(index).value<UId>();
-        const auto* playlist = m_playlistHandler->playlistById(id);
-        if(playlist && text != playlist->name()) {
-            m_playlistHandler->renamePlaylist(id, text);
-            refreshTabTitle(playlist);
-        }
-    });
+    QObject::connect(m_tabs->tabBar(), &EditableTabBar::tabTextChanged, this, &PlaylistTabs::renamePlaylist);
     QObject::connect(m_tabs, &SingleTabbedWidget::currentChanged, this, [this](int index) { tabChanged(index); });
     QObject::connect(m_tabs, &SingleTabbedWidget::tabBarClicked, this, [this](int index) { tabChanged(index); });
     QObject::connect(m_tabs, &SingleTabbedWidget::tabMoved, this, [this](int from, int to) { tabMoved(from, to); });
@@ -900,14 +923,14 @@ void PlaylistTabs::setupButtons()
     m_buttonsLayout->setContentsMargins({});
 
     if(m_config.showAddButton) {
-        auto* addButton = new PlaylistTabButton(m_tabs->tabBar(), m_settings, this);
+        auto* addButton = new PlaylistTabButton(m_tabs->activeTabBar(), m_settings, this);
         addButton->setToolTip(tr("Add playlist"));
         addButton->setIcon(Gui::iconFromTheme(Constants::Icons::Add));
         QObject::connect(addButton, &ToolButton::pressed, this, &PlaylistTabs::createEmptyPlaylist);
         m_buttonsLayout->addWidget(addButton);
     }
     if(m_config.showClearButton) {
-        auto* clearButton = new PlaylistTabButton(m_tabs->tabBar(), m_settings, this);
+        auto* clearButton = new PlaylistTabButton(m_tabs->activeTabBar(), m_settings, this);
         clearButton->setToolTip(tr("Clear playlist"));
         clearButton->setIcon(Gui::iconFromTheme(Constants::Icons::Clear));
         QObject::connect(clearButton, &ToolButton::pressed, m_playlistController,
@@ -922,13 +945,71 @@ void PlaylistTabs::setupButtons()
                                                  : Qt::BottomLeftCorner);
 }
 
+UId PlaylistTabs::playlistId(int index) const
+{
+    return m_tabs->tabData(index).value<UId>();
+}
+
+void PlaylistTabs::middleClicked(int index)
+{
+    if(index < 0) {
+        createEmptyPlaylist();
+    }
+    else if(m_config.closeOnMiddleClick) {
+        const auto id = playlistId(index);
+        m_playlistController->removePlaylist(id, this);
+    }
+}
+
+void PlaylistTabs::showEditor(int index)
+{
+    if(!m_tabs->multiRow()) {
+        m_tabs->tabBar()->showEditor(index);
+        return;
+    }
+
+    const auto* playlist = m_playlistHandler->playlistById(playlistId(index));
+    if(!playlist) {
+        return;
+    }
+
+    m_editor = new PopupLineEdit(playlist->name(), m_tabs->activeTabBar());
+    m_editor->setAttribute(Qt::WA_DeleteOnClose);
+    m_editor->setGeometry(m_tabs->tabRect(index));
+
+    QObject::connect(m_editor, &PopupLineEdit::editingCancelled, m_editor, &QWidget::close);
+    QObject::connect(m_editor, &PopupLineEdit::editingFinished, this, [this, editor = m_editor, index] {
+        if(!editor->text().isEmpty()) {
+            renamePlaylist(index, editor->text());
+        }
+        editor->close();
+    });
+
+    m_editor->show();
+    m_editor->selectAll();
+    m_editor->setFocus(Qt::ActiveWindowFocusReason);
+}
+
+void PlaylistTabs::renamePlaylist(int index, const QString& text)
+{
+    const auto id        = playlistId(index);
+    const auto* playlist = m_playlistHandler->playlistById(id);
+    if(playlist && text != playlist->name()) {
+        m_playlistHandler->renamePlaylist(id, text);
+        refreshTabTitle(playlist);
+    }
+}
+
 void PlaylistTabs::tabChanged(int index) const
 {
-    const auto id = m_tabs->tabBar()->tabData(index).value<UId>();
+    const auto id = playlistId(index);
     if(id == m_playlistController->currentPlaylistId()) {
         return;
     }
 
+    if(m_editor) {
+        m_editor->close();
+    }
     m_tabs->tabBar()->closeEditor();
     if(id.isValid()) {
         m_playlistController->changeCurrentPlaylist(id);
@@ -937,7 +1018,7 @@ void PlaylistTabs::tabChanged(int index) const
 
 void PlaylistTabs::tabMoved(int /*from*/, int to) const
 {
-    const auto id = m_tabs->tabBar()->tabData(to).value<UId>();
+    const auto id = playlistId(to);
     if(id.isValid()) {
         m_playlistController->changePlaylistIndex(id, to);
     }
@@ -960,12 +1041,12 @@ void PlaylistTabs::playlistChanged(Playlist* oldPlaylist, Playlist* playlist)
         return;
     }
 
-    const int count = m_tabs->tabBar()->count();
+    const int count = m_tabs->count();
     const UId id    = playlist->id();
 
     for(int i{0}; i < count; ++i) {
-        if(m_tabs->tabBar()->tabData(i).value<UId>() == id) {
-            m_tabs->tabBar()->setCurrentIndex(i);
+        if(playlistId(i) == id) {
+            m_tabs->setCurrentIndex(i);
         }
     }
 }
@@ -980,11 +1061,11 @@ void PlaylistTabs::activePlaylistChanged(Playlist* playlist)
         refreshTabTitle(playlist);
     }
 
-    const int count = m_tabs->tabBar()->count();
+    const int count = m_tabs->count();
     const UId id    = playlist ? playlist->id() : UId{};
 
     for(int i{0}; i < count; ++i) {
-        const auto tabId = m_tabs->tabBar()->tabData(i).value<UId>();
+        const auto tabId = playlistId(i);
 
         if(playlist && tabId == id) {
             updateTabIcon(i, m_playlistController->playState());
@@ -1010,9 +1091,9 @@ void PlaylistTabs::playlistUpdated(const Playlist* playlist)
         }
     }
 
-    const int count = m_tabs->tabBar()->count();
+    const int count = m_tabs->count();
     for(int i{0}; i < count; ++i) {
-        if(m_tabs->tabBar()->tabData(i).value<UId>() == playlist->id()) {
+        if(playlistId(i) == playlist->id()) {
             const auto state = playlist->id() == m_lastActivePlaylist ? m_playlistController->playState()
                                                                       : Player::PlayState::Stopped;
             updateTabIcon(i, state);
@@ -1030,10 +1111,10 @@ void PlaylistTabs::playStateChanged(Player::PlayState state)
         return;
     }
 
-    const int count = m_tabs->tabBar()->count();
+    const int count = m_tabs->count();
 
     for(int i{0}; i < count; ++i) {
-        const auto tabId = m_tabs->tabBar()->tabData(i).value<UId>();
+        const auto tabId = playlistId(i);
 
         if(tabId == m_lastActivePlaylist) {
             updateTabIcon(i, state);
@@ -1047,21 +1128,21 @@ void PlaylistTabs::refreshTabTitle(const Playlist* playlist)
         return;
     }
 
-    const int count = m_tabs->tabBar()->count();
+    const int count = m_tabs->count();
     for(int i{0}; i < count; ++i) {
-        if(m_tabs->tabBar()->tabData(i).value<UId>() == playlist->id()) {
-            m_tabs->tabBar()->setTabText(i, playlistTitle(playlist, m_config.titleScript));
+        if(playlistId(i) == playlist->id()) {
+            m_tabs->setTabText(i, playlistTitle(playlist, m_config.titleScript));
         }
     }
 }
 
 void PlaylistTabs::refreshTabTitles()
 {
-    const int count = m_tabs->tabBar()->count();
+    const int count = m_tabs->count();
     for(int i{0}; i < count; ++i) {
-        const auto id = m_tabs->tabBar()->tabData(i).value<UId>();
+        const auto id = playlistId(i);
         if(const auto* playlist = m_playlistHandler->playlistById(id)) {
-            m_tabs->tabBar()->setTabText(i, playlistTitle(playlist, m_config.titleScript));
+            m_tabs->setTabText(i, playlistTitle(playlist, m_config.titleScript));
         }
     }
 }
@@ -1076,7 +1157,7 @@ void PlaylistTabs::refreshTabIcons()
     const auto playState       = m_playlistController->playState();
 
     for(int i{0}; i < m_tabs->count(); ++i) {
-        const auto id    = m_tabs->tabBar()->tabData(i).value<UId>();
+        const auto id    = playlistId(i);
         const auto state = activePlaylist && activePlaylist->id() == id ? playState : Player::PlayState::Stopped;
         updateTabIcon(i, state);
     }
@@ -1085,19 +1166,19 @@ void PlaylistTabs::refreshTabIcons()
 void PlaylistTabs::updateTabIcon(int i, Player::PlayState state) const
 {
     if(state == Player::PlayState::Playing) {
-        m_tabs->tabBar()->setTabIcon(i, m_playIcon);
+        m_tabs->setTabIcon(i, m_playIcon);
     }
     else if(state == Player::PlayState::Paused) {
-        m_tabs->tabBar()->setTabIcon(i, m_pauseIcon);
+        m_tabs->setTabIcon(i, m_pauseIcon);
     }
     else {
-        const auto id            = m_tabs->tabBar()->tabData(i).value<UId>();
+        const auto id            = playlistId(i);
         const auto* playlist     = m_playlistHandler->playlistById(id);
         const QIcon playlistIcon = playlist && playlist->isRemote()
                                      ? Gui::iconFromTheme(Constants::Icons::PlaylistRemote)
                                  : playlist && playlist->isLocked() ? m_lockedIcon
                                                                     : QIcon{};
-        m_tabs->tabBar()->setTabIcon(i, playlistIcon);
+        m_tabs->setTabIcon(i, playlistIcon);
     }
 }
 

@@ -37,6 +37,7 @@ PlaylistTabsConfigDialog::PlaylistTabsConfigDialog(PlaylistTabs* playlistTabs, Q
     , m_position{new QComboBox(this)}
     , m_doubleClick{new QComboBox(this)}
     , m_expand{new QCheckBox(tr("Expand tabs to fill empty space"), this)}
+    , m_multiRow{new QCheckBox(tr("Use multiple rows when tabs do not fit in one row"), this)}
     , m_showAddButton{new QCheckBox(tr("Show add button"), this)}
     , m_showClearButton{new QCheckBox(tr("Show clear button"), this)}
     , m_showCloseButton{new QCheckBox(tr("Show delete button on tabs"), this)}
@@ -60,6 +61,11 @@ PlaylistTabsConfigDialog::PlaylistTabsConfigDialog(PlaylistTabs* playlistTabs, Q
     displayLayout->addWidget(new QLabel(tr("Position") + u":"_s, displayGroup), row, 0);
     displayLayout->addWidget(m_position, row++, 1);
     displayLayout->addWidget(m_expand, row++, 0, 1, 3);
+    displayLayout->addWidget(m_multiRow, row++, 0, 1, 3);
+    displayLayout->addWidget(
+        new HintLabel(tr("With some Qt styles, tab borders may appear incomplete when this option is enabled."),
+                      displayGroup),
+        row++, 0, 1, 3);
     displayLayout->setColumnStretch(2, 1);
 
     auto* buttonsGroup  = new QGroupBox(tr("Buttons"), this);
@@ -102,6 +108,7 @@ PlaylistTabs::ConfigData PlaylistTabsConfigDialog::config() const
         .titleScript        = m_titleScript->text(),
         .position           = static_cast<PlaylistTabPosition>(m_position->currentData().toInt()),
         .expand             = m_expand->isChecked(),
+        .multiRow           = m_multiRow->isChecked(),
         .showAddButton      = m_showAddButton->isChecked(),
         .showClearButton    = m_showClearButton->isChecked(),
         .showCloseButton    = m_showCloseButton->isChecked(),
@@ -115,6 +122,7 @@ void PlaylistTabsConfigDialog::setConfig(const PlaylistTabs::ConfigData& config)
     m_titleScript->setScript(config.titleScript);
     m_position->setCurrentIndex(m_position->findData(static_cast<int>(config.position)));
     m_expand->setChecked(config.expand);
+    m_multiRow->setChecked(config.multiRow);
     m_showAddButton->setChecked(config.showAddButton);
     m_showClearButton->setChecked(config.showClearButton);
     m_showCloseButton->setChecked(config.showCloseButton);
@@ -126,8 +134,9 @@ void PlaylistTabsConfigDialog::mergeExternalConfig(const PlaylistTabs::ConfigDat
                                                    const PlaylistTabs::ConfigData& current)
 {
     mergeExternalFields(previous, current, &PlaylistTabs::ConfigData::titleScript, &PlaylistTabs::ConfigData::position,
-                        &PlaylistTabs::ConfigData::expand, &PlaylistTabs::ConfigData::showAddButton,
-                        &PlaylistTabs::ConfigData::showClearButton, &PlaylistTabs::ConfigData::showCloseButton,
-                        &PlaylistTabs::ConfigData::closeOnMiddleClick, &PlaylistTabs::ConfigData::doubleClickAction);
+                        &PlaylistTabs::ConfigData::expand, &PlaylistTabs::ConfigData::multiRow,
+                        &PlaylistTabs::ConfigData::showAddButton, &PlaylistTabs::ConfigData::showClearButton,
+                        &PlaylistTabs::ConfigData::showCloseButton, &PlaylistTabs::ConfigData::closeOnMiddleClick,
+                        &PlaylistTabs::ConfigData::doubleClickAction);
 }
 } // namespace Fooyin
