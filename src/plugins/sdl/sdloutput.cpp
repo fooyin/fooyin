@@ -40,17 +40,17 @@ namespace {
 SDL_AudioFormat findFormat(Fooyin::SampleFormat format)
 {
     switch(format) {
-        case(Fooyin::SampleFormat::U8):
+        case Fooyin::SampleFormat::U8:
             return AUDIO_U8;
-        case(Fooyin::SampleFormat::S16):
+        case Fooyin::SampleFormat::S16:
             return AUDIO_S16SYS;
-        case(Fooyin::SampleFormat::S24In32):
-        case(Fooyin::SampleFormat::S32):
+        case Fooyin::SampleFormat::S24In32:
+        case Fooyin::SampleFormat::S32:
             return AUDIO_S32SYS;
-        case(Fooyin::SampleFormat::F32):
-        case(Fooyin::SampleFormat::F64):
+        case Fooyin::SampleFormat::F32:
+        case Fooyin::SampleFormat::F64:
             return AUDIO_F32SYS;
-        case(Fooyin::SampleFormat::Unknown):
+        case Fooyin::SampleFormat::Unknown:
         default:
             return AUDIO_S16;
     }
@@ -59,13 +59,13 @@ SDL_AudioFormat findFormat(Fooyin::SampleFormat format)
 Fooyin::SampleFormat findSampleFormat(SDL_AudioFormat format)
 {
     switch(format) {
-        case(AUDIO_U8):
+        case AUDIO_U8:
             return Fooyin::SampleFormat::U8;
-        case(AUDIO_S16SYS):
+        case AUDIO_S16SYS:
             return Fooyin::SampleFormat::S16;
-        case(AUDIO_S32SYS):
+        case AUDIO_S32SYS:
             return Fooyin::SampleFormat::S32;
-        case(AUDIO_F32SYS):
+        case AUDIO_F32SYS:
             return Fooyin::SampleFormat::F32;
         default:
             return Fooyin::SampleFormat::Unknown;
@@ -127,8 +127,8 @@ bool SdlOutput::init(const AudioFormat& format)
             return false;
         }
 
-        m_audioDeviceId = SDL_OpenAudioDevice(m_device.toLocal8Bit().constData(), 0, &m_desiredSpec, &m_obtainedSpec,
-                                              SdlAllowedChanges);
+        m_audioDeviceId
+            = SDL_OpenAudioDevice(m_device.toUtf8().constData(), 0, &m_desiredSpec, &m_obtainedSpec, SdlAllowedChanges);
     }
 
     if(m_audioDeviceId == 0) {
@@ -239,7 +239,7 @@ OutputState SdlOutput::currentState()
 OutputDevices SdlOutput::getAllDevices(bool /*isCurrentOutput*/)
 {
     OutputDevices devices;
-    auto audioLease = m_audioSubsystem->acquire();
+    const auto audioLease = m_audioSubsystem->acquire();
     if(!audioLease) {
         qCWarning(SDL) << "Error initialising SDL audio for device enumeration:" << SDL_GetError();
         return devices;
@@ -321,7 +321,7 @@ void SdlOutput::checkEvents()
 {
     while(SDL_PollEvent(&m_event)) {
         switch(m_event.type) {
-            case(SDL_AUDIODEVICEREMOVED):
+            case SDL_AUDIODEVICEREMOVED:
                 QMetaObject::invokeMethod(
                     this, [this] { Q_EMIT stateChanged(AudioOutput::State::Disconnected); }, Qt::QueuedConnection);
             default:
