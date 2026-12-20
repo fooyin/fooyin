@@ -32,6 +32,8 @@ set(SOURCES
     ${CMAKE_SOURCE_DIR}/include/core/engine/visualisationservice.h
     ${CMAKE_SOURCE_DIR}/include/core/library/libraryfilter.h
     ${CMAKE_SOURCE_DIR}/include/core/library/libraryinfo.h
+    ${CMAKE_SOURCE_DIR}/include/core/library/librarysource.h
+    ${CMAKE_SOURCE_DIR}/include/core/library/librarysourceregistry.h
     ${CMAKE_SOURCE_DIR}/include/core/library/librarystatistics.h
     ${CMAKE_SOURCE_DIR}/include/core/library/libraryutils.h
     ${CMAKE_SOURCE_DIR}/include/core/library/musiclibrary.h
@@ -56,7 +58,9 @@ set(SOURCES
     ${CMAKE_SOURCE_DIR}/include/core/playlist/playlistparser.h
     ${CMAKE_SOURCE_DIR}/include/core/plugins/coreplugin.h
     ${CMAKE_SOURCE_DIR}/include/core/plugins/coreplugincontext.h
+    ${CMAKE_SOURCE_DIR}/include/core/plugins/librarysourceplugin.h
     ${CMAKE_SOURCE_DIR}/include/core/plugins/plugin.h
+    ${CMAKE_SOURCE_DIR}/include/core/plugins/remotetrackprovider.h
     ${CMAKE_SOURCE_DIR}/include/core/scripting/expression.h
     ${CMAKE_SOURCE_DIR}/include/core/scripting/scriptcontextservice.h
     ${CMAKE_SOURCE_DIR}/include/core/scripting/scriptdefs.h
@@ -260,6 +264,8 @@ set(SOURCES
     library/librarymanager.h
     library/librarymonitor.cpp
     library/librarymonitor.h
+    library/libraryscancoordinator.cpp
+    library/libraryscancoordinator.h
     library/libraryscanner.cpp
     library/libraryscanner.h
     library/libraryscansession.cpp
@@ -272,14 +278,21 @@ set(SOURCES
     library/libraryscanwriter.cpp
     library/libraryscanwriter.h
     library/librarysort.h
-    library/librarythreadhandler.cpp
-    library/librarythreadhandler.h
+    library/librarysource.cpp
+    library/librarysourceplaybackreporter.cpp
+    library/librarysourceplaybackreporter.h
+    library/librarysourceregistry.cpp
+    library/librarysourceutils.h
     library/librarytrackresolver.cpp
     library/librarytrackresolver.h
     library/libraryutils.cpp
     library/librarywatcher.cpp
     library/librarywatcher.h
+    library/librarywritecoordinator.cpp
+    library/librarywritecoordinator.h
     library/musiclibrary.cpp
+    library/pendingtrackwrites.cpp
+    library/pendingtrackwrites.h
     library/sortingregistry.cpp
     library/sortingregistry.h
     library/statisticsutils.cpp
@@ -297,6 +310,8 @@ set(SOURCES
     network/networkutils.cpp
     network/remoteioservice.cpp
     network/remotestreamdevice.cpp
+    network/remotetrackregistry.cpp
+    network/remotetrackregistry.h
     network/streamdeviceutils.cpp
     network/streamdeviceutils.h
     playback/playbackcursor.cpp
@@ -336,6 +351,8 @@ set(SOURCES
     playlist/parsers/plsparser.h
     playlist/playlist.cpp
     playlist/playlistchangeset.cpp
+    playlist/libraryplaylistsync.cpp
+    playlist/libraryplaylistsync.h
     playlist/playlisthandler.cpp
     playlist/playlistloader.cpp
     playlist/playlistparser.cpp

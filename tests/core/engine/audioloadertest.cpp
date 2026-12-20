@@ -22,6 +22,8 @@
 #include <core/internalcoresettings.h>
 #include <core/network/remotesourceprovider.h>
 #include <core/network/remotestreamdevice.h>
+#include <core/network/remotetrackregistry.h>
+#include <utils/async.h>
 
 #include <gtest/gtest.h>
 
@@ -29,12 +31,17 @@
 #include <QCoreApplication>
 #include <QDir>
 #include <QFile>
+#include <QPromise>
 #include <QStandardPaths>
 #include <QTemporaryDir>
 
 #include <chrono>
+#include <condition_variable>
+#include <functional>
+#include <future>
 #include <map>
 #include <memory>
+#include <mutex>
 #include <ranges>
 #include <stop_token>
 #include <vector>
@@ -43,7 +50,8 @@ using namespace Qt::StringLiterals;
 
 namespace {
 class FakeRemoteStreamDevice : public QBuffer,
-                               public Fooyin::RemoteStreamDevice
+                               public Fooyin::RemoteStreamDevice,
+                               public Fooyin::RemoteMediaControl
 {
 public:
     bool readWouldBlock() const override
@@ -66,6 +74,14 @@ public:
         readCancellationToken = std::move(token);
     }
 
+    void setMedia(Fooyin::RemoteMedia media, std::stop_token cancellation, Resolver) override
+    {
+        resolvedMedia      = std::move(media);
+        sourceCancellation = cancellation;
+    }
+
+    Fooyin::RemoteMedia resolvedMedia;
+    std::stop_token sourceCancellation;
     bool nonBlockingReadsEnabled{false};
     std::stop_token readCancellationToken;
 };
@@ -135,6 +151,7 @@ struct DecoderState
     std::chrono::milliseconds lastRemoteOpenTimeout{std::chrono::milliseconds{0}};
     Fooyin::AudioDecoder::DecoderOptions lastOptions{Fooyin::AudioDecoder::None};
     Fooyin::AudioDecoder::PlaybackHints playbackHintsAtInit{Fooyin::AudioDecoder::NoHints};
+    std::function<void(std::stop_token)> onInit;
 };
 
 class FakeDecoder : public Fooyin::AudioDecoder
@@ -188,6 +205,9 @@ public:
         m_state->lastRemoteOpenTimeout     = source.remoteOpenTimeout;
         m_state->lastOptions               = options;
         m_state->playbackHintsAtInit       = playbackHints();
+        if(m_state->onInit) {
+            m_state->onInit(abortToken());
+        }
 
         if(m_state->requireDevice && (!source.device || !source.device->isOpen())) {
             return {};
@@ -913,10 +933,9 @@ TEST_F(AudioLoaderTest, LoadsDecoderAndReaderForRegularTracks)
 
 TEST_F(AudioLoaderTest, LoadsDecoderAndReaderForRegisteredUriSchemeWithoutOpeningAFile)
 {
-    AudioLoader loader;
     const Track track{u"cdda:///I5l9cCSFccLKFEKS.7wqSZAorPU-"_s};
     const auto provider = std::make_shared<FakeRemoteSourceProvider>();
-    loader.setRemoteSourceProvider(provider);
+    AudioLoader loader{provider};
 
     addDecoder(loader, u"extension-only-decoder"_s, {u"cdda"_s});
     const auto decoder = addDecoder(loader, u"cdda-decoder"_s, {}, -1, {u" CDDA "_s});
@@ -1027,11 +1046,9 @@ TEST_F(AudioLoaderTest, LoadsDecoderAndReaderForRemoteTracksWithoutOpeningDevice
 
 TEST_F(AudioLoaderTest, LoadsRemoteTracksThroughSourceFactoryWhenConfigured)
 {
-    AudioLoader loader;
     const Track track{u"https://radio.example.com/live"_s};
     const auto provider = std::make_shared<FakeRemoteSourceProvider>();
-
-    loader.setRemoteSourceProvider(provider);
+    AudioLoader loader{provider};
 
     const auto decoder             = addDecoder(loader, u"remote-decoder"_s, {});
     decoder->supportsRemoteSources = true;
@@ -1084,6 +1101,118 @@ TEST_F(AudioLoaderTest, LoadsRemoteTracksThroughSourceFactoryWhenConfigured)
     EXPECT_EQ(0, reader->readCoverCalls);
 }
 
+TEST_F(AudioLoaderTest, CancelledRemoteLoadSkipsSourceCreation)
+{
+    const auto provider = std::make_shared<FakeRemoteSourceProvider>();
+    AudioLoader loader{provider};
+    addDecoder(loader, u"remote-decoder"_s, {})->supportsRemoteSources = true;
+
+    std::stop_source cancellation;
+    cancellation.request_stop();
+    const Track track{u"https://radio.example.com/live"_s};
+    EXPECT_FALSE(
+        loader.loadDecoderForTrack(track, AudioDecoder::None, AudioDecoder::NoHints, cancellation.get_token()).decoder);
+    EXPECT_EQ(0, provider->calls);
+}
+
+TEST_F(AudioLoaderTest, CancellationInterruptsRemoteDecoderInitialisation)
+{
+    AudioLoader loader{std::make_shared<FakeRemoteSourceProvider>()};
+    const Track track{u"https://radio.example.com/live"_s};
+    const auto decoder             = addDecoder(loader, u"remote-decoder"_s, {});
+    decoder->supportsRemoteSources = true;
+
+    std::promise<void> initialising;
+    auto started    = initialising.get_future();
+    decoder->onInit = [&initialising](std::stop_token token) {
+        initialising.set_value();
+        std::mutex mutex;
+        std::condition_variable_any ready;
+        std::unique_lock lock{mutex};
+        ready.wait_for(lock, token, std::chrono::seconds{1}, [] { return false; });
+    };
+    std::stop_source cancellation;
+    auto pending = std::async(std::launch::async, [&] {
+        return loader.loadDecoderForTrack(track, AudioDecoder::None, AudioDecoder::NoHints, cancellation.get_token());
+    });
+    EXPECT_EQ(started.wait_for(std::chrono::seconds{1}), std::future_status::ready);
+    cancellation.request_stop();
+    EXPECT_EQ(pending.wait_for(std::chrono::milliseconds{500}), std::future_status::ready);
+    EXPECT_FALSE(pending.get().decoder);
+}
+
+TEST_F(AudioLoaderTest, ProviderShutdownCancelsOutstandingMediaResolution)
+{
+    struct PendingProvider : RemoteTrackProvider
+    {
+        QStringList schemes() const override
+        {
+            return {u"pendingmedia"_s};
+        }
+        QFuture<RemoteMedia> resolveMedia(const QUrl&, std::stop_token token) override
+        {
+            result.start();
+            started.set_value(token);
+            return result.future();
+        }
+        std::promise<std::stop_token> started;
+        QPromise<RemoteMedia> result;
+    };
+    PendingProvider provider;
+
+    AudioLoader loader{std::make_shared<FakeRemoteSourceProvider>()};
+    addDecoder(loader, u"remote-decoder"_s, {})->supportsRemoteSources = true;
+    auto started                                                       = provider.started.get_future();
+    ASSERT_TRUE(RemoteTrackRegistry::instance().registerProvider(&provider));
+    auto load         = std::async(std::launch::async,
+                                   [&] { return loader.loadDecoderForTrack(Track{u"pendingmedia://track/42"_s}); });
+    const auto status = started.wait_for(std::chrono::seconds{2});
+    RemoteTrackRegistry::instance().shutdown();
+    ASSERT_EQ(status, std::future_status::ready);
+    EXPECT_TRUE(started.get().stop_requested());
+    EXPECT_EQ(load.wait_for(std::chrono::seconds{1}), std::future_status::ready);
+    provider.result.finish();
+    EXPECT_FALSE(load.get().decoder);
+}
+
+TEST_F(AudioLoaderTest, ResolvesMediaWithoutReplacingTheTrackIdentity)
+{
+    AudioLoader loader{std::make_shared<FakeRemoteSourceProvider>()};
+    const auto decoder             = addDecoder(loader, u"remote-decoder"_s, {});
+    decoder->supportsRemoteSources = true;
+
+    struct Resolver : RemoteTrackProvider
+    {
+        QStringList schemes() const override
+        {
+            return {u"musicservice"_s};
+        }
+        QFuture<RemoteMedia> resolveMedia(const QUrl& url, std::stop_token token) override
+        {
+            EXPECT_EQ(url, QUrl{u"musicservice://track/42"_s});
+            EXPECT_FALSE(token.stop_requested());
+            return Utils::makeReadyFuture(RemoteMedia{.url     = QUrl{u"https://example.com/signed"_s},
+                                                      .headers = {{"Authorization", "Bearer test"}}});
+        }
+    };
+    Resolver resolver;
+
+    const Track stable{u"musicservice://track/42"_s};
+    EXPECT_TRUE(stable.isVirtual());
+    ASSERT_TRUE(RemoteTrackRegistry::instance().registerProvider(&resolver));
+    EXPECT_TRUE(stable.isRemote());
+    EXPECT_FALSE(stable.isVirtual());
+    const auto resolved = loader.loadDecoderForTrack(stable);
+    RemoteTrackRegistry::instance().shutdown();
+    ASSERT_TRUE(resolved.decoder);
+    EXPECT_EQ(decoder->lastSourcePath, stable.filepath());
+    const auto* device = dynamic_cast<FakeRemoteStreamDevice*>(resolved.input.device.get());
+    ASSERT_NE(device, nullptr);
+    EXPECT_EQ(device->resolvedMedia.headers.at("Authorization"), "Bearer test");
+    EXPECT_TRUE(device->sourceCancellation.stop_requested());
+    EXPECT_EQ(resolved.input.device->readAll(), "https://example.com/signed");
+}
+
 TEST_F(AudioLoaderTest, ReadsWritesMetadataAndCoversForRegularTracks)
 {
     AudioLoader loader;
@@ -1102,12 +1231,17 @@ TEST_F(AudioLoaderTest, ReadsWritesMetadataAndCoversForRegularTracks)
     secondReader->title            = u"loaded"_s;
     secondReader->coverData        = "cover-data";
 
-    Track track{filePath};
-    track.setTitle(u"original"_s);
+    Track input{filePath};
+    input.setTitle(u"original"_s);
 
-    EXPECT_TRUE(loader.canWriteMetadata(track));
+    EXPECT_TRUE(loader.canWriteMetadata(input));
 
-    ASSERT_TRUE(loader.readTrackMetadata(track));
+    const auto metadata = loader.loadTrackMetadata(input);
+    ASSERT_TRUE(metadata);
+    EXPECT_FALSE(metadata->loved.has_value());
+    EXPECT_EQ(u"original"_s, input.title());
+    EXPECT_FALSE(input.metadataWasRead());
+    const auto& track = metadata->track;
     EXPECT_EQ(u"loaded"_s, track.title());
     EXPECT_TRUE(track.metadataWasRead());
     EXPECT_EQ(1, firstReader->readCalls);
@@ -1146,6 +1280,7 @@ TEST_F(AudioLoaderTest, DisabledReadersRemainAvailableForMetadataWrites)
 
     Track track{filePath};
     EXPECT_TRUE(loader.readersForTrack(track).empty());
+    EXPECT_FALSE(loader.loadTrackMetadata(track));
     EXPECT_FALSE(loader.readTrackMetadata(track));
     EXPECT_EQ(0, reader->readCalls);
     EXPECT_TRUE(loader.canWriteMetadata(track));

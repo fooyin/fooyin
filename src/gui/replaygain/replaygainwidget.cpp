@@ -127,9 +127,11 @@ ReplayGainWidget::~ReplayGainWidget()
     saveLayoutData();
 }
 
-void ReplayGainWidget::apply()
+bool ReplayGainWidget::apply()
 {
-    commitPendingChanges();
+    if(!commitPendingChanges()) {
+        return false;
+    }
 
     if(!m_pendingTracks.empty()) {
         TrackList tracksToWrite;
@@ -142,6 +144,8 @@ void ReplayGainWidget::apply()
         Q_EMIT writeRequestStarted(m_library->writeTrackMetadata(tracksToWrite));
         m_pendingTracks.clear();
     }
+
+    return true;
 }
 
 void ReplayGainWidget::setTrackScope(const TrackList& tracks)

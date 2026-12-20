@@ -521,6 +521,9 @@ QVariant PlaylistOrganiserModel::data(const QModelIndex& index, int role) const
                 }
             }
             if(type == PlaylistOrganiserItem::PlaylistItem && item->playlist()->isLocked()) {
+                if(item->playlist()->isRemote()) {
+                    return Gui::pixmapFromTheme(Constants::Icons::PlaylistRemote);
+                }
                 return Gui::pixmapFromTheme(Constants::Icons::ReadOnly);
             }
             break;
@@ -822,10 +825,14 @@ QString PlaylistOrganiserModel::evaluateScript(const ParsedScript& script, const
         ScriptVariableValue{.name = u"NODE_NAME"_s, .result = name}, ScriptVariableValue{u"NODENAME"_s, name},
         ScriptVariableValue{.name = u"IS_GROUP"_s, .result = {.value = isGroup ? u"1"_s : QString{}, .cond = isGroup}},
         ScriptVariableValue{.name = u"COUNT"_s, .result = {.value = QString::number(count), .cond = true}}};
-    const ScriptContext context{.playlist = item->playlist(), .values = values};
+    const auto* playlist = item->playlist();
+    const auto libraries = playlist && m_scriptParser.dependencies(script).contains(ScriptSources::Libraries)
+                             ? playlist->trackLibraries()
+                             : LibraryInfoMap{};
+    const ScriptContext context{.playlist = playlist, .libraries = &libraries, .values = values};
     const ScriptEvaluationOptions options{.escapeRichText = true};
 
-    if(const auto* playlist = item->playlist()) {
+    if(playlist) {
         return m_scriptParser.evaluate(script, *playlist, context, options);
     }
 

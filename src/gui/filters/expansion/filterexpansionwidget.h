@@ -39,6 +39,7 @@
 class QToolButton;
 
 namespace Fooyin {
+class MusicLibrary;
 class CoverProvider;
 class CoverRepository;
 class BackgroundImageSource;
@@ -56,7 +57,8 @@ class FilterExpansionWidget : public QWidget
     Q_OBJECT
 
 public:
-    FilterExpansionWidget(TrackSelectionController* selection, CoverRepository* coverRepo, QWidget* parent = nullptr);
+    FilterExpansionWidget(TrackSelectionController* selection, CoverRepository* coverRepo, MusicLibrary* library,
+                          QWidget* parent = nullptr);
     ~FilterExpansionWidget() override;
 
     void submit(ExpansionRequest request);
@@ -130,6 +132,7 @@ private:
     void updatePalette();
 
     TrackSelectionController* m_selection;
+    MusicLibrary* m_library;
     CoverProvider* m_coverProvider;
 
     BackgroundImageSource* m_backgroundSource;

@@ -34,6 +34,20 @@ class ScriptContextServicePrivate;
 class ScriptSubscriptionPrivate;
 class PlaylistHandler;
 
+//! Captured script data and the library state at the same revision.
+struct ScriptSnapshot
+{
+    ScriptContextData data;
+    std::shared_ptr<const LibraryInfoMap> libraries;
+
+    [[nodiscard]] ScriptContext context() const
+    {
+        auto context{data.context()};
+        context.libraries = libraries.get();
+        return context;
+    }
+};
+
 struct ScriptChange
 {
     ScriptDataSourceId source{InvalidScriptDataSource};
@@ -103,11 +117,15 @@ public:
      */
     void publish(ScriptDataSourceId source, const Track& track = {}, const UId& playlistId = {},
                  PlaybackQueueItemId queueItemId = 0);
+    //! Replace the shared library snapshot and notify scripts that depend on it.
+    void publishLibraries(const LibraryInfoMap& libraries);
     /** Adds current provider values and source revisions to @p data. */
     void capture(ScriptContextData& data) const;
 
     /** Returns context containing current playback, @p playlist and provider data. */
     [[nodiscard]] ScriptContextData playbackContext(Playlist* playlist = nullptr) const;
+    //! Capture playback and library state. Call data.freeze() before handing the snapshot to a worker.
+    [[nodiscard]] ScriptSnapshot playbackSnapshot(Playlist* playlist = nullptr) const;
     /** Returns @c true if no relevant changes have been published since @p data was captured. */
     [[nodiscard]] bool isCurrent(const ScriptContextData& data, const ScriptDependencies& dependencies,
                                  std::span<const Track> tracks = {}) const;

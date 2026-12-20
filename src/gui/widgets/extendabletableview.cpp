@@ -230,6 +230,11 @@ void ExtendableTableViewPrivate::handleNewRow()
         return;
     }
 
+    if(m_add->menu()) {
+        m_addButton->showMenu();
+        return;
+    }
+
     QObject::connect(
         m_model, &QAbstractItemModel::rowsInserted, m_self,
         [this](const QModelIndex& parent, int first) {
@@ -380,6 +385,16 @@ void ExtendableTableView::setEditOnAdd(bool enabled)
     p->m_editOnAdd = enabled;
 }
 
+QToolButton* ExtendableTableView::addRowButton() const
+{
+    return p->m_addButton;
+}
+
+QToolButton* ExtendableTableView::removeRowButton() const
+{
+    return p->m_removeButton;
+}
+
 QAction* ExtendableTableView::addRowAction() const
 {
     return p->m_add;
@@ -415,6 +430,9 @@ QSize ExtendableTableView::sizeHint() const
 QSize ExtendableTableView::minimumSizeHint() const
 {
     QSize hint = QTableView::minimumSizeHint();
+    if(p->m_addButton->toolButtonStyle() == Qt::ToolButtonTextBesideIcon) {
+        hint.setWidth(std::max(hint.width(), p->m_toolArea->layout()->minimumSize().width() + (2 * frameWidth())));
+    }
     hint.rheight() += p->m_toolArea->sizeHint().height();
     return hint;
 }

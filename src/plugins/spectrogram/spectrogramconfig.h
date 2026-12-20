@@ -54,6 +54,7 @@ struct SpectrogramConfig
     ChannelMode channelMode{ChannelMode::Unchanged};
     PresentationMode presentationMode{PresentationMode::Scrolling};
     int trackPreference{static_cast<int>(TrackDisplayPreference::PlayingTrack)};
+    bool analyseRemoteFiles{false};
     bool logFrequency{true};
     bool clearOnTrackChange{false};
     bool showTopLabels{false};

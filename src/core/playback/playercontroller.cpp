@@ -100,7 +100,7 @@ MaterialisedPlaybackOrder materialisePlaybackOrder(Playlist& playlist, int start
         tracks.reserve(playlistTracks.size());
         std::ranges::transform(playlistTracks, std::back_inserter(tracks), &PlaylistTrack::track);
 
-        auto groups = PlaybackOrder::groupedTrackIndexes(tracks, groupScript, sortScript);
+        auto groups = PlaybackOrder::groupedTrackIndexes(tracks, groupScript, sortScript, playlist.trackLibraries());
         groups      = PlaybackOrder::shuffledTrackGroups(std::move(groups), startIndex);
 
         order.clear();
@@ -1828,7 +1828,7 @@ void PlayerController::setCurrentPosition(uint64_t ms)
     p->m_listeningTracker.addListeningTime(p->m_progressTracker.timeListened() - listenedBefore);
 
     if(update.reachedPlayedThreshold && p->m_session.currentTrack().isValid()
-       && !p->m_session.currentTrack().track.isRemote()) {
+       && !p->m_session.currentTrack().track.isStream()) {
         qCDebug(PLAYER_CONTROLLER) << "Track reached played threshold:" << "id="
                                    << p->m_session.currentTrack().track.id()
                                    << "path=" << p->m_session.currentTrack().track.uniqueFilepath()

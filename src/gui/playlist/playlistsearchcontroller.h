@@ -30,6 +30,7 @@ class QHeaderView;
 class QWidget;
 
 namespace Fooyin {
+class LibraryManager;
 class PlaylistController;
 class PlaylistModel;
 class PlaylistView;
@@ -48,7 +49,8 @@ public:
     };
 
     PlaylistSearchController(PlaylistController* playlistController, PlaylistModel* model, PlaylistView* view,
-                             QHeaderView* header, SettingsManager* settings, QWidget* parent = nullptr);
+                             QHeaderView* header, SettingsManager* settings, LibraryManager* libraryManager,
+                             QWidget* parent = nullptr);
 
     [[nodiscard]] QWidget* widget() const;
     [[nodiscard]] bool isOpen() const;
@@ -78,6 +80,7 @@ private:
     PlaylistView* m_view;
     QHeaderView* m_header;
     SettingsManager* m_settings;
+    LibraryManager* m_libraryManager;
 
     QWidget* m_widget;
     QLineEdit* m_search;

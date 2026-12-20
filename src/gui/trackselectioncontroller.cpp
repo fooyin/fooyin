@@ -1281,6 +1281,9 @@ void TrackSelectionControllerPrivate::openFolder(const TrackSelection& selection
     }
 
     const Track& track = selection.tracks.front();
+    if(track.isRemote() || track.isVirtual()) {
+        return;
+    }
     if(track.isInArchive()) {
         Utils::File::openDirectory(QFileInfo{track.archivePath()}.absolutePath());
     }
@@ -1442,6 +1445,10 @@ bool TrackSelectionControllerPrivate::allTracksInSameFolder(const TrackSelection
     }
 
     const Track& firstTrack = selection.tracks.front();
+    if(std::ranges::any_of(selection.tracks,
+                           [](const Track& track) { return track.isRemote() || track.isVirtual(); })) {
+        return false;
+    }
     const QString firstPath = firstTrack.isInArchive() ? firstTrack.archivePath() : firstTrack.path();
     return std::ranges::all_of(selection.tracks | std::ranges::views::transform([](const Track& track) {
                                    return track.isInArchive() ? track.archivePath() : track.path();
@@ -1517,19 +1524,22 @@ bool TrackSelectionControllerPrivate::setDisplaySelection(WidgetContext* context
 TrackSelectionControllerPrivate::SelectionActionState
 TrackSelectionControllerPrivate::actionState(const TrackSelection* selection) const
 {
-    const bool haveTracks         = selection && !selection->tracks.empty();
-    const auto* currentPlaylist   = m_playlistController->currentPlaylist();
-    const bool canEditCurrent     = canEditPlaylist(currentPlaylist);
-    const bool canEditActive      = canEditPlaylist(m_playlistHandler->activePlaylist());
-    const bool sameFolder         = haveTracks && allTracksInSameFolder(*selection);
-    const bool writable           = haveTracks && canWrite(*selection);
-    const bool writableCover      = haveTracks
-                                 && (writable
-                                     || m_settings->value<Settings::Gui::Internal::ArtworkSaveMethods>()
-                                                .value<ArtworkSaveMethods>()
-                                                .value(Track::Cover::Front)
-                                                .method
-                                            == ArtworkSaveMethod::Directory);
+    const bool haveTracks       = selection && !selection->tracks.empty();
+    const auto* currentPlaylist = m_playlistController->currentPlaylist();
+    const bool canEditCurrent   = canEditPlaylist(currentPlaylist);
+    const bool canEditActive    = canEditPlaylist(m_playlistHandler->activePlaylist());
+    const bool sameFolder       = haveTracks && allTracksInSameFolder(*selection);
+    const bool writable         = haveTracks && canWrite(*selection);
+    const bool writableCover
+        = haveTracks
+       && std::ranges::all_of(selection->tracks,
+                              [](const Track& track) { return !track.isRemote() && !track.isVirtual(); })
+       && (writable
+           || m_settings->value<Settings::Gui::Internal::ArtworkSaveMethods>()
+                      .value<ArtworkSaveMethods>()
+                      .value(Track::Cover::Front)
+                      .method
+                  == ArtworkSaveMethod::Directory);
     const bool canRemoveFromQueue = haveTracks && canDequeue(*selection);
 
     return {

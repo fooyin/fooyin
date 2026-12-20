@@ -223,13 +223,13 @@ ScriptContext PlaylistPopulatorPrivate::makeContext(int index, int depth, const 
     }
 
     if(const auto queueIndexes = m_request.queueIndexes.find(index); queueIndexes != m_request.queueIndexes.cend()) {
-        m_request.scriptData.playlistData.queueIndexes = queueIndexes->second;
+        m_request.scriptSnapshot.data.playlistData.queueIndexes = queueIndexes->second;
     }
     else {
-        m_request.scriptData.playlistData.queueIndexes.clear();
+        m_request.scriptSnapshot.data.playlistData.queueIndexes.clear();
     }
 
-    auto& row             = m_request.scriptData.playlistData;
+    auto& row             = m_request.scriptSnapshot.data.playlistData;
     row.trackIndex        = index;
     row.playingTrackIndex = currentPlayingTrackIndex;
     row.playingTrackId    = currentPlayingTrackId;
@@ -237,7 +237,7 @@ ScriptContext PlaylistPopulatorPrivate::makeContext(int index, int depth, const 
     row.queueTotal        = m_request.queueTotal;
     row.playingIcon       = ScriptPlayingIcon::None;
     if(track && index >= 0) {
-        const auto playState = m_request.scriptData.playback.playState;
+        const auto playState = m_request.scriptSnapshot.data.playback.playState;
         if(!track->isEnabled()) {
             row.playingIcon = ScriptPlayingIcon::Disabled;
         }
@@ -254,7 +254,7 @@ ScriptContext PlaylistPopulatorPrivate::makeContext(int index, int depth, const 
     if(index < 0) {
         row.entryId = {};
     }
-    return m_request.scriptData.context();
+    return m_request.scriptSnapshot.context();
 }
 
 PendingData PlaylistPopulatorPrivate::takeBatchData()
@@ -456,9 +456,10 @@ void PlaylistPopulatorPrivate::iterateSubheaders(const Track& track, PlaylistIte
 
 PlaylistItem* PlaylistPopulatorPrivate::iterateTrack(const PlaylistTrack& track, int index)
 {
-    PlaylistItem* parent                         = &m_root;
-    m_request.scriptData.playlistData.playlistId = track.playlistId.isValid() ? track.playlistId : m_request.playlistId;
-    m_request.scriptData.playlistData.entryId    = track.entryId;
+    PlaylistItem* parent = &m_root;
+    m_request.scriptSnapshot.data.playlistData.playlistId
+        = track.playlistId.isValid() ? track.playlistId : m_request.playlistId;
+    m_request.scriptSnapshot.data.playlistData.entryId = track.entryId;
 
     iterateHeader(track.track, parent, index);
     iterateSubheaders(track.track, parent, index);
@@ -638,9 +639,9 @@ void PlaylistPopulator::updateTracks(const PlaylistPopulationRequest& request, c
         PlaylistTrackItem& trackData = std::get<0>(item.data());
 
         trackData.setTrack(track);
-        p->m_request.scriptData.playlistData.playlistId
+        p->m_request.scriptSnapshot.data.playlistData.playlistId
             = track.playlistId.isValid() ? track.playlistId : p->m_request.playlistId;
-        p->m_request.scriptData.playlistData.entryId = track.entryId;
+        p->m_request.scriptSnapshot.data.playlistData.entryId = track.entryId;
         const auto& context
             = p->makeContext(trackData.track().indexInPlaylist, trackData.depth(), &trackData.track().track);
         trackData.setPlayingIcon(context.playlistData->playingIcon);
@@ -671,7 +672,7 @@ void PlaylistPopulator::updateTracks(const PlaylistPopulationRequest& request, c
     }
 
     if(p->mayRun()) {
-        Q_EMIT tracksUpdated(request.generation, request.scriptData, updatedTracks, columnsToUpdate);
+        Q_EMIT tracksUpdated(request.generation, request.scriptSnapshot.data, updatedTracks, columnsToUpdate);
     }
 
     setState(Idle);
@@ -698,7 +699,7 @@ void PlaylistPopulator::updateHeaders(const PlaylistPopulationRequest& request, 
     }
 
     if(p->mayRun()) {
-        Q_EMIT headersUpdated(request.generation, request.scriptData, updatedHeaders);
+        Q_EMIT headersUpdated(request.generation, request.scriptSnapshot.data, updatedHeaders);
     }
 
     setState(Idle);

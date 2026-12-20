@@ -84,7 +84,25 @@ void PlaylistUiController::addPlaybackActions(QMenu* menu, const Playlist& playl
         resume->setStatusTip(tip);
         menu->addAction(tr("Clear playback position"), player, [player, id] { player->clearPlaylistResumePoint(id); });
     }
+
     menu->addSeparator();
+
+    if(playlist.isRemote()) {
+        auto* handler = m_playlistController->playlistHandler();
+
+        menu->addAction(tr("Refresh playlist"), handler, [handler, id] { handler->refreshRemotePlaylist(id); });
+        menu->addAction(tr("Create local copy"), this, [this, handler, id] {
+            if(const auto* target = handler->playlistById(id)) {
+                if(auto* copy = handler->createNewPlaylist(target->name(), target->tracks())) {
+                    m_playlistController->changeCurrentPlaylist(copy);
+                }
+            }
+        });
+        auto* stop
+            = menu->addAction(tr("Stop synchronising"), handler, [handler, id] { handler->stopPlaylistSync(id); });
+        stop->setStatusTip(tr("Keep this playlist as an editable local copy"));
+        menu->addSeparator();
+    }
 }
 
 void PlaylistUiController::showNowPlaying()

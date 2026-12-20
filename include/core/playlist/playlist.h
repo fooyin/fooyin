@@ -21,6 +21,7 @@
 
 #include "fycore_export.h"
 
+#include <core/library/libraryinfo.h>
 #include <core/track.h>
 #include <utils/containers.h>
 #include <utils/id.h>
@@ -29,6 +30,7 @@
 #include <QVariant>
 
 namespace Fooyin {
+class MusicLibrary;
 class PlaylistPrivate;
 class PlaylistNavigator;
 namespace Testing {
@@ -141,12 +143,16 @@ public:
     [[nodiscard]] bool isAutoPlaylist() const;
     /** Returns @c true if changes to this playlist's contents are disabled. */
     [[nodiscard]] bool isLocked() const;
+    /** Returns @c true if this playlist is linked to a remote playlist for synchronisation. */
+    [[nodiscard]] bool isRemote() const;
     /** Returns the query used to generate this autoplaylist, else an empty string. */
     [[nodiscard]] QString query() const;
     /** Returns the optional sort pattern used to order this autoplaylist. */
     [[nodiscard]] QString sortQuery() const;
     /** Returns @c true if this autoplaylist should be fully resorted on regeneration. */
     [[nodiscard]] bool forceSorted() const;
+    //! Capture information for the libraries referenced by this playlist.
+    [[nodiscard]] LibraryInfoMap trackLibraries() const;
     /** Returns the tracks this autoplaylist would contain after regeneration with @p tracks. */
     [[nodiscard]] TrackList autoPlaylistTracks(const TrackList& tracks) const;
 
@@ -215,6 +221,7 @@ private:
     void setSortQuery(const QString& query);
     void setForceSorted(bool forceSorted);
     void setLocked(bool locked);
+    void setMusicLibrary(MusicLibrary* library);
 
     void setModified(bool modified);
     void setTracksModified(bool modified);
@@ -222,7 +229,8 @@ private:
     [[nodiscard]] uint64_t contentRevision() const;
     static TrackList calculateAutoPlaylistTracks(const TrackList& libraryTracks, const TrackList& previousTracks,
                                                  const QString& query, const QString& sortQuery, bool forceSorted,
-                                                 const ScriptSearchOptions& searchOptions);
+                                                 const ScriptSearchOptions& searchOptions,
+                                                 const LibraryInfoMap& libraries);
     void replaceTracks(const TrackList& tracks);
     void replaceTracks(const PlaylistTrackList& tracks);
     void replaceTracksUnchecked(const PlaylistTrackList& tracks);

@@ -23,17 +23,21 @@
 
 #include "libraryexclusions.h"
 
+#include <core/accountstore.h>
 #include <core/library/libraryinfo.h>
+#include <core/library/librarysource.h>
 #include <utils/database/dbconnectionpool.h>
 
 #include <QFuture>
 #include <QObject>
 
+#include <functional>
 #include <set>
 
 namespace Fooyin {
 class LibraryManagerPrivate;
 class SettingsManager;
+class LibrarySourceRegistry;
 
 // Owned by the main thread
 class FYCORE_EXPORT LibraryManager : public QObject
@@ -56,12 +60,22 @@ public:
      * Completion requires processing events on that thread.
      */
     QFuture<int> addLibrary(const QString& path, const QString& name);
-    QFuture<bool> removeLibrary(int id);
+    QFuture<std::vector<int>> saveSources(const LibraryConnectionInfo& connection,
+                                          const std::vector<LibrarySourceSelection>& libraries,
+                                          const AccountStore::Values& credentials);
+    QFuture<bool> stopPlaylistSync(const QString& uuid, const QString& playlistId);
+    void setSourceScanCanceller(std::function<QFuture<void>(int)> cancel);
+    QFuture<bool> removeLibrary(int id, bool removeUnusedConnection = true);
     QFuture<bool> renameLibrary(int id, const QString& name);
     void updateLibraryStatus(const LibraryInfo& library);
 
     [[nodiscard]] bool hasLibrary() const;
     [[nodiscard]] bool hasLibrary(int id) const;
+
+    [[nodiscard]] std::vector<LibraryConnectionInfo> connections(const QString& providerId) const;
+    [[nodiscard]] AccountStore::Values connectionCredentials(const QString& uuid) const;
+    [[nodiscard]] std::optional<LibrarySourceInfo> sourceInfo(int id) const;
+    [[nodiscard]] std::shared_ptr<LibrarySourceRegistry> sourceRegistry() const;
 
     [[nodiscard]] std::optional<LibraryInfo> findLibraryByPath(const QString& path) const;
     [[nodiscard]] std::optional<LibraryInfo> libraryInfo(int id) const;
@@ -78,6 +92,9 @@ Q_SIGNALS:
     void libraryRenamed(const Fooyin::LibraryInfo& library);
     void libraryStatusChanged(const Fooyin::LibraryInfo& info);
     void libraryExclusionsChanged(const Fooyin::LibraryInfo& library);
+    void sourceChangeStarted(const QString& uuid);
+    void sourceChangeFinished(const QString& uuid);
+    void librarySourceChanged(const Fooyin::LibraryInfo& library);
 
 private:
     std::unique_ptr<LibraryManagerPrivate> p;

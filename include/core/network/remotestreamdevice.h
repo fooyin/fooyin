@@ -22,12 +22,16 @@
 #include "fycore_export.h"
 
 #include <QString>
+#include <QUrl>
 
 #include <chrono>
+#include <functional>
 #include <optional>
 #include <stop_token>
 
 namespace Fooyin {
+struct RemoteMedia;
+
 struct NetworkStreamMetadata
 {
     QString streamName;
@@ -63,6 +67,17 @@ public:
     virtual ~RemoteFileDevice() = default;
 
     [[nodiscard]] virtual RemoteFileInfo remoteFileInfo() const = 0;
+};
+
+//! Optional controls for plugin-resolved streams, configured before opening.
+class FYCORE_EXPORT RemoteMediaControl
+{
+public:
+    using Resolver = std::function<RemoteMedia(std::stop_token, std::chrono::milliseconds)>;
+
+    virtual ~RemoteMediaControl() = default;
+
+    virtual void setMedia(RemoteMedia media, std::stop_token cancellation, Resolver resolver) = 0;
 };
 
 //! Optional radio station metadata

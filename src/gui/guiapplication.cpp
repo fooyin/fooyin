@@ -294,7 +294,8 @@ GuiApplication::GuiApplication(Application* core)
     , m_themeRegistry{new ThemeRegistry(m_settings, this)}
     , m_styleProvider{new GuiStyleProvider(m_settings, this)}
     , m_advancedSettingsRegistry{std::make_unique<AdvancedSettingsRegistry>(m_settings)}
-    , m_coverRepository{new CoverRepository(m_core->audioLoader(), m_core->remoteIoService(), m_settings, this)}
+    , m_coverRepository{new CoverRepository(m_core->audioLoader(), m_core->remoteIoService(),
+                                            m_core->libraryManager()->sourceRegistry(), m_settings, this)}
     , m_artworkPaletteController{new ArtworkPaletteController(m_coverRepository, m_playerController, m_settings, this)}
     , m_guiPluginContext{m_actionManager,
                          m_layoutProvider.get(),
@@ -837,6 +838,8 @@ void GuiApplication::initialise()
 
 void GuiApplication::setupConnections()
 {
+    QObject::connect(m_library, &MusicLibrary::sourceWriteFailed, this,
+                     [](const QString& message) { StatusEvent::post(message); });
     QObject::connect(m_library, &MusicLibrary::tracksMetadataChanged, this, &GuiApplication::removeExpiredCovers);
     QObject::connect(m_library, &MusicLibrary::tracksMetadataChanged, m_selectionController.get(),
                      &TrackSelectionController::tracksUpdated);
@@ -1102,7 +1105,7 @@ void GuiApplication::updateWindowTitle()
         return;
     }
 
-    const auto data = m_core->scriptContextService()->playbackContext(m_playlistHandler->activePlaylist());
+    const auto data = m_core->scriptContextService()->playbackSnapshot(m_playlistHandler->activePlaylist());
     const ScriptEvaluationOptions options{.trackListContextPolicy = TrackListContextPolicy::Fallback,
                                           .ratingSymbols          = Gui::ratingStarSymbols(*m_settings)};
     const QString title = m_scriptParser.evaluate(script, currentTrack, data.context(), options);
@@ -1412,44 +1415,45 @@ void GuiApplication::registerActions()
         this, TrackContextMenuArea::Track, Constants::Menus::Context::TrackSelection,
         ContextMenuIds::TrackSelection::Library, tr("Library"), Constants::Menus::Context::TrackFinalSeparator);
 
-    const auto canExclude = [](const TrackSelection& selection) {
-        return std::ranges::any_of(selection.tracks, &Track::isInLibrary);
+    const auto registerExclusion = [this](const QString& text, const QString& description, const Id& id, bool folders) {
+        const auto canExclude = [folders](const TrackSelection& selection) {
+            return std::ranges::any_of(selection.tracks, [folders](const Track& track) {
+                return track.isInLibrary() && (!folders || !LibraryExclusions::trackPath(track, true).isEmpty());
+            });
+        };
+
+        auto* exclude = new QAction(text, this);
+        exclude->setStatusTip(description);
+
+        Context context{Constants::Context::TrackSelection};
+        context.append(Constants::Context::Global);
+
+        auto* command = m_actionManager->registerAction(exclude, id, context);
+        command->setCategories({tr("Tracks"), tr("Library")});
+        command->setDescription(description);
+
+        m_selectionController->setSelectionActionValidator(exclude, canExclude);
+
+        const auto updateExclude = [this, exclude, canExclude] {
+            const auto* selection = m_selectionController->selectedSelection();
+            exclude->setEnabled(selection && canExclude(*selection));
+        };
+
+        updateExclude();
+        QObject::connect(m_selectionController.get(), &TrackSelectionController::selectionChanged, exclude,
+                         updateExclude);
+        QObject::connect(exclude, &QAction::triggered, this, [this, folders] {
+            LibraryExclusionsDialog::excludeTracks(m_selectionController->selectedTracks(), m_core->library(),
+                                                   m_core->libraryManager(), m_mainWindow.get(), folders);
+        });
+        m_selectionController->registerTrackContextAction(
+            this, TrackContextMenuArea::Track, ContextMenuIds::TrackSelection::Library, id, text,
+            [exclude, canExclude](QMenu* menu, const TrackSelection& selection) {
+                if(canExclude(selection)) {
+                    menu->addAction(exclude);
+                }
+            });
     };
-
-    const auto registerExclusion
-        = [this, canExclude](const QString& text, const QString& description, const Id& id, bool folders) {
-              auto* exclude = new QAction(text, this);
-              exclude->setStatusTip(description);
-
-              Context context{Constants::Context::TrackSelection};
-              context.append(Constants::Context::Global);
-
-              auto* command = m_actionManager->registerAction(exclude, id, context);
-              command->setCategories({tr("Tracks"), tr("Library")});
-              command->setDescription(description);
-
-              m_selectionController->setSelectionActionValidator(exclude, canExclude);
-
-              const auto updateExclude = [this, exclude, canExclude] {
-                  const auto* selection = m_selectionController->selectedSelection();
-                  exclude->setEnabled(selection && canExclude(*selection));
-              };
-
-              updateExclude();
-              QObject::connect(m_selectionController.get(), &TrackSelectionController::selectionChanged, exclude,
-                               updateExclude);
-              QObject::connect(exclude, &QAction::triggered, this, [this, folders] {
-                  LibraryExclusionsDialog::excludeTracks(m_selectionController->selectedTracks(), m_core->library(),
-                                                         m_core->libraryManager(), m_mainWindow.get(), folders);
-              });
-              m_selectionController->registerTrackContextAction(
-                  this, TrackContextMenuArea::Track, ContextMenuIds::TrackSelection::Library, id, text,
-                  [exclude, canExclude](QMenu* menu, const TrackSelection& selection) {
-                      if(canExclude(selection)) {
-                          menu->addAction(exclude);
-                      }
-                  });
-          };
     registerExclusion(tr("Exclude files…"), tr("Exclude the selected files from their libraries"),
                       Constants::Actions::ExcludeFromLibrary, false);
     registerExclusion(tr("Exclude containing folders…"),
@@ -2357,7 +2361,8 @@ void GuiApplication::focusSearchBar() const
 
 void GuiApplication::showQuickSearch() const
 {
-    auto* searchBar = new SearchWidget(m_searchController, m_playlistController.get(), m_library, m_settings);
+    auto* searchBar = new SearchWidget(m_searchController, m_playlistController.get(), m_library,
+                                       m_core->libraryManager(), m_settings);
     searchBar->setAttribute(Qt::WA_DeleteOnClose);
     searchBar->setWindowTitle(SearchWidget::tr("Quick Search"));
     searchBar->show();

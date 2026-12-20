@@ -52,6 +52,7 @@
         <file>icons/dark/scalable/actions/media-playback-stop.svg</file>
         <file>icons/dark/scalable/actions/media-playlist-play.svg</file>
         <file>icons/dark/scalable/actions/media-playlist-random-play.svg</file>
+        <file>icons/dark/scalable/actions/media-playlist-remote.svg</file>
         <file>icons/dark/scalable/actions/media-playlist-repeat-song.svg</file>
         <file>icons/dark/scalable/actions/media-playlist-repeat.svg</file>
         <file>icons/dark/scalable/actions/media-playlist-shuffle.svg</file>
@@ -74,11 +75,13 @@
         <file>icons/dark/scalable/actions/sidebar-right.svg</file>
         <file>icons/dark/scalable/actions/unlove.svg</file>
         <file>icons/dark/scalable/actions/user-bookmarks.svg</file>
+        <file>icons/dark/scalable/actions/view-conceal.svg</file>
         <file>icons/dark/scalable/actions/view-filter.svg</file>
         <file>icons/dark/scalable/actions/view-log.svg</file>
         <file>icons/dark/scalable/actions/view-media-artist.svg</file>
         <file>icons/dark/scalable/actions/view-process-users.svg</file>
         <file>icons/dark/scalable/actions/view-refresh.svg</file>
+        <file>icons/dark/scalable/actions/view-reveal.svg</file>
         <file>icons/dark/scalable/actions/view-scripteditor.svg</file>
         <file>icons/dark/scalable/actions/window-close.svg</file>
         <file>icons/dark/scalable/actions/window-pin.svg</file>
@@ -119,6 +122,7 @@
         <file>icons/light/scalable/actions/media-playback-stop.svg</file>
         <file>icons/light/scalable/actions/media-playlist-play.svg</file>
         <file>icons/light/scalable/actions/media-playlist-random-play.svg</file>
+        <file>icons/light/scalable/actions/media-playlist-remote.svg</file>
         <file>icons/light/scalable/actions/media-playlist-repeat-song.svg</file>
         <file>icons/light/scalable/actions/media-playlist-repeat.svg</file>
         <file>icons/light/scalable/actions/media-playlist-shuffle.svg</file>
@@ -141,11 +145,13 @@
         <file>icons/light/scalable/actions/sidebar-right.svg</file>
         <file>icons/light/scalable/actions/unlove.svg</file>
         <file>icons/light/scalable/actions/user-bookmarks.svg</file>
+        <file>icons/light/scalable/actions/view-conceal.svg</file>
         <file>icons/light/scalable/actions/view-filter.svg</file>
         <file>icons/light/scalable/actions/view-log.svg</file>
         <file>icons/light/scalable/actions/view-media-artist.svg</file>
         <file>icons/light/scalable/actions/view-process-users.svg</file>
         <file>icons/light/scalable/actions/view-refresh.svg</file>
+        <file>icons/light/scalable/actions/view-reveal.svg</file>
         <file>icons/light/scalable/actions/view-scripteditor.svg</file>
         <file>icons/light/scalable/actions/window-close.svg</file>
         <file>icons/light/scalable/actions/window-pin.svg</file>

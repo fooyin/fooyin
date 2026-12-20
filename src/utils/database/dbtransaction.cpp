@@ -40,9 +40,13 @@ QString nextSavepointName()
 } // namespace
 
 DbTransaction::DbTransaction(const QSqlDatabase& database)
+    : DbTransaction{database, Mode::Deferred}
+{ }
+
+DbTransaction::DbTransaction(const QSqlDatabase& database, Mode mode)
     : m_database{database}
-    , m_savepoint{nextSavepointName()}
-    , m_isActive{execute(u"SAVEPOINT %1"_s.arg(m_savepoint))}
+    , m_savepoint{mode == Mode::Immediate ? QString{} : nextSavepointName()}
+    , m_isActive{execute(m_savepoint.isEmpty() ? u"BEGIN IMMEDIATE"_s : u"SAVEPOINT %1"_s.arg(m_savepoint))}
 { }
 
 DbTransaction::~DbTransaction()
@@ -71,7 +75,7 @@ QSqlError DbTransaction::lastError() const
 
 bool DbTransaction::commit()
 {
-    if(!checkActive() || !execute(u"RELEASE SAVEPOINT %1"_s.arg(m_savepoint))) {
+    if(!checkActive() || !execute(m_savepoint.isEmpty() ? u"COMMIT"_s : u"RELEASE SAVEPOINT %1"_s.arg(m_savepoint))) {
         return false;
     }
 
@@ -81,8 +85,17 @@ bool DbTransaction::commit()
 
 bool DbTransaction::rollback()
 {
-    if(!checkActive() || !execute(u"ROLLBACK TO SAVEPOINT %1"_s.arg(m_savepoint))
-       || !execute(u"RELEASE SAVEPOINT %1"_s.arg(m_savepoint))) {
+    if(!checkActive()) {
+        return false;
+    }
+
+    if(m_savepoint.isEmpty()) {
+        if(!execute(u"ROLLBACK"_s)) {
+            return false;
+        }
+    }
+    else if(!execute(u"ROLLBACK TO SAVEPOINT %1"_s.arg(m_savepoint))
+            || !execute(u"RELEASE SAVEPOINT %1"_s.arg(m_savepoint))) {
         return false;
     }
 

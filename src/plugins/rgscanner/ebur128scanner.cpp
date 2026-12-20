@@ -204,19 +204,20 @@ void Ebur128Scanner::calculateByAlbumTags(const TrackList& tracks, const QString
 
 void Ebur128Scanner::scanTrack(Track& track, bool truePeak, std::stop_token token, const QString& album)
 {
-    if(!mayRun(token)) {
+    if(!mayRun(token) || track.isStream()) {
         return;
     }
 
-    const auto loadedDecoder
-        = m_audioLoader->loadDecoderForTrack(track, AudioDecoder::NoSeeking | AudioDecoder::NoInfiniteLooping);
+    const auto loadedDecoder = m_audioLoader->loadDecoderForTrack(
+        track, AudioDecoder::NoSeeking | AudioDecoder::NoInfiniteLooping, AudioDecoder::NoHints, token);
     if(!loadedDecoder.decoder) {
         qCWarning(EBUR128) << "No decoder available for" << track.filepath();
         return;
     }
 
     AudioDecoder* decoder = loadedDecoder.decoder.get();
-    AudioFormat format    = loadedDecoder.format.value();
+    const std::stop_callback abort{token, [decoder] { decoder->requestAbort(); }};
+    AudioFormat format = loadedDecoder.format.value();
 
     format.setSampleFormat(SampleFormat::F64);
     decoder->start();

@@ -21,23 +21,25 @@
 
 #include <core/track.h>
 
+using namespace Qt::StringLiterals;
+
 namespace Fooyin::TrackPlayback {
-constexpr auto ExclusionProperty          = "_PLAYBACK_EXCLUSION";
-constexpr auto DisableCrossfadingProperty = "_PLAYBACK_DISABLE_CROSSFADING";
+constexpr auto ExclusionProperty          = "_PLAYBACK_EXCLUSION"_L1;
+constexpr auto DisableCrossfadingProperty = "_PLAYBACK_DISABLE_CROSSFADING"_L1;
 
 inline bool isExcluded(const Track& track, bool shuffling)
 {
-    if(!track.hasExtraProperty(QString::fromLatin1(ExclusionProperty))) {
+    if(!track.hasExtraProperty(ExclusionProperty)) {
         return false;
     }
 
-    const QString value = track.extraProperties().value(QString::fromLatin1(ExclusionProperty));
-    return value == QLatin1StringView{"always"} || (shuffling && value == QLatin1StringView{"shuffle"});
+    const QString value = track.extraProperties().value(ExclusionProperty);
+    return value == "always"_L1 || (shuffling && value == "shuffle"_L1);
 }
 
 inline bool crossfadingDisabled(const Track& track)
 {
-    return track.hasExtraProperty(QString::fromLatin1(DisableCrossfadingProperty))
-        && track.extraProperties().value(QString::fromLatin1(DisableCrossfadingProperty)) == QLatin1StringView{"1"};
+    return track.hasExtraProperty(DisableCrossfadingProperty)
+        && track.extraProperties().value(DisableCrossfadingProperty) == "1"_L1;
 }
 } // namespace Fooyin::TrackPlayback

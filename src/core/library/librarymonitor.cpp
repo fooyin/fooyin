@@ -21,6 +21,7 @@
 
 #include "libraryscanutils.h"
 
+#include <core/library/librarysource.h>
 #include <utils/fileutils.h>
 #include <utils/scopeguard.h>
 
@@ -88,6 +89,7 @@ void LibraryMonitor::setupWatchers(const LibraryInfoMap& libraries, const TrackL
     }
 
     m_libraries = libraries;
+    std::erase_if(m_libraries, [](const auto& entry) { return isLibrarySourceUrl(QUrl{entry.second.path}); });
 
     std::unordered_map<int, std::set<QString>> trackFiles;
     if(monitorDirectories && monitorTrackFiles) {
@@ -106,7 +108,7 @@ void LibraryMonitor::setupWatchers(const LibraryInfoMap& libraries, const TrackL
         }
     }
 
-    for(const auto& library : libraries | std::views::values) {
+    for(const auto& library : m_libraries | std::views::values) {
         if(stopToken.stop_requested()) {
             return;
         }

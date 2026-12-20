@@ -30,6 +30,7 @@
 #include <QObject>
 
 namespace Fooyin {
+class LibrarySourceRegistry;
 class MusicLibraryPrivate;
 class PendingTrackCoverProvider;
 class TrackMetadataStore;
@@ -141,6 +142,8 @@ public:
     explicit MusicLibrary(QObject* parent = nullptr);
     ~MusicLibrary() override;
 
+    /** Returns @c true if there are no tracks */
+    [[nodiscard]] virtual bool isEmpty() const = 0;
     /** Returns @c true if a library has been added by the user */
     [[nodiscard]] virtual bool hasLibrary() const = 0;
     /** Returns the library info with the id @p id if it exists */
@@ -151,14 +154,10 @@ public:
     /** Loads all tracks from the database */
     virtual void loadAllTracks() = 0;
 
-    /** Returns @c true if there are no tracks */
-    [[nodiscard]] virtual bool isEmpty() const = 0;
-
     /** Rescans modified tracks in all libraries */
     virtual void refreshAll() = 0;
     /** Rescans all tracks in all libraries */
     virtual void rescanAll() = 0;
-
     /** Rescans the modified tracks in @p library */
     virtual ScanRequest refresh(const LibraryInfo& library) = 0;
     /** Rescans the tracks in @p library */
@@ -191,6 +190,8 @@ public:
     [[nodiscard]] virtual TrackList tracks() const = 0;
     /** Returns all tracks that belong to a music library. */
     [[nodiscard]] virtual TrackList libraryTracks() const = 0;
+    //! Capture information for the libraries referenced by @p tracks.
+    [[nodiscard]] LibraryInfoMap libraryInfoForTracks(const TrackList& tracks) const;
     /** Returns library tracks constrained by the active global library filter. */
     [[nodiscard]] TrackList visibleLibraryTracks() const;
     /** Returns @c true if one or more global library filters are active. */
@@ -207,6 +208,13 @@ public:
     [[nodiscard]] virtual TrackList tracksForIds(const TrackIds& ids) const = 0;
     /** Returns the metadata store used by resident library tracks. */
     [[nodiscard]] virtual std::shared_ptr<TrackMetadataStore> metadataStore() const = 0;
+
+    //! Returns the number of editable rating steps, or zero for a read-only rating.
+    [[nodiscard]] int ratingSteps(const Track& track) const;
+    //! Returns the finest rating granularity shared by the selection.
+    [[nodiscard]] int ratingSteps(const TrackList& tracks) const;
+    //! Returns the statistics that may be edited locally or sent to the source.
+    [[nodiscard]] Track::Stats writableStats(const Track& track) const;
 
     /** Updates the track @p track in the library.  */
     virtual void updateTrack(const Track& track) = 0;
@@ -264,6 +272,7 @@ Q_SIGNALS:
     void tracksUpdated(const Fooyin::TrackList& tracks);
     /** Emitted after changed playback statistics have been committed to the database and library. */
     void tracksStatsChanged(const Fooyin::TrackList& tracks, Fooyin::Track::Stats stats);
+    void sourceWriteFailed(const QString& message);
     void tracksDeleted(const Fooyin::TrackList& tracks);
     void tracksSorted(const Fooyin::TrackList& tracks);
 
@@ -278,6 +287,11 @@ Q_SIGNALS:
      * The lists have equal lengths, with each original matched to the replacement at the same index.
      */
     void tracksReplaced(const Fooyin::TrackList& originals, const Fooyin::TrackList& replacements);
+
+protected:
+    // TODO (1.0): Make ratingSteps(const Track&) virtual, move the registry lookup to UnifiedMusicLibrary
+    // and remove this constructor.
+    MusicLibrary(std::shared_ptr<LibrarySourceRegistry> sources, QObject* parent);
 
 private:
     std::unique_ptr<MusicLibraryPrivate> p;

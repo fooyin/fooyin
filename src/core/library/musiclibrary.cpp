@@ -19,11 +19,14 @@
 
 #include <core/library/musiclibrary.h>
 
+#include <core/library/librarysourceregistry.h>
 #include <core/scripting/trackqueryfilter.h>
 #include <utils/async.h>
 
 #include <QPromise>
 #include <QStringList>
+
+#include <numeric>
 
 using namespace Qt::StringLiterals;
 
@@ -54,20 +57,24 @@ public:
         const uint64_t revision  = ++m_libraryFilterRevision;
         const QString expression = combinedExpression(m_activeLibraryFilters);
 
-        Utils::asyncExec([expression, tracks = m_self->libraryTracks()] {
+        auto tracks{m_self->libraryTracks()};
+        auto libraries = m_self->libraryInfoForTracks(tracks);
+
+        Utils::asyncExec([expression, tracks = std::move(tracks), libraries = std::move(libraries)] {
             TrackQueryFilter filter;
-            return filter.filter(expression, tracks);
-        }).then(m_self, [this, revision](TrackList tracks) {
+            return filter.filter(expression, tracks, ScriptContext{.libraries = &libraries});
+        }).then(m_self, [this, revision](TrackList visibleTracks) {
             if(revision != m_libraryFilterRevision) {
                 return;
             }
 
-            m_visibleLibraryTracks = std::move(tracks);
+            m_visibleLibraryTracks = std::move(visibleTracks);
             Q_EMIT m_self->visibleLibraryTracksChanged();
         });
     }
 
     MusicLibrary* m_self;
+    std::weak_ptr<LibrarySourceRegistry> m_sources;
     LibraryFilterList m_activeLibraryFilters;
     TrackList m_visibleLibraryTracks;
     uint64_t m_libraryFilterRevision{0};
@@ -93,6 +100,20 @@ MusicLibrary::MusicLibrary(QObject* parent)
 }
 
 MusicLibrary::~MusicLibrary() = default;
+
+LibraryInfoMap MusicLibrary::libraryInfoForTracks(const TrackList& tracks) const
+{
+    LibraryInfoMap libraries;
+    for(const auto& track : tracks) {
+        if(const int id = track.libraryId(); !libraries.contains(id)) {
+            if(auto info = libraryInfo(id)) {
+                libraries.emplace(id, std::move(*info));
+            }
+        }
+    }
+
+    return libraries;
+}
 
 TrackList MusicLibrary::visibleLibraryTracks() const
 {
@@ -138,6 +159,49 @@ void MusicLibrary::clearActiveLibraryFilters()
     setActiveLibraryFilters({});
 }
 
+int MusicLibrary::ratingSteps(const Track& track) const
+{
+    if(const auto registry = p->m_sources.lock()) {
+        if(const auto item = registry->item(track)) {
+            const auto capabilities = item->source->statistics();
+            if(capabilities.synchronised.testFlag(Track::Stat::Rating)) {
+                return capabilities.editable().testFlag(Track::Stat::Rating) ? capabilities.ratingSteps : 0;
+            }
+        }
+        else if(isLibrarySourcePath(track.filepath())) {
+            return 0;
+        }
+    }
+    return 10;
+}
+
+int MusicLibrary::ratingSteps(const TrackList& tracks) const
+{
+    int steps{0};
+    for(const auto& track : tracks) {
+        const int count = ratingSteps(track);
+        if(count == 0) {
+            return 0;
+        }
+        steps = std::gcd(steps, count);
+    }
+    return steps;
+}
+
+Track::Stats MusicLibrary::writableStats(const Track& track) const
+{
+    if(const auto registry = p->m_sources.lock()) {
+        if(const auto item = registry->item(track)) {
+            const auto capabilities = item->source->statistics();
+            return capabilities.editable();
+        }
+        if(isLibrarySourcePath(track.filepath())) {
+            return Track::Stat::Playcount;
+        }
+    }
+    return Track::Stat::All;
+}
+
 QFuture<PlaybackStatisticsResult> MusicLibrary::managePlaybackStatistics(const PlaybackStatisticsRequest& request)
 {
     if(auto* provider = dynamic_cast<PlaybackStatisticsProvider*>(this)) {
@@ -153,6 +217,12 @@ QFuture<PlaybackStatisticsResult> MusicLibrary::managePlaybackStatistics(const P
     promise.finish();
 
     return promise.future();
+}
+
+MusicLibrary::MusicLibrary(std::shared_ptr<LibrarySourceRegistry> sources, QObject* parent)
+    : MusicLibrary{parent}
+{
+    p->m_sources = sources;
 }
 } // namespace Fooyin
 

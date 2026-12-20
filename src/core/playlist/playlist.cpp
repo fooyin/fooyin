@@ -24,6 +24,7 @@
 
 #include <core/coresettings.h>
 #include <core/library/libraryutils.h>
+#include <core/library/musiclibrary.h>
 #include <core/playlist/playlistchangeset.h>
 #include <core/scripting/trackqueryfilter.h>
 #include <core/track.h>
@@ -34,6 +35,7 @@
 #include <QCoreApplication>
 #include <QDataStream>
 #include <QIODevice>
+#include <QPointer>
 #include <QThread>
 
 #include <random>
@@ -195,6 +197,8 @@ public:
 
     PlaylistPrivate(int dbId, QString name, int index, SettingsManager* settings);
 
+    [[nodiscard]] LibraryInfoMap librariesFor(const TrackList& tracks) const;
+
     [[nodiscard]] NavigationState navigationState() const;
     void restoreNavigationState(NavigationState state);
 
@@ -233,6 +237,7 @@ public:
     mutable std::optional<std::unordered_map<UId, int, UId::UIdHash>> m_trackEntryIndexes;
 
     SettingsManager* m_settings;
+    QPointer<MusicLibrary> m_library;
     int m_currentTrackIndex{-1};
 
     int m_trackShuffleIndex{-1};
@@ -263,6 +268,11 @@ PlaylistPrivate::PlaylistPrivate(int dbId, QString name, int index, SettingsMana
     , m_index{index}
     , m_settings{settings}
 { }
+
+LibraryInfoMap PlaylistPrivate::librariesFor(const TrackList& tracks) const
+{
+    return m_library ? m_library->libraryInfoForTracks(tracks) : LibraryInfoMap{};
+}
 
 PlaylistPrivate::NavigationState PlaylistPrivate::navigationState() const
 {
@@ -296,7 +306,7 @@ void PlaylistPrivate::createAlbumGroupOrder()
 {
     const QString groupScript = m_settings->value<Settings::Core::ShuffleAlbumsGroupScript>();
     const QString sortScript  = m_settings->value<Settings::Core::ShuffleAlbumsSortScript>();
-    m_albumGroupOrder         = PlaybackOrder::groupedTrackIndexes(m_tracks, groupScript, sortScript);
+    m_albumGroupOrder = PlaybackOrder::groupedTrackIndexes(m_tracks, groupScript, sortScript, librariesFor(m_tracks));
 }
 
 void PlaylistPrivate::createAlbumShuffleOrder(const bool anchorCurrentTrack)
@@ -997,7 +1007,12 @@ bool Playlist::isLocked() const
 {
     assertMainThread();
 
-    return p->m_extraProps.value(PlaylistLockedProperty) == "1"_L1;
+    return isRemote() || p->m_extraProps.value(PlaylistLockedProperty) == "1"_L1;
+}
+
+bool Playlist::isRemote() const
+{
+    return hasExtraProperty(u"core/remotePlaylist"_s);
 }
 
 QString Playlist::query() const
@@ -1021,6 +1036,13 @@ bool Playlist::forceSorted() const
     return p->m_forceSorted;
 }
 
+LibraryInfoMap Playlist::trackLibraries() const
+{
+    assertMainThread();
+
+    return p->librariesFor(p->m_tracks);
+}
+
 TrackList Playlist::autoPlaylistTracks(const TrackList& tracks) const
 {
     assertMainThread();
@@ -1030,7 +1052,7 @@ TrackList Playlist::autoPlaylistTracks(const TrackList& tracks) const
     }
 
     return calculateAutoPlaylistTracks(tracks, p->m_tracks, p->m_query, p->m_sortQuery, p->m_forceSorted,
-                                       TrackQueryFilter::defaultSearchOptions());
+                                       TrackQueryFilter::defaultSearchOptions(), p->librariesFor(tracks));
 }
 
 bool Playlist::hasExtraProperty(const QString& prop) const
@@ -1470,6 +1492,11 @@ void Playlist::setLocked(bool locked)
     }
 }
 
+void Playlist::setMusicLibrary(MusicLibrary* library)
+{
+    p->m_library = library;
+}
+
 void Playlist::setModified(bool modified)
 {
     assertMainThread();
@@ -1494,7 +1521,8 @@ uint64_t Playlist::contentRevision() const
 
 TrackList Playlist::calculateAutoPlaylistTracks(const TrackList& libraryTracks, const TrackList& previousTracks,
                                                 const QString& query, const QString& sortQuery, bool forceSorted,
-                                                const ScriptSearchOptions& searchOptions)
+                                                const ScriptSearchOptions& searchOptions,
+                                                const LibraryInfoMap& libraries)
 {
     QString fullQuery{query};
     if(!sortQuery.isEmpty()) {
@@ -1505,7 +1533,7 @@ TrackList Playlist::calculateAutoPlaylistTracks(const TrackList& libraryTracks, 
     }
 
     TrackQueryFilter filter{searchOptions};
-    TrackList filteredTracks = filter.filter(fullQuery, libraryTracks);
+    TrackList filteredTracks = filter.filter(fullQuery, libraryTracks, ScriptContext{.libraries = &libraries});
 
     if(forceSorted) {
         return filteredTracks;

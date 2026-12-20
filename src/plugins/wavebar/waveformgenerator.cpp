@@ -114,21 +114,26 @@ WaveformGenerator::WaveformGenerator(std::shared_ptr<AudioLoader> audioLoader, s
     m_requiredFormat.setSampleFormat(SampleFormat::F32);
 }
 
-void WaveformGenerator::generate(const Track& track, int samplesPerChannel, bool render, bool update,
+void WaveformGenerator::generate(const Track& track, int samplesPerChannel, bool render, Mode mode,
                                  uint64_t cacheGeneration, std::stop_token token)
 {
     if(!startWork(token)) {
         return;
     }
 
-    const QString trackKey = setup(track, samplesPerChannel);
+    const bool remote     = track.isRemoteFile();
+    const bool deferSetup = mode == Mode::CacheOnly || remote;
+
+    LoadedDecoder loaded;
+    const QString trackKey
+        = deferSetup ? WaveBarDatabase::cacheKey(track) : setup(loaded, track, samplesPerChannel, token);
     if(trackKey.isEmpty()) {
         setState(Idle);
         Q_EMIT waveformGenerated(track, {}, token);
         return;
     }
 
-    if(!update && m_cache->existsInCache(trackKey, cacheGeneration).result()) {
+    if(mode != Mode::Regenerate && m_cache->existsInCache(trackKey, cacheGeneration).result()) {
         if(!render) {
             setState(Idle);
             Q_EMIT waveformGenerated(track, {}, token);
@@ -139,20 +144,35 @@ void WaveformGenerator::generate(const Track& track, int samplesPerChannel, bool
         const auto cachedData = m_cache->loadCachedData(trackKey, cacheGeneration).result();
         if(!cachedData.isEmpty() && WaveBarDatabase::deserialiseData(cachedData, data)) {
             const auto floatData = convertCache<float>(data);
-            m_data.channelData   = floatData.channelData;
-            m_data.complete      = true;
+            if(deferSetup) {
+                m_data                   = {};
+                m_data.duration          = track.duration();
+                m_data.channels          = static_cast<int>(floatData.channelData.size());
+                m_data.samplesPerChannel = floatData.sampleCount();
+                m_data.format.setSampleFormat(SampleFormat::F32);
+                m_data.format.setChannelCount(m_data.channels);
+                m_data.format.setSampleRate(track.sampleRate());
+            }
+            m_data.channelData = floatData.channelData;
+            m_data.complete    = true;
 
             setState(Idle);
             Q_EMIT waveformGenerated(track, m_data, token);
             return;
         }
 
-        qCWarning(WAVEBAR) << "Unable to read waveform cache for track, regenerating:" << track.filepath();
+        qCWarning(WAVEBAR) << "Unable to read waveform cache for track:" << track.filepath();
         if(!m_cache->removeFromCache(trackKey, cacheGeneration).result()) {
             qCWarning(WAVEBAR) << "Unable to remove invalid waveform cache entry for track:" << track.filepath();
         }
     }
 
+    if(mode == Mode::CacheOnly || (deferSetup && setup(loaded, track, samplesPerChannel, token).isEmpty())) {
+        setState(Idle);
+        Q_EMIT waveformGenerated(track, {}, token);
+        return;
+    }
+    const std::stop_callback abort{token, [&loaded] { loaded.decoder->requestAbort(); }};
     Q_EMIT generatingWaveform();
 
     const int bpf = m_format.bytesPerFrame();
@@ -207,12 +227,14 @@ void WaveformGenerator::generate(const Track& track, int samplesPerChannel, bool
     uint64_t processedBytes{0};
     bool generationFailed{false};
 
-    m_loadedDecoder.decoder->start();
-    m_loadedDecoder.decoder->seek(track.offset());
+    loaded.decoder->start();
+    if(track.offset() > 0 || !remote) {
+        loaded.decoder->seek(track.offset());
+    }
 
     while(!accumulator.complete()) {
         if(!mayRun()) {
-            m_loadedDecoder.decoder->stop();
+            loaded.decoder->stop();
             return;
         }
 
@@ -228,7 +250,19 @@ void WaveformGenerator::generate(const Track& track, int samplesPerChannel, bool
 
         const size_t bytesToRead = std::min<uint64_t>(bytesToReadU64, std::numeric_limits<size_t>::max());
 
-        auto buffer = m_loadedDecoder.decoder->readBuffer(bytesToRead);
+        auto read = loaded.decoder->readAudio(bytesToRead);
+        if(read.status == AudioDecoder::ReadStatus::NeedMoreInput && remote) {
+            if(loaded.input.device) {
+                loaded.input.device->waitForReadyRead(50);
+            }
+            continue;
+        }
+        if(read.status == AudioDecoder::ReadStatus::Error || token.stop_requested()) {
+            generationFailed = true;
+            break;
+        }
+
+        auto buffer = std::move(read.buffer);
         if(!buffer.isValid()) {
             break;
         }
@@ -237,7 +271,7 @@ void WaveformGenerator::generate(const Track& track, int samplesPerChannel, bool
             break;
         }
 
-        const uint64_t decodedBytes = static_cast<uint64_t>(buffer.byteCount());
+        const auto decodedBytes = static_cast<uint64_t>(buffer.byteCount());
         if(decodedBytes > std::numeric_limits<uint64_t>::max() - processedBytes) {
             processedBytes = std::numeric_limits<uint64_t>::max();
         }
@@ -248,7 +282,7 @@ void WaveformGenerator::generate(const Track& track, int samplesPerChannel, bool
         buffer            = Audio::convert(buffer, m_requiredFormat);
         const auto result = accumulator.process(buffer, token);
         if(result == WaveformAccumulator::ProcessResult::Cancelled) {
-            m_loadedDecoder.decoder->stop();
+            loaded.decoder->stop();
             return;
         }
 
@@ -266,9 +300,10 @@ void WaveformGenerator::generate(const Track& track, int samplesPerChannel, bool
         }
     }
 
-    m_loadedDecoder.decoder->stop();
+    loaded.decoder->stop();
 
-    if(generationFailed || !accumulator.finish() || m_data.sampleCount() > accumulator.targetSampleCount()) {
+    if(generationFailed || token.stop_requested() || !accumulator.finish()
+       || m_data.sampleCount() > accumulator.targetSampleCount()) {
         m_data = {};
         if(!closing()) {
             setState(Idle);
@@ -293,15 +328,12 @@ void WaveformGenerator::generate(const Track& track, int samplesPerChannel, bool
     Q_EMIT waveformGenerated(track, m_data, token);
 }
 
-QString WaveformGenerator::setup(const Track& track, int samplesPerChannel)
+QString WaveformGenerator::setup(LoadedDecoder& loaded, const Track& track, int samplesPerChannel,
+                                 std::stop_token token)
 {
-    if(m_loadedDecoder.decoder) {
-        m_loadedDecoder.decoder->stop();
-    }
-
     m_data = {};
 
-    if(!track.isValid() || track.isRemote()) {
+    if(!track.isValid() || track.isStream()) {
         return {};
     }
 
@@ -310,19 +342,18 @@ QString WaveformGenerator::setup(const Track& track, int samplesPerChannel)
         return {};
     }
 
-    if(!track.isInArchive() && !QFile::exists(track.filepath())) {
+    if(!track.isRemoteFile() && !track.isInArchive() && !QFile::exists(track.filepath())) {
         return {};
     }
 
-    m_loadedDecoder
-        = m_audioLoader->loadDecoderForTrack(track, AudioDecoder::NoSeeking | AudioDecoder::NoInfiniteLooping);
-
-    if(!m_loadedDecoder.decoder) {
+    loaded = m_audioLoader->loadDecoderForTrack(track, AudioDecoder::NoSeeking | AudioDecoder::NoInfiniteLooping,
+                                                AudioDecoder::NoHints, token);
+    if(!loaded.decoder || !loaded.format || (track.isRemoteFile() && !loaded.decoder->allowsConcurrentDecoding())) {
         qCWarning(WAVEBAR) << "No decoder available for" << track.filepath();
         return {};
     }
 
-    m_format = m_loadedDecoder.format.value();
+    m_format = loaded.format.value();
 
     m_track = track;
     m_requiredFormat.setChannelCount(m_format.channelCount());

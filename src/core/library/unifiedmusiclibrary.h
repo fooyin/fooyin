@@ -26,6 +26,7 @@
 namespace Fooyin {
 struct LibraryInfo;
 class LibraryManager;
+class LibraryScanCoordinator;
 class RemoteIoService;
 class SettingsManager;
 class UnifiedMusicLibraryPrivate;
@@ -42,21 +43,21 @@ public:
                         QObject* parent = nullptr);
     ~UnifiedMusicLibrary() override;
 
+    [[nodiscard]] bool isEmpty() const override;
     [[nodiscard]] bool hasLibrary() const override;
     [[nodiscard]] std::optional<LibraryInfo> libraryInfo(int id) const override;
     [[nodiscard]] std::optional<LibraryInfo> libraryForPath(const QString& path) const override;
 
     void loadAllTracks() override;
 
-    [[nodiscard]] bool isEmpty() const override;
-
     void refreshAll() override;
     void rescanAll() override;
-
     ScanRequest refresh(const LibraryInfo& library) override;
     ScanRequest refreshDirectory(const LibraryInfo& library, const QString& directory);
     ScanRequest rescan(const LibraryInfo& library) override;
     void cancelScan(int id) override;
+
+    [[nodiscard]] const LibraryScanCoordinator* scanCoordinator() const;
 
     ScanRequest scanTracks(const TrackList& tracks) override;
     ScanRequest scanModifiedTracks(const TrackList& tracks) override;
@@ -83,7 +84,8 @@ public:
     void trackWasPlayed(const Track& track);
     void setActivePlaybackTrack(const Track& track);
     void flushPendingWrites();
-    void cleanupTracks();
+    void shutdownSources();
+    void finishDatabaseWork();
     WriteRequest removeUnavailbleTracks() override;
     WriteRequest deleteTracks(const TrackList& tracks) override;
 

@@ -248,6 +248,8 @@ enum class VariableKind : uint8_t
     IsVirtual,
     IsInArchive,
     IsLiveStream,
+    LibraryProvider,
+    LibraryConnection,
 };
 
 struct Expression;

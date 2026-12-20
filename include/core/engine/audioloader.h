@@ -25,11 +25,13 @@
 #include <core/engine/inputplugin.h>
 
 #include <memory>
+#include <optional>
 #include <stop_token>
 
 namespace Fooyin {
 class AudioLoaderPrivate;
 class RemoteSourceProvider;
+class LibrarySourceRegistry;
 class Track;
 
 struct LoadedSource
@@ -60,6 +62,15 @@ struct LoadedDecoder
     std::unique_ptr<AudioDecoder> decoder;
     //! True when the decoder has already been started and should remain in that state after transfer.
     bool isDecoding{false};
+};
+
+struct LoadedTrackMetadata
+{
+    Track track;
+    //! Absent when the source supplies no loved status or synchronisation is disabled.
+    std::optional<bool> loved{};
+    //! Normalised rating, -1 for unrated, or absent when no authoritative rating is supplied.
+    std::optional<float> rating{};
 };
 
 struct LoadedReader
@@ -96,10 +107,9 @@ public:
     };
 
     AudioLoader();
+    explicit AudioLoader(std::shared_ptr<RemoteSourceProvider> provider,
+                         std::shared_ptr<LibrarySourceRegistry> registry = nullptr);
     ~AudioLoader();
-
-    //! Set the provider used to create devices for remote sources.
-    void setRemoteSourceProvider(std::shared_ptr<RemoteSourceProvider> provider);
 
     //! Persist current backend order/enable flags to settings storage.
     void saveState();
@@ -127,6 +137,9 @@ public:
     [[nodiscard]] LoadedDecoder loadDecoderForTrack(const Track& track,
                                                     AudioDecoder::DecoderOptions options = AudioDecoder::None,
                                                     AudioDecoder::PlaybackHints hints    = AudioDecoder::NoHints) const;
+    //! As above, with cancellation configured before source resolution and decoder initialisation.
+    [[nodiscard]] LoadedDecoder loadDecoderForTrack(const Track& track, AudioDecoder::DecoderOptions options,
+                                                    AudioDecoder::PlaybackHints hints, std::stop_token token) const;
     /*!
      * Open and initialise the highest-priority usable metadata reader for `track`.
      *
@@ -147,6 +160,9 @@ public:
     [[nodiscard]] LoadedDecoder loadDecoderForArchiveTrack(const Track& track, AudioDecoder::DecoderOptions options,
                                                            AudioDecoder::PlaybackHints hints
                                                            = AudioDecoder::NoHints) const;
+    [[nodiscard]] LoadedDecoder loadDecoderForArchiveTrack(const Track& track, AudioDecoder::DecoderOptions options,
+                                                           AudioDecoder::PlaybackHints hints,
+                                                           std::stop_token token) const;
     /*!
      * Open and initialise the highest-priority usable metadata reader for an archive member.
      *
@@ -175,6 +191,10 @@ public:
     //! Read and apply metadata tags to `track`.
     [[nodiscard]] bool readTrackMetadata(Track& track) const;
     [[nodiscard]] bool readTrackMetadata(Track& track, std::stop_token token) const;
+    //! Returns the updated track and any synchronised statistics without modifying @p track. Empty on failure or
+    //! cancellation.
+    [[nodiscard]] std::optional<LoadedTrackMetadata> loadTrackMetadata(const Track& track,
+                                                                       std::stop_token token = {}) const;
     //! Read cover image from `track` source.
     [[nodiscard]] QByteArray readTrackCover(const Track& track, Track::Cover cover) const;
     //! Persist updated metadata tags for `track`.

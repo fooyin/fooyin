@@ -25,13 +25,30 @@
 #include <utils/starrating.h>
 
 #include <QIcon>
+#include <QItemSelectionModel>
 #include <QPersistentModelIndex>
+#include <QPointer>
 
 class QPainter;
 class QStyleOptionViewItem;
 
 namespace Fooyin {
 class SettingsManager;
+class MusicLibrary;
+
+class InlineEditorSelection
+{
+public:
+    void update(const MusicLibrary* library, QItemSelectionModel* selection, const TrackList& tracks);
+    [[nodiscard]] bool canLove(const QModelIndex& index, const Track& track) const;
+    [[nodiscard]] int ratingSteps(const QModelIndex& index, const Track& track) const;
+
+private:
+    const MusicLibrary* m_library{nullptr};
+    QPointer<QItemSelectionModel> m_selection;
+    int m_ratingSteps{10};
+    bool m_canLove{true};
+};
 
 constexpr auto InlineLoveEditorMarker   = u'\uE001';
 constexpr auto InlineRatingEditorMarker = u'\uE002';
@@ -53,6 +70,7 @@ struct InlineTrackEditors
 {
     HeartValue love;
     StarRating rating;
+    bool canLove{true};
     bool hideEmptyLove{false};
     bool hideEmptyRating{false};
     bool active{false};

@@ -62,11 +62,12 @@ void SpectrogramGenerator::generate(uint64_t request, const Track& track, int ff
         return request != m_request.load() || token.stop_requested() || closing();
     };
 
-    if(!track.isValid() || track.isRemote() || track.isVirtual() || track.duration() == 0) {
+    if(!track.isValid() || track.isStream() || track.isVirtual() || track.duration() == 0) {
         return;
     }
 
-    auto loaded = m_audioLoader->loadDecoderForTrack(track, AudioDecoder::NoSeeking | AudioDecoder::NoInfiniteLooping);
+    auto loaded = m_audioLoader->loadDecoderForTrack(track, AudioDecoder::NoSeeking | AudioDecoder::NoInfiniteLooping,
+                                                     AudioDecoder::NoHints, token);
     if(!loaded.decoder || !loaded.format) {
         Q_EMIT finished(request, u"Unable to open track for analysis."_s);
         return;
@@ -194,12 +195,20 @@ void SpectrogramGenerator::generate(uint64_t request, const Track& track, int ff
         return;
     }
 
-    loaded.decoder->seek(track.offset());
+    if(track.offset() > 0 || !track.isRemoteFile()) {
+        loaded.decoder->seek(track.offset());
+    }
 
     const auto hop = std::max<uint64_t>(1, std::min<uint64_t>(fftSize / 2, totalFrames / batch.totalColumns));
 
     while(frames < totalFrames && !cancelled()) {
         const auto result = loaded.decoder->readAudio(static_cast<size_t>(format.bytesPerFrame()) * 4096);
+        if(result.status == AudioDecoder::ReadStatus::NeedMoreInput && track.isRemoteFile()) {
+            if(loaded.input.device) {
+                loaded.input.device->waitForReadyRead(50);
+            }
+            continue;
+        }
         if(result.status == AudioDecoder::ReadStatus::EndOfStream) {
             break;
         }

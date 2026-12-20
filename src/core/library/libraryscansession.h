@@ -74,6 +74,7 @@ private:
     class ParallelFileReader;
     class PlaylistScanOperation;
 
+    [[nodiscard]] QStringList libraryExtensions() const;
     void reset(const LibraryInfo& library);
     bool flushWriter(bool finalFlush = false);
     void maybeFlushWriter();

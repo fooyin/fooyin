@@ -55,7 +55,7 @@ namespace {
 bool canBeScrobbled(const Fooyin::Track& track)
 {
     return track.isValid() && track.hasArtists() && !track.title().trimmed().isEmpty()
-        && (track.duration() >= 30000 || (track.isRemote() && track.duration() == 0));
+        && (track.duration() >= 30000 || (track.isStream() && track.duration() == 0));
 }
 } // namespace
 
@@ -363,7 +363,7 @@ void ScrobblerService::scrobble(const Track& track)
     if(m_scrobbled || !settings()->value<Settings::Scrobbler::ScrobblingEnabled>()) {
         return;
     }
-    if(track.isRemote() || !canBeScrobbled(track)) {
+    if(track.isStream() || !canBeScrobbled(track)) {
         return;
     }
     if(track.id() != m_currentTrack.id() || track.uniqueFilepath() != m_currentTrack.uniqueFilepath()) {
@@ -390,7 +390,7 @@ bool ScrobblerService::scrobbleStream(const Track& track, uint64_t timestamp)
        || settings()->value<Settings::Scrobbler::StreamMode>() != static_cast<int>(StreamScrobbleMode::Scrobbling)) {
         return false;
     }
-    if(!track.isRemote() || !canBeScrobbled(track)) {
+    if(!track.isStream() || !canBeScrobbled(track)) {
         return false;
     }
     if(settings()->value<Settings::Scrobbler::EnableScrobbleFilter>() && !allowedByFilter(track)) {
@@ -533,7 +533,7 @@ bool ScrobblerService::shouldUpdateNowPlaying(const Track& track)
     }
 
     if(!isAuthenticated() || !canBeScrobbled(track)
-       || (track.isRemote()
+       || (track.isStream()
            && settings()->value<Settings::Scrobbler::StreamMode>() == static_cast<int>(StreamScrobbleMode::Disabled))) {
         return false;
     }

@@ -638,7 +638,7 @@ void PlaylistOrganiser::contextMenuEvent(QContextMenuEvent* event)
             if(playlist->isAutoPlaylist()) {
                 menu->addAction(m_editAutoPlaylistCmd->action());
             }
-            else {
+            else if(!playlist->isRemote()) {
                 auto* lockAction
                     = new QAction(Gui::iconFromTheme(Constants::Icons::ReadOnly), tr("Lock playlist"), menu);
                 lockAction->setCheckable(true);

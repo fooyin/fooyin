@@ -76,7 +76,7 @@ public:
 
     void setupConnections();
     [[nodiscard]] RatingStarSymbols ratingSymbols() const;
-    [[nodiscard]] ScriptEvaluationContext makeSelectionContext(const TrackSelection* selection) const;
+    [[nodiscard]] ScriptSnapshot makeSelectionContext(const TrackSelection* selection) const;
     void updateSelectionVisibility() const;
 
     void clearMessage();
@@ -398,10 +398,8 @@ RatingStarSymbols StatusWidgetPrivate::ratingSymbols() const
     return Gui::ratingStarSymbols(*m_settings);
 }
 
-ScriptEvaluationContext StatusWidgetPrivate::makeSelectionContext(const TrackSelection* selection) const
+ScriptSnapshot StatusWidgetPrivate::makeSelectionContext(const TrackSelection* selection) const
 {
-    ScriptEvaluationContext contextData;
-
     auto* currentPlaylist = m_playlistController->currentPlaylist();
     auto* trackList       = selection && !selection->tracks.empty() ? &selection->tracks
                           : currentPlaylist                         ? &currentPlaylist->tracks()
@@ -427,7 +425,7 @@ ScriptEvaluationContext StatusWidgetPrivate::makeSelectionContext(const TrackSel
         playlistTrackIndex = currentPlaylist->currentTrackIndex();
     }
 
-    contextData.data        = m_scriptContext->playbackContext(currentPlaylist);
+    auto contextData        = m_scriptContext->playbackSnapshot(currentPlaylist);
     contextData.data.tracks = trackList;
     auto& row               = contextData.data.playlistData;
     row.trackIndex          = playlistTrackIndex;
@@ -442,10 +440,6 @@ ScriptEvaluationContext StatusWidgetPrivate::makeSelectionContext(const TrackSel
             row.entryId = track->entryId;
         }
     }
-    contextData.options = {.trackListContextPolicy = TrackListContextPolicy::Fallback,
-                           .escapeRichText         = true,
-                           .ratingSymbols          = ratingSymbols()};
-
     return contextData;
 }
 
@@ -479,7 +473,7 @@ void StatusWidgetPrivate::updatePlayingText()
         QString playingText;
 
         if(const Track currentTrack = m_playerController->currentTrack(); currentTrack.isValid()) {
-            const auto data = m_scriptContext->playbackContext(m_playlistHandler->activePlaylist());
+            const auto data = m_scriptContext->playbackSnapshot(m_playlistHandler->activePlaylist());
             const ScriptEvaluationOptions options{.trackListContextPolicy = TrackListContextPolicy::Fallback,
                                                   .escapeRichText         = true,
                                                   .ratingSymbols          = ratingSymbols()};
@@ -530,15 +524,16 @@ void StatusWidgetPrivate::updateSelectionText()
 
     const auto* selection  = m_selectionController->displaySelection();
     const auto contextData = makeSelectionContext(selection);
+    const ScriptEvaluationOptions options{.trackListContextPolicy = TrackListContextPolicy::Fallback,
+                                          .escapeRichText         = true,
+                                          .ratingSymbols          = ratingSymbols()};
 
     if(showSelection && selection && !selection->tracks.empty()) {
-        selectionText = m_scriptParser.evaluate(m_selectionScript, selection->tracks, contextData.data.context(),
-                                                contextData.options);
+        selectionText = m_scriptParser.evaluate(m_selectionScript, selection->tracks, contextData.context(), options);
     }
     else if(showPlaylist && !m_playlistScript.isEmpty()) {
         if(auto* currentPlaylist = m_playlistController->currentPlaylist()) {
-            selectionText = m_scriptParser.evaluate(m_playlistScript, *currentPlaylist, contextData.data.context(),
-                                                    contextData.options);
+            selectionText = m_scriptParser.evaluate(m_playlistScript, *currentPlaylist, contextData.context(), options);
         }
     }
 

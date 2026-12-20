@@ -571,7 +571,7 @@ void PlaylistTabs::contextMenuEvent(QContextMenuEvent* event)
     QObject::connect(createAutoPlaylist, &QAction::triggered, this, [this] { Q_EMIT newAutoPlaylistRequested(); });
 
     const auto id         = tabBar->tabData(index).value<UId>();
-    auto* playlist        = m_playlistHandler->playlistById(id);
+    const auto* playlist  = m_playlistHandler->playlistById(id);
     m_contextMenuPlaylist = playlist ? id : UId{};
     m_savePlaylistAction->setEnabled(playlist && playlist->trackCount() > 0);
 
@@ -597,7 +597,7 @@ void PlaylistTabs::contextMenuEvent(QContextMenuEvent* event)
 
         menu->addAction(renameAction);
 
-        if(!playlist->isAutoPlaylist()) {
+        if(!playlist->isAutoPlaylist() && !playlist->isRemote()) {
             auto* lockAction = new QAction(m_lockedIcon, tr("Lock playlist"), menu);
             lockAction->setCheckable(true);
             lockAction->setChecked(playlist->isLocked());
@@ -610,7 +610,7 @@ void PlaylistTabs::contextMenuEvent(QContextMenuEvent* event)
         auto* presetsMenu  = menu->addMenu(tr("Apply preset"));
         const auto presets = m_playlistController->presetRegistry()->items();
         for(const auto& preset : presets) {
-            auto* action = presetsMenu->addAction(preset.name);
+            const auto* action = presetsMenu->addAction(preset.name);
             QObject::connect(action, &QAction::triggered, this, [this, presetId = preset.id, id] {
                 m_playlistController->applyPresetToPlaylists(presetId, {id});
             });
@@ -1093,7 +1093,10 @@ void PlaylistTabs::updateTabIcon(int i, Player::PlayState state) const
     else {
         const auto id            = m_tabs->tabBar()->tabData(i).value<UId>();
         const auto* playlist     = m_playlistHandler->playlistById(id);
-        const QIcon playlistIcon = playlist && playlist->isLocked() ? m_lockedIcon : QIcon{};
+        const QIcon playlistIcon = playlist && playlist->isRemote()
+                                     ? Gui::iconFromTheme(Constants::Icons::PlaylistRemote)
+                                 : playlist && playlist->isLocked() ? m_lockedIcon
+                                                                    : QIcon{};
         m_tabs->tabBar()->setTabIcon(i, playlistIcon);
     }
 }
@@ -1111,8 +1114,11 @@ QString PlaylistTabs::playlistTitle(const Playlist* playlist, const QString& scr
         return {};
     }
 
-    const auto parsed = m_parser.parse(script);
-    const ScriptContext context{.playlist = playlist};
+    const auto parsed    = m_parser.parse(script);
+    const auto libraries = parsed.isValid() && m_parser.dependencies(parsed).contains(ScriptSources::Libraries)
+                             ? playlist->trackLibraries()
+                             : LibraryInfoMap{};
+    const ScriptContext context{.playlist = playlist, .libraries = &libraries};
     const QString title = parsed.isValid() ? m_parser.evaluate(parsed, *playlist, context) : QString{};
     return title.trimmed().isEmpty() ? playlist->name() : title;
 }

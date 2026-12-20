@@ -72,7 +72,7 @@ public:
         bool currentAllowsConcurrentDecoding{true};
         uint64_t bufferLengthMs{0};     // Internal prepared-stream reserve target
         uint64_t preferredPrefillMs{0}; // Minimum decoded reserve to accumulate before handoff
-        std::shared_ptr<std::atomic<bool>> cancelFlag;
+        std::stop_token cancellationToken;
         std::function<void(AudioDecoder*)> activeDecoderChanged;
     };
 
@@ -143,7 +143,7 @@ private:
     std::jthread m_worker;
     uint64_t m_nextJobToken;
     std::atomic<uint64_t> m_activeJobToken;
-    std::shared_ptr<std::atomic<bool>> m_cancelFlag;
+    std::stop_source m_cancellation;
     AudioDecoder* m_activeDecoder;
 };
 } // namespace Fooyin

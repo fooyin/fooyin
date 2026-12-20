@@ -46,7 +46,7 @@ PlaybackSource playbackSourceForTrack(const Track& track)
 {
     PlaybackSource source;
 
-    if(!track.isRemote()) {
+    if(!track.isStream()) {
         source.kind        = PlaybackSourceKind::LocalTrack;
         source.displayName = track.effectiveTitle();
         source.originalUri = track.filepath();

@@ -27,6 +27,7 @@
 #include <core/network/networkstreamdevice.h>
 #include <core/network/networkutils.h>
 
+#include <core/network/remotetrackregistry.h>
 #include <gtest/gtest.h>
 
 #include <QCoreApplication>
@@ -62,7 +63,7 @@ T finishNetworkOperation(std::future<T>& operation, std::stop_source& abortSourc
     return operation.get();
 }
 
-void serveHttpFile(Fooyin::Testing::FakeNetworkReply* reply, const QByteArray& data)
+void serveHttpFile(Fooyin::Testing::FakeNetworkReply* reply, const QByteArray& data, bool advertiseRanges = true)
 {
     const QByteArray range = reply->request().rawHeader("Range");
     qint64 offset{0};
@@ -74,7 +75,9 @@ void serveHttpFile(Fooyin::Testing::FakeNetworkReply* reply, const QByteArray& d
                                                       + QByteArray::number(data.size()));
     }
     reply->setResponseHeader("Content-Length", QByteArray::number(data.size() - offset));
-    reply->setResponseHeader("Accept-Ranges", "bytes");
+    if(advertiseRanges) {
+        reply->setResponseHeader("Accept-Ranges", "bytes");
+    }
     reply->finish(data.sliced(offset));
 }
 
@@ -369,16 +372,36 @@ TEST_F(NetworkStreamDeviceTest, DetectsFiniteHttpFileCapabilities)
         QByteArray encoding;
         qint64 expectedSize;
         bool sequential;
+        bool fileMode{false};
+        int status{200};
+        QByteArray contentRange{};
+        bool invalidRange{false};
     };
     static const std::array responses{
-        Response{"100", "bytes", {}, {}, 100, false},   Response{"100", {}, {}, {}, 100, true},
-        Response{{}, "bytes", {}, {}, -1, true},        Response{"100", "bytes", "4", {}, -1, true},
-        Response{"100", "bytes", {}, "gzip", -1, true}, Response{"invalid", "bytes", {}, {}, -1, true},
+        Response{"100", "bytes", {}, {}, 100, false},
+        Response{"100", {}, {}, {}, 100, true},
+        Response{{}, "bytes", {}, {}, -1, true},
+        Response{"100", "bytes", "4", {}, -1, true},
+        Response{"100", "bytes", {}, "gzip", -1, true},
+        Response{"invalid", "bytes", {}, {}, -1, true},
+        Response{"100", {}, {}, {}, 100, false, true, 206, "bytes 0-99/100"},
+        Response{{}, {}, {}, {}, 100, false, true, 206, "bytes 0-99/100"},
+        Response{"100", {}, {}, {}, 100, true, true},
+        Response{"100", "none", {}, {}, 100, true, true},
+        Response{{}, {}, {}, {}, -1, true, true},
+        Response{"100", "bytes", {}, {}, 100, false, true},
+        Response{"100", {}, {}, {}, -1, true, true, 206, "bytes 1-100/101", true},
+        Response{"99", {}, {}, {}, -1, true, true, 206, "bytes 0-99/100", true},
+        Response{"50", {}, {}, {}, -1, true, true, 206, "bytes 0-49/100", true},
+        Response{"100", {}, {}, {}, -1, true, true, 206, "bytes 0-99/*", true},
+        Response{"100", {}, "4", {}, -1, true, true, 206, "bytes 0-99/100", true},
+        Response{"100", {}, {}, "gzip", -1, true, true, 206, "bytes 0-99/100", true},
     };
 
     for(const auto& response : responses) {
         const auto network = makeFakeNetworkAccessManager();
         NetworkStreamDevice device{network, QUrl{u"https://example.com/track.mp3"_s}, 64 * 1024};
+        device.setFileModeEnabled(response.fileMode);
         ASSERT_TRUE(device.open(QIODevice::ReadOnly));
 
         auto* reply = network->lastReply.data();
@@ -387,11 +410,22 @@ TEST_F(NetworkStreamDeviceTest, DetectsFiniteHttpFileCapabilities)
         reply->setResponseHeader("Accept-Ranges", response.ranges);
         reply->setResponseHeader("icy-metaint", response.icyInterval);
         reply->setResponseHeader("Content-Encoding", response.encoding);
+        reply->setResponseStatus(response.status);
+        reply->setResponseHeader("Content-Range", response.contentRange);
         reply->emitMetadataChanged();
 
         EXPECT_EQ(device.size(), response.expectedSize);
         EXPECT_EQ(device.isSequential(), response.sequential);
         EXPECT_EQ(network->lastRequest.rawHeader("Accept-Encoding"), "identity");
+        EXPECT_EQ(network->lastRequest.rawHeader("Icy-MetaData"), response.fileMode ? QByteArray{} : QByteArray{"1"});
+        EXPECT_EQ(network->lastRequest.rawHeader("Range"), response.fileMode ? QByteArray{"bytes=0-"} : QByteArray{});
+
+        if(response.invalidRange) {
+            auto operation = std::async(std::launch::async, [&device] { return device.read(1); });
+            std::stop_source abortSource;
+            EXPECT_TRUE(finishNetworkOperation(operation, abortSource).isEmpty());
+            EXPECT_EQ(device.errorString(), u"Server returned an invalid byte range."_s);
+        }
     }
 }
 
@@ -400,9 +434,26 @@ TEST_F(NetworkStreamDeviceTest, SeeksUsingValidatedHttpRanges)
     const QByteArray audio{"abcdefghijklmnopqrstuvwxyz"};
     const auto network = makeFakeNetworkAccessManager(true);
     network->onRequest = [&audio](FakeNetworkReply* reply) {
-        serveHttpFile(reply, audio);
+        EXPECT_TRUE(reply->request().rawHeader("Icy-MetaData").isEmpty());
+        EXPECT_FALSE(reply->request().rawHeader("Range").isEmpty());
+        EXPECT_EQ(reply->request().rawHeader("Authorization"),
+                  reply->url().query().isEmpty() ? "Bearer old" : "Bearer new");
+        EXPECT_EQ(reply->request().attribute(QNetworkRequest::RedirectPolicyAttribute).toInt(),
+                  QNetworkRequest::SameOriginRedirectPolicy);
+        EXPECT_FALSE(reply->request().attribute(QNetworkRequest::CacheSaveControlAttribute, true).toBool());
+        if(reply->request().rawHeader("Range") == "bytes=8-" && reply->url().query().isEmpty()) {
+            reply->setResponseStatus(403);
+            reply->finish("Expired URL");
+            return;
+        }
+        serveHttpFile(reply, audio, false);
     };
     NetworkStreamDevice device{network, QUrl{u"https://example.com/track.mp3"_s}, 64 * 1024};
+    device.setMedia({.url = QUrl{u"https://example.com/track.mp3"_s}, .headers = {{"Authorization", "Bearer old"}}}, {},
+                    [](std::stop_token, std::chrono::milliseconds) {
+                        return RemoteMedia{.url     = QUrl{u"https://example.com/track.mp3?renewed"_s},
+                                           .headers = {{"Authorization", "Bearer new"}}};
+                    });
     std::stop_source abortSource;
     ASSERT_TRUE(device.open(QIODevice::ReadOnly));
     device.setReadCancellationToken(abortSource.get_token());
@@ -428,11 +479,56 @@ TEST_F(NetworkStreamDeviceTest, SeeksUsingValidatedHttpRanges)
     });
     finishNetworkOperation(operation, abortSource);
     EXPECT_EQ(network->lastRequest.rawHeader("Range"), "bytes=5-");
-    EXPECT_EQ(network->requestCount, 4);
+    EXPECT_EQ(network->requestCount, 5);
+    EXPECT_EQ(network->lastRequest.url().query(), u"renewed"_s);
+}
+
+TEST_F(NetworkStreamDeviceTest, ExpiredInitialUrlRenewsBeforeFFmpegChoosesSeekSupport)
+{
+    using namespace std::chrono_literals;
+
+    const auto wave    = makeHttpWave();
+    const auto network = makeFakeNetworkAccessManager(true);
+    network->onRequest = [&wave](FakeNetworkReply* reply) {
+        if(reply->url().query().isEmpty()) {
+            reply->setResponseStatus(403);
+            reply->finish("Expired");
+            return;
+        }
+        serveHttpFile(reply, wave, false);
+    };
+
+    NetworkStreamDevice device{network, QUrl{u"https://example.org/track.wav"_s}, 64 * 1024};
+    device.setMedia({.url = QUrl{u"https://example.org/track.wav"_s}}, {},
+                    [](std::stop_token, std::chrono::milliseconds remaining) {
+                        EXPECT_GT(remaining.count(), 0);
+                        EXPECT_LE(remaining.count(), 1000);
+                        return RemoteMedia{.url = QUrl{u"https://example.org/track.wav?new"_s}};
+                    });
+    ASSERT_TRUE(device.open(QIODevice::ReadOnly));
+
+    const Track track{u"https://example.org/track.wav"_s};
+    const AudioSource source{
+        .filepath = track.filepath(), .device = &device, .remoteStreamDevice = &device, .remoteOpenTimeout = 1s};
+    FFmpegDecoder decoder;
+    std::stop_source stop;
+    std::stop_callback abort{stop.get_token(), [&] { decoder.requestAbort(); }};
+    auto operation = std::async(std::launch::async, [&] {
+        ASSERT_TRUE(decoder.init(source, track, AudioDecoder::None));
+        ASSERT_TRUE(decoder.isSeekable());
+        decoder.start();
+        decoder.seek(500);
+        const auto result = decoder.readAudio(4096);
+        ASSERT_EQ(result.status, AudioDecoder::ReadStatus::DecodedAudio);
+        EXPECT_EQ(result.buffer.startTime(), 500);
+    });
+    finishNetworkOperation(operation, stop);
+    EXPECT_EQ(network->lastRequest.url().query(), u"new"_s);
 }
 
 TEST_F(NetworkStreamDeviceTest, ReadsDurationAndSeeksInFiniteHttpAudio)
 {
+    ASSERT_TRUE(RemoteTrackRegistry::instance().registerLibraryScheme(u"subsonic"_s));
     using namespace std::chrono_literals;
 
     const QByteArray wave = makeHttpWave();
@@ -440,14 +536,16 @@ TEST_F(NetworkStreamDeviceTest, ReadsDurationAndSeeksInFiniteHttpAudio)
     const QDateTime modifiedTime{QDate{2020, 11, 24}, QTime{10, 3, 40}, QTimeZone::utc()};
     network->onRequest = [&wave](FakeNetworkReply* reply) {
         reply->setResponseHeader("Last-Modified", "Tue, 24 Nov 2020 10:03:40 GMT");
-        serveHttpFile(reply, wave);
+        EXPECT_TRUE(reply->request().rawHeader("Icy-MetaData").isEmpty());
+        serveHttpFile(reply, wave, false);
     };
 
     NetworkStreamDevice device{network, QUrl{u"https://example.com/track.wav"_s}, 64 * 1024};
     device.setOpenTimeout(1s);
+    device.setFileModeEnabled(true);
     ASSERT_TRUE(device.open(QIODevice::ReadOnly));
 
-    const Track track{u"https://example.com/track.wav"_s};
+    const Track track{u"subsonic://test-library/track"_s};
     const AudioSource source{
         .filepath = track.filepath(), .device = &device, .remoteStreamDevice = &device, .remoteOpenTimeout = 1s};
     std::stop_source abortSource;
@@ -466,12 +564,20 @@ TEST_F(NetworkStreamDeviceTest, ReadsDurationAndSeeksInFiniteHttpAudio)
         }
 
         ASSERT_TRUE(device.seek(0));
-        ASSERT_TRUE(decoder.init(source, track, AudioDecoder::UpdateTracks).has_value());
+        Track playbackTrack{track};
+        playbackTrack.setDuration(2000);
+        playbackTrack.setTitle(u"Catalogue title"_s);
+        playbackTrack.setArtists({u"Catalogue artist"_s});
+        ASSERT_TRUE(decoder.init(source, playbackTrack, AudioDecoder::None).has_value());
         EXPECT_TRUE(decoder.isSeekable());
         EXPECT_TRUE(decoder.trackHasChanged());
-        EXPECT_EQ(decoder.changedTrack().duration(), 1000);
-        EXPECT_EQ(decoder.changedTrack().fileSize(), wave.size());
-        EXPECT_EQ(decoder.changedTrack().modifiedTime(), modifiedTime.toMSecsSinceEpoch());
+
+        const Track runtimeTrack = decoder.changedTrack();
+        EXPECT_EQ(runtimeTrack.duration(), 1000);
+        EXPECT_EQ(runtimeTrack.fileSize(), wave.size());
+        EXPECT_EQ(runtimeTrack.modifiedTime(), modifiedTime.toMSecsSinceEpoch());
+        EXPECT_EQ(runtimeTrack.title(), playbackTrack.title());
+        EXPECT_EQ(runtimeTrack.artists(), playbackTrack.artists());
 
         decoder.start();
         decoder.seek(500);

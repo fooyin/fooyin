@@ -40,6 +40,7 @@ SpectrogramConfigDialog::SpectrogramConfigDialog(SpectrogramWidget* widget, QWid
     , m_channelMode{new QComboBox(this)}
     , m_presentationMode{new QComboBox(this)}
     , m_trackPreference{new QComboBox(this)}
+    , m_analyseRemoteFiles{new QCheckBox(tr("Analyse remote files"), this)}
     , m_showTopLabels{new QCheckBox(tr("Top labels"), this)}
     , m_showBottomLabels{new QCheckBox(tr("Bottom labels"), this)}
     , m_showLeftLabels{new QCheckBox(tr("Left labels"), this)}
@@ -84,6 +85,7 @@ SpectrogramConfigDialog::SpectrogramConfigDialog(SpectrogramWidget* widget, QWid
                                static_cast<int>(TrackDisplayPreference::PlayingTrackBlankAtStartup));
     m_trackPreference->addItem(tr("Playing (blank when stopped)"),
                                static_cast<int>(TrackDisplayPreference::PlayingTrackBlankWhenStopped));
+    m_analyseRemoteFiles->setToolTip(tr("Analysis may download the entire track separately from playback."));
 
     m_windowFunction->addItem(tr("Hann"), static_cast<int>(VisualisationSession::SpectrumWindowFunction::Hann));
     m_windowFunction->addItem(tr("Blackman-Harris"),
@@ -97,6 +99,7 @@ SpectrogramConfigDialog::SpectrogramConfigDialog(SpectrogramWidget* widget, QWid
     int row = 0;
     generalLayout->addWidget(m_logFrequency, row++, 0, 1, 2);
     generalLayout->addWidget(m_clearOnTrackChange, row++, 0, 1, 2);
+    generalLayout->addWidget(m_analyseRemoteFiles, row++, 0, 1, 2);
     generalLayout->addWidget(new QLabel(tr("Channels") + u":"_s, this), row, 0);
     generalLayout->addWidget(m_channelMode, row++, 1);
     generalLayout->addWidget(new QLabel(tr("Style") + u":"_s, this), row, 0);
@@ -234,6 +237,7 @@ SpectrogramConfigDialog::SpectrogramConfigDialog(SpectrogramWidget* widget, QWid
                   = m_presentationMode->currentData().toInt() == static_cast<int>(PresentationMode::FullTrack);
               m_clearOnTrackChange->setEnabled(!fullTrack);
               m_trackPreference->setEnabled(fullTrack);
+              m_analyseRemoteFiles->setEnabled(fullTrack);
               trackPreferenceLabel->setEnabled(fullTrack);
               m_timeColumns->setEnabled(fullTrack);
               timeColumnsLabel->setEnabled(fullTrack);
@@ -254,6 +258,7 @@ SpectrogramConfig SpectrogramConfigDialog::config() const
         .channelMode         = static_cast<ChannelMode>(m_channelMode->currentData().toInt()),
         .presentationMode    = static_cast<PresentationMode>(m_presentationMode->currentData().toInt()),
         .trackPreference     = m_trackPreference->currentData().toInt(),
+        .analyseRemoteFiles  = m_analyseRemoteFiles->isChecked(),
         .logFrequency        = m_logFrequency->isChecked(),
         .clearOnTrackChange  = m_clearOnTrackChange->isChecked(),
         .showTopLabels       = m_showTopLabels->isChecked(),
@@ -282,6 +287,7 @@ void SpectrogramConfigDialog::setConfig(const SpectrogramConfig& config)
 {
     const int preferenceIndex = m_trackPreference->findData(config.trackPreference);
     m_trackPreference->setCurrentIndex(preferenceIndex >= 0 ? preferenceIndex : 0);
+    m_analyseRemoteFiles->setChecked(config.analyseRemoteFiles);
     m_logFrequency->setChecked(config.logFrequency);
     m_clearOnTrackChange->setChecked(config.clearOnTrackChange);
     m_channelSpacing->setValue(config.channelSpacing);
@@ -342,15 +348,15 @@ void SpectrogramConfigDialog::setConfig(const SpectrogramConfig& config)
 
 void SpectrogramConfigDialog::mergeExternalConfig(const SpectrogramConfig& previous, const SpectrogramConfig& current)
 {
-    mergeExternalFields(previous, current, &SpectrogramConfig::channelMode, &SpectrogramConfig::presentationMode,
-                        &SpectrogramConfig::trackPreference, &SpectrogramConfig::logFrequency,
-                        &SpectrogramConfig::clearOnTrackChange, &SpectrogramConfig::showTopLabels,
-                        &SpectrogramConfig::showBottomLabels, &SpectrogramConfig::showLeftLabels,
-                        &SpectrogramConfig::showRightLabels, &SpectrogramConfig::showCursor,
-                        &SpectrogramConfig::cursorWidth, &SpectrogramConfig::cursorColour,
-                        &SpectrogramConfig::seekingCursorColour, &SpectrogramConfig::playedOverlayBrush,
-                        &SpectrogramConfig::unplayedOverlayBrush, &SpectrogramConfig::channelSpacing,
-                        &SpectrogramConfig::fftSize, &SpectrogramConfig::timeColumns, &SpectrogramConfig::minDb,
-                        &SpectrogramConfig::maxDb, &SpectrogramConfig::windowFunction, &SpectrogramConfig::gradient);
+    mergeExternalFields(
+        previous, current, &SpectrogramConfig::channelMode, &SpectrogramConfig::presentationMode,
+        &SpectrogramConfig::trackPreference, &SpectrogramConfig::analyseRemoteFiles, &SpectrogramConfig::logFrequency,
+        &SpectrogramConfig::clearOnTrackChange, &SpectrogramConfig::showTopLabels, &SpectrogramConfig::showBottomLabels,
+        &SpectrogramConfig::showLeftLabels, &SpectrogramConfig::showRightLabels, &SpectrogramConfig::showCursor,
+        &SpectrogramConfig::cursorWidth, &SpectrogramConfig::cursorColour, &SpectrogramConfig::seekingCursorColour,
+        &SpectrogramConfig::playedOverlayBrush, &SpectrogramConfig::unplayedOverlayBrush,
+        &SpectrogramConfig::channelSpacing, &SpectrogramConfig::fftSize, &SpectrogramConfig::timeColumns,
+        &SpectrogramConfig::minDb, &SpectrogramConfig::maxDb, &SpectrogramConfig::windowFunction,
+        &SpectrogramConfig::gradient);
 }
 } // namespace Fooyin::Spectrogram

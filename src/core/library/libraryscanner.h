@@ -24,6 +24,7 @@
 #include "core/database/trackdatabase.h"
 #include "libraryscantypes.h"
 
+#include <core/library/librarysource.h>
 #include <core/library/musiclibrary.h>
 #include <core/track.h>
 #include <utils/database/dbconnectionpool.h>
@@ -32,7 +33,6 @@
 #include <QElapsedTimer>
 
 #include <memory>
-#include <unordered_map>
 
 namespace Fooyin {
 class AudioLoader;
@@ -66,7 +66,13 @@ public:
     void reportProgress(int current, const QString& file, int total, int phase, int discovered) override;
     void reportScanUpdate(const ScanResult& result) override;
 
+    void acknowledgeSourceBatch(int requestId);
+    void clearSourceScan();
+    void scanSource(const LibraryInfo& library, const TrackList& tracks, const LibrarySourceHandle& source,
+                    bool onlyModified, const LibraryScanConfig& config, std::stop_token token, int requestId);
+
 Q_SIGNALS:
+    void sourceStatsChanged(int requestId, const Fooyin::TrackList& tracks, Fooyin::Track::Stats stats);
     void scanFinished(int requestId);
     void scanFailed(int requestId, const QString& error);
     void progressChanged(const Fooyin::ScanProgress& progress);
@@ -92,10 +98,14 @@ private:
     [[nodiscard]] ScanProgress makeProgress(int current, const QString& file, int total, ScanProgress::Phase phase,
                                             int discovered) const;
     void changeLibraryStatus(LibraryInfo::Status status);
+    [[nodiscard]] std::optional<LibraryExclusions> loadExclusions(int libraryId) const;
     void startSession(const LibraryScanConfig& config, const LibraryInfo& library = {});
     void finishSession();
     void clearSession();
     bool storeScannedTracks(TrackList& tracks);
+    void requestSourcePage();
+    void processSourceBatch();
+    void finishSourceScan(const QString& error = {});
 
     DbConnectionPoolPtr m_dbPool;
     std::shared_ptr<PlaylistLoader> m_playlistLoader;
@@ -105,6 +115,8 @@ private:
 
     std::unique_ptr<DbConnectionHandler> m_dbHandler;
 
+    struct SourceScan;
+    std::unique_ptr<SourceScan> m_sourceScan;
     int m_requestId;
     bool m_progressOnlyModified;
     QElapsedTimer m_progressTimer;

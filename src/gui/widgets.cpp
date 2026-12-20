@@ -341,7 +341,7 @@ void Widgets::registerWidgets()
     provider->registerWidget(
         u"RatingControl"_s,
         [this] {
-            auto* control = new RatingControl(m_core->playerController(), m_settings, m_window);
+            auto* control = new RatingControl(m_core->playerController(), m_core->library(), m_settings, m_window);
             auto* library = m_core->library();
             QObject::connect(control, &RatingControl::trackRated, library,
                              [library](const Track& track) { library->updateTrackStats(track, Track::Stat::Rating); });
@@ -353,7 +353,7 @@ void Widgets::registerWidgets()
     provider->registerWidget(
         u"LoveControl"_s,
         [this] {
-            auto* control = new LoveControl(m_core->playerController(), m_settings, m_window);
+            auto* control = new LoveControl(m_core->playerController(), m_core->library(), m_settings, m_window);
             auto* library = m_core->library();
             QObject::connect(control, &LoveControl::trackLoved, library,
                              [library](const Track& track) { library->updateTrackStats(track, Track::Stat::Loved); });
@@ -451,7 +451,8 @@ void Widgets::registerWidgets()
     provider->registerWidget(u"SearchBar"_s,
                              [this] {
                                  return new SearchWidget(m_gui->searchController(), m_gui->playlistController(),
-                                                         m_core->library(), m_settings, m_window);
+                                                         m_core->library(), m_core->libraryManager(), m_settings,
+                                                         m_window);
                              },
                              tr("Search Bar"), {.supportsToolbar = true});
     provider->setAppearanceComponents(u"SearchBar"_s, Component::LineEdit);

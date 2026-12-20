@@ -30,6 +30,7 @@
 #include <QObject>
 
 namespace Fooyin {
+class LibraryPlaylistSync;
 class MusicLibrary;
 class PlaylistHandlerPrivate;
 class SettingsManager;
@@ -130,6 +131,9 @@ public:
     void renamePlaylist(const UId& id, const QString& name);
     /** Enables or disables changes to the contents of the playlist with @p id. */
     void setPlaylistLocked(const UId& id, bool locked);
+    void connectPlaylistSync(LibraryPlaylistSync* sync);
+    void refreshRemotePlaylist(const UId& id);
+    void stopPlaylistSync(const UId& id);
     void removePlaylist(const UId& id);
     Playlist* restorePlaylist(const UId& id);
     /** Discards restoration history while preserving pending export or deletion at shutdown. */

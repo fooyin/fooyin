@@ -56,6 +56,12 @@ struct FYCORE_EXPORT LibraryScanConfig
     int pendingFiles{Settings::Core::Internal::DefaultLibraryScanPendingFiles};
     std::stop_token readCancellationToken{};
     LibraryExclusions exclusions{};
+
+    [[nodiscard]] bool allowsLibraryExtension(const QString& extension) const
+    {
+        return !libraryExcludeExt.contains(extension)
+            && (libraryRestrictExt.empty() || libraryRestrictExt.contains(extension));
+    }
 };
 
 struct FYCORE_EXPORT LibraryScanFilesResult

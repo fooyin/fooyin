@@ -398,9 +398,12 @@ void AutoPlaylistDialog::startTrackCount()
     const auto generation{m_countGeneration};
     const auto options = TrackQueryFilter::defaultSearchOptions();
 
-    Utils::asyncExec([query = m_countQuery, tracks = m_library->libraryTracks(), options] {
+    auto libraryTracks = m_library->libraryTracks();
+    auto libraries     = m_library->libraryInfoForTracks(libraryTracks);
+    Utils::asyncExec([query = m_countQuery, tracks = std::move(libraryTracks), libraries = std::move(libraries),
+                      options] {
         TrackQueryFilter filter{options};
-        return filter.filter(query, tracks);
+        return filter.filter(query, tracks, ScriptContext{.libraries = &libraries});
     }).then(this, [this, generation](const TrackList& tracks) {
         m_countRunning = false;
         if(generation == m_countGeneration) {

@@ -93,7 +93,7 @@ NextTrackPreparationState NextTrackPreparer::prepare(const Track& track, const C
     state.item.track = track;
 
     const auto cancelled = [&context] {
-        return context.cancelFlag && context.cancelFlag->load(std::memory_order_relaxed);
+        return context.cancellationToken.stop_requested();
     };
 
     if(!track.isValid() || !context.audioLoader || !context.currentAllowsConcurrentDecoding || cancelled()) {
@@ -107,13 +107,16 @@ NextTrackPreparationState NextTrackPreparer::prepare(const Track& track, const C
         return {};
     }
 
-    auto decoder = context.audioLoader->loadDecoderForTrack(track, AudioDecoder::UpdateTracks, context.playbackHints);
+    auto decoder = context.audioLoader->loadDecoderForTrack(track, AudioDecoder::UpdateTracks, context.playbackHints,
+                                                            context.cancellationToken);
     if(!decoder.decoder) {
         qCDebug(ENGINE) << "Unable to prepare next track, no decoder available for" << track.filepath();
         return {};
     }
 
     const ActiveDecoderRegistration activeDecoder{context.activeDecoderChanged, decoder.decoder.get()};
+    auto* sourceDevice     = decoder.input.device.get();
+    const auto openTimeout = decoder.input.source.remoteOpenTimeout;
 
     if(cancelled()) {
         return {};
@@ -144,7 +147,7 @@ NextTrackPreparationState NextTrackPreparer::prepare(const Track& track, const C
                 = std::clamp<uint64_t>(std::max<uint64_t>(context.bufferLengthMs, clampedPrefillMs),
                                        PreparedStreamPrefillMs, MaxPreparedStreamMs);
             const size_t bufferSamples = bufferSamplesFromMs(preparedBufferMs, sampleRate, channels);
-            auto preparedStream        = decoderContext.createStream(bufferSamples);
+            const auto preparedStream  = decoderContext.createStream(bufferSamples);
             decoderContext.setActiveStream(preparedStream);
 
             if(track.offset() > 0 && decoderContext.isSeekable()) {
@@ -157,9 +160,20 @@ NextTrackPreparationState NextTrackPreparer::prepare(const Track& track, const C
 
             decoderContext.start();
 
-            const auto chunksDecoded = decoderContext.prefillActiveStreamMs(clampedPrefillMs);
+            auto chunksDecoded = decoderContext.prefillActiveStreamMs(clampedPrefillMs);
+            // Wait for more network data up to the deadline, keeping any playable audio
+            const auto deadline = std::chrono::steady_clock::now() + openTimeout;
+            while(track.isRemote() && sourceDevice && !cancelled() && !preparedStream->endOfInput()
+                  && preparedStream->bufferedDurationMs() < clampedPrefillMs
+                  && decoderContext.lastDecodeNeededMoreInput() && std::chrono::steady_clock::now() < deadline) {
+                sourceDevice->waitForReadyRead(50);
+                chunksDecoded += decoderContext.prefillActiveStreamMs(clampedPrefillMs);
+            }
 
             if(cancelled()) {
+                return {};
+            }
+            if(track.isRemote() && preparedStream->bufferedSamples() == 0) {
                 return {};
             }
 
@@ -178,7 +192,6 @@ NextTrackPreparationState NextTrackPreparer::prepare(const Track& track, const C
 NextTrackPrepareWorker::NextTrackPrepareWorker()
     : m_nextJobToken{1}
     , m_activeJobToken{0} // 0 == idle
-    , m_cancelFlag{std::make_shared<std::atomic<bool>>(false)}
     , m_activeDecoder{nullptr}
 { }
 
@@ -197,8 +210,8 @@ void NextTrackPrepareWorker::start(CompletionHandler handler)
         return;
     }
 
-    m_cancelFlag = std::make_shared<std::atomic<bool>>(false);
-    m_worker     = std::jthread{[this](std::stop_token stopToken) { run(stopToken); }};
+    m_cancellation = {};
+    m_worker       = std::jthread{[this](std::stop_token stopToken) { run(stopToken); }};
 }
 
 void NextTrackPrepareWorker::stop()
@@ -207,13 +220,15 @@ void NextTrackPrepareWorker::stop()
         return;
     }
 
+    std::stop_source cancellation;
     {
         const std::scoped_lock lock{m_mutex};
-        m_cancelFlag->store(true, std::memory_order_relaxed);
+        cancellation = m_cancellation;
         m_pendingRequest.reset();
         m_activeJobToken.store(0, std::memory_order_relaxed);
     }
 
+    cancellation.request_stop();
     requestActiveJobAbort();
     m_worker.request_stop();
     m_cv.notify_all();
@@ -223,14 +238,17 @@ void NextTrackPrepareWorker::stop()
 
 void NextTrackPrepareWorker::cancelPendingJobs()
 {
+    std::stop_source cancellation;
     {
         const std::scoped_lock lock{m_mutex};
 
-        m_cancelFlag->store(true, std::memory_order_relaxed);
-        m_cancelFlag = std::make_shared<std::atomic<bool>>(false);
+        cancellation   = std::move(m_cancellation);
+        m_cancellation = {};
         m_pendingRequest.reset();
+        m_activeJobToken.store(0, std::memory_order_relaxed);
     }
 
+    cancellation.request_stop();
     requestActiveJobAbort();
 }
 
@@ -240,7 +258,7 @@ void NextTrackPrepareWorker::replacePending(Request request)
         const std::scoped_lock lock{m_mutex};
 
         request.jobToken                     = m_nextJobToken++;
-        request.context.cancelFlag           = m_cancelFlag;
+        request.context.cancellationToken    = m_cancellation.get_token();
         request.context.activeDecoderChanged = [this](AudioDecoder* decoder) {
             setActiveDecoder(decoder);
         };
@@ -297,8 +315,7 @@ void NextTrackPrepareWorker::run(const std::stop_token& stopToken)
         auto prepared = NextTrackPreparer::prepare(request.item.track, request.context);
         prepared.item = request.item;
 
-        const bool cancelled
-            = request.context.cancelFlag && request.context.cancelFlag->load(std::memory_order_relaxed);
+        const bool cancelled = request.context.cancellationToken.stop_requested();
 
         const uint64_t currentActive = m_activeJobToken.load(std::memory_order_relaxed);
         const bool stale             = (currentActive != request.jobToken);

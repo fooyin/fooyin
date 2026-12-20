@@ -19,10 +19,46 @@
 
 #pragma once
 
+#include <core/network/networkutils.h>
+#include <core/plugins/remotetrackprovider.h>
+
+#include <functional>
+#include <memory>
+#include <mutex>
+#include <optional>
+
 #include <QByteArray>
 #include <QNetworkReply>
 
 namespace Fooyin::StreamUtils {
+struct MediaSource
+{
+    std::optional<RemoteMedia> media;
+    std::stop_token cancellation;
+    std::optional<std::stop_callback<std::function<void()>>> revoke;
+
+    template <typename State>
+    void attach(const std::shared_ptr<State>& state, RemoteMedia request, std::stop_token token)
+    {
+        media        = std::move(request);
+        cancellation = token;
+        revoke.emplace(token, [weak = std::weak_ptr{state}] {
+            if(const auto stream = weak.lock()) {
+                {
+                    const std::scoped_lock lock{stream->mutex};
+                    stream->aborted = true;
+                    stream->streamBuffer.data.clear();
+                    stream->readMode.readWouldBlock = false;
+                    if(stream->reply) {
+                        QMetaObject::invokeMethod(stream->reply, &QNetworkReply::abort, Qt::QueuedConnection);
+                    }
+                }
+                stream->ready.notify_all();
+            }
+        });
+    }
+};
+
 struct BufferState
 {
     QByteArray data;
@@ -45,4 +81,5 @@ struct ReadModeState
 
 size_t clampedBufferBytes(size_t maxBufferedBytes);
 void appendReplyData(BufferState& streamBuffer, QNetworkReply* reply);
+QNetworkRequest mediaRequest(const RemoteMedia& media, NetworkRequestOptions options = {});
 } // namespace Fooyin::StreamUtils

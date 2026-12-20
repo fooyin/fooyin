@@ -22,6 +22,7 @@
 #include "internalguisettings.h"
 
 #include <core/engine/audioloader.h>
+#include <core/library/librarysourceregistry.h>
 #include <core/library/pendingtrackcoverprovider.h>
 #include <core/network/remoteioservice.h>
 #include <core/scripting/scriptparser.h>
@@ -97,7 +98,8 @@ std::vector<QUrl> remoteArtworkUrls(const Track& track)
         for(const QString& value : values) {
             const QUrl url{value.trimmed()};
             const QString scheme = url.scheme().toLower();
-            if(!url.isValid() || url.isRelative() || (scheme != "http"_L1 && scheme != "https"_L1)) {
+            if(!url.isValid() || url.isRelative()
+               || (scheme != "http"_L1 && scheme != "https"_L1 && !isLibrarySourceUrl(url))) {
                 continue;
             }
             const QString key = url.toString();
@@ -110,33 +112,10 @@ std::vector<QUrl> remoteArtworkUrls(const Track& track)
     return urls;
 }
 
-std::optional<QUrl> remoteArtworkUrl(const Track& track)
-{
-    const auto urls = remoteArtworkUrls(track);
-    if(!urls.empty()) {
-        return urls.front();
-    }
-    return {};
-}
-
 QString generateGroupedCoverKey(const QString& group, Track::Cover type, ArtworkSourcePreference sourcePreference)
 {
     return Utils::generateHash(u"FyCover|%1|%2"_s.arg(static_cast<int>(type)).arg(static_cast<int>(sourcePreference)),
                                group);
-}
-
-QString generateTrackCoverKey(const Track& track, Track::Cover type, ArtworkSourcePreference sourcePreference)
-{
-    if(track.isRemote() && type == Track::Cover::Front) {
-        if(const auto url = remoteArtworkUrl(track)) {
-            return Utils::generateHash(
-                u"FyRemoteCover|%1|%2"_s.arg(static_cast<int>(type)).arg(static_cast<int>(sourcePreference)),
-                url->toString());
-        }
-    }
-
-    return Utils::generateHash(u"FyCover|%1|%2"_s.arg(static_cast<int>(type)).arg(static_cast<int>(sourcePreference)),
-                               track.hash());
 }
 
 QString generateThumbCoverKey(const QString& key, int size)
@@ -163,16 +142,6 @@ QString noCoverCacheKey(Track::Cover type, int size)
 {
     return size > 0 ? u"|NoCover|%1|%2"_s.arg(static_cast<int>(type)).arg(size)
                     : u"|NoCover|%1|"_s.arg(static_cast<int>(type));
-}
-
-template <typename T>
-QFuture<T> makeReadyFuture(T value)
-{
-    QPromise<T> promise;
-    promise.start();
-    promise.addResult(std::move(value));
-    promise.finish();
-    return promise.future();
 }
 
 bool saveThumbnail(const QImage& cover, const QString& key)
@@ -609,7 +578,8 @@ class FYGUI_NO_EXPORT CoverRepositoryPrivate
 {
 public:
     explicit CoverRepositoryPrivate(CoverRepository* self, std::shared_ptr<AudioLoader> audioLoader,
-                                    std::shared_ptr<RemoteIoService> remoteIo, SettingsManager* settings);
+                                    std::shared_ptr<RemoteIoService> remoteIo,
+                                    std::shared_ptr<LibrarySourceRegistry> registry, SettingsManager* settings);
 
     QPixmap loadNoCover(Track::Cover type = Track::Cover::Front, ThumbnailSize size = ThumbnailSize::None);
     [[nodiscard]] ArtworkSourcePreference sourcePreference(std::optional<ArtworkSourcePreference> source) const;
@@ -623,7 +593,8 @@ public:
     void finishActivePixmapRequest(const CoverRequestKey& requestKey, const CoverLoader& result);
     void finishPixmapRequestFromLocalLoad(const CoverRequestKey& requestKey, const CoverLoader& loader);
     void requestRemoteArtwork(const CoverRequestKey& requestKey, const CoverLoader& loader,
-                              const CoverLoader& remoteLoader, std::vector<QUrl> urls, size_t index = 0);
+                              const CoverLoader& remoteLoader, std::vector<QUrl> urls, size_t index = 0,
+                              const RemoteMedia* resolved = nullptr, std::stop_token cancellation = {});
     void requestFallbackRemoteArtwork(const CoverRequestKey& requestKey, const CoverLoader& loader,
                                       const CoverLoader& fallback);
     void processPixmapQueue();
@@ -642,6 +613,10 @@ public:
     QPixmap pinnedCover(const QString& key, const std::optional<PendingTrackCover>& pendingCover = {});
     [[nodiscard]] QFuture<bool> hasCover(const QString& key, const Track& track, Track::Cover type,
                                          ArtworkSourcePreference sourcePreference) const;
+    [[nodiscard]] QString remoteCoverKey(const Track& track, Track::Cover type,
+                                         ArtworkSourcePreference sourcePreference) const;
+    [[nodiscard]] QString trackCoverKey(const Track& track, Track::Cover type,
+                                        ArtworkSourcePreference sourcePreference) const;
     [[nodiscard]] QString thumbnailCoverKey(const Track& track, Track::Cover type,
                                             ArtworkSourcePreference sourcePreference) const;
     bool shouldRetryNoCover(const QString& key);
@@ -658,6 +633,7 @@ public:
     CoverRepository* m_self;
     std::shared_ptr<AudioLoader> m_audioLoader;
     std::shared_ptr<RemoteIoService> m_remoteIo;
+    const std::shared_ptr<LibrarySourceRegistry> m_librarySources;
     PendingTrackCoverProvider* m_pendingCoverProvider{nullptr};
     SettingsManager* m_settings;
 
@@ -680,10 +656,13 @@ public:
 };
 
 CoverRepositoryPrivate::CoverRepositoryPrivate(CoverRepository* self, std::shared_ptr<AudioLoader> audioLoader,
-                                               std::shared_ptr<RemoteIoService> remoteIo, SettingsManager* settings)
+                                               std::shared_ptr<RemoteIoService> remoteIo,
+                                               std::shared_ptr<LibrarySourceRegistry> registry,
+                                               SettingsManager* settings)
     : m_self{self}
     , m_audioLoader{std::move(audioLoader)}
     , m_remoteIo{std::move(remoteIo)}
+    , m_librarySources{std::move(registry)}
     , m_settings{settings}
     , m_paths{m_settings->value<Settings::Gui::Internal::TrackCoverPaths>().value<CoverPaths>()}
     , m_sourcePreference{static_cast<ArtworkSourcePreference>(
@@ -693,7 +672,7 @@ CoverRepositoryPrivate::CoverRepositoryPrivate(CoverRepository* self, std::share
 {
     m_thumbnailCachePool.setMaxThreadCount(2);
 
-    auto updateCache = [this](const int sizeMb) {
+    const auto updateCache = [this](const int sizeMb) {
         m_coverCache.setMaxCost(sizeMb * 1024LL * 1024LL);
     };
 
@@ -746,15 +725,46 @@ void CoverRepositoryPrivate::applyCoverFallback(CoverLoader& loader) const
     }
 }
 
+QString CoverRepositoryPrivate::remoteCoverKey(const Track& track, Track::Cover type,
+                                               ArtworkSourcePreference sourcePreference) const
+{
+    if(!track.isRemote() || type != Track::Cover::Front) {
+        return {};
+    }
+
+    const auto urls = remoteArtworkUrls(track);
+    if(urls.empty()) {
+        return {};
+    }
+
+    const auto& url  = urls.front();
+    QString identity = url.toString();
+    if(m_librarySources && isLibrarySourceUrl(url)) {
+        if(const auto item = m_librarySources->item(url)) {
+            if(const auto key = item->source->artworkCacheKey(item->id); !key.isEmpty()) {
+                identity = url.scheme() + u':' + key;
+            }
+        }
+    }
+    return Utils::generateHash(
+        u"FyRemoteCover|%1|%2"_s.arg(static_cast<int>(type)).arg(static_cast<int>(sourcePreference)), identity);
+}
+
+QString CoverRepositoryPrivate::trackCoverKey(const Track& track, Track::Cover type,
+                                              ArtworkSourcePreference sourcePreference) const
+{
+    if(const auto key = remoteCoverKey(track, type, sourcePreference); !key.isEmpty()) {
+        return key;
+    }
+    return Utils::generateHash(u"FyCover|%1|%2"_s.arg(static_cast<int>(type)).arg(static_cast<int>(sourcePreference)),
+                               track.hash());
+}
+
 QString CoverRepositoryPrivate::thumbnailCoverKey(const Track& track, Track::Cover type,
                                                   ArtworkSourcePreference sourcePreference) const
 {
-    if(track.isRemote() && type == Track::Cover::Front) {
-        if(const auto url = remoteArtworkUrl(track)) {
-            return Utils::generateHash(
-                u"FyRemoteCover|%1|%2"_s.arg(static_cast<int>(type)).arg(static_cast<int>(sourcePreference)),
-                url->toString());
-        }
+    if(const auto key = remoteCoverKey(track, type, sourcePreference); !key.isEmpty()) {
+        return key;
     }
 
     QString group = evaluateThumbnailGroupScript(m_thumbnailGroupScript, track);
@@ -992,7 +1002,8 @@ void CoverRepositoryPrivate::finishPixmapRequestFromLocalLoad(const CoverRequest
 }
 
 void CoverRepositoryPrivate::requestRemoteArtwork(const CoverRequestKey& requestKey, const CoverLoader& loader,
-                                                  const CoverLoader& remoteLoader, std::vector<QUrl> urls, size_t index)
+                                                  const CoverLoader& remoteLoader, std::vector<QUrl> urls, size_t index,
+                                                  const RemoteMedia* resolved, std::stop_token cancellation)
 {
     const auto pendingIt = m_pendingPixmapRequests.find(requestKey);
     if(pendingIt == m_pendingPixmapRequests.end() || pendingIt->second.sequence != loader.requestSequence) {
@@ -1006,34 +1017,56 @@ void CoverRepositoryPrivate::requestRemoteArtwork(const CoverRequestKey& request
     }
 
     const QUrl url = urls.at(index);
+    if(!resolved && url.scheme() != "http"_L1 && url.scheme() != "https"_L1) {
+        const auto item = m_librarySources ? m_librarySources->item(url) : std::nullopt;
+        if(!item) {
+            requestRemoteArtwork(requestKey, loader, remoteLoader, std::move(urls), index + 1);
+            return;
+        }
+        item->source->resolveArtwork(item->id, item->cancellation)
+            .then(m_self,
+                  [this, item, requestKey, loader, remoteLoader, urls = std::move(urls),
+                   index](const RemoteMedia& media) mutable {
+                      if(item->cancellation.stop_requested() || !media.error.isEmpty()
+                         || (media.url.scheme() != "http"_L1 && media.url.scheme() != "https"_L1)) {
+                          requestRemoteArtwork(requestKey, loader, remoteLoader, std::move(urls), index + 1);
+                          return;
+                      }
+                      requestRemoteArtwork(requestKey, loader, remoteLoader, std::move(urls), index, &media,
+                                           item->cancellation);
+                  })
+            .onCanceled(m_self, [this, requestKey, loader] { finishActivePixmapRequest(requestKey, loader); })
+            .onFailed(m_self, [this, requestKey, loader] { finishActivePixmapRequest(requestKey, loader); });
+        return;
+    }
 
-    auto handle = m_remoteIo->download(
-        url, m_self,
-        [this, requestKey, loader, remoteLoader, urls = std::move(urls), index](std::optional<QByteArray> data,
-                                                                                const QString& error) mutable {
-            const auto pending = m_pendingPixmapRequests.find(requestKey);
-            if(pending == m_pendingPixmapRequests.end() || pending->second.sequence != loader.requestSequence) {
-                finishActivePixmapRequest(requestKey, loader);
+    auto callback = [this, requestKey, loader, remoteLoader, urls = std::move(urls),
+                     index](std::optional<QByteArray> data, const QString& error) mutable {
+        const auto pending = m_pendingPixmapRequests.find(requestKey);
+        if(pending == m_pendingPixmapRequests.end() || pending->second.sequence != loader.requestSequence) {
+            finishActivePixmapRequest(requestKey, loader);
+            return;
+        }
+
+        if(data) {
+            CoverLoader result{loader};
+            result.cover = loadImageFromRemoteArtworkData(remoteLoader, coverThumbnailPath(loader.key), data.value());
+            if(!result.cover.isNull()) {
+                result.pendingCover = remoteLoader.pendingCover;
+                finishActivePixmapRequest(requestKey, result);
                 return;
             }
+        }
+        else if(!error.isEmpty()) {
+            qCDebug(COV_REPO) << "Could not download remote cover artwork:" << error;
+        }
 
-            if(data) {
-                CoverLoader result{loader};
-                result.cover
-                    = loadImageFromRemoteArtworkData(remoteLoader, coverThumbnailPath(loader.key), data.value());
-                if(!result.cover.isNull()) {
-                    result.pendingCover = remoteLoader.pendingCover;
-                    finishActivePixmapRequest(requestKey, result);
-                    return;
-                }
-            }
-            else if(!error.isEmpty()) {
-                qCDebug(COV_REPO) << "Could not download remote cover artwork:" << error;
-            }
+        requestRemoteArtwork(requestKey, loader, remoteLoader, std::move(urls), index + 1);
+    };
 
-            requestRemoteArtwork(requestKey, loader, remoteLoader, std::move(urls), index + 1);
-        },
-        std::chrono::seconds{10});
+    static constexpr auto timeout = std::chrono::seconds{10};
+    auto handle = resolved ? m_remoteIo->downloadMedia(*resolved, cancellation, m_self, std::move(callback), timeout)
+                           : m_remoteIo->download(url, m_self, std::move(callback), timeout);
 
     pendingIt->second.downloads.emplace_back(std::move(handle));
 }
@@ -1161,7 +1194,7 @@ QFuture<QPixmap> CoverRepositoryPrivate::loadCover(const QString& key, const Tra
 {
     const auto pending = pendingCover(track, type);
     if(const QPixmap cover = loadCachedCover(key, ThumbnailSize::None, pending); !cover.isNull()) {
-        return makeReadyFuture(cover);
+        return Utils::makeReadyFuture(cover);
     }
 
     CoverLoader loader;
@@ -1217,7 +1250,7 @@ QPixmap CoverRepositoryPrivate::loadCachedCover(const QString& key, ThumbnailSiz
                                                 const std::optional<PendingTrackCover>& pendingCover)
 {
     const QString cacheKey = size == ThumbnailSize::None ? key : generateThumbCoverKey(key, size);
-    if(auto* cover = m_coverCache.object(cacheKey);
+    if(const auto* cover = m_coverCache.object(cacheKey);
        cover && pendingCoverCacheMatches(cover->pendingCoverRevision, pendingCover)) {
         return cover->cover;
     }
@@ -1344,11 +1377,11 @@ void CoverRepositoryPrivate::rebuildPinnedThumbnails()
         if(m_pinnedThumbnails.contains(key)) {
             continue;
         }
-        if(auto* cover = m_coverCache.object(key)) {
+        if(const auto* cover = m_coverCache.object(key)) {
             if(m_pinnedThumbnails.size() >= MaxPinnedThumbnailCount) {
                 evictLeastRecentlyUsedPinnedThumbnail();
             }
-            auto result = m_pinnedThumbnails.emplace(
+            const auto result = m_pinnedThumbnails.emplace(
                 key, PinnedThumbnail{.cover = cover->cover, .pendingCoverRevision = cover->pendingCoverRevision});
             touchPinnedThumbnail(result.first);
         }
@@ -1366,8 +1399,15 @@ CoverRepository::CoverRepository(std::shared_ptr<AudioLoader> audioLoader, Setti
 
 CoverRepository::CoverRepository(std::shared_ptr<AudioLoader> audioLoader, std::shared_ptr<RemoteIoService> remoteIo,
                                  SettingsManager* settings, QObject* parent)
+    : CoverRepository{std::move(audioLoader), std::move(remoteIo), nullptr, settings, parent}
+{ }
+
+CoverRepository::CoverRepository(std::shared_ptr<AudioLoader> audioLoader, std::shared_ptr<RemoteIoService> remoteIo,
+                                 std::shared_ptr<LibrarySourceRegistry> registry, SettingsManager* settings,
+                                 QObject* parent)
     : QObject{parent}
-    , p{std::make_unique<CoverRepositoryPrivate>(this, std::move(audioLoader), std::move(remoteIo), settings)}
+    , p{std::make_unique<CoverRepositoryPrivate>(this, std::move(audioLoader), std::move(remoteIo), std::move(registry),
+                                                 settings)}
 { }
 
 CoverRepository::~CoverRepository() = default;
@@ -1385,15 +1425,15 @@ QFuture<bool> CoverRepository::trackHasCover(const Track& track, Track::Cover ty
     }
 
     const auto sourcePreference = p->sourcePreference(source);
-    const QString coverKey      = generateTrackCoverKey(track, type, sourcePreference);
+    const QString coverKey      = p->trackCoverKey(track, type, sourcePreference);
 
     if(p->m_pendingCoverProvider) {
         if(const auto pendingCover = p->m_pendingCoverProvider->pendingTrackCover(track, type)) {
             if(!pendingCover->image.data.isEmpty()) {
-                return makeReadyFuture(true);
+                return Utils::makeReadyFuture(true);
             }
             if(type != Track::Cover::Artist || !p->m_artistFallbackToFront) {
-                return makeReadyFuture(false);
+                return Utils::makeReadyFuture(false);
             }
         }
     }
@@ -1413,7 +1453,7 @@ QPixmap CoverRepository::trackCover(const Track& track, Track::Cover type,
     }
 
     const auto sourcePreference = p->sourcePreference(source);
-    const QString coverKey      = generateTrackCoverKey(track, type, sourcePreference);
+    const QString coverKey      = p->trackCoverKey(track, type, sourcePreference);
     const auto pending          = p->pendingCover(track, type);
     QPixmap cover               = p->loadCachedCover(coverKey, ThumbnailSize::None, pending);
     if(!cover.isNull()) {
@@ -1432,7 +1472,7 @@ QFuture<QPixmap> CoverRepository::trackCoverFull(const Track& track, Track::Cove
     }
 
     const auto sourcePreference = p->sourcePreference(source);
-    const QString coverKey      = generateTrackCoverKey(track, type, sourcePreference);
+    const QString coverKey      = p->trackCoverKey(track, type, sourcePreference);
     return p->loadCover(coverKey, track, type, sourcePreference);
 }
 
@@ -1444,7 +1484,7 @@ QFuture<QPixmap> CoverRepository::trackCoverOriginal(const Track& track, Track::
     }
 
     const auto sourcePreference = p->sourcePreference(source);
-    const QString coverKey      = generateTrackCoverKey(track, type, sourcePreference);
+    const QString coverKey      = p->trackCoverKey(track, type, sourcePreference);
     return p->loadOriginalCover(coverKey, track, type, sourcePreference);
 }
 
@@ -1452,14 +1492,14 @@ QFuture<QPixmap> CoverRepository::trackCoverThumbnailAsync(const Track& track, T
                                                            std::optional<ArtworkSourcePreference> source) const
 {
     if(!track.isValid()) {
-        return makeReadyFuture(QPixmap{});
+        return Utils::makeReadyFuture(QPixmap{});
     }
 
     const auto sourcePreference = p->sourcePreference(source);
     const QString coverKey      = p->thumbnailCoverKey(track, type, sourcePreference);
     if(p->m_noCoverKeys.contains(coverKey)) {
         if(!p->shouldRetryNoCover(coverKey)) {
-            return makeReadyFuture(QPixmap{});
+            return Utils::makeReadyFuture(QPixmap{});
         }
 
         p->m_noCoverKeys.erase(coverKey);
@@ -1467,7 +1507,7 @@ QFuture<QPixmap> CoverRepository::trackCoverThumbnailAsync(const Track& track, T
 
     const auto pending = p->pendingCover(track, type);
     if(const QPixmap cover = p->loadCachedCover(coverKey, size, pending); !cover.isNull()) {
-        return makeReadyFuture(cover);
+        return Utils::makeReadyFuture(cover);
     }
 
     return p->loadThumbnail(coverKey, track, size, type, sourcePreference);
@@ -1618,7 +1658,7 @@ void CoverRepository::removeFromCache(const Track& track, const SettingsManager&
         group = track.albumHash();
     }
 
-    auto removeKey = [this](const QString& key) {
+    const auto removeKey = [this](const QString& key) {
         QDir cache{Gui::coverPath()};
         cache.remove(coverThumbnailPath(key));
         p->m_noCoverKeys.erase(key);
@@ -1641,7 +1681,7 @@ void CoverRepository::removeFromCache(const Track& track, const SettingsManager&
         for(const auto sourcePreference :
             {ArtworkSourcePreference::PreferDirectory, ArtworkSourcePreference::PreferEmbedded}) {
             removeKey(generateGroupedCoverKey(group, type, sourcePreference));
-            removeKey(generateTrackCoverKey(track, type, sourcePreference));
+            removeKey(p->trackCoverKey(track, type, sourcePreference));
         }
     }
 

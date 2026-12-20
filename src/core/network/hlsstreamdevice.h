@@ -33,7 +33,8 @@ namespace Fooyin {
 class HlsStreamDeviceState;
 
 class FYCORE_EXPORT HlsStreamDevice : public QIODevice,
-                                      public RemoteStreamDevice
+                                      public RemoteStreamDevice,
+                                      public RemoteMediaControl
 {
     Q_OBJECT
 
@@ -51,6 +52,8 @@ public:
 
     void setNonBlockingReadsEnabled(bool enabled) override;
     void setReadCancellationToken(std::stop_token token) override;
+
+    void setMedia(RemoteMedia media, std::stop_token cancellation, Resolver resolver) override;
 
     bool open(OpenMode mode) override;
     void close() override;

@@ -130,4 +130,16 @@ TEST(TrackLoadPlannerTest, RemoteManualChangesCanUseManualFadeDefer)
     EXPECT_TRUE(plan.tryManualFadeDefer);
     EXPECT_FALSE(plan.tryAutoTransition);
 }
+
+TEST(TrackLoadPlannerTest, RemoteAutoTransitionsRequireSourceSupport)
+{
+    TrackLoadContext context{
+        .isPlaying = true, .decoderValid = true, .involvesRemoteStream = true, .isContiguousSameFileSegment = true};
+    EXPECT_EQ(planTrackLoad(context).firstStrategy, LoadStrategy::FullReinit);
+    context.supportsRemoteTransitions = true;
+    const auto filePlan               = planTrackLoad(context);
+    EXPECT_EQ(filePlan.firstStrategy, LoadStrategy::AutoTransition);
+    EXPECT_TRUE(filePlan.tryAutoTransition);
+    EXPECT_FALSE(filePlan.trySegmentSwitch);
+}
 } // namespace Fooyin::Testing

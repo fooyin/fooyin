@@ -23,6 +23,7 @@
 #include <core/network/networkutils.h>
 #include <core/network/remoteioservice.h>
 #include <core/network/remotestreamdevice.h>
+#include <core/plugins/remotetrackprovider.h>
 #include <utils/settings/settingsmanager.h>
 
 #include <gtest/gtest.h>
@@ -101,6 +102,35 @@ TEST_F(RemoteIoServiceTest, DownloadsUsingSharedNetworkManager)
     EXPECT_TRUE(error.isEmpty());
 }
 
+TEST_F(RemoteIoServiceTest, SourceArtworkBypassesDiskCacheAndHonoursRevocation)
+{
+    auto network = makeFakeNetworkAccessManager(true);
+    RemoteIoService service{network, nullptr};
+    const RemoteMedia media{.url = QUrl{u"https://example.com/cover"_s}, .headers = {{"Authorization", "Bearer test"}}};
+    std::stop_source source;
+    int completions{0};
+    auto callback = [&](const std::optional<QByteArray>& data, const QString& error) {
+        EXPECT_FALSE(data);
+        EXPECT_FALSE(error.isEmpty());
+        ++completions;
+    };
+    auto handle = service.downloadMedia(media, source.get_token(), qApp, callback);
+    ASSERT_TRUE(network->lastReply);
+    EXPECT_EQ(network->lastRequest.rawHeader("Authorization"), "Bearer test");
+    EXPECT_EQ(network->lastRequest.attribute(QNetworkRequest::RedirectPolicyAttribute).toInt(),
+              QNetworkRequest::SameOriginRedirectPolicy);
+    EXPECT_EQ(network->lastRequest.attribute(QNetworkRequest::CacheLoadControlAttribute).toInt(),
+              QNetworkRequest::AlwaysNetwork);
+    EXPECT_FALSE(network->lastRequest.attribute(QNetworkRequest::CacheSaveControlAttribute, true).toBool());
+
+    source.request_stop();
+    ASSERT_TRUE(waitFor([&] { return completions == 1; }));
+
+    auto revoked = service.downloadMedia(media, source.get_token(), qApp, callback);
+    ASSERT_TRUE(waitFor([&] { return completions == 2; }));
+    EXPECT_EQ(network->requestCount, 1);
+}
+
 TEST_F(RemoteIoServiceTest, CancelsInFlightDownload)
 {
     auto network = makeFakeNetworkAccessManager(true);
@@ -121,6 +151,22 @@ TEST_F(RemoteIoServiceTest, CancelsInFlightDownload)
     ASSERT_TRUE(waitFor([&] { return finished; }));
     EXPECT_TRUE(network->lastReply.isNull() || network->lastReply->wasAborted());
     EXPECT_FALSE(error.isEmpty());
+}
+
+TEST_F(RemoteIoServiceTest, DownloadErrorsExcludeSignedUrls)
+{
+    const auto network = makeFakeNetworkAccessManager(true);
+    RemoteIoService service{network, nullptr};
+    network->onRequest = [](FakeNetworkReply* reply) {
+        reply->fail(QNetworkReply::HostNotFoundError, reply->url().toString());
+    };
+
+    QString error;
+    auto handle = service.download(
+        QUrl{u"https://example.org/cover?apiKey=secret"_s}, qApp,
+        [&](const std::optional<QByteArray>&, const QString& message) { error = message; }, std::chrono::seconds{1});
+    ASSERT_TRUE(waitFor([&] { return !error.isEmpty(); }));
+    EXPECT_FALSE(error.contains(u"secret"_s));
 }
 
 TEST_F(RemoteIoServiceTest, ReportsTimeoutExplicitly)

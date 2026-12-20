@@ -29,7 +29,6 @@
 #include <gui/widgets/autoheaderview.h>
 #include <utils/settings/settingsmanager.h>
 
-#include <QCheckBox>
 #include <QJsonObject>
 #include <QMessageBox>
 #include <QPushButton>
@@ -37,17 +36,7 @@
 
 using namespace Qt::StringLiterals;
 
-constexpr auto DontAskAgain = "TagEditor/DontAskAgain";
-
 namespace Fooyin::TagEditor {
-namespace {
-bool allDbOnlyTracks(const TrackList& tracks)
-{
-    return std::ranges::all_of(
-        tracks, [](const Track& track) { return track.isInDatabase() && track.isDatabaseOnlyMetadata(); });
-}
-} // namespace
-
 TagEditorPanel::TagEditorPanel(ActionManager* actionManager, TagEditorFieldRegistry* registry, MusicLibrary* library,
                                std::shared_ptr<AudioLoader> audioLoader, TrackSelectionController* selectionController,
                                SettingsManager* settings, QWidget* parent)
@@ -56,7 +45,7 @@ TagEditorPanel::TagEditorPanel(ActionManager* actionManager, TagEditorFieldRegis
     , m_audioLoader{std::move(audioLoader)}
     , m_selectionController{selectionController}
     , m_settings{settings}
-    , m_editor{new TagEditorEditor(actionManager, registry, m_audioLoader, settings, this)}
+    , m_editor{new TagEditorEditor(actionManager, registry, m_audioLoader, library, settings, this)}
     , m_applyButton{new QPushButton(tr("Apply"), this)}
 {
     setObjectName(TagEditorPanel::name());
@@ -138,38 +127,25 @@ bool TagEditorPanel::apply()
 
     const bool statOnly = m_editor->hasOnlyStatChanges();
     const auto stats    = m_editor->changedStats();
-    if(!statOnly && !allDbOnlyTracks(m_currentTracks) && !m_settings->fileValue(DontAskAgain).toBool()) {
-        QMessageBox message;
-        message.setIcon(QMessageBox::Warning);
-        message.setText(tr("Are you sure?"));
-        message.setInformativeText(tr("Metadata in the associated files will be overwritten."));
+    const auto tracks   = m_editor->tracks();
 
-        auto* dontAskAgain = new QCheckBox(tr("Don’t ask again"), &message);
-        message.setCheckBox(dontAskAgain);
-
-        message.setStandardButtons(QMessageBox::Yes | QMessageBox::No);
-        message.setDefaultButton(QMessageBox::No);
-
-        if(message.exec() != QMessageBox::Yes) {
-            return false;
-        }
-        if(dontAskAgain->isChecked()) {
-            m_settings->fileSet(DontAskAgain, true);
-        }
+    TagEdits edits;
+    for(const auto& track : tracks) {
+        edits.emplace(track.identityKey(), TagEdit{track, !statOnly, stats});
+    }
+    if(!m_editor->confirmChanges(edits) || !std::ranges::equal(tracks, m_editor->tracks(), &Track::sameIdentityAs)) {
+        return false;
     }
 
-    const TrackList changedTracks = m_editor->applyChanges();
-    if(changedTracks.empty()) {
-        return true;
+    const auto changed = m_editor->applyChanges();
+    if(changed.empty()) {
+        return false;
     }
 
-    if(statOnly) {
-        m_library->updateTrackStats(changedTracks, stats);
+    for(const auto& track : changed) {
+        edits.at(track.identityKey()).track = track;
     }
-    else {
-        m_library->writeTrackMetadata(changedTracks);
-    }
-
+    m_editor->submit(edits);
     return true;
 }
 

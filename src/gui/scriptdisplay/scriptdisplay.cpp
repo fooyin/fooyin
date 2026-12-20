@@ -661,7 +661,7 @@ Playlist* ScriptDisplay::currentPlaylist() const
 
 QString ScriptDisplay::evaluateScript()
 {
-    const auto scriptData = m_scriptContext->playbackContext(currentPlaylist());
+    const auto scriptData = m_scriptContext->playbackSnapshot(currentPlaylist());
     const ScriptEvaluationOptions options{.trackListContextPolicy = TrackListContextPolicy::Fallback,
                                           .escapeRichText         = true,
                                           .ratingSymbols          = Gui::ratingStarSymbols(*m_settings)};

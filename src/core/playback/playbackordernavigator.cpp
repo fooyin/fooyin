@@ -126,8 +126,10 @@ const PlaybackQueueItem* PlaybackOrderNavigator::sequenceRelativeItem(int delta)
 
     const auto currentIndex   = static_cast<int>(std::distance(generatedItems.begin(), currentIt));
     const QString groupScript = m_settings->value<Settings::Core::ShuffleAlbumsGroupScript>();
-    const auto groups         = PlaybackOrder::groupedTrackIndexes(generatedTracks, groupScript, {});
-    const auto currentGroup   = std::ranges::find_if(
+    const auto* playlist = m_playlistHandler ? m_playlistHandler->playlistById(current->track.playlistId) : nullptr;
+    const auto groups    = PlaybackOrder::groupedTrackIndexes(generatedTracks, groupScript, {},
+                                                              playlist ? playlist->trackLibraries() : LibraryInfoMap{});
+    const auto currentGroup = std::ranges::find_if(
         groups, [currentIndex](const auto& group) { return std::ranges::find(group, currentIndex) != group.end(); });
     if(currentGroup == groups.end()) {
         return adjacent;

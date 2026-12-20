@@ -1288,9 +1288,10 @@ bool FFmpegInputPrivate::setup(const AudioSource& source, std::stop_token abortT
         return false;
     }
 
-    m_isSeekable   = !(m_context->ctx_flags & AVFMTCTX_UNSEEKABLE) && m_context->pb
-                  && (m_context->pb->seekable & AVIO_SEEKABLE_NORMAL);
-    m_isLiveStream = m_remoteDevice && (!source.device || source.device->size() < 0);
+    m_isSeekable = !(m_context->ctx_flags & AVFMTCTX_UNSEEKABLE) && m_context->pb
+                && (m_context->pb->seekable & AVIO_SEEKABLE_NORMAL);
+    m_isLiveStream
+        = m_remoteDevice && !Track{source.filepath}.isRemoteFile() && (!source.device || source.device->size() < 0);
 
     m_stream = Utils::findAudioStream(m_context.get());
     if(!m_stream.isValid()) {
@@ -1715,8 +1716,10 @@ void FFmpegInputPrivate::readNext()
             }
             qCWarning(FFMPEG) << (isRemoteStream() ? "Remote FFmpeg input failed:" : "FFmpeg read failed:")
                               << "error=" << error << "code=" << readResult << "currentPosMs=" << m_currentPos;
-            m_errorMessage = error;
-            m_error        = true;
+            m_lastErrorRecoverable = isRemoteStream() && m_isSeekable && readResult == AVERROR(EIO)
+                                  && !m_options.testFlag(AudioDecoder::VerifyIntegrity);
+            m_errorMessage         = error;
+            m_error                = true;
             return;
         }
         return;
@@ -1761,23 +1764,30 @@ void FFmpegInputPrivate::seek(uint64_t pos)
         return;
     }
 
-    // Allow recovery from transient decode errors
-    if(m_error && m_lastErrorRecoverable) {
-        m_error = false;
+    // A new range request can recover from a failed remote read
+    if(isRemoteStream() && m_context->pb && m_context->pb->error == AVERROR(EIO)) {
+        m_context->pb->error       = 0;
+        m_context->pb->eof_reached = 0;
     }
-    m_consecutiveDecodeErrors = 0;
-    m_lastErrorRecoverable    = false;
-
-    m_seekPos = static_cast<int64_t>(pos);
 
     constexpr static auto min = std::numeric_limits<int64_t>::min();
     constexpr static auto max = std::numeric_limits<int64_t>::max();
 
-    const auto target = av_rescale_q_rnd(m_seekPos, TimeBaseMs, TimeBaseAv, AVRounding::AV_ROUND_DOWN);
+    const auto target = av_rescale_q_rnd(static_cast<int64_t>(pos), TimeBaseMs, TimeBaseAv, AVRounding::AV_ROUND_DOWN);
 
-    if(auto ret = avformat_seek_file(m_context.get(), -1, min, target, max, 0); ret < 0) {
+    if(const auto ret = avformat_seek_file(m_context.get(), -1, min, target, max, 0); ret < 0) {
         Utils::printError(ret);
+        return;
     }
+
+    if(m_lastErrorRecoverable) {
+        m_error = false;
+        m_errorMessage.clear();
+    }
+    m_consecutiveDecodeErrors = 0;
+    m_lastErrorRecoverable    = false;
+    m_inputUnavailable        = false;
+    m_seekPos                 = static_cast<int64_t>(pos);
     avcodec_flush_buffers(m_codec.context());
 
     m_bufferPos     = 0;
@@ -1843,17 +1853,24 @@ std::optional<AudioFormat> FFmpegDecoder::init(const AudioSource& source, const 
 
     if(p->setup(source, abortToken())) {
         Track runtimeTrack{track};
+        const bool remoteFile = track.isRemoteFile();
         if(track.isRemote() && p->m_remoteDevice) {
             p->m_remoteDevice->setReconnectOnFinishedEnabled(p->m_isLiveStream && track.duration() == 0);
         }
-        if(track.isRemote() && options.testFlag(UpdateTracks)) {
+        if(remoteFile && !p->m_isLiveStream) {
+            if(const auto duration = streamDurationMs(p->m_context.get(), p->m_stream.avStream()); duration > 0) {
+                runtimeTrack.setDuration(duration);
+            }
+        }
+        if(track.isRemote() && (options.testFlag(UpdateTracks) || remoteFile)) {
             p->applyStreamProperties(runtimeTrack);
             runtimeTrack.setMetadataWasRead(true);
         }
 
         p->m_baseTrack    = runtimeTrack;
         p->m_changedTrack = runtimeTrack;
-        p->m_trackChanged = track.isRemote() && options.testFlag(UpdateTracks) && !runtimeTrack.sameDataAs(track);
+        p->m_trackChanged
+            = track.isRemote() && (options.testFlag(UpdateTracks) || remoteFile) && !runtimeTrack.sameDataAs(track);
 
         p->updateNetworkMetadata(true);
         p->checkIsVbr(track);
@@ -2120,7 +2137,7 @@ bool FFmpegReader::readTrack(const AudioSource& source, Track& track)
     track.setBitDepth(format.bitdepth());
     track.setEncoding(isLossless(codecPar->codec_id) ? u"Lossless"_s : u"Lossy"_s);
 
-    if(track.duration() == 0 && (!track.isRemote() || (source.device && source.device->size() >= 0))) {
+    if(track.duration() == 0 && (!track.isStream() || (source.device && source.device->size() >= 0))) {
         track.setDuration(streamDurationMs(p->m_context.get(), avStream));
     }
 
