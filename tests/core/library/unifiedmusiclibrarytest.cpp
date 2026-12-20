@@ -1269,6 +1269,7 @@ public:
     {
         Track::Stats enabled{Track::Stat::Loved};
         enabled.setFlag(Track::Stat::Rating, ratingsEnabled);
+        enabled.setFlag(Track::Stat::Playcount, syncPlayback);
         auto fields{enabled};
         fields.setFlag(Track::Stat::Rating, ratingsEnabled && ratingsWritable);
         fields.setFlag(Track::Stat::Loved, lovedWritable);
@@ -1283,18 +1284,24 @@ public:
         return fields;
     }
 
-    QFuture<LibrarySourceWriteResult> setLoved(const QString&, bool) override
+    QFuture<LibrarySourceWriteResult> writeStatistics(const QString& id, const Track& track,
+                                                      Track::Stats fields) override
     {
-        pending = true;
-        return Utils::makeReadyFuture(LibrarySourceWriteResult{});
-    }
-
-    QFuture<LibrarySourceWriteResult> setRating(const QString&, float value) override
-    {
-        if(writeRating) {
-            return writeRating(value);
+        if(fields == Track::Stat::Loved) {
+            pending = true;
         }
-        pendingRating = value;
+        else if(fields == Track::Stat::Rating) {
+            if(writeRating) {
+                return writeRating(track.rating());
+            }
+            pendingRating = track.rating();
+        }
+        else if(fields == Track::Stat::Playcount) {
+            writtenPlayback = track;
+        }
+        else {
+            return LibrarySource::writeStatistics(id, track, fields);
+        }
         return Utils::makeReadyFuture(LibrarySourceWriteResult{});
     }
 
@@ -1310,6 +1317,8 @@ public:
     }
 
     std::function<QFuture<LibrarySourceWriteResult>(float)> writeRating;
+    bool syncPlayback{false};
+    std::optional<Track> writtenPlayback;
     bool lovedWritable{true};
     bool ratingsEnabled{false};
     bool ratingsWritable{true};
@@ -1707,6 +1716,8 @@ TEST_F(UnifiedMusicLibraryTest, SourcePlaybackStatisticsMergeIndependentlyOnResc
     ctx.library.updateTrackStats(track, Track::Stat::Playcount);
     ASSERT_TRUE(waitForCondition([&] { return current().playCount() == 6; }));
 
+    EXPECT_FALSE(source->writtenPlayback);
+
     const auto rescan = [&] {
         return ctx.library.rescan(*info);
     };
@@ -1729,6 +1740,16 @@ TEST_F(UnifiedMusicLibraryTest, SourcePlaybackStatisticsMergeIndependentlyOnResc
     EXPECT_EQ(current().playCount(), 8);
     EXPECT_EQ(current().lastPlayed(), 4000U);
     EXPECT_EQ(current().firstPlayed(), 1000U);
+
+    source->syncPlayback = true;
+    track                = current();
+    track.setPlayCount(9);
+    track.setLastPlayed(5000);
+    ctx.library.updateTrackStats(track, Track::Stat::Playcount);
+    ASSERT_TRUE(source->writtenPlayback);
+    EXPECT_EQ(source->writtenPlayback->playCount(), 9);
+    EXPECT_EQ(source->writtenPlayback->lastPlayed(), 5000U);
+    ASSERT_TRUE(waitForCondition([&] { return current().playCount() == 9; }));
 }
 
 TEST_F(UnifiedMusicLibraryTest, SourceWaitsForBatchPublicationBeforeRequestingAnotherPage)

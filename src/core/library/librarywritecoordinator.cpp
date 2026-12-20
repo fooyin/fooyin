@@ -29,6 +29,8 @@
 #include <QPromise>
 #include <QTimerEvent>
 
+#include <algorithm>
+#include <array>
 #include <cmath>
 #include <ranges>
 
@@ -41,6 +43,9 @@ constexpr auto StatsUpdateInterval = 100ms;
 #else
 constexpr auto StatsUpdateInterval = 100;
 #endif
+
+constexpr std::array SourceStatFields{Fooyin::Track::Stat::Loved, Fooyin::Track::Stat::Rating,
+                                      Fooyin::Track::Stat::Playcount};
 
 namespace {
 Fooyin::WriteRequest completedWriteRequest(QObject* context, int succeeded)
@@ -203,11 +208,6 @@ PendingTrackCoverProvider* LibraryWriteCoordinator::pendingTrackCoverProvider()
 
 void LibraryWriteCoordinator::editTrackStats(const TrackList& tracks, Track::Stats stats)
 {
-    if(!(stats & (Track::Stat::Loved | Track::Stat::Rating))) {
-        saveUpdatedTrackStats(tracks, stats);
-        return;
-    }
-
     for(auto track : tracks) {
         auto fields{stats};
         if(const auto item = m_sourceRegistry->item(track)) {
@@ -215,15 +215,14 @@ void LibraryWriteCoordinator::editTrackStats(const TrackList& tracks, Track::Sta
             fields &= capabilities.editable();
 
             const auto outgoing = fields & capabilities.synchronised;
-            if(outgoing.testFlag(Track::Stat::Loved)) {
-                sendSourceEdit(*item, track, Track::Stat::Loved);
+            if(outgoing.testFlag(Track::Stat::Rating) && track.rating() > 0) {
+                const auto steps = static_cast<float>(capabilities.ratingSteps);
+                track.setRating(std::max(1.0F, std::round(track.rating() * steps)) / steps);
             }
-            if(outgoing.testFlag(Track::Stat::Rating)) {
-                if(track.rating() > 0) {
-                    const auto steps = static_cast<float>(capabilities.ratingSteps);
-                    track.setRating(std::max(1.0F, std::round(track.rating() * steps)) / steps);
+            for(const auto field : SourceStatFields) {
+                if(outgoing.testFlag(field)) {
+                    sendSourceEdit(*item, track, field);
                 }
-                sendSourceEdit(*item, track, Track::Stat::Rating);
             }
         }
         else if(isLibrarySourcePath(track.filepath())) {
@@ -262,7 +261,7 @@ void LibraryWriteCoordinator::applySourceStatsChanges(const TrackList& tracks, T
             return stats.testFlag(field) && edit != m_sourceEdits.end()
                 && edit->second.cancellation == item->cancellation;
         };
-        if(outstanding(Track::Stat::Rating) || outstanding(Track::Stat::Loved)) {
+        if(std::ranges::any_of(SourceStatFields, outstanding)) {
             continue;
         }
 
@@ -572,8 +571,7 @@ void LibraryWriteCoordinator::sendSourceEdit(const LibrarySourceItem& item, cons
                                                                    : result.error);
     });
 
-    watcher->setFuture(field == Track::Stat::Loved ? item.source->setLoved(item.id, track.isLoved())
-                                                   : item.source->setRating(item.id, track.rating()));
+    watcher->setFuture(item.source->writeStatistics(item.id, track, field));
 }
 
 void LibraryWriteCoordinator::postDatabaseTask(std::function<void()> task)

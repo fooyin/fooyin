@@ -220,10 +220,11 @@ public:
     [[nodiscard]] virtual LibrarySourceStatistics statistics() const;
     //! Unconfirmed changes retained by the source, including retries restored after restart.
     [[nodiscard]] virtual Track::Stats pendingStatistics(const QString& id) const;
-    //! Called on the owning thread. Cancel superseded requests and finish outstanding futures on shutdown.
-    virtual QFuture<LibrarySourceWriteResult> setLoved(const QString& id, bool loved);
-    //! Queue a normalised rating, or -1 to clear it.
-    virtual QFuture<LibrarySourceWriteResult> setRating(const QString& id, float rating);
+    //! Queue the requested statistics from track on the owning thread. Core sends one field per call
+    //! so each edit can be retried or rolled back independently. Ratings are normalised, with -1 to clear.
+    //! Cancel superseded requests and finish outstanding futures on shutdown.
+    virtual QFuture<LibrarySourceWriteResult> writeStatistics(const QString& id, const Track& track,
+                                                              Track::Stats fields);
 
     //! The capability check must be thread-safe and non-blocking.
     [[nodiscard]] virtual bool canWriteMetadata(const QString& id) const;

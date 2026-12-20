@@ -86,12 +86,8 @@ Track::Stats LibrarySource::pendingStatistics(const QString& /*id*/) const
     return {};
 }
 
-QFuture<LibrarySourceWriteResult> LibrarySource::setLoved(const QString& /*id*/, bool /*loved*/)
-{
-    return Utils::makeReadyFuture(LibrarySourceWriteResult{.status = LibrarySourceWriteResult::Status::Rejected});
-}
-
-QFuture<LibrarySourceWriteResult> LibrarySource::setRating(const QString& /*id*/, float /*rating*/)
+QFuture<LibrarySourceWriteResult> LibrarySource::writeStatistics(const QString& /*id*/, const Track& /*track*/,
+                                                                 Track::Stats /*fields*/)
 {
     return Utils::makeReadyFuture(LibrarySourceWriteResult{.status = LibrarySourceWriteResult::Status::Rejected});
 }
