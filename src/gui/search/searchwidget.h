@@ -79,6 +79,8 @@ public:
     [[nodiscard]] QSize sizeHint() const override;
     [[nodiscard]] QSize minimumSizeHint() const override;
 
+    bool eventFilter(QObject* watched, QEvent* event) override;
+
 protected:
     void showEvent(QShowEvent* event) override;
     void closeEvent(QCloseEvent* event) override;
@@ -96,6 +98,7 @@ private:
 
     void loadColours();
     void resetColours();
+    void updateOptionsIcon();
 
     void updateConnectedState();
     [[nodiscard]] SearchRequest currentSearchRequest() const;
@@ -113,6 +116,7 @@ private:
 
     QBasicTimer m_searchTimer;
     QLineEdit* m_searchBox;
+    QAction* m_optionsAction;
     QString m_defaultPlaceholder;
     SearchMode m_mode;
     std::optional<SearchMode> m_forceMode;

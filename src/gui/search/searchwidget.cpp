@@ -62,6 +62,7 @@ SearchWidget::SearchWidget(SearchController* controller, PlaylistController* pla
     , m_libraryManager{libraryManager}
     , m_settings{settings}
     , m_searchBox{new QLineEdit(this)}
+    , m_optionsAction{new QAction(tr("Options"), this)}
     , m_defaultPlaceholder{tr("Search library…")}
     , m_mode{SearchMode::Library}
     , m_searchRequestToken{0}
@@ -96,12 +97,12 @@ SearchWidget::SearchWidget(SearchController* controller, PlaylistController* pla
         }
     });
 
-    auto* selectReceiver = new QAction(tr("Options"), this);
-    Gui::setThemeIcon(selectReceiver, Constants::Icons::Options);
-    QObject::connect(selectReceiver, &QAction::triggered, this, [this] { showOptionsMenu(); });
-    m_searchBox->addAction(selectReceiver, QLineEdit::TrailingPosition);
+    updateOptionsIcon();
+    QObject::connect(m_optionsAction, &QAction::triggered, this, &SearchWidget::showOptionsMenu);
+    m_searchBox->addAction(m_optionsAction, QLineEdit::TrailingPosition);
+    m_searchBox->installEventFilter(this);
 
-    m_settings->subscribe<Settings::Gui::IconTheme>(this, [selectReceiver] { Gui::refreshThemeIcon(selectReceiver); });
+    m_settings->subscribe<Settings::Gui::IconTheme>(this, &SearchWidget::updateOptionsIcon);
     m_settings->subscribe<Settings::Gui::SearchErrorBg>(this, &SearchWidget::loadColours);
     m_settings->subscribe<Settings::Gui::SearchErrorFg>(this, &SearchWidget::loadColours);
 }
@@ -287,6 +288,14 @@ QSize SearchWidget::sizeHint() const
 QSize SearchWidget::minimumSizeHint() const
 {
     return m_searchBox->minimumSizeHint();
+}
+
+bool SearchWidget::eventFilter(QObject* watched, QEvent* event)
+{
+    if(watched == m_searchBox && event->type() == QEvent::PaletteChange) {
+        updateOptionsIcon();
+    }
+    return FyWidget::eventFilter(watched, event);
 }
 
 void SearchWidget::showEvent(QShowEvent* event)
@@ -521,8 +530,16 @@ void SearchWidget::loadColours()
 
 void SearchWidget::resetColours()
 {
-    const QPalette defaultPalette = m_searchBox->style()->standardPalette();
-    m_searchBox->setPalette(defaultPalette);
+    m_searchBox->setPalette(QPalette{});
+}
+
+void SearchWidget::updateOptionsIcon()
+{
+    auto palette{m_searchBox->palette()};
+    const bool dark = qGray(palette.color(QPalette::Base).rgb()) < 128;
+    palette.setColor(QPalette::Window, dark ? Qt::black : Qt::white);
+    palette.setColor(QPalette::WindowText, dark ? Qt::white : Qt::black);
+    m_optionsAction->setIcon(Gui::iconFromTheme(Constants::Icons::Options, palette));
 }
 
 void SearchWidget::updateConnectedState()
