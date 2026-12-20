@@ -1637,37 +1637,37 @@ FilterController::FilterController(ActionManager* actionManager, const CorePlugi
     QObject::connect(p->m_library, &MusicLibrary::visibleLibraryTracksChanged, this,
                      [this] { p->scheduleAllRecomputes(); });
     QObject::connect(p->m_library, &MusicLibrary::tracksAdded, this, [this](const TrackList& tracks) {
-        if(!p->m_library->hasActiveLibraryFilters()) {
+        if(!p->m_library->hasActiveLibraryRestrictions()) {
             p->handleLibraryTracksPatched(tracks);
         }
     });
     QObject::connect(p->m_library, &MusicLibrary::tracksScanned, this, [this] {
-        if(!p->m_library->hasActiveLibraryFilters()) {
+        if(!p->m_library->hasActiveLibraryRestrictions()) {
             p->scheduleAllRecomputes();
         }
     });
     QObject::connect(p->m_library, &MusicLibrary::tracksMetadataChanged, this, [this](const TrackList& tracks) {
-        if(!p->m_library->hasActiveLibraryFilters()) {
+        if(!p->m_library->hasActiveLibraryRestrictions()) {
             p->handleLibraryTracksPatched(tracks);
         }
     });
     QObject::connect(p->m_library, &MusicLibrary::tracksUpdated, this, [this](const TrackList& tracks) {
-        if(!p->m_library->hasActiveLibraryFilters()) {
+        if(!p->m_library->hasActiveLibraryRestrictions()) {
             p->handleLibraryTracksPatched(tracks);
         }
     });
     QObject::connect(p->m_library, &MusicLibrary::tracksDeleted, this, [this](const TrackList& tracks) {
-        if(!p->m_library->hasActiveLibraryFilters()) {
+        if(!p->m_library->hasActiveLibraryRestrictions()) {
             p->handleLibraryTracksPatched(tracks);
         }
     });
     QObject::connect(p->m_library, &MusicLibrary::tracksLoaded, this, [this] {
-        if(!p->m_library->hasActiveLibraryFilters()) {
+        if(!p->m_library->hasActiveLibraryRestrictions()) {
             p->scheduleAllRecomputes();
         }
     });
     QObject::connect(p->m_library, &MusicLibrary::tracksSorted, this, [this] {
-        if(!p->m_library->hasActiveLibraryFilters()) {
+        if(!p->m_library->hasActiveLibraryRestrictions()) {
             p->scheduleAllRecomputes();
         }
     });

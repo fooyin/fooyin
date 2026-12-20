@@ -24,6 +24,7 @@
 #include <QObject>
 
 #include <map>
+#include <set>
 
 namespace Fooyin {
 struct FYCORE_EXPORT LibraryInfo
@@ -50,4 +51,5 @@ public:
     QString connectionName{};
 };
 using LibraryInfoMap = std::map<int, LibraryInfo>;
+using LibraryIdList  = std::set<int>;
 } // namespace Fooyin

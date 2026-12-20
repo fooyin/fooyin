@@ -54,13 +54,28 @@ public:
 
     void refreshVisibleLibraryTracks()
     {
-        const uint64_t revision  = ++m_libraryFilterRevision;
+        const uint64_t revision = ++m_libraryFilterRevision;
+        if(!m_self->hasActiveLibraryRestrictions()) {
+            m_visibleLibraryTracks.clear();
+            Q_EMIT m_self->visibleLibraryTracksChanged();
+            return;
+        }
+
         const QString expression = combinedExpression(m_activeLibraryFilters);
 
         auto tracks{m_self->libraryTracks()};
-        auto libraries = m_self->libraryInfoForTracks(tracks);
+        auto libraries = expression.isEmpty() ? LibraryInfoMap{} : m_self->libraryInfoForTracks(tracks);
 
-        Utils::asyncExec([expression, tracks = std::move(tracks), libraries = std::move(libraries)] {
+        Utils::asyncExec([expression, selection = m_activeLibrarySelection, tracks = std::move(tracks),
+                          libraries = std::move(libraries)] mutable {
+            if(!selection.empty()) {
+                std::erase_if(tracks,
+                              [&selection](const Track& track) { return !selection.contains(track.libraryId()); });
+            }
+            if(expression.isEmpty()) {
+                return std::move(tracks);
+            }
+
             TrackQueryFilter filter;
             return filter.filter(expression, tracks, ScriptContext{.libraries = &libraries});
         }).then(m_self, [this, revision](TrackList visibleTracks) {
@@ -76,6 +91,7 @@ public:
     MusicLibrary* m_self;
     std::weak_ptr<LibrarySourceRegistry> m_sources;
     LibraryFilterList m_activeLibraryFilters;
+    LibraryIdList m_activeLibrarySelection;
     TrackList m_visibleLibraryTracks;
     uint64_t m_libraryFilterRevision{0};
 };
@@ -85,7 +101,7 @@ MusicLibrary::MusicLibrary(QObject* parent)
     , p{std::make_unique<MusicLibraryPrivate>(this)}
 {
     const auto refreshActiveFilter = [this] {
-        if(hasActiveLibraryFilters()) {
+        if(hasActiveLibraryRestrictions()) {
             p->refreshVisibleLibraryTracks();
         }
     };
@@ -117,7 +133,12 @@ LibraryInfoMap MusicLibrary::libraryInfoForTracks(const TrackList& tracks) const
 
 TrackList MusicLibrary::visibleLibraryTracks() const
 {
-    return hasActiveLibraryFilters() ? p->m_visibleLibraryTracks : libraryTracks();
+    return hasActiveLibraryRestrictions() ? p->m_visibleLibraryTracks : libraryTracks();
+}
+
+bool MusicLibrary::hasActiveLibraryRestrictions() const
+{
+    return hasActiveLibraryFilters() || hasActiveLibrarySelection();
 }
 
 bool MusicLibrary::hasActiveLibraryFilters() const
@@ -144,19 +165,41 @@ void MusicLibrary::setActiveLibraryFilters(LibraryFilterList filters)
     p->m_activeLibraryFilters = std::move(filters);
     Q_EMIT activeLibraryFiltersChanged();
 
-    if(hasActiveLibraryFilters()) {
-        p->refreshVisibleLibraryTracks();
-    }
-    else {
-        ++p->m_libraryFilterRevision;
-        p->m_visibleLibraryTracks.clear();
-        Q_EMIT visibleLibraryTracksChanged();
-    }
+    p->refreshVisibleLibraryTracks();
 }
 
 void MusicLibrary::clearActiveLibraryFilters()
 {
     setActiveLibraryFilters({});
+}
+
+bool MusicLibrary::hasActiveLibrarySelection() const
+{
+    return !p->m_activeLibrarySelection.empty();
+}
+
+LibraryIdList MusicLibrary::activeLibrarySelection() const
+{
+    return p->m_activeLibrarySelection;
+}
+
+void MusicLibrary::setActiveLibrarySelection(LibraryIdList libraryIds)
+{
+    std::erase_if(libraryIds, [this](const int id) { return !libraryInfo(id).has_value(); });
+
+    if(p->m_activeLibrarySelection == libraryIds) {
+        return;
+    }
+
+    p->m_activeLibrarySelection = std::move(libraryIds);
+    Q_EMIT activeLibrarySelectionChanged();
+
+    p->refreshVisibleLibraryTracks();
+}
+
+void MusicLibrary::clearActiveLibrarySelection()
+{
+    setActiveLibrarySelection({});
 }
 
 int MusicLibrary::ratingSteps(const Track& track) const

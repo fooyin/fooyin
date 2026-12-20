@@ -888,34 +888,34 @@ void LibraryTreeWidget::setupConnections()
                      });
 
     QObject::connect(m_library, &MusicLibrary::tracksLoaded, this, [this] {
-        if(!m_library->hasActiveLibraryFilters()) {
+        if(!m_library->hasActiveLibraryRestrictions()) {
             reset();
         }
     });
     QObject::connect(m_library, &MusicLibrary::tracksAdded, this, [this](const TrackList& tracks) {
-        if(!m_library->hasActiveLibraryFilters()) {
+        if(!m_library->hasActiveLibraryRestrictions()) {
             handleTracksAdded(tracks);
         }
     });
     QObject::connect(m_library, &MusicLibrary::tracksScanned, m_model,
                      [this](int /*id*/, const TrackList& tracks) { handleTracksAdded(tracks); });
     QObject::connect(m_library, &MusicLibrary::tracksMetadataChanged, this, [this](const TrackList& tracks) {
-        if(!m_library->hasActiveLibraryFilters()) {
+        if(!m_library->hasActiveLibraryRestrictions()) {
             handleTracksUpdated(tracks);
         }
     });
     QObject::connect(m_library, &MusicLibrary::tracksUpdated, this, [this](const TrackList& tracks) {
-        if(!m_library->hasActiveLibraryFilters()) {
+        if(!m_library->hasActiveLibraryRestrictions()) {
             m_model->refreshTracks(tracks);
         }
     });
     QObject::connect(m_library, &MusicLibrary::tracksDeleted, this, [this](const TrackList& tracks) {
-        if(!m_library->hasActiveLibraryFilters()) {
+        if(!m_library->hasActiveLibraryRestrictions()) {
             m_model->removeTracks(tracks);
         }
     });
     QObject::connect(m_library, &MusicLibrary::tracksSorted, this, [this] {
-        if(!m_library->hasActiveLibraryFilters()) {
+        if(!m_library->hasActiveLibraryRestrictions()) {
             reset();
         }
     });
@@ -1538,7 +1538,7 @@ void LibraryTreeWidget::handleMiddleClick(const QModelIndex& index) const
 
 void LibraryTreeWidget::handleTracksAdded(const TrackList& tracks)
 {
-    if(tracks.empty() || m_library->hasActiveLibraryFilters()) {
+    if(tracks.empty() || m_library->hasActiveLibraryRestrictions()) {
         return;
     }
 
@@ -1562,7 +1562,7 @@ void LibraryTreeWidget::handleTracksAdded(const TrackList& tracks)
 
 void LibraryTreeWidget::handleTracksUpdated(const TrackList& tracks)
 {
-    if(tracks.empty() || m_library->hasActiveLibraryFilters()) {
+    if(tracks.empty() || m_library->hasActiveLibraryRestrictions()) {
         return;
     }
 

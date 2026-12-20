@@ -1067,6 +1067,11 @@ QCoro::Task<> UnifiedMusicLibraryPrivate::commitRemoveLibrary(LibraryInfo librar
 
     setTracks(std::move(remainingTracks));
 
+    auto selection = m_self->activeLibrarySelection();
+    if(selection.erase(library.id) > 0) {
+        m_self->setActiveLibrarySelection(std::move(selection));
+    }
+
     if(!removedTracks.empty()) {
         Q_EMIT m_self->tracksDeleted(removedTracks);
     }

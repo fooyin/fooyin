@@ -292,6 +292,8 @@ set(SOURCES
     filters/libraryfilterswitcher.h
     filters/libraryfiltertabs.cpp
     filters/libraryfiltertabs.h
+    filters/libraryswitcher.cpp
+    filters/libraryswitcher.h
     filters/tracklistwidget.cpp
     filters/tracklistwidget.h
     fywidget.cpp

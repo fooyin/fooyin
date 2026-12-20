@@ -46,6 +46,7 @@
 #include "filters/filterwidget.h"
 #include "filters/libraryfilterswitcher.h"
 #include "filters/libraryfiltertabs.h"
+#include "filters/libraryswitcher.h"
 #include "filters/tracklistwidget.h"
 #include "gui/plugins/guiplugincontext.h"
 #include "guiapplication.h"
@@ -516,6 +517,13 @@ void Widgets::registerWidgets()
         tr("Saved Filter Selector"), {.supportsToolbar = true});
     provider->setAppearanceComponents(u"SavedFilterSelector"_s, Component::ComboBox);
     provider->setSubMenus(u"SavedFilterSelector"_s, {tr("Filters")});
+
+    provider->registerWidget(
+        u"LibrarySwitcher"_s,
+        [this]() { return new Filters::LibrarySwitcher(m_core->libraryManager(), m_core->library(), m_settings); },
+        tr("Library Switcher"), {.supportsToolbar = true});
+    provider->setAppearanceComponents(u"LibrarySwitcher"_s, Component::ComboBox);
+    provider->setSubMenus(u"LibrarySwitcher"_s, {tr("Filters")});
 }
 
 void Widgets::registerPages()

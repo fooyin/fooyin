@@ -192,8 +192,10 @@ public:
     [[nodiscard]] virtual TrackList libraryTracks() const = 0;
     //! Capture information for the libraries referenced by @p tracks.
     [[nodiscard]] LibraryInfoMap libraryInfoForTracks(const TrackList& tracks) const;
-    /** Returns library tracks constrained by the active global library filter. */
+    /** Returns library tracks matching the active library selection and global filters. */
     [[nodiscard]] TrackList visibleLibraryTracks() const;
+    /** Returns @c true if a library selection or global filter restricts the visible tracks. */
+    [[nodiscard]] bool hasActiveLibraryRestrictions() const;
     /** Returns @c true if one or more global library filters are active. */
     [[nodiscard]] bool hasActiveLibraryFilters() const;
     /** Returns the active global library filters, which are combined using AND. */
@@ -202,6 +204,14 @@ public:
     void setActiveLibraryFilters(LibraryFilterList filters);
     /** Clears all active global library filters. */
     void clearActiveLibraryFilters();
+    /** Returns @c true if an explicit library ID selection is active. */
+    [[nodiscard]] bool hasActiveLibrarySelection() const;
+    /** Returns the explicitly selected library IDs. */
+    [[nodiscard]] LibraryIdList activeLibrarySelection() const;
+    /** Sets the library IDs to display. */
+    void setActiveLibrarySelection(LibraryIdList libraryIds);
+    /** Clears the explicit library ID selection. */
+    void clearActiveLibrarySelection();
     /** Returns the track with an id of @p id, or an invalid track if not found.  */
     [[nodiscard]] virtual Track trackForId(int id) const = 0;
     /** Returns a TrackList containing each track (if) found with an id from @p ids  */
@@ -277,6 +287,7 @@ Q_SIGNALS:
     void tracksSorted(const Fooyin::TrackList& tracks);
 
     void activeLibraryFiltersChanged();
+    void activeLibrarySelectionChanged();
     void visibleLibraryTracksChanged();
 
     /** Emitted before scanFinished() when a scan fails; previously committed batches remain applied. */
