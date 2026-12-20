@@ -19,6 +19,7 @@
 
 #include "searchdialog.h"
 
+#include "internalguisettings.h"
 #include "playlist/playlistcontroller.h"
 #include "playlist/playlistitem.h"
 #include "playlist/playlistuicontroller.h"
@@ -45,6 +46,8 @@
 #include <QMenu>
 #include <QPushButton>
 #include <QVBoxLayout>
+
+#include <algorithm>
 
 using namespace std::chrono_literals;
 using namespace Qt::StringLiterals;
@@ -74,6 +77,55 @@ SearchDialog::SearchDialog(ActionManager* actionManager, PlaylistInteractor* pla
     updateTitle();
 }
 
+void SearchDialog::done(int value)
+{
+    rememberSearch();
+    saveState();
+    QDialog::done(value);
+}
+
+QSize SearchDialog::sizeHint() const
+{
+    return {800, 480};
+}
+
+void SearchDialog::setSearch(const QString& search)
+{
+    m_searchBar->setText(search);
+    this->search();
+}
+
+bool SearchDialog::eventFilter(QObject* watched, QEvent* event)
+{
+    if(event->type() == QEvent::KeyPress && watched == m_view->view()) {
+        const auto* keyEvent = static_cast<QKeyEvent*>(event);
+        if(keyEvent->key() == Qt::Key_Return || keyEvent->key() == Qt::Key_Enter) {
+            rememberSearch();
+        }
+    }
+    if(watched == m_searchBar && event->type() == QEvent::KeyPress) {
+        const auto* keyEvent = static_cast<QKeyEvent*>(event);
+        if(keyEvent->key() == Qt::Key_Down && keyEvent->modifiers() == Qt::AltModifier) {
+            showHistoryMenu();
+            return true;
+        }
+        if(keyEvent->key() == Qt::Key_Down) {
+            navigateResults(1);
+            return true;
+        }
+        if(keyEvent->key() == Qt::Key_Up) {
+            navigateResults(-1);
+            return true;
+        }
+        if(keyEvent->key() == Qt::Key_Return || keyEvent->key() == Qt::Key_Enter) {
+            playCurrentResult();
+            return true;
+        }
+    }
+
+    return QDialog::eventFilter(watched, event);
+}
+
 SearchDialog::SearchDialog(ActionManager* actionManager, PlaylistInteractor* playlistInteractor,
                            CoverProvider* coverProvider, Application* core, GuiStyleProvider* styleProvider,
                            TrackSelectionController* selectionController, Target target, const TrackList& tracks,
@@ -94,6 +146,7 @@ SearchDialog::SearchDialog(ActionManager* actionManager, PlaylistInteractor* pla
                                                                 coverProvider, core, styleProvider, this)}
     , m_autoSelect{m_settings->fileValue(AutoSelect, false).toBool()}
     , m_showAll{m_target == Target::Tracks || m_settings->fileValue(ShowAll, false).toBool()}
+    , m_historyRecorded{false}
 {
     auto* layout = new QVBoxLayout(this);
     layout->setContentsMargins({});
@@ -101,11 +154,21 @@ SearchDialog::SearchDialog(ActionManager* actionManager, PlaylistInteractor* pla
     layout->addWidget(m_searchBar);
     layout->addWidget(m_view);
 
+    m_view->view()->installEventFilter(this);
+
     auto* searchMenu = new QAction(tr("Options"), this);
     Gui::setThemeIcon(searchMenu, Constants::Icons::Options);
     QObject::connect(searchMenu, &QAction::triggered, this, &SearchDialog::showOptionsMenu);
     m_searchBar->addAction(searchMenu, QLineEdit::TrailingPosition);
     m_searchBar->installEventFilter(this);
+    m_searchBar->setToolTip(tr("Press Alt+Down to show recent searches."));
+
+    QObject::connect(m_view->view(), &QAbstractItemView::doubleClicked, this, [this](const QModelIndex& index) {
+        if(index.data(PlaylistItem::Role::Type).toInt() == PlaylistItem::Track) {
+            rememberSearch();
+        }
+    });
+    QObject::connect(m_searchBar, &QLineEdit::textChanged, this, [this] { m_historyRecorded = false; });
 
     QObject::connect(m_view->view()->selectionModel(), &QItemSelectionModel::selectionChanged, this,
                      &SearchDialog::selectInPlaylist);
@@ -130,45 +193,6 @@ SearchDialog::SearchDialog(ActionManager* actionManager, PlaylistInteractor* pla
     if(m_showAll) {
         search();
     }
-}
-
-void SearchDialog::done(int value)
-{
-    saveState();
-    QDialog::done(value);
-}
-
-QSize SearchDialog::sizeHint() const
-{
-    return {800, 480};
-}
-
-void SearchDialog::setSearch(const QString& search)
-{
-    m_searchBar->setText(search);
-    this->search();
-}
-
-bool SearchDialog::eventFilter(QObject* watched, QEvent* event)
-{
-    if(watched == m_searchBar && event->type() == QEvent::KeyPress) {
-        auto* keyEvent = static_cast<QKeyEvent*>(event);
-
-        if(keyEvent->key() == Qt::Key_Down) {
-            navigateResults(1);
-            return true;
-        }
-        if(keyEvent->key() == Qt::Key_Up) {
-            navigateResults(-1);
-            return true;
-        }
-        if(keyEvent->key() == Qt::Key_Return || keyEvent->key() == Qt::Key_Enter) {
-            playCurrentResult();
-            return true;
-        }
-    }
-
-    return QDialog::eventFilter(watched, event);
 }
 
 void SearchDialog::navigateResults(int delta)
@@ -213,6 +237,7 @@ void SearchDialog::navigateResults(int delta)
 
 void SearchDialog::playCurrentResult()
 {
+    rememberSearch();
     if(m_view->view()->selectionModel()->selectedRows().empty()) {
         navigateResults(0);
     }
@@ -271,6 +296,18 @@ void SearchDialog::showOptionsMenu()
         menu->addAction(showAll);
     }
 
+    menu->addSeparator();
+    populateHistoryMenu(menu->addMenu(tr("Recent searches")));
+
+    auto* rememberHistory = menu->addAction(tr("Remember search history"));
+    rememberHistory->setCheckable(true);
+    rememberHistory->setChecked(m_settings->value<Settings::Gui::Internal::RememberSearchHistory>());
+    QObject::connect(rememberHistory, &QAction::triggered, this, [this](bool checked) {
+        m_settings->set<Settings::Gui::Internal::RememberSearchHistory>(checked);
+    });
+
+    menu->addSeparator();
+
     auto* searching = new QAction(tr("Help"), menu);
     QObject::connect(searching, &QAction::triggered, this,
                      [] { QDesktopServices::openUrl(QString::fromLatin1(Constants::Urls::Searching)); });
@@ -283,6 +320,70 @@ void SearchDialog::showOptionsMenu()
     const QPoint pos{rect.right() - 5, rect.center().y()};
 
     menu->popup(m_searchBar->mapToGlobal(pos));
+}
+
+void SearchDialog::showHistoryMenu()
+{
+    auto* menu = new QMenu(tr("Recent searches"), this);
+    menu->setAttribute(Qt::WA_DeleteOnClose);
+    populateHistoryMenu(menu);
+    menu->popup(m_searchBar->mapToGlobal(m_searchBar->rect().bottomLeft()));
+}
+
+void SearchDialog::populateHistoryMenu(QMenu* menu)
+{
+    const auto history = FyStateSettings{}.value(Settings::Gui::Internal::SearchHistory).toStringList();
+    if(history.isEmpty()) {
+        menu->addAction(tr("No recent searches"))->setEnabled(false);
+    }
+
+    for(const auto& query : history) {
+        QString label = m_searchBar->fontMetrics().elidedText(query.simplified(), Qt::ElideRight, 400);
+        label.replace(u'&', "&&"_L1);
+
+        const auto* action = menu->addAction(label);
+        QObject::connect(action, &QAction::triggered, this, [this, query] {
+            setSearch(query);
+            m_searchBar->setFocus(Qt::OtherFocusReason);
+        });
+    }
+
+    menu->addSeparator();
+
+    auto* remove = menu->addAction(tr("Remove current search from history"));
+    remove->setEnabled(history.contains(m_searchBar->text()));
+    QObject::connect(remove, &QAction::triggered, this, [this] {
+        FyStateSettings stateSettings;
+        auto entries = stateSettings.value(Settings::Gui::Internal::SearchHistory).toStringList();
+        entries.removeAll(m_searchBar->text());
+        stateSettings.setValue(Settings::Gui::Internal::SearchHistory, entries);
+        m_historyRecorded = true;
+    });
+
+    auto* clear = menu->addAction(tr("Clear history"));
+    clear->setEnabled(!history.isEmpty());
+    QObject::connect(clear, &QAction::triggered, this, [this] {
+        FyStateSettings{}.remove(Settings::Gui::Internal::SearchHistory);
+        m_historyRecorded = true;
+    });
+}
+
+void SearchDialog::rememberSearch()
+{
+    const QString query = m_searchBar->text();
+    if(m_historyRecorded || query.trimmed().isEmpty()
+       || !m_settings->value<Settings::Gui::Internal::RememberSearchHistory>()) {
+        return;
+    }
+
+    FyStateSettings stateSettings;
+    auto history = stateSettings.value(Settings::Gui::Internal::SearchHistory).toStringList();
+    history.removeAll(query);
+    history.prepend(query);
+    const int limit = std::clamp(m_settings->value<Settings::Gui::Internal::SearchHistoryLimit>(), 1,
+                                 Settings::Gui::Internal::MaxSearchHistoryLimit);
+    stateSettings.setValue(Settings::Gui::Internal::SearchHistory, history.mid(0, limit));
+    m_historyRecorded = true;
 }
 
 void SearchDialog::selectInPlaylist()

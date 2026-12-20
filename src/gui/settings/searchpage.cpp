@@ -19,6 +19,8 @@
 
 #include "searchpage.h"
 
+#include "internalguisettings.h"
+
 #include <core/coresettings.h>
 #include <core/scripting/trackqueryfilter.h>
 #include <gui/guiconstants.h>
@@ -35,6 +37,7 @@
 #include <QGroupBox>
 #include <QLabel>
 #include <QLineEdit>
+#include <QSpinBox>
 #include <QStyle>
 
 using namespace Qt::StringLiterals;
@@ -52,12 +55,15 @@ public:
     void reset() override;
 
 private:
+    void trimHistory(int limit);
     void loadColours();
 
     SettingsManager* m_settings;
 
     QCheckBox* m_clearOnSuccess;
     SliderEditor* m_autosearchDelay;
+    QCheckBox* m_rememberHistory;
+    QSpinBox* m_historyLimit;
     QLineEdit* m_playlistName;
     QCheckBox* m_appendSearchString;
     QCheckBox* m_focusOnSuccess;
@@ -73,6 +79,8 @@ SearchPageWidget::SearchPageWidget(SettingsManager* settings)
     : m_settings{settings}
     , m_clearOnSuccess{new QCheckBox(tr("Clear search string when successful"), this)}
     , m_autosearchDelay{new SliderEditor(tr("Autosearch delay"), this)}
+    , m_rememberHistory{new QCheckBox(tr("Remember search history"), this)}
+    , m_historyLimit{new QSpinBox(this)}
     , m_playlistName{new QLineEdit(this)}
     , m_appendSearchString{new QCheckBox(tr("Append search string to the playlist name"), this)}
     , m_focusOnSuccess{new QCheckBox(tr("Switch focus to playlist on successful search"), this)}
@@ -113,10 +121,25 @@ SearchPageWidget::SearchPageWidget(SettingsManager* settings)
     searchGroupLayout->addWidget(m_closeOnSuccess, row++, 0, 1, 2);
     searchGroupLayout->addWidget(new HintLabel(tr("Only applies when autosearch is disabled."), this), row++, 0, 1, 2);
     searchGroupLayout->addWidget(m_autosearchDelay, row++, 0, 1, 2);
-    ColourButton::alignLabels({m_failBgColour, m_failFgColour});
-    searchGroupLayout->addWidget(m_failBgColour, row++, 0, 1, 2);
-    searchGroupLayout->addWidget(m_failFgColour, row++, 0, 1, 2);
+    searchGroupLayout->addWidget(m_failBgColour, row, 0);
+    searchGroupLayout->addWidget(m_failFgColour, row++, 1);
+    searchGroupLayout->setColumnStretch(0, 1);
     searchGroupLayout->setColumnStretch(1, 1);
+
+    auto* limitLabel = new QLabel(tr("Maximum number of searches") + ":"_L1, this);
+    m_historyLimit->setRange(1, Settings::Gui::Internal::MaxSearchHistoryLimit);
+
+    auto* historyGroup  = new QGroupBox(tr("Search History"), this);
+    auto* historyLayout = new QGridLayout(historyGroup);
+
+    row = 0;
+    historyLayout->addWidget(m_rememberHistory, row++, 0, 1, 3);
+    historyLayout->addWidget(limitLabel, row, 0);
+    historyLayout->addWidget(m_historyLimit, row++, 1);
+    historyLayout->setColumnStretch(2, 1);
+
+    QObject::connect(m_rememberHistory, &QCheckBox::toggled, limitLabel, &QWidget::setEnabled);
+    QObject::connect(m_rememberHistory, &QCheckBox::toggled, m_historyLimit, &QWidget::setEnabled);
 
     auto* resultsGroup       = new QGroupBox(tr("Results Playlist"), this);
     auto* resultsGroupLayout = new QGridLayout(resultsGroup);
@@ -132,6 +155,7 @@ SearchPageWidget::SearchPageWidget(SettingsManager* settings)
     row = 0;
     layout->addWidget(matchingGroup, row++, 0);
     layout->addWidget(searchGroup, row++, 0);
+    layout->addWidget(historyGroup, row++, 0);
     layout->addWidget(resultsGroup, row++, 0);
     layout->setRowStretch(layout->rowCount(), 1);
 }
@@ -141,6 +165,8 @@ void SearchPageWidget::load()
     m_clearOnSuccess->setChecked(m_settings->value<Settings::Gui::SearchSuccessClear>());
     m_closeOnSuccess->setChecked(m_settings->value<Settings::Gui::SearchSuccessClose>());
     m_autosearchDelay->setValue(m_settings->value<Settings::Gui::SearchAutoDelay>());
+    m_rememberHistory->setChecked(m_settings->value<Settings::Gui::Internal::RememberSearchHistory>());
+    m_historyLimit->setValue(m_settings->value<Settings::Gui::Internal::SearchHistoryLimit>());
     m_searchMode->setCurrentIndex(m_searchMode->findData(
         m_settings->fileValue(Settings::Core::SearchModeKey, TrackQueryFilter::DefaultSearchMode).toInt()));
     m_searchScript->setScript(
@@ -160,6 +186,9 @@ void SearchPageWidget::apply()
     m_settings->set<Settings::Gui::SearchSuccessClear>(m_clearOnSuccess->isChecked());
     m_settings->set<Settings::Gui::SearchSuccessClose>(m_closeOnSuccess->isChecked());
     m_settings->set<Settings::Gui::SearchAutoDelay>(m_autosearchDelay->value());
+    m_settings->set<Settings::Gui::Internal::RememberSearchHistory>(m_rememberHistory->isChecked());
+    m_settings->set<Settings::Gui::Internal::SearchHistoryLimit>(m_historyLimit->value());
+    trimHistory(m_historyLimit->value());
     m_settings->fileSet(Settings::Core::SearchModeKey, m_searchMode->currentData().toInt());
     m_settings->fileSet(Settings::Core::SearchScriptKey, m_searchScript->text());
     m_settings->set<Settings::Gui::SearchPlaylistName>(m_playlistName->text());
@@ -187,6 +216,9 @@ void SearchPageWidget::reset()
     m_settings->reset<Settings::Gui::SearchSuccessClear>();
     m_settings->reset<Settings::Gui::SearchSuccessClose>();
     m_settings->reset<Settings::Gui::SearchAutoDelay>();
+    m_settings->reset<Settings::Gui::Internal::RememberSearchHistory>();
+    m_settings->reset<Settings::Gui::Internal::SearchHistoryLimit>();
+    trimHistory(m_settings->value<Settings::Gui::Internal::SearchHistoryLimit>());
     m_settings->fileRemove(Settings::Core::SearchModeKey);
     m_settings->fileRemove(Settings::Core::SearchScriptKey);
     m_settings->reset<Settings::Gui::SearchPlaylistName>();
@@ -195,6 +227,15 @@ void SearchPageWidget::reset()
 
     m_settings->reset<Settings::Gui::SearchErrorBg>();
     m_settings->reset<Settings::Gui::SearchErrorFg>();
+}
+
+void SearchPageWidget::trimHistory(int limit)
+{
+    FyStateSettings stateSettings;
+    const auto history = stateSettings.value(Settings::Gui::Internal::SearchHistory).toStringList();
+    if(history.size() > limit) {
+        stateSettings.setValue(Settings::Gui::Internal::SearchHistory, history.mid(0, limit));
+    }
 }
 
 void SearchPageWidget::loadColours()

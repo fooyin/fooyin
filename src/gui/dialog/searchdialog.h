@@ -26,6 +26,7 @@
 
 class QLineEdit;
 class QItemSelection;
+class QMenu;
 class QString;
 
 namespace Fooyin {
@@ -76,6 +77,9 @@ private:
     void search();
     void updateTitle();
     void showOptionsMenu();
+    void showHistoryMenu();
+    void populateHistoryMenu(QMenu* menu);
+    void rememberSearch();
     void selectInPlaylist();
 
     void saveState();
@@ -90,5 +94,6 @@ private:
     PlaylistWidget* m_view;
     bool m_autoSelect;
     bool m_showAll;
+    bool m_historyRecorded;
 };
 } // namespace Fooyin

@@ -182,9 +182,12 @@ using ArtworkSaveMethods = QMap<Track::Cover, ArtworkSaveOptions>;
 namespace Settings::Gui::Internal {
 Q_NAMESPACE_EXPORT(FYGUI_EXPORT)
 
+constexpr int MaxSearchHistoryLimit = 100;
+
 constexpr auto PlaylistCurrentPreset = "PlaylistWidget/CurrentPreset";
 constexpr auto LastFilePath          = "Interface/LastFilePath";
 constexpr auto LastScanFolder        = "Library/LastScanFolder";
+constexpr auto SearchHistory         = "Searching/History";
 constexpr auto LastPlaylistPath      = "Playlist/LastPlaylistPath";
 constexpr auto ConfirmMetadataWipe   = "MetadataLookup/ConfirmWipeWritableTags";
 constexpr auto ShowLayoutEditingHint = "Interface/ShowLayoutEditingHint";
@@ -272,6 +275,8 @@ enum GuiInternalSettings : uint32_t
     OpenFilesDestination                     = 62 | Type::Int,
     OpenFilesReplaceQueue                    = 63 | Type::Bool,
     OpenFilesPlayQueue                       = 64 | Type::Bool,
+    RememberSearchHistory                    = 65 | Type::Bool,
+    SearchHistoryLimit                       = 66 | Type::Int,
 };
 Q_ENUM_NS(GuiInternalSettings)
 } // namespace Settings::Gui::Internal
