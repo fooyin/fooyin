@@ -29,7 +29,16 @@ namespace Fooyin {
 class FYUTILS_EXPORT DbTransaction
 {
 public:
+    enum class Mode : uint8_t
+    {
+        //!< Use a savepoint, allowing nested scopes.
+        Deferred = 0,
+        //!< Reserve SQLite write access. Only valid for the outermost scope.
+        Immediate,
+    };
+
     explicit DbTransaction(const QSqlDatabase& database);
+    DbTransaction(const QSqlDatabase& database, Mode mode);
     ~DbTransaction();
 
     DbTransaction(DbTransaction&& other) noexcept;

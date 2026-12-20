@@ -129,7 +129,7 @@ std::expected<void, QString> TrackDatabase::writeScanBatch(TrackList& tracksToSt
         return {};
     }
 
-    DbTransaction transaction{db()};
+    DbTransaction transaction{db(), DbTransaction::Mode::Immediate};
     if(!transaction) {
         return std::unexpected{tr("Could not start the scan database transaction.")};
     }

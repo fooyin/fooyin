@@ -315,7 +315,7 @@ struct LibraryState
             return {};
         }
 
-        DbTransaction transaction{provider.db()};
+        DbTransaction transaction{provider.db(), DbTransaction::Mode::Immediate};
         if(!transaction) {
             return {};
         }
