@@ -877,7 +877,9 @@ void FyTabBarPrivate::setupMovableTab()
 
     QStyleOptionTab tab;
     m_self->initStyleOption(&tab, m_pressedIndex);
+#if QT_VERSION >= QT_VERSION_CHECK(6, 6, 0)
     tab.position = QStyleOptionTab::Moving;
+#endif
     if(verticalTabs(m_shape)) {
         tab.rect.moveTopLeft(QPoint{0, tabOverlap});
     }
@@ -1818,7 +1820,9 @@ void FyTabBar::paintEvent(QPaintEvent* /*event*/)
         const auto offset = p->at(index)->dragOffset;
         if(!offset.isNull()) {
             opt.rect.translate(offset);
+#if QT_VERSION >= QT_VERSION_CHECK(6, 6, 0)
             opt.position = QStyleOptionTab::Moving;
+#endif
         }
         if(!(opt.state & QStyle::State_Enabled)) {
             opt.palette.setCurrentColorGroup(QPalette::Disabled);
