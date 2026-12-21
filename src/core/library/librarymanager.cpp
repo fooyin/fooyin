@@ -30,7 +30,6 @@
 #include <utils/database/dbtransaction.h>
 #include <utils/fileutils.h>
 #include <utils/helpers.h>
-#include <utils/id.h>
 #include <utils/scopeguard.h>
 
 #include <QCoreApplication>
@@ -38,6 +37,7 @@
 #include <QPointer>
 #include <QPromise>
 #include <QThread>
+#include <QUuid>
 
 #include <deque>
 #include <functional>
@@ -256,7 +256,8 @@ struct LibraryState
                 source.library = libraries.at(selection.libraryId);
             }
             else {
-                source.uuid         = UId::create().toString(QUuid::WithoutBraces);
+                source.uuid
+                    = QUuid::createUuidV5(QUuid{info.uuid}, selection.remoteId.toUtf8()).toString(QUuid::WithoutBraces);
                 source.library.path = librarySourceUrl(info.providerId, source.uuid).toString(QUrl::FullyEncoded);
             }
             source.connection    = info;

@@ -1521,6 +1521,45 @@ TEST_F(UnifiedMusicLibraryTest, SourceConnectionKeepsSelectedLibrariesIndependen
     EXPECT_TRUE(registry->connections(provider).empty());
 }
 
+TEST_F(UnifiedMusicLibraryTest, ReaddingRemoteLibraryOnSameConnectionRestoresPlaylistTracks)
+{
+    auto& ctx           = context();
+    auto& manager       = ctx.libraryManager;
+    const auto registry = manager.sourceRegistry();
+    const auto provider = u"restoretest"_s;
+    ASSERT_TRUE(registry->registerProvider(&manager, {provider, u"Test"_s},
+                                           [](const auto&, const auto&) { return std::make_shared<TestCatalogue>(); }));
+
+    QSignalSpy finished{&ctx.library, &MusicLibrary::scanFinished};
+    const auto added = registry->saveSources({{}, provider, u"Home"_s, {}}, {{u"Music"_s, u"1"_s, {}}}, {});
+    ASSERT_TRUE(waitForCondition([&] { return added.isFinished() && finished.size() == 1; }));
+    ASSERT_EQ(added.result().size(), 1);
+    ASSERT_EQ(ctx.library.libraryTracks().size(), 1);
+    const auto original = ctx.library.libraryTracks().front();
+    auto* playlist      = ctx.playlistHandler.createPlaylist(u"Favourites"_s, {original});
+    ASSERT_NE(playlist, nullptr);
+    ctx.playlistHandler.savePlaylists();
+
+    const auto removed = manager.removeLibrary(added.result().front(), false);
+    ASSERT_TRUE(waitForCondition([&] { return removed.isFinished(); }));
+    ASSERT_TRUE(removed.result());
+    ASSERT_TRUE(waitForCondition([&] { return ctx.library.libraryTracks().empty(); }));
+    ASSERT_EQ(ctx.library.tracks().size(), 1);
+    EXPECT_FALSE(registry->item(original));
+
+    manager.reset();
+    const auto connections = registry->connections(provider);
+    ASSERT_EQ(connections.size(), 1);
+    const auto restored = registry->saveSources(connections.front(), {{u"Renamed"_s, u"1"_s, {}}}, {});
+    ASSERT_TRUE(waitForCondition([&] { return restored.isFinished() && finished.size() == 2; }));
+    ASSERT_EQ(restored.result().size(), 1);
+    ASSERT_EQ(playlist->trackCount(), 1);
+    EXPECT_EQ(playlist->tracks().front().id(), original.id());
+    EXPECT_TRUE(registry->item(original));
+    EXPECT_EQ(ctx.library.trackForId(original.id()).libraryId(), restored.result().front());
+    EXPECT_EQ(ctx.library.tracks().size(), 1);
+}
+
 TEST_F(UnifiedMusicLibraryTest, SourceItemLookupRequiresAnActiveMatchingLibraryAndItemId)
 {
     auto& ctx           = context();

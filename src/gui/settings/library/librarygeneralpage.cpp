@@ -472,6 +472,11 @@ void LibraryGeneralPageWidget::confirmConnectionRemoval()
     auto* question = new QMessageBox{QMessageBox::Question, title, message, QMessageBox::Yes | QMessageBox::No, this};
     question->setAttribute(Qt::WA_DeleteOnClose);
     question->setTextFormat(Qt::PlainText);
+    question->setInformativeText(
+        single ? tr("Removing this connection will leave tracks from the associated library in local fooyin "
+                    "playlists, but they will no longer be playable, even if the library is added again.")
+               : tr("Removing these connections will leave tracks from the associated libraries in local fooyin "
+                    "playlists, but they will no longer be playable, even if the libraries are added again."));
     question->setDefaultButton(QMessageBox::No);
 
     QObject::connect(question, &QDialog::finished, this, [this, connections = std::move(connections)](int result) {
