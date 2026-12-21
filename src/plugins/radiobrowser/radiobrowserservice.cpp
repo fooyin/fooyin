@@ -51,9 +51,7 @@ constexpr auto ApiTransferTimeoutMs = 10'000;
 
 constexpr std::array FallbackApiBases{
     "https://de1.api.radio-browser.info",
-    "https://de2.api.radio-browser.info",
-    "https://nl1.api.radio-browser.info",
-    "https://at1.api.radio-browser.info",
+    "https://fi1.api.radio-browser.info",
 };
 
 namespace Fooyin::RadioBrowser {
