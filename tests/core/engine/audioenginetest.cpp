@@ -26,6 +26,9 @@
 
 #include <core/coresettings.h>
 #include <core/engine/audioloader.h>
+#include <core/network/remotetrackregistry.h>
+#include <core/playlist/playlist.h>
+#include <utils/scopeguard.h>
 #include <utils/settings/settingsmanager.h>
 
 #include <QCoreApplication>
@@ -2621,6 +2624,106 @@ FOOYIN_AUDIOENGINE_SENSITIVE_TEST(AudioEngineTest, FiniteRepeatOccurrenceUsesPre
     EXPECT_EQ(harness.outputStats->uninitCalls.load(), outputUninitBefore);
     EXPECT_EQ(harness.decoderStats->initCalls.load(), decoderInitBefore);
     EXPECT_EQ(harness.engine.playbackState(), Engine::PlaybackState::Playing);
+}
+
+FOOYIN_AUDIOENGINE_SENSITIVE_TEST(AudioEngineTest, RepeatTrackDuringCrossfadeStartsRemoteRepeat)
+{
+    ASSERT_TRUE(RemoteTrackRegistry::instance().registerLibraryScheme(u"testmusic"_s));
+    const auto cleanup = scopeGuard([] { RemoteTrackRegistry::instance().shutdown(); });
+
+    for(const auto policy : {Engine::CrossfadeSwitchPolicy::OverlapMidpoint, Engine::CrossfadeSwitchPolicy::Boundary}) {
+        SCOPED_TRACE(policy == Engine::CrossfadeSwitchPolicy::OverlapMidpoint ? "overlap midpoint" : "boundary");
+
+        EngineHarness harness{false};
+        Engine::CrossfadingValues values;
+        values.autoChange.in  = 400;
+        values.autoChange.out = 400;
+        AudioEngineTestAccessor::setCrossfadeConfig(harness.engine, true, values, policy);
+        harness.decoderStats->sourceEndMs.store(2000, std::memory_order_relaxed);
+        harness.outputStats->setOutputState(0, 0, 0);
+
+        const auto currentItem = makePlaybackItem(makeRemoteTrack(u"testmusic://library/current.fyt"_s, 2000), 1);
+        const auto nextItem    = makePlaybackItem(makeRemoteTrack(u"testmusic://library/next.fyt"_s, 2000), 2);
+        const auto repeatItem  = makePlaybackItem(currentItem.track, 3);
+        harness.engine.loadTrack(currentItem, false);
+        ASSERT_TRUE(pumpUntil([&harness] { return harness.engine.trackStatus() == Engine::TrackStatus::Loaded; }));
+        harness.engine.play();
+        ASSERT_TRUE(pumpUntil([&harness] { return harness.engine.playbackState() == Engine::PlaybackState::Playing; }));
+
+        harness.engine.setUpcomingTrackCandidate(nextItem);
+        ASSERT_TRUE(pumpUntil([&harness] { return AudioEngineTestAccessor::preparedNextHasStream(harness.engine); }));
+
+        // Hold the output at the start of the overlap, before either switch point
+        harness.engine.seek(1600);
+        const uint64_t generation = AudioEngineTestAccessor::trackGeneration(harness.engine);
+        AudioEngineTestAccessor::setAutoAdvanceState(harness.engine, generation,
+                                                     AudioEngine::AutoTransitionMode::Crossfade, true, false, false);
+        ASSERT_TRUE(harness.engine.armPreparedCrossfadeTransition(nextItem, generation));
+        ASSERT_TRUE(AudioEngineTestAccessor::hasOrphanStream(harness.engine));
+        ASSERT_EQ(AudioEngineTestAccessor::currentTrackItemId(harness.engine), currentItem.itemId);
+
+        // The controller queues the remote repeat before the engine receives the play mode change
+        harness.engine.setUpcomingTrackCandidate(repeatItem);
+        harness.settings.set<Settings::Core::PlayMode>(static_cast<int>(Playlist::RepeatTrack));
+        harness.outputStats->setOutputState(256, 0, 0);
+
+        EXPECT_TRUE(pumpUntil([&] {
+            const auto stream = AudioEngineTestAccessor::activeStream(harness.engine);
+            return AudioEngineTestAccessor::currentTrackItemId(harness.engine) == repeatItem.itemId && stream
+                && stream->positionMs() > 0;
+        })) << "Expected playback of the repeated item, current item is "
+            << AudioEngineTestAccessor::currentTrackItemId(harness.engine);
+        EXPECT_EQ(harness.engine.playbackState(), Engine::PlaybackState::Playing);
+    }
+}
+
+FOOYIN_AUDIOENGINE_SENSITIVE_TEST(AudioEngineTest, RepeatTrackAfterGaplessDecoderAdoptionReplacesUpcomingTrack)
+{
+    for(const bool candidateFirst : {true, false}) {
+        SCOPED_TRACE(candidateFirst ? "candidate first" : "play mode first");
+
+        EngineHarness harness{false};
+        AudioEngineTestAccessor::setGaplessEnabled(harness.engine, true);
+        AudioEngineTestAccessor::setPlaybackBufferLengthMs(harness.engine, 1000);
+        harness.decoderStats->sourceEndMs.store(2000, std::memory_order_relaxed);
+        harness.outputStats->setOutputState(56, 200, 200);
+
+        const auto currentItem = makePlaybackItem(harness.createTrack(u"current.fyt"_s, 0, 2000), 1);
+        const auto nextItem    = makePlaybackItem(harness.createTrack(u"next.fyt"_s, 0, 2000), 2);
+        const auto repeatItem  = makePlaybackItem(currentItem.track, 3);
+        harness.engine.loadTrack(currentItem, false);
+        ASSERT_TRUE(pumpUntil([&harness] { return harness.engine.trackStatus() == Engine::TrackStatus::Loaded; }));
+        harness.engine.setUpcomingTrackCandidate(nextItem);
+        harness.engine.play();
+        ASSERT_TRUE(pumpUntil([&harness] { return harness.engine.playbackState() == Engine::PlaybackState::Playing; }));
+
+        // The next decoder has taken over, but its audio hasn't yet reached the output
+        const uint64_t generation = AudioEngineTestAccessor::trackGeneration(harness.engine);
+        AudioEngineTestAccessor::setAutoAdvanceState(harness.engine, generation,
+                                                     AudioEngine::AutoTransitionMode::Gapless, false, false, false);
+        ASSERT_TRUE(AudioEngineTestAccessor::prepareNextTrackImmediate(harness.engine, nextItem, 1200));
+        ASSERT_TRUE(harness.engine.armPreparedGaplessTransition(nextItem, generation));
+        ASSERT_TRUE(AudioEngineTestAccessor::stagePreparedGaplessDecoder(harness.engine, nextItem));
+
+        if(candidateFirst) {
+            harness.engine.setUpcomingTrackCandidate(repeatItem);
+        }
+        harness.settings.set<Settings::Core::PlayMode>(static_cast<int>(Playlist::RepeatTrack));
+        if(!candidateFirst) {
+            ASSERT_TRUE(AudioEngineTestAccessor::preparedGaplessDecoderAdopted(harness.engine));
+            harness.engine.setUpcomingTrackCandidate(repeatItem);
+        }
+
+        ASSERT_EQ(AudioEngineTestAccessor::upcomingTrackCandidate(harness.engine), repeatItem);
+        EXPECT_EQ(AudioEngineTestAccessor::decoderTrack(harness.engine).filepath(), currentItem.track.filepath());
+        EXPECT_FALSE(AudioEngineTestAccessor::preparedGaplessActive(harness.engine));
+
+        AudioEngineTestAccessor::setAutoAdvanceState(harness.engine, generation,
+                                                     AudioEngine::AutoTransitionMode::Gapless, false, false, true);
+        AudioEngineTestAccessor::tryAutoAdvanceCommit(harness.engine);
+        EXPECT_EQ(AudioEngineTestAccessor::currentTrackItemId(harness.engine), repeatItem.itemId);
+        EXPECT_EQ(harness.engine.playbackState(), Engine::PlaybackState::Playing);
+    }
 }
 
 FOOYIN_AUDIOENGINE_SENSITIVE_TEST(AudioEngineTest, PreparedTransitionsReleasePreviousStream)

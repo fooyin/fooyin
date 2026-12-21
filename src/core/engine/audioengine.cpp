@@ -677,16 +677,18 @@ void AudioEngine::setUpcomingTrackCandidate(const Engine::PlaybackItem& item)
     }
 
     if(m_preparedGaplessTransition.active && !samePlaybackItem(item, preparedGaplessTargetItem())) {
-        if(m_preparedGaplessTransition.decoderAdopted) {
-            qCDebug(ENGINE) << "Ignoring upcoming track candidate change after prepared gapless decoder adoption:"
-                            << "currentTrackId=" << m_currentTrack.id() << "currentItemId=" << m_currentTrackItemId
-                            << "preparedTrackId=" << m_preparedGaplessTransition.targetTrack.id()
-                            << "preparedItemId=" << m_preparedGaplessTransition.targetItemId
-                            << "candidateTrackId=" << track.id() << "candidateItemId=" << itemId;
-            return;
+        if(hasStagedPreparedGaplessDecoder()) {
+            // The decoder already belongs to the old candidate
+            // Restore the outgoing track before preparing its replacement so the controller and engine agree at the
+            // boundary
+            if(!rebuildCurrentTrackStreamAt(m_audioClock.position(), 0, false, "upcoming-track-changed")) {
+                qCWarning(ENGINE) << "Failed to restore current track after upcoming track changed";
+                return;
+            }
         }
-
-        discardPreparedGaplessTransition(false);
+        else {
+            discardPreparedGaplessTransition(false);
+        }
     }
 
     m_upcomingTrackCandidate       = track;
@@ -3545,7 +3547,6 @@ void AudioEngine::tryAutoAdvanceCommit()
                     return;
                 }
                 cancelPendingPrepareJobs();
-                m_autoAdvanceState.drainPrepareRequested = false;
             }
 
             const bool preparedImmediately = prepareNextTrackImmediate(target, aggressivePreparedPrefillMs());
@@ -3576,7 +3577,6 @@ void AudioEngine::tryAutoAdvanceCommit()
                     return;
                 }
                 cancelPendingPrepareJobs();
-                m_autoAdvanceState.drainPrepareRequested = false;
             }
 
             if(prepareNextTrackImmediate(target, aggressivePreparedPrefillMs())
@@ -4538,10 +4538,16 @@ void AudioEngine::setupSettings()
         m_decoderPlaybackHints = hints;
         m_decoder.setPlaybackHints(m_decoderPlaybackHints);
 
-        if(invalidatePreparedState) {
+        // A staged decoder received the new hints above and already owns the active stream
+        if(invalidatePreparedState && !hasStagedPreparedGaplessDecoder()) {
             clearPreparedCrossfadeTransition();
             discardPreparedGaplessTransition(false);
             clearPreparedNextTrackAndCancelPendingJobs();
+
+            // The controller may have already submitted the new candidate with the previous hints
+            if(m_upcomingTrackCandidate.isValid()) {
+                prepareUpcomingTrackCandidate();
+            }
         }
     };
 
@@ -5418,6 +5424,8 @@ void AudioEngine::clearPendingManualRemoteCrossfade(bool cancelJobs)
 void AudioEngine::cancelPendingPrepareJobs()
 {
     m_nextTrackPrepareWorker.cancelPendingJobs();
+    m_autoAdvanceState.drainPrepareRequested = false;
+    m_autoAdvanceState.drainPrepareAttempted = false;
 }
 
 void AudioEngine::enqueuePrepareNextTrack(const Engine::PlaybackItem& item, uint64_t requestId,
