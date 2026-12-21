@@ -510,15 +510,16 @@ bool RadioGuideWidget::restoreLastEntry()
     }
 
     m_pendingRestoreEntryKey.clear();
-    m_treeView->setCurrentIndex(index);
 
     if(static_cast<ItemKind>(index.data(RadioGuideModel::ItemKindRole).toInt()) == ItemKind::Section) {
+        m_treeView->setCurrentIndex(index);
         m_treeView->expand(index);
-        m_treeView->scrollTo(index);
-        return true;
+    }
+    else {
+        activateIndex(index);
     }
 
-    activateIndex(index);
+    m_treeView->restoreScrollPosition();
     return true;
 }
 
@@ -527,6 +528,7 @@ void RadioGuideWidget::activateDefaultEntry()
     const QModelIndex index = findActionIndex(m_model, Action::Popular);
     if(index.isValid()) {
         activateIndex(index);
+        m_treeView->restoreScrollPosition();
     }
 }
 

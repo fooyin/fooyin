@@ -161,13 +161,15 @@ void RadioStationView::paintEvent(QPaintEvent* event)
         return;
     }
 
-    QRect textRect = painter.fontMetrics().boundingRect(text);
-    textRect.moveCenter(viewport()->rect().center());
+    QRect textRect  = viewport()->rect().adjusted(8, 0, -8, 0);
+    const int flags = Qt::AlignHCenter | Qt::TextWordWrap;
     if(m_failed && m_retryButton->isVisible()) {
-        textRect.moveCenter(QPoint{viewport()->rect().center().x(),
-                                   viewport()->rect().center().y() - (m_retryButton->height() / 2) - 8});
+        textRect.setBottom(m_retryButton->y() - 12);
+        painter.drawText(textRect, flags | Qt::AlignBottom, text);
     }
-    painter.drawText(textRect, Qt::AlignCenter, text);
+    else {
+        painter.drawText(textRect, flags | Qt::AlignVCenter, text);
+    }
 }
 
 void RadioStationView::keyPressEvent(QKeyEvent* event)

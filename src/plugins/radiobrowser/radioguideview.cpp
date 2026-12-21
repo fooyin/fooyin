@@ -67,6 +67,12 @@ RadioGuideView::RadioGuideView(QWidget* parent)
     setItemDelegate(new RadioGuideDelegate(this));
 }
 
+void RadioGuideView::restoreScrollPosition()
+{
+    m_restoredEntry = currentIndex();
+    positionRestoredEntry();
+}
+
 void RadioGuideView::setStatusText(const QString& text)
 {
     if(std::exchange(m_statusText, text) != text) {
@@ -96,14 +102,16 @@ void RadioGuideView::clearErrorText()
     setErrorText({});
 }
 
-MessageBanner* RadioGuideView::ensureErrorBanner()
+void RadioGuideView::showEvent(QShowEvent* event)
 {
-    if(!m_errorBanner) {
-        m_errorBanner = new MessageBanner(viewport());
-        QObject::connect(m_errorBanner, &MessageBanner::closed, m_errorBanner, &QObject::deleteLater);
-    }
+    QTreeView::showEvent(event);
+    positionRestoredEntry();
+}
 
-    return m_errorBanner;
+void RadioGuideView::resizeEvent(QResizeEvent* event)
+{
+    QTreeView::resizeEvent(event);
+    positionRestoredEntry();
 }
 
 void RadioGuideView::paintEvent(QPaintEvent* event)
@@ -140,6 +148,33 @@ void RadioGuideView::paintEvent(QPaintEvent* event)
 
     if(m_errorBanner) {
         m_errorBanner->raise();
+    }
+}
+MessageBanner* RadioGuideView::ensureErrorBanner()
+{
+    if(!m_errorBanner) {
+        m_errorBanner = new MessageBanner(viewport());
+        QObject::connect(m_errorBanner, &MessageBanner::closed, m_errorBanner, &QObject::deleteLater);
+    }
+
+    return m_errorBanner;
+}
+
+void RadioGuideView::positionRestoredEntry()
+{
+    if(!m_restoredEntry.isValid() || !isVisible()) {
+        return;
+    }
+
+    const int height = rowHeight(m_restoredEntry);
+    if(height <= 0 || viewport()->height() < 2 * height) {
+        return;
+    }
+
+    const QModelIndex index = std::exchange(m_restoredEntry, QModelIndex{});
+    if(index == currentIndex()) {
+        scrollToTop();
+        scrollTo(index, EnsureVisible);
     }
 }
 } // namespace Fooyin::RadioBrowser

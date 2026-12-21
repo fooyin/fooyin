@@ -33,17 +33,23 @@ class RadioGuideView : public QTreeView
 public:
     explicit RadioGuideView(QWidget* parent = nullptr);
 
+    void restoreScrollPosition();
+
     void setStatusText(const QString& text);
     void clearStatusText();
     void setErrorText(const QString& text);
     void clearErrorText();
 
 protected:
+    void showEvent(QShowEvent* event) override;
+    void resizeEvent(QResizeEvent* event) override;
     void paintEvent(QPaintEvent* event) override;
 
 private:
     [[nodiscard]] MessageBanner* ensureErrorBanner();
+    void positionRestoredEntry();
 
+    QPersistentModelIndex m_restoredEntry;
     QString m_statusText;
     QPointer<MessageBanner> m_errorBanner;
 };
