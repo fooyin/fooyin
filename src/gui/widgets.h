@@ -49,6 +49,7 @@ class OutputProfileManager;
 class PlaylistController;
 class PlaylistInteractor;
 class ScriptCommandHandler;
+class SearchActionHandler;
 class SelectionInfoFieldRegistry;
 class SettingsManager;
 class StatusWidget;
@@ -70,7 +71,7 @@ public:
     ~Widgets() override;
 
     void registerWidgets();
-    void registerPages();
+    void registerPages(SearchActionHandler& searchActions);
     void registerAdvancedSettings();
     void registerDspSettings();
     void registerDspWidgets();

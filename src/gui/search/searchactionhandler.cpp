@@ -95,8 +95,6 @@ SearchActionHandler::SearchActionHandler(ActionManager* actionManager, TrackSele
     , m_settings{settings}
     , m_registry{settings, this}
 {
-    new SearchActionsPage(&m_registry, settings, this);
-
     m_selectionController->registerTrackContextDynamicSubmenu(
         this, TrackContextMenuArea::Track, Constants::Menus::Context::TrackSelection, Constants::Actions::SearchForSame,
         tr("Search for same"), [this](QMenu* menu, const TrackSelection&) { populateMenu(menu); },
@@ -118,6 +116,11 @@ SearchActionHandler::SearchActionHandler(ActionManager* actionManager, TrackSele
 SearchActionHandler::~SearchActionHandler()
 {
     unregisterActions();
+}
+
+void SearchActionHandler::registerSettingsPage()
+{
+    new SearchActionsPage(&m_registry, m_settings, this);
 }
 
 void SearchActionHandler::refreshActions()

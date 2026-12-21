@@ -43,6 +43,8 @@ public:
                         SettingsManager* settings, QObject* parent = nullptr);
     ~SearchActionHandler() override;
 
+    void registerSettingsPage();
+
 Q_SIGNALS:
     void searchRequested(const QString& name, const QString& query, bool newPlaylist);
 

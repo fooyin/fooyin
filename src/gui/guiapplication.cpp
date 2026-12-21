@@ -800,7 +800,7 @@ void GuiApplication::initialise()
     WidgetMigration::migrateSettings(m_settings);
 
     m_widgets->registerWidgets();
-    m_widgets->registerPages();
+    m_widgets->registerPages(*m_searchActions);
     m_widgets->registerAdvancedSettings();
     m_widgets->registerDspSettings();
     m_widgets->registerPropertiesTabs();
