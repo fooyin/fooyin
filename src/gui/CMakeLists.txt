@@ -90,6 +90,7 @@ set(SOURCES
     ${CMAKE_SOURCE_DIR}/include/gui/widgets/slider.h
     ${CMAKE_SOURCE_DIR}/include/gui/widgets/slidereditor.h
     ${CMAKE_SOURCE_DIR}/include/gui/widgets/specialvaluespinbox.h
+    ${CMAKE_SOURCE_DIR}/include/gui/widgets/spinner.h
     ${CMAKE_SOURCE_DIR}/include/gui/widgets/textinputdialog.h
     ${CMAKE_SOURCE_DIR}/include/gui/widgets/toolbutton.h
     ${CMAKE_SOURCE_DIR}/include/gui/widgets/tooltip.h
@@ -913,6 +914,7 @@ set(SOURCES
     widgets/spacer.cpp
     widgets/spacer.h
     widgets/specialvaluespinbox.cpp
+    widgets/spinner.cpp
     widgets/statuswidget.cpp
     widgets/statuswidget.h
     widgets/swatchbutton.cpp
