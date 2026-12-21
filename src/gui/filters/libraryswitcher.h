@@ -63,8 +63,6 @@ private:
     QComboBox* m_entries;
     QString m_allLibraryName;
     bool m_showLabel;
-    bool m_rememberLastLibrary;
-    int m_lastLibraryId;
 };
 } // namespace Filters
 } // namespace Fooyin

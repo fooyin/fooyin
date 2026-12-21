@@ -23,6 +23,10 @@
 
 #include <QObject>
 
+#include <map>
+
+class QAction;
+class QMenu;
 class QString;
 
 namespace Fooyin {
@@ -45,6 +49,7 @@ Q_SIGNALS:
     void requestQuickSearch();
 
 private:
+    void setupSwitchMenu(QMenu* menu, ActionManager* actionManager);
     void scanFolder(Application* core);
     void removeUnavailbleTracks();
     void optimiseDatabase();
@@ -54,6 +59,7 @@ private:
     MusicLibrary* m_library;
     LibraryManager* m_libraryManager;
 
+    std::map<int, QAction*> m_switchActions;
     WriteRequest m_deleteRequest;
     int m_activeLibraryScanId;
 };

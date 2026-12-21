@@ -385,6 +385,15 @@ void GuiApplication::shutdown()
 
     m_actionManager->saveSettings();
     m_searchActions.reset();
+
+    const auto selection = m_core->library()->activeLibrarySelection();
+    if(m_settings->fileValue(Settings::Gui::Internal::RememberLastLibrary, false).toBool() && selection.size() == 1) {
+        m_settings->fileSet(Settings::Gui::Internal::LastLibrary, *selection.begin());
+    }
+    else {
+        m_settings->fileRemove(Settings::Gui::Internal::LastLibrary);
+    }
+
     m_editableLayout->saveLayout();
     m_editableLayout.reset();
     m_logWidget.reset();
@@ -817,7 +826,18 @@ void GuiApplication::initialise()
     m_viewMenu->registerDspSettingsActions(m_widgets->dspSettingsRegistry(), m_widgets->dspSettingsController());
     m_layoutProvider->findLayouts();
     m_layoutMenu->setup();
+
+    if(m_settings->fileValue(Settings::Gui::Internal::RememberLastLibrary, false).toBool()) {
+        m_core->library()->setActiveLibrarySelection(
+            {m_settings->fileValue(Settings::Gui::Internal::LastLibrary, -1).toInt()});
+    }
+
     m_editableLayout->initialise();
+
+    if(!m_settings->fileContains(Settings::Gui::Internal::RememberLastLibrary)) {
+        m_settings->fileSet(Settings::Gui::Internal::RememberLastLibrary, false);
+    }
+
     m_mainWindow->setCentralWidget(m_editableLayout.get());
     m_searchController->loadWidgets();
 

@@ -40,6 +40,7 @@
 #include <utils/utils.h>
 
 #include <QAction>
+#include <QActionGroup>
 #include <QFileDialog>
 #include <QMainWindow>
 #include <QMenu>
@@ -200,6 +201,10 @@ LibraryMenu::LibraryMenu(Application* core, ActionManager* actionManager, QObjec
                                                     tr("%Ln track(s) removed", "", summary.removed)));
                      });
 
+    auto* switchMenu = new QMenu(tr("Switch &Library"), libraryMenu->menu());
+    setupSwitchMenu(switchMenu, actionManager);
+    libraryMenu->addAction(switchMenu->menuAction());
+    libraryMenu->addSeparator();
     libraryMenu->addAction(refreshLibraryCmd);
     libraryMenu->addAction(refreshFolderCmd);
     libraryMenu->addAction(rescanLibraryCmd);
@@ -214,6 +219,75 @@ LibraryMenu::LibraryMenu(Application* core, ActionManager* actionManager, QObjec
     libraryMenu->addSeparator();
     libraryMenu->addAction(statisticsCmd);
     libraryMenu->addAction(openSettingsCmd);
+}
+
+void LibraryMenu::setupSwitchMenu(QMenu* menu, ActionManager* actionManager)
+{
+    auto* group = new QActionGroup(menu);
+
+    const auto updateSelection = [this] {
+        const auto selection = m_library->activeLibrarySelection();
+        for(const auto& [id, action] : m_switchActions) {
+            action->setChecked(id < 0 ? selection.empty() : selection.size() == 1 && selection.contains(id));
+        }
+    };
+
+    const auto updateMenu = [this, menu, group, actionManager, updateSelection] {
+        const auto& libraries = m_libraryManager->allLibraries();
+        menu->menuAction()->setVisible(libraries.size() > 1);
+        menu->clear();
+
+        const auto commandId = [](int id) {
+            return id < 0 ? Id{"Library.Switch.All"} : Id{u"Library.Switch.%1"_s.arg(id)};
+        };
+
+        std::erase_if(m_switchActions, [&](const auto& entry) {
+            const auto& [id, action] = entry;
+            if(id < 0 || libraries.contains(id)) {
+                return false;
+            }
+            actionManager->unregisterAction(action, commandId(id));
+            action->deleteLater();
+            return true;
+        });
+
+        const auto addLibrary = [&](int id, const QString& name) {
+            auto*& action      = m_switchActions[id];
+            const QString text = QString{name}.replace(u'&', u"&&"_s);
+            if(!action) {
+                action = new QAction(text, this);
+                action->setCheckable(true);
+                auto* command = actionManager->registerAction(action, commandId(id));
+                command->setCategories({tr("Library"), tr("Switch")});
+                command->setAttribute(ProxyAction::UpdateText);
+                group->addAction(command->action());
+                QObject::connect(action, &QAction::triggered, this, [this, id] {
+                    if(id < 0) {
+                        m_library->clearActiveLibrarySelection();
+                    }
+                    else {
+                        m_library->setActiveLibrarySelection({id});
+                    }
+                });
+            }
+            action->setText(text);
+            auto* command = actionManager->command(commandId(id));
+            command->setDescription(name);
+            menu->addAction(command->action());
+        };
+
+        addLibrary(-1, tr("All Libraries"));
+        menu->addSeparator();
+        for(const auto& [id, info] : libraries) {
+            addLibrary(id, info.name);
+        }
+        updateSelection();
+        Q_EMIT actionManager->commandsChanged();
+    };
+
+    updateMenu();
+    QObject::connect(m_libraryManager, &LibraryManager::librariesChanged, menu, updateMenu);
+    QObject::connect(m_library, &MusicLibrary::activeLibrarySelectionChanged, this, updateSelection);
 }
 
 void LibraryMenu::scanFolder(Application* core)

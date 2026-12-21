@@ -193,6 +193,8 @@ constexpr int MaxSearchHistoryLimit = 100;
 
 constexpr auto PlaylistCurrentPreset = "PlaylistWidget/CurrentPreset";
 constexpr auto LastFilePath          = "Interface/LastFilePath";
+constexpr auto RememberLastLibrary   = "Library/RememberLastLibrary";
+constexpr auto LastLibrary           = "Library/LastLibrary";
 constexpr auto LastScanFolder        = "Library/LastScanFolder";
 constexpr auto SearchHistory         = "Searching/History";
 constexpr auto LastPlaylistPath      = "Playlist/LastPlaylistPath";

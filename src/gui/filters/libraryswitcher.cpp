@@ -20,6 +20,7 @@
 #include "libraryswitcher.h"
 
 #include "filterconstants.h"
+#include "internalguisettings.h"
 
 #include <core/library/librarymanager.h>
 #include <core/library/musiclibrary.h>
@@ -52,8 +53,6 @@ LibrarySwitcher::LibrarySwitcher(LibraryManager* libraryManager, MusicLibrary* l
     , m_entries{new MultiColumnComboBox(this)}
     , m_allLibraryName{tr("All")}
     , m_showLabel{true}
-    , m_rememberLastLibrary{false}
-    , m_lastLibraryId{-1}
 {
     auto* layout = new QHBoxLayout(this);
     layout->setContentsMargins({});
@@ -87,12 +86,8 @@ QString LibrarySwitcher::layoutName() const
 
 void LibrarySwitcher::saveLayoutData(QJsonObject& layout)
 {
-    layout["ShowLabel"_L1]           = m_showLabel;
-    layout["AllLibraryName"_L1]      = m_allLibraryName;
-    layout["RememberLastLibrary"_L1] = m_rememberLastLibrary;
-    if(m_rememberLastLibrary) {
-        layout["LastLibrary"_L1] = m_entries->currentData().toInt();
-    }
+    layout["ShowLabel"_L1]      = m_showLabel;
+    layout["AllLibraryName"_L1] = m_allLibraryName;
 }
 
 void LibrarySwitcher::loadLayoutData(const QJsonObject& layout)
@@ -101,9 +96,6 @@ void LibrarySwitcher::loadLayoutData(const QJsonObject& layout)
     if(const QString name = layout.value("AllLibraryName"_L1).toString().trimmed(); !name.isEmpty()) {
         m_allLibraryName = name;
     }
-
-    m_rememberLastLibrary = layout.value("RememberLastLibrary"_L1).toBool(m_rememberLastLibrary);
-    m_lastLibraryId       = layout.value("LastLibrary"_L1).toInt(m_lastLibraryId);
 }
 
 void LibrarySwitcher::populateContextMenu(QMenu* menu)
@@ -125,12 +117,6 @@ void LibrarySwitcher::populateContextMenu(QMenu* menu)
         }
     });
 
-    auto* rememberLast = menu->addAction(tr("Remember last library"));
-    rememberLast->setCheckable(true);
-    rememberLast->setChecked(m_rememberLastLibrary);
-    QObject::connect(rememberLast, &QAction::triggered, this,
-                     [this](bool checked) { m_rememberLastLibrary = checked; });
-
     menu->addSeparator();
 
     const auto* manage = menu->addAction(tr("Manage libraries…"));
@@ -141,15 +127,6 @@ void LibrarySwitcher::populateContextMenu(QMenu* menu)
 void LibrarySwitcher::finalise()
 {
     populate();
-
-    if(m_rememberLastLibrary) {
-        {
-            const QSignalBlocker blocker{m_entries};
-            const int lastIndex = m_entries->findData(m_lastLibraryId);
-            m_entries->setCurrentIndex(lastIndex >= 0 ? lastIndex : 0);
-        }
-        activateCurrent();
-    }
 }
 
 void LibrarySwitcher::contextMenuEvent(QContextMenuEvent* event)
