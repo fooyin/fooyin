@@ -303,14 +303,18 @@ void EditablePlaylistSession::setupConnections(PlaylistWidgetSessionHost& sessio
     QObject::connect(widget->playlistController(), &PlaylistController::playlistsLoaded, widget, [widget, this] {
         changePlaylist(widgetSessionHost(widget), nullptr, widget->playlistController()->currentPlaylist());
     });
-    QObject::connect(widget->playlistController(), &PlaylistController::playingTrackChanged, widget,
-                     [widget, this](const PlaylistTrack& track) {
-                         auto& editableSession = editableHost(widget);
-                         handlePlayingTrackChanged(widget, track);
-                         if(editableSession.settingsManager()->value<Settings::Gui::CursorFollowsPlayback>()) {
-                             followCurrentTrack(editableHost(widget));
-                         }
-                     });
+    QObject::connect(widget->playlistController(), &PlaylistController::playingTrackChanged, widget->playlistModel(),
+                     &PlaylistModel::playingTrackChanged);
+    // Wait for playlistTrackUpdated to refresh the model, but only follow actual track changes
+    QObject::connect(
+        widget->playerController(), &PlayerController::playlistTrackChanged, widget,
+        [widget, this] {
+            auto& host = editableHost(widget);
+            if(host.settingsManager()->value<Settings::Gui::CursorFollowsPlayback>()) {
+                followCurrentTrack(host);
+            }
+        },
+        Qt::QueuedConnection);
     QObject::connect(widget->playerController(), &PlayerController::trackChangeRequested, widget,
                      [widget](const Player::TrackChangeRequest& request) {
                          widget->playlistModel()->playingTrackChangeRequested(request.track);
@@ -1455,12 +1459,6 @@ void EditablePlaylistSession::stopAfterTrack(PlaylistWidget* widget) const
 {
     auto& host = editableHost(widget);
     host.playlistModel()->stopAfterTrack(host.playlistView()->currentIndex());
-}
-
-void EditablePlaylistSession::handlePlayingTrackChanged(PlaylistWidget* widget, const PlaylistTrack& track) const
-{
-    auto& host = editableHost(widget);
-    host.playlistModel()->playingTrackChanged(track);
 }
 
 void EditablePlaylistSession::selectTrackIds(PlaylistWidget* widget, const std::vector<int>& ids) const
