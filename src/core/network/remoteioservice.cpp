@@ -26,6 +26,7 @@
 
 #include <core/network/networkutils.h>
 #include <utils/settings/settingsmanager.h>
+#include <utils/sharedqobject.h>
 
 #include <QBasicTimer>
 #include <QLoggingCategory>
@@ -323,19 +324,14 @@ RemoteStreamSource RemoteIoService::createStreamSource(const QUrl& url) const
 
 std::shared_ptr<PendingRemoteStream> RemoteIoService::prepareStream(const QUrl& url) const
 {
-    auto state     = std::make_shared<PendingRemoteStreamState>();
-    state->network = m_networkManager;
+    const auto state = std::make_shared<PendingRemoteStreamState>();
+    state->network   = m_networkManager;
 
-    auto pending
-        = std::shared_ptr<PendingRemoteStream>{new PendingRemoteStream{state}, [](PendingRemoteStream* handle) {
-                                                   handle->cancel();
-                                                   if(QThread::currentThread() == handle->thread()) {
-                                                       delete handle;
-                                                   }
-                                                   else {
-                                                       handle->deleteLater();
-                                                   }
-                                               }};
+    const auto release = [](PendingRemoteStream* handle) {
+        handle->cancel();
+        Utils::deleteOnOwningThread(handle);
+    };
+    auto pending  = std::shared_ptr<PendingRemoteStream>{new PendingRemoteStream(state), release};
     state->handle = pending;
 
     auto source = createStreamSource(url);

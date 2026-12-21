@@ -34,6 +34,7 @@ set(FOOYIN_KNOWN_PLUGINS
     sndfile
     spectrum
     soundtouch
+    subsonic
     spectrogram
     soxresampler
     tageditor
@@ -71,6 +72,7 @@ set(FOOYIN_DEFAULT_PLUGINS
     spectrogram
     spectrum
     soundtouch
+    subsonic
     soxresampler
     tageditor
     vorbis
@@ -160,6 +162,7 @@ fooyin_add_selected_plugin(sleepinhibitor)
 fooyin_add_selected_plugin(sndfile)
 fooyin_add_selected_plugin(spectrum)
 fooyin_add_selected_plugin(spectrogram)
+fooyin_add_selected_plugin(subsonic)
 fooyin_add_selected_plugin(soundtouch)
 fooyin_add_selected_plugin(soxresampler)
 fooyin_add_selected_plugin(tageditor)

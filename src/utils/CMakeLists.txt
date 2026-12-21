@@ -40,6 +40,7 @@ set(SOURCES
     ${CMAKE_SOURCE_DIR}/include/utils/settings/settingsentry.h
     ${CMAKE_SOURCE_DIR}/include/utils/settings/settingsmanager.h
     ${CMAKE_SOURCE_DIR}/include/utils/settings/settingspage.h
+    ${CMAKE_SOURCE_DIR}/include/utils/sharedqobject.h
     ${CMAKE_SOURCE_DIR}/include/utils/signalthrottler.h
     ${CMAKE_SOURCE_DIR}/include/utils/snapshot.h
     ${CMAKE_SOURCE_DIR}/include/utils/stardelegate.h
