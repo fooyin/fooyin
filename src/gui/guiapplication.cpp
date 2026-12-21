@@ -50,6 +50,7 @@
 #include "queueviewer/queueviewer.h"
 #include "quicksetup/quicksetupdialog.h"
 #include "scripting/scriptcommandhandler.h"
+#include "search/searchactionhandler.h"
 #include "search/searchcontroller.h"
 #include "search/searchwidget.h"
 #include "style/fooyinstyle.h"
@@ -83,6 +84,7 @@
 #include <core/scripting/scriptcontextservice.h>
 #include <core/scripting/scriptregistry.h>
 #include <core/scripting/scripttypes.h>
+#include <core/scripting/trackqueryfilter.h>
 #include <gui/coverprovider.h>
 #include <gui/coverrepository.h>
 #include <gui/guiconstants.h>
@@ -111,6 +113,7 @@
 #include <utils/actions/actionmanager.h>
 #include <utils/actions/command.h>
 #include <utils/actions/widgetcontext.h>
+#include <utils/async.h>
 #include <utils/audioutils.h>
 #include <utils/fileutils.h>
 #include <utils/settings/advancedsettingsregistry.h>
@@ -279,6 +282,7 @@ GuiApplication::GuiApplication(Application* core)
     , m_selectionController{std::make_unique<TrackSelectionController>(m_actionManager, m_core->audioLoader().get(),
                                                                        m_settings, m_playlistController.get())}
     , m_searchController{new SearchController(m_editableLayout.get(), this)}
+    , m_searchActions{std::make_unique<SearchActionHandler>(m_actionManager, m_selectionController.get(), m_settings)}
     , m_fileMenu{new FileMenu(m_actionManager, this)}
     , m_editMenu{new EditMenu(m_actionManager, m_core->sortingRegistry(), m_settings, this)}
     , m_viewMenu{new ViewMenu(m_actionManager, m_settings, this)}
@@ -380,6 +384,7 @@ void GuiApplication::shutdown()
     m_logWidget->saveState(stateSettings);
 
     m_actionManager->saveSettings();
+    m_searchActions.reset();
     m_editableLayout->saveLayout();
     m_editableLayout.reset();
     m_logWidget.reset();
@@ -873,6 +878,9 @@ void GuiApplication::setupConnections()
     m_settings->subscribe<Settings::Gui::RatingFullStarSymbol>(this, &GuiApplication::updateWindowTitle);
     m_settings->subscribe<Settings::Gui::RatingHalfStarSymbol>(this, &GuiApplication::updateWindowTitle);
     m_settings->subscribe<Settings::Gui::RatingEmptyStarSymbol>(this, &GuiApplication::updateWindowTitle);
+
+    QObject::connect(m_searchActions.get(), &SearchActionHandler::searchRequested, this,
+                     &GuiApplication::handleSearchRequest);
 
     QObject::connect(&m_playlistInteractor, &PlaylistInteractor::editAutoPlaylistRequested, this,
                      &GuiApplication::editAutoPlaylist);
@@ -1609,7 +1617,7 @@ void GuiApplication::setupPlaybackStatisticsMenu()
                 action->setEnabled(!selection.tracks.empty());
                 menu->addAction(action);
             },
-            Constants::Actions::OpenFolder);
+            Constants::Actions::SearchForSame);
     };
 
     registerAction(tr("Toggle loved"), tr("Toggle Loved for selected tracks"), Constants::Icons::Love,
@@ -1621,7 +1629,7 @@ void GuiApplication::setupPlaybackStatisticsMenu()
 
     m_selectionController->registerTrackContextSeparator(
         this, TrackContextMenuArea::Track, Constants::Menus::Context::TrackSelection,
-        ContextMenuIds::TrackSelection::FileActionsSeparator, Constants::Actions::OpenFolder);
+        ContextMenuIds::TrackSelection::FileActionsSeparator, Constants::Actions::SearchForSame);
 }
 
 void GuiApplication::setupConvertMenu()
@@ -2277,6 +2285,24 @@ void GuiApplication::showSearchLibraryDialog(const QString& searchText)
     }
 
     search->show();
+}
+
+void GuiApplication::handleSearchRequest(const QString& name, const QString& query, bool newPlaylist)
+{
+    if(!newPlaylist) {
+        showSearchLibraryDialog(query);
+        return;
+    }
+
+    const auto options = TrackQueryFilter::defaultSearchOptions();
+    Utils::asyncExec([query, options, tracks = m_library->tracks()] {
+        TrackQueryFilter filter{options};
+        return filter.filter(query, tracks);
+    }).then(m_searchActions.get(), [this, name](const TrackList& tracks) {
+        if(auto* playlist = m_playlistHandler->createNewPlaylist(name, tracks)) {
+            m_playlistController->changeCurrentPlaylist(playlist);
+        }
+    });
 }
 
 void GuiApplication::showLibraryTracks(const TrackList& tracks, const QString& title)

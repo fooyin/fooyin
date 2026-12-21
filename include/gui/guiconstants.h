@@ -289,6 +289,7 @@ constexpr auto LookupMetadataByDiscToc   = "Tracks.LookupMetadataByDiscToc";
 constexpr auto LookupMetadataById        = "Tracks.LookupMetadataById";
 constexpr auto ExcludeFromLibrary        = "Library.ExcludeFromLibrary";
 constexpr auto ExcludeFoldersFromLibrary = "Library.ExcludeFoldersFromLibrary";
+constexpr auto SearchForSame             = "Tracks.SearchForSame";
 } // namespace Actions
 
 namespace Mime {
@@ -328,6 +329,7 @@ constexpr auto LibraryGeneral                     = "Fooyin.Page.Library.General
 constexpr auto LibraryMetadata                    = "Fooyin.Page.Library.Metadata";
 constexpr auto LibraryRatings                     = "Fooyin.Page.Library.Metadata.Ratings";
 constexpr auto LibrarySearching                   = "Fooyin.Page.Library.Searching";
+constexpr auto LibrarySearchActions               = "Fooyin.Page.Library.Searching.Actions";
 constexpr auto LibrarySorting                     = "Fooyin.Page.Library.Sorting";
 constexpr auto PlaylistGeneral                    = "Fooyin.Page.Playlist.General";
 constexpr auto PlaylistInterface                  = "Fooyin.Page.Playlist.Interface";

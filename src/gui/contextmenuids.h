@@ -32,6 +32,7 @@ using StaticContextMenu::isBuiltInSeparatorId;
 namespace TrackSelection {
 constexpr auto ArtworkSearchSeparator = "Fooyin.Menu.Artwork.SearchSeparator";
 constexpr auto ArtworkAttachSeparator = "Fooyin.Menu.Artwork.AttachSeparator";
+constexpr auto TrackToolsSeparator    = "Fooyin.Menu.Track.ToolsSeparator";
 constexpr auto FileActionsSeparator   = "Fooyin.Menu.Track.FileActionsSeparator";
 constexpr auto Library                = "Fooyin.Menu.Track.Library";
 } // namespace TrackSelection

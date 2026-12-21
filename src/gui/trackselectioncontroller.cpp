@@ -476,6 +476,9 @@ void TrackSelectionControllerPrivate::setupBuiltInMenus()
                    m_copyDirectoryPath->text(),
                    [this](QMenu* menu, const TrackSelection&) { menu->addAction(m_copyDirectoryPath); });
 
+    registerSeparator(m_self, TrackContextMenuArea::Track, m_trackRoot.id,
+                      ContextMenuIds::TrackSelection::TrackToolsSeparator);
+
     registerSubmenu(m_self, TrackContextMenuArea::Track, m_trackRoot.id, Constants::Menus::Context::Artwork,
                     QCoreApplication::translate("TrackSelectionController", "Artwork"));
 

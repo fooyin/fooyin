@@ -42,6 +42,13 @@ enum class FileOpenDestination : uint8_t
     Queue,
 };
 
+enum class SearchActionPlaylistNameMode : uint8_t
+{
+    ActionName = 0,
+    PatternValue,
+    CustomName,
+};
+
 enum class LayoutTransitionType : uint8_t
 {
     CrossFade = 0,
@@ -277,6 +284,10 @@ enum GuiInternalSettings : uint32_t
     OpenFilesPlayQueue                       = 64 | Type::Bool,
     RememberSearchHistory                    = 65 | Type::Bool,
     SearchHistoryLimit                       = 66 | Type::Int,
+    SearchActionPlaylistNaming               = 67 | Type::Int,
+    SearchActionCustomPlaylistName           = 68 | Type::String,
+    SearchResultsInNewPlaylist               = 69 | Type::Bool,
+    SearchActionCaseSensitive                = 70 | Type::Bool,
 };
 Q_ENUM_NS(GuiInternalSettings)
 } // namespace Settings::Gui::Internal
