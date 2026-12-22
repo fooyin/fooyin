@@ -2,16 +2,28 @@
 
 ## Unreleased
 
+### New Features
+
+- **Interface & Libraries**
+  - Add Subsonic and Navidrome library support ([#96](https://github.com/fooyin/fooyin/issues/96), [#2026](https://github.com/fooyin/fooyin/pull/2026))
+  - Add a Library Switcher layout widget to filter by library
+  - Switch libraries from the Library menu
+  - Add configurable Search for Same actions ([#1704](https://github.com/fooyin/fooyin/issues/1704))
+
 ### Improvements
 
 - **General** 
   - Add secure credential storage using QtKeychain ([#1999](https://github.com/fooyin/fooyin/pull/1999))
   - Suppress sensitive and binary values in database query failure logs
+  - Update Radio Browser fallback API servers
+  - Reduce track metadata memory use and speed up library database writes and metadata updates
 - **Interface**
   - Support artwork source overrides for widgets and backgrounds ([#1991](https://github.com/fooyin/fooyin/issues/1991))
   - Add background image support to Playlist Manager and Organiser ([#1996](https://github.com/fooyin/fooyin/issues/1996))
   - Add dedicated Album Grid and Cover Flow layout widgets and move Cover Flow out of Library Filter ([#1988](https://github.com/fooyin/fooyin/issues/1988))
   - Add a shortcut to global background settings from widget configs
+  - Add persistent search history with a configurable limit
+  - Support multi-row playlist tabs ([#1262](https://github.com/fooyin/fooyin/issues/1262))
 - **Playback & Playlists**
   - Add playback actions to Playlist Organiser and improve context menu behaviour ([#2002](https://github.com/fooyin/fooyin/issues/2002))
 
@@ -27,14 +39,24 @@
   - Fix rare crash when replacing all playlist tracks
   - Fix stale list indexes after undo when removing tracks ([#2010](https://github.com/fooyin/fooyin/issues/2010))
   - Fix a crash on close when relinking radio browser widgets
+  - Fix the Radio Browser guide’s startup scroll position and wrap loading and error messages
+  - Respect the active theme when updating search field colours ([#2019](https://github.com/fooyin/fooyin/issues/2019))
+  - Only follow playback in playlists when the track changes ([#2013](https://github.com/fooyin/fooyin/issues/2013))
+  - Distinguish shortcut categories by their full path
 - **Playback**
   - Honour the prebuffer target before starting playback
   - Fix pipeline thread command wake synchronisation
   - Preserve radio station metadata and refresh live stream tags ([#2011](https://github.com/fooyin/fooyin/issues/2011))
+  - Fix stalls when changing repeat mode during gapless or crossfade transitions ([#2025](https://github.com/fooyin/fooyin/issues/2025))
+  - Fix opening SDL audio devices with non-ASCII names ([#2012](https://github.com/fooyin/fooyin/issues/2012))
 
 ### Build/System
 
 - **Dependencies:** Add QtKeychain as a required dependency
+
+### Dev/API
+
+- **Library Sources:** Add plugin interfaces for library sources, remote track providers and library setup UI
 
 
 ## [0.16.2](https://github.com/fooyin/fooyin/releases/tag/v0.16.2) (2026-12-14)
