@@ -325,14 +325,14 @@ PcmHashResult calculatePcmHash(const ConversionRunner::Request& request, const T
     return result;
 }
 
-bool supportsLosslessPcmVerification(const ConversionPreset& preset)
+bool isUnprocessedLosslessConversion(const ConversionPreset& preset)
 {
     const auto& processing = preset.processing;
     const auto& profile    = preset.encoder.profile;
     const bool lossless    = profile.mode == EncoderMode::LosslessCompression
                           || profile.codecName.startsWith(u"pcm_"_s, Qt::CaseInsensitive);
-    return lossless && preset.encoder.ditherMode == DitherMode::Never && !preset.preview.enabled
-        && processing.replayGainMode == ConversionReplayGainMode::None && processing.dspChain.empty();
+    return lossless && !preset.preview.enabled && processing.replayGainMode == ConversionReplayGainMode::None
+        && processing.dspChain.empty();
 }
 
 QString verifyLosslessPcm(const ConversionRunner::Request& request, const Track& source, const QString& outputPath,
@@ -842,17 +842,49 @@ QString transferPictures(const ConversionRunner::Request& request, bool supports
     return {};
 }
 
+bool canCopyReplayGain(const ConversionRunner::Request& request, const Track& source, const QString& outputPath,
+                       const AudioFormat& input)
+{
+    const auto& preset = request.job.preset;
+    if(!isUnprocessedLosslessConversion(preset) || source.hasOpusHeaderGain()
+       || encoderSettingsForTrack(preset.encoder, source, input).ditherMode == DitherMode::Always) {
+        return false;
+    }
+
+    // Automatic encoder settings can reduce precision even with a lossless codec
+    const auto output = request.audioLoader->loadDecoderForTrack(Track{outputPath},
+                                                                 AudioDecoder::NoLooping | AudioDecoder::ForConversion);
+    if(!output.format || output.format->sampleRate() != input.sampleRate()
+       || output.format->channelCount() != input.channelCount()) {
+        return false;
+    }
+
+    const auto from = input.sampleFormat();
+    const auto to   = output.format->sampleFormat();
+    if(to == SampleFormat::F64 || from == to) {
+        return true;
+    }
+    if(from == SampleFormat::F32 || from == SampleFormat::F64) {
+        return false;
+    }
+    if(to == SampleFormat::F32 || to == SampleFormat::S24In32) {
+        return from != SampleFormat::S32;
+    }
+
+    return output.format->bitsPerSample() >= input.bitsPerSample();
+}
+
 QString transferMetadata(const ConversionRunner::Request& request, const Track& source, const QString& outputPath,
-                         bool transferStatistics)
+                         const AudioFormat* individualFormat)
 {
     AudioReader::WriteOptions options{AudioReader::None};
     if(request.job.preset.processing.transferMetadata) {
         options |= AudioReader::Metadata;
     }
-    if(transferStatistics && request.job.preset.processing.transferRating) {
+    if(individualFormat && request.job.preset.processing.transferRating) {
         options |= AudioReader::Rating;
     }
-    if(transferStatistics && request.job.preset.processing.transferPlaycount) {
+    if(individualFormat && request.job.preset.processing.transferPlaycount) {
         options |= AudioReader::Playcount;
     }
     if(options == AudioReader::None) {
@@ -861,6 +893,10 @@ QString transferMetadata(const ConversionRunner::Request& request, const Track& 
 
     Track outputTrack{source};
     outputTrack.setFilePath(outputPath);
+    if(source.hasRGInfo()
+       && (!individualFormat || !canCopyReplayGain(request, source, outputPath, *individualFormat))) {
+        outputTrack.clearRGInfo();
+    }
     if(!request.audioLoader->writeTrackMetadata(outputTrack, options)) {
         return u"Failed to transfer metadata"_s;
     }
@@ -1056,7 +1092,7 @@ std::vector<ConversionTrackResult> runGroupedOutput(const ConversionRunner::Requ
             metadataSource.removeExtraTag(tag);
         }
     }
-    const QString metadataError = transferMetadata(request, metadataSource, output.path(), false);
+    const QString metadataError = transferMetadata(request, metadataSource, output.path(), nullptr);
     if(!metadataError.isEmpty()) {
         warnings.append(metadataError);
     }
@@ -1205,7 +1241,7 @@ ConversionTrackResult runIndividualOutput(const ConversionRunner::Request& reque
     }
 
     QStringList warnings{encoding.warnings};
-    const QString metadataError = transferMetadata(request, track, output.path(), true);
+    const QString metadataError = transferMetadata(request, track, output.path(), &encoding.encoderInputFormat);
     if(!metadataError.isEmpty()) {
         warnings.append(metadataError);
     }
@@ -1216,7 +1252,8 @@ ConversionTrackResult runIndividualOutput(const ConversionRunner::Request& reque
 
     if(request.job.preset.other.verifyOutput) {
         QString verificationError = verifyOutput(request, output.path());
-        if(verificationError.isEmpty() && supportsLosslessPcmVerification(request.job.preset)) {
+        if(verificationError.isEmpty() && isUnprocessedLosslessConversion(request.job.preset)
+           && request.job.preset.encoder.ditherMode == DitherMode::Never) {
             verificationError = verifyLosslessPcm(request, track, output.path(), request.job.preset);
         }
         if(!verificationError.isEmpty()) {

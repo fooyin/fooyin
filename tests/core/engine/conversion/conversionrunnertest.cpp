@@ -481,6 +481,7 @@ TEST(ConversionRunnerTest, ConvertsTrackToFlac)
 
     Track track{QDir{QString::fromLatin1(FOOYIN_TEST_SOURCE_DIR)}.filePath(u"data/audio/audiotest.wav"_s)};
     track.setTitle(u"Converted Track"_s);
+    track.setRGTrackGain(-6.0F);
     track.setRating(0.8F);
     track.setPlayCount(12);
 
@@ -512,6 +513,7 @@ TEST(ConversionRunnerTest, ConvertsTrackToFlac)
 
     Track convertedTrack{results.front().outputPath};
     ASSERT_TRUE(loader.readTrackMetadata(convertedTrack));
+    EXPECT_FLOAT_EQ(convertedTrack.rgTrackGain(), -6.0F);
     EXPECT_FLOAT_EQ(convertedTrack.rating(), 0.8F);
     EXPECT_EQ(convertedTrack.playCount(), 12);
 
@@ -543,6 +545,7 @@ TEST(ConversionRunnerTest, ConvertsTrackToFlac)
 
     Track convertedWithoutMetadata{resultsWithoutMetadata.front().outputPath};
     ASSERT_TRUE(loader.readTrackMetadata(convertedWithoutMetadata));
+    EXPECT_FALSE(convertedWithoutMetadata.hasRGInfo());
     EXPECT_FLOAT_EQ(convertedWithoutMetadata.rating(), 0.8F);
     EXPECT_EQ(convertedWithoutMetadata.playCount(), 12);
 }
@@ -866,6 +869,7 @@ TEST(ConversionRunnerTest, AppliesTrackReplayGainBeforeEncoding)
 
     AudioLoader loader;
     loader.addDecoder(u"FFmpeg"_s, [] { return std::make_unique<FFmpegDecoder>(); });
+    loader.addReader(u"TagLib"_s, [] { return std::make_unique<TagLibReader>(); });
 
     AudioEncoderRegistry registry;
     registry.addEncoderBackend(u"ffmpeg"_s, u"FFmpeg"_s, [] { return std::make_unique<FFmpegEncoder>(); });
@@ -873,6 +877,9 @@ TEST(ConversionRunnerTest, AppliesTrackReplayGainBeforeEncoding)
     Track track{QDir{QString::fromLatin1(FOOYIN_TEST_SOURCE_DIR)}.filePath(u"data/audio/audiotest.wav"_s)};
     track.setTitle(u"ReplayGain Off"_s);
     track.setRGTrackGain(-6.0F);
+    track.setRGTrackPeak(0.9F);
+    track.setRGAlbumGain(-5.0F);
+    track.setRGAlbumPeak(0.95F);
 
     ConversionPreset preset;
     preset.encoder.profile              = wavProfile->profile;
@@ -904,6 +911,10 @@ TEST(ConversionRunnerTest, AppliesTrackReplayGainBeforeEncoding)
     ASSERT_EQ(processedResults.size(), 1);
     ASSERT_EQ(processedResults.front().status, ConversionResultStatus::Succeeded)
         << processedResults.front().error.toStdString();
+    Track processed{processedResults.front().outputPath};
+    ASSERT_TRUE(loader.readTrackMetadata(processed));
+    EXPECT_EQ(processed.title(), track.title());
+    EXPECT_FALSE(processed.hasRGInfo());
     const double processedPeak = decodedPeak(loader, processedResults.front().outputPath);
     ASSERT_GT(processedPeak, 0.0);
 
@@ -1190,6 +1201,7 @@ TEST(ConversionRunnerTest, GeneratesGroupedMultiTrackOutputs)
     first.setAlbum(u"Album A"_s);
     first.setRating(1.0F);
     first.setPlayCount(42);
+    first.setRGTrackGain(-6.0F);
     Track second{sourcePath};
     second.setTitle(u"Second Track"_s);
     second.setAlbum(u"Album A"_s);
@@ -1231,6 +1243,7 @@ TEST(ConversionRunnerTest, GeneratesGroupedMultiTrackOutputs)
 
     Track groupedTrack{results[0].outputPath};
     ASSERT_TRUE(loader.readTrackMetadata(groupedTrack));
+    EXPECT_FALSE(groupedTrack.hasRGInfo());
     EXPECT_LT(groupedTrack.rating(), 0.0F);
     EXPECT_EQ(groupedTrack.playCount(), 0);
 
