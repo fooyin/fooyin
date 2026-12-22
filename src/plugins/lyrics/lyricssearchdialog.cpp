@@ -71,9 +71,10 @@ LyricsSearchDialog::LyricsSearchDialog(const Track& track, LyricsPlaybackService
 {
     setWindowTitle(tr("Search for Lyrics"));
 
-    m_titleEdit->setText(track.title());
-    m_albumEdit->setText(track.album());
-    m_artistEdit->setText(track.artist());
+    const auto request = m_finder->searchRequest(track);
+    m_titleEdit->setText(request.title);
+    m_albumEdit->setText(request.album);
+    m_artistEdit->setText(request.artist);
 
     LineEditEditor::alignLabels({m_titleEdit, m_albumEdit, m_artistEdit});
 

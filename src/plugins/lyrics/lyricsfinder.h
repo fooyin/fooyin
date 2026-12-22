@@ -53,6 +53,8 @@ public:
 
     void cancel();
 
+    LyricsSearchRequest searchRequest(const Track& track);
+
     void findLyrics(const LyricsSearchRequest& request);
     void findLyrics(const Track& track);
     void findLocalLyrics(const Track& track);

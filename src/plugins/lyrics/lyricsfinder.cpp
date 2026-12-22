@@ -74,6 +74,14 @@ void LyricsFinder::cancel()
     cancelSearches();
 }
 
+LyricsSearchRequest LyricsFinder::searchRequest(const Track& track)
+{
+    return {.track  = track,
+            .title  = m_parser.evaluate(m_settings->fileValue(Settings::TitleField, u"%title%"_s).toString(), track),
+            .album  = m_parser.evaluate(m_settings->fileValue(Settings::AlbumField, u"%album%"_s).toString(), track),
+            .artist = m_parser.evaluate(m_settings->fileValue(Settings::ArtistField, u"%artist%"_s).toString(), track)};
+}
+
 void LyricsFinder::findLyrics(const LyricsSearchRequest& request)
 {
     m_request = request;
@@ -98,35 +106,24 @@ void LyricsFinder::findLyrics(const LyricsSearchRequest& request)
 
 void LyricsFinder::findLyrics(const Track& track)
 {
-    findLyrics(
-        {.track     = track,
-         .title     = m_parser.evaluate(m_settings->fileValue(Settings::TitleField, u"%title%"_s).toString(), track),
-         .album     = m_parser.evaluate(m_settings->fileValue(Settings::AlbumField, u"%album%"_s).toString(), track),
-         .artist    = m_parser.evaluate(m_settings->fileValue(Settings::ArtistField, u"%artist%"_s).toString(), track),
-         .localOnly = false,
-         .tagOnly   = false,
-         .stopOnFirstResult             = m_settings->fileValue(Settings::SkipRemaining, true).toBool(),
-         .skipExternalAfterLocalResults = m_settings->fileValue(Settings::SkipExternal, true).toBool()});
+    auto request{searchRequest(track)};
+    request.stopOnFirstResult             = m_settings->fileValue(Settings::SkipRemaining, true).toBool();
+    request.skipExternalAfterLocalResults = m_settings->fileValue(Settings::SkipExternal, true).toBool();
+    findLyrics(request);
 }
 
 void LyricsFinder::findLocalLyrics(const Track& track)
 {
-    findLyrics(
-        {.track     = track,
-         .title     = m_parser.evaluate(m_settings->fileValue(Settings::TitleField, u"%title%"_s).toString(), track),
-         .album     = m_parser.evaluate(m_settings->fileValue(Settings::AlbumField, u"%album%"_s).toString(), track),
-         .artist    = m_parser.evaluate(m_settings->fileValue(Settings::ArtistField, u"%artist%"_s).toString(), track),
-         .localOnly = true});
+    auto request{searchRequest(track)};
+    request.localOnly = true;
+    findLyrics(request);
 }
 
 void LyricsFinder::findTagLyrics(const Track& track)
 {
-    findLyrics(
-        {.track   = track,
-         .title   = m_parser.evaluate(m_settings->fileValue(Settings::TitleField, u"%title%"_s).toString(), track),
-         .album   = m_parser.evaluate(m_settings->fileValue(Settings::AlbumField, u"%album%"_s).toString(), track),
-         .artist  = m_parser.evaluate(m_settings->fileValue(Settings::ArtistField, u"%artist%"_s).toString(), track),
-         .tagOnly = true});
+    auto request{searchRequest(track)};
+    request.tagOnly = true;
+    findLyrics(request);
 }
 
 std::shared_ptr<NetworkAccessManager> LyricsFinder::networkManager() const
