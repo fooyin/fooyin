@@ -22,6 +22,7 @@
 #include "trackstatisticsdialog.h"
 
 #include <core/coresettings.h>
+#include <core/engine/input/ratingtagpolicy.h>
 #include <core/playlist/cuedocument.h>
 #include <gui/guiconstants.h>
 #include <utils/settings/settingsmanager.h>
@@ -138,6 +139,8 @@ void LibraryMetadataPageWidget::load()
         m_cuePriority->findData(m_settings->value(QString::fromLatin1(CueMetadataPriorityKey)).toInt()));
     m_cueEditDestination->setCurrentIndex(
         m_cueEditDestination->findData(m_settings->value(QString::fromLatin1(CueEditDestinationKey)).toInt()));
+    m_saveRatings->setEnabled(managedRatingsEnabled());
+    m_overwriteRatingsOnReload->setEnabled(managedRatingsEnabled());
     m_saveRatings->setChecked(m_settings->value<Settings::Core::SaveRatingToMetadata>());
     m_savePlaycounts->setChecked(m_settings->value<Settings::Core::SavePlaycountToMetadata>());
     m_overwriteRatingsOnReload->setChecked(m_settings->value<Settings::Core::OverwriteRatingOnReload>());

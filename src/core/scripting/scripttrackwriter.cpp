@@ -19,6 +19,7 @@
 
 #include <core/scripting/scripttrackwriter.h>
 
+#include <core/engine/input/ratingtagpolicy.h>
 #include <core/scripting/scriptregistry.h>
 
 #include <cmath>
@@ -60,25 +61,43 @@ void invokeTrackListSetter(Track& track, const ScriptFieldValue& arg)
 void setNormalizedRating(Track& track, const ScriptFieldValue& value)
 {
     std::visit(
-        [&track](const auto& val) {
-            if constexpr(std::is_arithmetic_v<std::decay_t<decltype(val)>>) {
+        [&track]<typename T>(const T& val) {
+            if constexpr(std::is_arithmetic_v<T>) {
                 track.setRating(static_cast<float>(val));
             }
-            else if constexpr(std::is_same_v<std::decay_t<decltype(val)>, QString>) {
+            else if constexpr(std::is_same_v<T, QString>) {
                 track.setRating(val.toFloat());
             }
         },
         value);
 }
 
+void setTextRating(Track& track, const ScriptFieldValue& value)
+{
+    const auto text = std::visit(
+        []<typename T>(const T& val) -> QString {
+            if constexpr(std::is_arithmetic_v<T>) {
+                return QString::number(val);
+            }
+            else if constexpr(std::is_same_v<T, QStringList>) {
+                return val.value(0);
+            }
+            else {
+                return val;
+            }
+        },
+        value);
+    track.setRawRatingTag(u"RATING"_s, text);
+}
+
 void setStarRating(Track& track, const ScriptFieldValue& value)
 {
     std::visit(
-        [&track](const auto& val) {
-            if constexpr(std::is_arithmetic_v<std::decay_t<decltype(val)>>) {
+        [&track]<typename T>(const T& val) {
+            if constexpr(std::is_arithmetic_v<T>) {
                 track.setRating(static_cast<float>(val) / 5.0F);
             }
-            else if constexpr(std::is_same_v<std::decay_t<decltype(val)>, QString>) {
+            else if constexpr(std::is_same_v<T, QString>) {
                 track.setRating(val.toFloat() / 5.0F);
             }
         },
@@ -88,11 +107,11 @@ void setStarRating(Track& track, const ScriptFieldValue& value)
 void setEditorRating(Track& track, const ScriptFieldValue& value)
 {
     std::visit(
-        [&track](const auto& val) {
-            if constexpr(std::is_arithmetic_v<std::decay_t<decltype(val)>>) {
+        [&track]<typename T>(const T& val) {
+            if constexpr(std::is_arithmetic_v<T>) {
                 track.setRatingStars(static_cast<int>(val));
             }
-            else if constexpr(std::is_same_v<std::decay_t<decltype(val)>, QString>) {
+            else if constexpr(std::is_same_v<T, QString>) {
                 track.setRatingStars(val.toInt());
             }
         },
@@ -102,12 +121,12 @@ void setEditorRating(Track& track, const ScriptFieldValue& value)
 void setLoved(Track& track, const ScriptFieldValue& value)
 {
     std::visit(
-        [&track](const auto& val) {
-            if constexpr(std::is_same_v<std::decay_t<decltype(val)>, QString>) {
+        [&track]<typename T>(const T& val) {
+            if constexpr(std::is_same_v<T, QString>) {
                 const auto text = val.trimmed();
                 track.setLoved(text == "1"_L1 || text.compare("true"_L1, Qt::CaseInsensitive) == 0);
             }
-            else if constexpr(std::is_arithmetic_v<std::decay_t<decltype(val)>>) {
+            else if constexpr(std::is_arithmetic_v<T>) {
                 track.setLoved(val != 0);
             }
         },
@@ -117,8 +136,8 @@ void setLoved(Track& track, const ScriptFieldValue& value)
 void setPlayCount(Track& track, const ScriptFieldValue& value)
 {
     std::visit(
-        [&track](const auto& val) {
-            if constexpr(std::is_arithmetic_v<std::decay_t<decltype(val)>>) {
+        [&track]<typename T>(const T& val) {
+            if constexpr(std::is_arithmetic_v<T>) {
                 const auto count = static_cast<long double>(val);
                 if(std::isnan(count)) {
                     return;
@@ -187,6 +206,13 @@ bool setBuiltInTrackValue(const VariableKind kind, const ScriptFieldValue& value
             setEditorRating(track, value);
             return true;
         case VariableKind::Rating:
+            if(managedRatingsEnabled()) {
+                setStarRating(track, value);
+            }
+            else {
+                setTextRating(track, value);
+            }
+            return true;
         case VariableKind::Stars:
             setStarRating(track, value);
             return true;
@@ -208,6 +234,11 @@ bool setBuiltInTrackValue(const VariableKind kind, const ScriptFieldValue& value
     }
 }
 } // namespace
+
+bool isTextRatingField(const QString& field)
+{
+    return !managedRatingsEnabled() && ScriptRegistry::instance().resolveVariable(field) == VariableKind::Rating;
+}
 
 void setTrackScriptValue(const QString& var, const ScriptFieldValue& value, Track& track)
 {

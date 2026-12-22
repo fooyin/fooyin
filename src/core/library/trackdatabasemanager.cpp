@@ -212,8 +212,9 @@ void TrackDatabaseManager::updateTracks(const TrackList& tracks, bool write, int
 
     if(write) {
         options |= AudioReader::Metadata;
-        if(fileTagStats ? fileTagStats->testFlag(Track::Stat::Rating)
-                        : m_settings->value<Settings::Core::SaveRatingToMetadata>()) {
+        if(managedRatingsEnabled()
+           && (fileTagStats ? fileTagStats->testFlag(Track::Stat::Rating)
+                            : m_settings->value<Settings::Core::SaveRatingToMetadata>())) {
             options |= AudioReader::Rating;
         }
         if(fileTagStats ? fileTagStats->testFlag(Track::Stat::Playcount)
@@ -472,8 +473,9 @@ TrackDatabaseManager::manageStatistics(const PlaybackStatisticsRequest& request,
     }
 
     Track::Stats enabledTagStats;
-    if(request.fileTagStats ? request.fileTagStats->testFlag(Track::Stat::Rating)
-                            : m_settings->value<Settings::Core::SaveRatingToMetadata>()) {
+    if(managedRatingsEnabled()
+       && (request.fileTagStats ? request.fileTagStats->testFlag(Track::Stat::Rating)
+                                : m_settings->value<Settings::Core::SaveRatingToMetadata>())) {
         enabledTagStats |= Track::Stat::Rating;
     }
     if(request.fileTagStats ? request.fileTagStats->testFlag(Track::Stat::Playcount)
@@ -524,8 +526,9 @@ TrackDatabaseManager::TrackStatsWriteResult TrackDatabaseManager::writeTrackStat
     TrackStatsWriteResult result;
 
     AudioReader::WriteOptions options{AudioReader::None};
-    if(batch.fileTagStats ? batch.fileTagStats->testFlag(Track::Stat::Rating)
-                          : m_settings->value<Settings::Core::SaveRatingToMetadata>()) {
+    if(managedRatingsEnabled()
+       && (batch.fileTagStats ? batch.fileTagStats->testFlag(Track::Stat::Rating)
+                              : m_settings->value<Settings::Core::SaveRatingToMetadata>())) {
         options |= AudioReader::Rating;
     }
     if(batch.fileTagStats ? batch.fileTagStats->testFlag(Track::Stat::Playcount)

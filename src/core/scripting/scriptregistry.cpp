@@ -28,6 +28,7 @@
 #include "version.h"
 
 #include <core/constants.h>
+#include <core/engine/input/ratingtagpolicy.h>
 #include <utils/stringutils.h>
 #include <utils/utils.h>
 
@@ -446,8 +447,15 @@ void ScriptRegistryPrivate::addDefaultVariables()
     addVariable(VariableKind::PlayCount, QString::fromLatin1(MetaData::PlayCount),
                 QT_TRANSLATE_NOOP("Fooyin", "Metadata"), QT_TRANSLATE_NOOP("Fooyin", "Play count"), {},
                 {u"PLAY_COUNT"_s});
-    addVariable(VariableKind::Rating, QString::fromLatin1(MetaData::Rating), QT_TRANSLATE_NOOP("Fooyin", "Metadata"),
-                QT_TRANSLATE_NOOP("Fooyin", "Numeric rating in stars"));
+    if(managedRatingsEnabled()) {
+        addVariable(VariableKind::Rating, QString::fromLatin1(MetaData::Rating),
+                    QT_TRANSLATE_NOOP("Fooyin", "Metadata"), QT_TRANSLATE_NOOP("Fooyin", "Numeric rating in stars"));
+    }
+    else {
+        addVariable(VariableKind::Rating, QString::fromLatin1(MetaData::Rating),
+                    QT_TRANSLATE_NOOP("Fooyin", "Metadata"), QT_TRANSLATE_NOOP("Fooyin", "Rating tag as plain text"),
+                    {}, {QString::fromLatin1(MetaData::RatingEditor)});
+    }
     addVariable(VariableKind::RatingNormalized, QString::fromLatin1(MetaData::RatingNormalized),
                 QT_TRANSLATE_NOOP("Fooyin", "Metadata"), QT_TRANSLATE_NOOP("Fooyin", "Normalised rating"));
     addVariable(VariableKind::Stars, QString::fromLatin1(MetaData::Stars), QT_TRANSLATE_NOOP("Fooyin", "Metadata"),
@@ -457,8 +465,11 @@ void ScriptRegistryPrivate::addDefaultVariables()
     addVariable(VariableKind::RatingStarsPadded, QString::fromLatin1(MetaData::RatingStarsPadded),
                 QT_TRANSLATE_NOOP("Fooyin", "Metadata"),
                 QT_TRANSLATE_NOOP("Fooyin", "Rating shown as stars with trailing empty stars"));
-    addVariable(VariableKind::RatingEditor, QString::fromLatin1(MetaData::RatingEditor),
-                QT_TRANSLATE_NOOP("Fooyin", "Metadata"), QT_TRANSLATE_NOOP("Fooyin", "Rating editor representation"));
+    if(managedRatingsEnabled()) {
+        addVariable(VariableKind::RatingEditor, QString::fromLatin1(MetaData::RatingEditor),
+                    QT_TRANSLATE_NOOP("Fooyin", "Metadata"),
+                    QT_TRANSLATE_NOOP("Fooyin", "Rating editor representation"));
+    }
     addVariable(VariableKind::Loved, QString::fromLatin1(MetaData::Loved),
                 QT_TRANSLATE_NOOP("Fooyin", "Playback Statistics"),
                 QT_TRANSLATE_NOOP("Fooyin", "Love flag: 1 when loved, empty otherwise"));

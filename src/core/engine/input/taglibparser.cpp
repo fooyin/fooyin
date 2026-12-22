@@ -1003,7 +1003,7 @@ void readTextRatingTag(Track& track, const RatingTagPolicy& policy, const QStrin
                        const QString& rawRating, bool ratingTagFallback)
 {
     track.setRawRatingTag(rawTag, rawRating);
-    if(policy.shouldReadTextTag(policyTag, track.rating() > 0)) {
+    if(managedRatingsEnabled() && policy.shouldReadTextTag(policyTag, track.rating() > 0)) {
         if(const auto rating = normalisedTextRating(rawRating, policy.readScale, ratingTagFallback);
            rating.has_value()) {
             track.setRating(*rating);
@@ -1214,6 +1214,13 @@ void writeGenericProperties(TagLib::PropertyMap& oldProperties, const Track& tra
     }
 
     using namespace Tag;
+
+    if(!managedRatingsEnabled() && !skipExtra) {
+        const QString rating = track.rawRatingTag(u"RATING"_s);
+        if(!rating.isEmpty() || track.removedTags().contains(u"RATING"_s)) {
+            replaceOrErase(oldProperties, Rating, rating);
+        }
+    }
 
     replaceOrErase(oldProperties, Title, track.title());
     replaceOrErase(oldProperties, Artist, track.artists());
@@ -2037,7 +2044,7 @@ void readMp4Tags(const TagLib::MP4::Tag* mp4Tags, Track& track, const TagPolicy&
         return 1.0;
     };
 
-    if(items.contains(Mp4::Rating) && track.rating() <= 0) {
+    if(managedRatingsEnabled() && items.contains(Mp4::Rating) && track.rating() <= 0) {
         const int rating = items[Mp4::Rating].toInt();
         track.setRawRatingTag(u"rate"_s, QString::number(rating));
         track.setRating(convertRating(rating));
@@ -2255,6 +2262,16 @@ void writeMp4Tags(TagLib::MP4::Tag* mp4Tags, const Track& track, AudioReader::Wr
 
         mp4Tags->removeItem(Mp4::ComposerAlt);
         mp4Tags->setItem(Mp4::PerformerAlt, {convertString(track.performer())});
+    }
+
+    if(!managedRatingsEnabled() && (options & AudioReader::Metadata)) {
+        const QString rating = track.rawRatingTag(u"RATING"_s);
+        if(!rating.isEmpty()) {
+            mp4Tags->setItem(Mp4::RatingAlt2, {convertString(rating)});
+        }
+        else if(track.removedTags().contains(u"RATING"_s)) {
+            mp4Tags->removeItem(Mp4::RatingAlt2);
+        }
     }
 
     if(options & AudioReader::Rating) {
@@ -3654,6 +3671,9 @@ QByteArray TagLibReader::readCover(const AudioSource& source, const Track& track
 
 bool TagLibReader::writeTrack(const AudioSource& source, const Track& track, WriteOptions options)
 {
+    if(!managedRatingsEnabled()) {
+        options.setFlag(Rating, false);
+    }
     if(!(options & (Metadata | Rating | Playcount))) {
         return true;
     }

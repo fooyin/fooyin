@@ -19,6 +19,7 @@
 
 #include "inlinetrackeditors.h"
 
+#include <core/engine/input/ratingtagpolicy.h>
 #include <core/library/musiclibrary.h>
 #include <gui/guisettings.h>
 #include <gui/guiutils.h>
@@ -167,7 +168,9 @@ RichText evaluateInlineTrackScript(ScriptParser& parser, ScriptFormatter& format
     values.reserve(context.values.size() + 2);
 
     values.emplace_back(u"love_editor"_s, ScriptResult{.value = QString{InlineLoveEditorMarker}, .cond = true});
-    values.emplace_back(u"rating_editor"_s, ScriptResult{.value = QString{InlineRatingEditorMarker}, .cond = true});
+    if(managedRatingsEnabled()) {
+        values.emplace_back(u"rating_editor"_s, ScriptResult{.value = QString{InlineRatingEditorMarker}, .cond = true});
+    }
     values.insert(values.end(), context.values.begin(), context.values.end());
 
     auto displayContext{context};

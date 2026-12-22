@@ -28,6 +28,7 @@
 #include "version.h"
 
 #include <core/constants.h>
+#include <core/engine/input/ratingtagpolicy.h>
 #include <core/library/librarysource.h>
 #include <core/playlist/playlist.h>
 #include <core/scripting/scriptdefs.h>
@@ -256,6 +257,9 @@ std::optional<ScriptEvaluator::FuncRet> trackMetadataValue(const VariableKind ki
         case VariableKind::LastPlayed:
             return formatDateTime(track.lastPlayed());
         case VariableKind::Rating:
+            if(!managedRatingsEnabled()) {
+                return track.rawRatingTag(u"RATING"_s);
+            }
             return track.rating() > 0 ? track.rating() * 5.0F : -1.0F;
         case VariableKind::RatingNormalized:
             return track.rating();

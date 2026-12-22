@@ -20,6 +20,7 @@
 #include "trackstatisticsdialog.h"
 
 #include <core/coresettings.h>
+#include <core/engine/input/ratingtagpolicy.h>
 #include <gui/statusevent.h>
 #include <gui/widgets/hintlabel.h>
 #include <gui/widgets/scriptlineedit.h>
@@ -198,7 +199,7 @@ TrackStatisticsDialog::TrackStatisticsDialog(MusicLibrary* library, SettingsMana
     resetLayout->addWidget(m_resetLoved);
 
     m_writePlaycount->setChecked(settings->value<Settings::Core::SavePlaycountToMetadata>());
-    m_writeRating->setChecked(settings->value<Settings::Core::SaveRatingToMetadata>());
+    m_writeRating->setChecked(managedRatingsEnabled() && settings->value<Settings::Core::SaveRatingToMetadata>());
 
     auto* fileTags       = new QGroupBox(tr("Write to file tags"), this);
     auto* fileTagLayout  = new QVBoxLayout(fileTags);
@@ -498,7 +499,7 @@ void TrackStatisticsDialog::trackProgress(const QFuture<PlaybackStatisticsResult
 void TrackStatisticsDialog::updateControls()
 {
     m_writePlaycount->setEnabled(!m_busy && (!m_resetting || m_resetHistory->isChecked()));
-    m_writeRating->setEnabled(!m_busy && (!m_resetting || m_resetRating->isChecked()));
+    m_writeRating->setEnabled(managedRatingsEnabled() && !m_busy && (!m_resetting || m_resetRating->isChecked()));
     const bool hasResetFields = m_resetHistory->isChecked() || m_resetRating->isChecked() || m_resetLoved->isChecked();
     m_applyButton->setEnabled(!m_busy && m_previewValid && m_hasWork
                               && (!m_resetting || (m_affectedTrackCount > 0 && hasResetFields)));

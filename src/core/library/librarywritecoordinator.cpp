@@ -21,6 +21,7 @@
 #include "trackdatabasemanager.h"
 
 #include <core/coresettings.h>
+#include <core/engine/input/ratingtagpolicy.h>
 #include <core/library/librarysourceregistry.h>
 #include <utils/settings/settingsmanager.h>
 
@@ -283,7 +284,7 @@ Track::Stats LibraryWriteCoordinator::configuredFileTagStats() const
     if(m_settings->value<Settings::Core::SavePlaycountToMetadata>()) {
         stats |= Track::Stat::Playcount;
     }
-    if(m_settings->value<Settings::Core::SaveRatingToMetadata>()) {
+    if(managedRatingsEnabled() && m_settings->value<Settings::Core::SaveRatingToMetadata>()) {
         stats |= Track::Stat::Rating;
     }
     return stats;

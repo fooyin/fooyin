@@ -49,6 +49,9 @@ Track::Stat statForField(const QString& scriptField)
        || field == QLatin1StringView{Constants::MetaData::LoveEditor}) {
         return Track::Stat::Loved;
     }
+    if(isTextRatingField(field)) {
+        return Track::Stat::None;
+    }
     if(field == QLatin1StringView{Constants::MetaData::RatingEditor}
        || field == QLatin1StringView{Constants::MetaData::Rating}
        || field == QLatin1StringView{Constants::MetaData::RatingNormalized}
@@ -210,8 +213,9 @@ bool TagEditorModelPrivate::updateTrackMetadata(const TagEditorField& field, con
     };
 
     const bool isList   = split || field.multivalue;
-    const bool isRating = checkTag(Constants::MetaData::Rating) || checkTag(Constants::MetaData::RatingEditor)
-                       || checkTag(Constants::MetaData::RatingNormalized) || checkTag(Constants::MetaData::Stars);
+    const bool isRating = !isTextRatingField(tag)
+                       && (checkTag(Constants::MetaData::Rating) || checkTag(Constants::MetaData::RatingEditor)
+                           || checkTag(Constants::MetaData::RatingNormalized) || checkTag(Constants::MetaData::Stars));
 
     QStringList listValue;
     float floatValue{-1};

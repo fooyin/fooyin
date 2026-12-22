@@ -741,6 +741,9 @@ void parseTagValues(Track& track, TagType tagType, const QString& rawKey, const 
     if(key == "ENCODER"_L1) {
         track.setTool(firstValue);
     }
+    else if(!managedRatingsEnabled() && (key == "RATING"_L1 || key == "FMPS_RATING"_L1)) {
+        track.setRawRatingTag(key, firstValue);
+    }
     else if(key == "FMPS_RATING"_L1) {
         track.setRating(firstValue.toFloat());
     }

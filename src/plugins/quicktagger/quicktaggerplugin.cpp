@@ -72,6 +72,9 @@ bool canWriteTracks(const TrackList& tracks, const std::shared_ptr<AudioLoader>&
 
 bool isRatingField(const QString& field)
 {
+    if(isTextRatingField(field)) {
+        return false;
+    }
     const auto matches = [&field](const char* name) {
         return field.compare(QLatin1StringView{name}, Qt::CaseInsensitive) == 0;
     };

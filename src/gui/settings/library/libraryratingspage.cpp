@@ -19,6 +19,8 @@
 
 #include "libraryratingspage.h"
 
+#include "plugininstallhandler.h"
+
 #include <core/engine/input/playcounttagpolicy.h>
 #include <core/engine/input/ratingtagpolicy.h>
 #include <gui/guiconstants.h>
@@ -36,9 +38,9 @@ using namespace Qt::StringLiterals;
 
 namespace Fooyin {
 namespace {
-enum class RatingScaleUsage
+enum class RatingScaleUsage : uint8_t
 {
-    Read,
+    Read = 0,
     Write,
 };
 
@@ -142,8 +144,14 @@ public:
     void reset() override;
 
 private:
+    void updateRatingControls();
+
     SettingsManager* m_settings;
 
+    QCheckBox* m_manageRatings;
+    QGroupBox* m_ratingTagsGroup;
+    QGroupBox* m_asfGroup;
+    QLabel* m_ratingPopmMappingLabel;
     QComboBox* m_ratingReadTag;
     QComboBox* m_ratingReadScale;
     QComboBox* m_ratingWriteTag;
@@ -162,6 +170,10 @@ private:
 
 LibraryRatingsPageWidget::LibraryRatingsPageWidget(SettingsManager* settings)
     : m_settings{settings}
+    , m_manageRatings{new QCheckBox(tr("Manage ratings automatically (restart required)"), this)}
+    , m_ratingTagsGroup{new QGroupBox(tr("Rating Tags"), this)}
+    , m_asfGroup{new QGroupBox(tr("ASF/WMA"), this)}
+    , m_ratingPopmMappingLabel{new QLabel(tr("Mapping") + ":"_L1, this)}
     , m_ratingReadTag{new QComboBox(this)}
     , m_ratingReadScale{new QComboBox(this)}
     , m_ratingWriteTag{new QComboBox(this)}
@@ -216,12 +228,13 @@ LibraryRatingsPageWidget::LibraryRatingsPageWidget(SettingsManager* settings)
     m_playcountWritePopm->setToolTip(
         tr("Additionally save playcounts to ID3 POPM frames when writing MP3 files. Other formats are unaffected."));
 
-    auto* ratingTagsGroup     = new QGroupBox(tr("Rating Tags"), this);
-    auto* ratingTagsLayout    = new QGridLayout(ratingTagsGroup);
-    auto* popmGroup           = new QGroupBox(tr("ID3 POPM"), ratingTagsGroup);
+    m_manageRatings->setToolTip(
+        tr("When disabled, fooyin reads and writes RATING as plain text and leaves POPM ratings unchanged."));
+
+    auto* ratingTagsLayout    = new QGridLayout(m_ratingTagsGroup);
+    auto* popmGroup           = new QGroupBox(tr("ID3 POPM"), this);
     auto* popmLayout          = new QGridLayout(popmGroup);
-    auto* asfGroup            = new QGroupBox(tr("ASF/WMA"), ratingTagsGroup);
-    auto* asfLayout           = new QGridLayout(asfGroup);
+    auto* asfLayout           = new QGridLayout(m_asfGroup);
     auto* playcountTagsGroup  = new QGroupBox(tr("Playcount Tags"), this);
     auto* playcountTagsLayout = new QGridLayout(playcountTagsGroup);
 
@@ -243,13 +256,14 @@ LibraryRatingsPageWidget::LibraryRatingsPageWidget(SettingsManager* settings)
     popmLayout->addWidget(m_playcountWritePopm, row++, 0, 1, 2);
     popmLayout->addWidget(new QLabel(tr("Owner") + ":"_L1, this), row, 0);
     popmLayout->addWidget(m_ratingPopmOwner, row++, 1);
-    popmLayout->addWidget(new QLabel(tr("Mapping") + ":"_L1, this), row, 0);
+    popmLayout->addWidget(m_ratingPopmMappingLabel, row, 0);
     popmLayout->addWidget(m_ratingPopmMapping, row++, 1);
     popmLayout->setColumnStretch(1, 1);
 
     row = 0;
     asfLayout->addWidget(m_ratingReadAsfSharedRating, row++, 0);
     asfLayout->addWidget(m_ratingWriteAsfSharedRating, row++, 0);
+    asfLayout->setRowStretch(row, 1);
 
     row = 0;
     playcountTagsLayout->addWidget(new QLabel(tr("Read playcount from") + ":"_L1, this), row, 0);
@@ -259,16 +273,22 @@ LibraryRatingsPageWidget::LibraryRatingsPageWidget(SettingsManager* settings)
     playcountTagsLayout->setColumnStretch(1, 1);
 
     auto* mainLayout = new QGridLayout(this);
-    row              = 0;
-    mainLayout->addWidget(ratingTagsGroup, row++, 0);
-    mainLayout->addWidget(playcountTagsGroup, row++, 0);
-    mainLayout->addWidget(popmGroup, row++, 0);
-    mainLayout->addWidget(asfGroup, row++, 0);
+
+    row = 0;
+    mainLayout->addWidget(m_manageRatings, row++, 0, 1, 2);
+    mainLayout->addWidget(m_ratingTagsGroup, row++, 0, 1, 2);
+    mainLayout->addWidget(playcountTagsGroup, row++, 0, 1, 2);
+    mainLayout->addWidget(popmGroup, row, 0);
+    mainLayout->addWidget(m_asfGroup, row++, 1);
     mainLayout->setRowStretch(row, 1);
+
+    QObject::connect(m_manageRatings, &QCheckBox::toggled, this, &LibraryRatingsPageWidget::updateRatingControls);
 }
 
 void LibraryRatingsPageWidget::load()
 {
+    m_manageRatings->setChecked(m_settings->fileValue(RatingSettings::Managed, true).toBool());
+    updateRatingControls();
     setComboSettingValue(
         m_ratingReadTag,
         m_settings->fileValue(RatingSettings::ReadTag, QLatin1StringView{RatingSettings::DefaultAutomatic}).toString());
@@ -319,6 +339,9 @@ void LibraryRatingsPageWidget::load()
 
 void LibraryRatingsPageWidget::apply()
 {
+    const bool managed         = m_manageRatings->isChecked();
+    const bool restartRequired = managed != managedRatingsEnabled();
+    const bool modeChanged     = m_settings->fileSet(RatingSettings::Managed, managed);
     m_settings->fileSet(RatingSettings::ReadTag, comboSettingValue(m_ratingReadTag));
     m_settings->fileSet(RatingSettings::ReadScale, comboSettingValue(m_ratingReadScale));
     m_settings->fileSet(RatingSettings::WriteTag, comboSettingValue(m_ratingWriteTag));
@@ -333,10 +356,15 @@ void LibraryRatingsPageWidget::apply()
     m_settings->fileSet(PlaycountSettings::WriteTag, comboSettingValue(m_playcountWriteTag));
     m_settings->fileSet(PlaycountSettings::ReadId3Popm, m_playcountReadPopm->isChecked());
     m_settings->fileSet(PlaycountSettings::WriteId3Popm, m_playcountWritePopm->isChecked());
+
+    if(modeChanged && restartRequired) {
+        PluginInstall::promptForRestart(this, tr("Rating Management Changed"));
+    }
 }
 
 void LibraryRatingsPageWidget::reset()
 {
+    m_settings->fileRemove(RatingSettings::Managed);
     m_settings->fileRemove(RatingSettings::ReadTag);
     m_settings->fileRemove(RatingSettings::ReadScale);
     m_settings->fileRemove(RatingSettings::WriteTag);
@@ -351,6 +379,17 @@ void LibraryRatingsPageWidget::reset()
     m_settings->fileRemove(PlaycountSettings::WriteTag);
     m_settings->fileRemove(PlaycountSettings::ReadId3Popm);
     m_settings->fileRemove(PlaycountSettings::WriteId3Popm);
+}
+
+void LibraryRatingsPageWidget::updateRatingControls()
+{
+    const bool enabled = m_manageRatings->isChecked();
+    m_ratingTagsGroup->setEnabled(enabled);
+    m_asfGroup->setEnabled(enabled);
+    m_ratingReadPopm->setEnabled(enabled);
+    m_ratingWritePopm->setEnabled(enabled);
+    m_ratingPopmMappingLabel->setEnabled(enabled);
+    m_ratingPopmMapping->setEnabled(enabled);
 }
 
 LibraryRatingsPage::LibraryRatingsPage(SettingsManager* settings, QObject* parent)

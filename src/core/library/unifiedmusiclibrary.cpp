@@ -121,7 +121,7 @@ Track mergeTrackUpdate(const Track& currentTrack, const Track& updatedTrack, Lib
             mergedTrack.setAddedTime(updatedTrack.addedTime());
             mergeTrackStats(mergedTrack, updatedTrack, Track::Stat::All);
             mergedTrack.setModifiedTime(updatedTrack.modifiedTime());
-            if(updatedStats.testFlag(Track::Stat::Rating)) {
+            if(managedRatingsEnabled() && updatedStats.testFlag(Track::Stat::Rating)) {
                 const QString writeTag = ratingTagPolicy().effectiveWriteTag();
                 for(const auto& tag : {u"RATING"_s, u"FMPS_RATING"_s, u"POPM"_s, writeTag}) {
                     if(!tag.isEmpty()) {

@@ -24,6 +24,9 @@
 #include <core/scripting/scripttypes.h>
 
 namespace Fooyin {
+/*! Whether this script field writes the literal RATING tag instead of a playback statistic. */
+FYCORE_EXPORT bool isTextRatingField(const QString& field);
+
 /*!
  * Writes a script-visible value back to a mutable built-in field or extra tag.
  */

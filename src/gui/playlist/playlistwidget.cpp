@@ -36,6 +36,7 @@
 #include <core/constants.h>
 #include <core/coresettings.h>
 #include <core/engine/enginehelpers.h>
+#include <core/engine/input/ratingtagpolicy.h>
 #include <core/library/musiclibrary.h>
 #include <core/library/tracksort.h>
 #include <core/player/playercontroller.h>
@@ -1936,7 +1937,7 @@ bool PlaylistWidget::remembersLayout(const Playlist* playlist) const
 
 void PlaylistWidget::updateSpans()
 {
-    auto isPixmap = [](const QString& field) {
+    const auto isPixmap = [](const QString& field) {
         return field == QLatin1String(Constants::FrontCover) || field == QLatin1String(Constants::BackCover)
             || field == QLatin1String(Constants::ArtistPicture);
     };
@@ -1954,7 +1955,7 @@ void PlaylistWidget::updateSpans()
     for(int i{0}; const auto& column : m_layoutState.columns) {
         m_playlistView->setSpan(i, isPixmap(column.field));
 
-        if(column.field == QLatin1StringView{Constants::RatingEditor}) {
+        if(managedRatingsEnabled() && column.field == QLatin1StringView{Constants::RatingEditor}) {
             ratingColumn = i;
         }
         else if(column.field == QLatin1StringView{Constants::LoveEditor}) {

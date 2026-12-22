@@ -27,6 +27,7 @@
 #include <core/constants.h>
 #include <core/coresettings.h>
 #include <core/engine/audioloader.h>
+#include <core/engine/input/ratingtagpolicy.h>
 #include <core/player/playercontroller.h>
 #include <core/playlist/playlist.h>
 #include <core/playlist/playlisthandler.h>
@@ -115,6 +116,9 @@ bool isLoveWriteField(const QString& field)
 
 bool isRatingWriteField(const QString& field)
 {
+    if(isTextRatingField(field)) {
+        return false;
+    }
     return field.compare(QLatin1StringView{Constants::MetaData::RatingEditor}, Qt::CaseInsensitive) == 0
         || field.compare(QLatin1StringView{Constants::MetaData::Rating}, Qt::CaseInsensitive) == 0
         || field.compare(QLatin1StringView{Constants::MetaData::Stars}, Qt::CaseInsensitive) == 0;
@@ -2552,7 +2556,7 @@ QVariant PlaylistModel::trackData(PlaylistItem* item, const QModelIndex& index, 
     }
 
     if(role == Qt::DisplayRole && !m_columns.empty()) {
-        if(m_columns.at(column).field == QLatin1StringView{Constants::RatingEditor}) {
+        if(managedRatingsEnabled() && m_columns.at(column).field == QLatin1StringView{Constants::RatingEditor}) {
             return ratingForTrack();
         }
         if(m_columns.at(column).field == QLatin1StringView{Constants::LoveEditor}) {

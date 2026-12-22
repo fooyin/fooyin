@@ -186,9 +186,25 @@ PopmMapping popmMappingFromString(QString mapping)
     return PopmMapping::Default;
 }
 
+bool managedRatingsEnabled()
+{
+    // Editors and background writers must use the same mode for the whole session
+    static const bool managed = FySettings{}.value(RatingSettings::Managed, true).toBool();
+    return managed;
+}
+
 RatingTagPolicy ratingTagPolicy()
 {
     const FySettings settings;
+    if(!managedRatingsEnabled()) {
+        return {.readTag              = {},
+                .writeTag             = {},
+                .readId3Popm          = false,
+                .writeId3Popm         = false,
+                .popmOwner            = settings.value(RatingSettings::PopmOwner, QString{}).toString(),
+                .readAsfSharedRating  = false,
+                .writeAsfSharedRating = false};
+    }
     return {
         .readTag   = settings.value(RatingSettings::ReadTag, QLatin1StringView{RatingSettings::DefaultAutomatic})
                          .toString()

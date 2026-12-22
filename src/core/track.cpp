@@ -21,6 +21,7 @@
 #include "internalcoresettings.h"
 
 #include <core/coresettings.h>
+#include <core/engine/input/ratingtagpolicy.h>
 #include <core/library/librarysource.h>
 #include <core/network/remotetrackregistry.h>
 #include <core/stringpool.h>
@@ -232,10 +233,14 @@ const MetaMap& metaMap()
         {QString::fromLatin1(Year),             [](const Track& track) { return validNum(track.year()); }},
         {QString::fromLatin1(Loved),            [](const Track& track) { return QString::number(track.isLoved()); }},
         {QString::fromLatin1(LoveEditor),       [](const Track& track) { return QString::number(track.isLoved()); }},
-        {QString::fromLatin1(Rating),           [](const Track& track) { return validNum(track.rating() * 5.0F); }},
+        {QString::fromLatin1(Rating),           [](const Track& track) {
+            return managedRatingsEnabled() ? validNum(track.rating() * 5.0F) : track.rawRatingTag(u"RATING"_s);
+        }},
         {QString::fromLatin1(RatingNormalized), [](const Track& track) { return validNum(track.rating()); }},
         {QString::fromLatin1(Stars),            [](const Track& track) { return validNum(track.rating() * 5.0F); }},
-        {QString::fromLatin1(RatingEditor),     [](const Track& track) { return validNum(track.rating()); }}
+        {QString::fromLatin1(RatingEditor),     [](const Track& track) {
+            return managedRatingsEnabled() ? validNum(track.rating()) : track.rawRatingTag(u"RATING"_s);
+        }}
     };
     // clang-format on
     return metaMap;
@@ -2374,6 +2379,12 @@ QString Track::rawRatingTag(const QString& tag) const
 void Track::setRawRatingTag(const QString& tag, const QString& value)
 {
     const QString property = rawRatingTagProperty(tag);
+    if(tag == "RATING"_L1 && !managedRatingsEnabled()) {
+        p->removedTags.removeAll(tag);
+        if(value.isEmpty()) {
+            p->removedTags.append(tag);
+        }
+    }
     if(value.isEmpty()) {
         p->extraProps.erase(property);
         return;

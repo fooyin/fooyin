@@ -19,6 +19,7 @@
 
 #include "ratingcontrol.h"
 
+#include <core/engine/input/ratingtagpolicy.h>
 #include <core/library/musiclibrary.h>
 #include <core/player/playercontroller.h>
 #include <gui/guisettings.h>
@@ -56,8 +57,9 @@ public:
     explicit RatingControlEditor(QWidget* parent = nullptr);
 
     void setRating(const StarRating& rating);
-    void setInteractive(bool enabled);
+    void setRatingText(const QString& text);
     void setOrientation(Qt::Orientation orientation);
+    void setInteractive(bool enabled);
     void setToolButtonOptions(Settings::Gui::ToolButtonOptions options);
 
     [[nodiscard]] QSize sizeHint() const override;
@@ -77,6 +79,7 @@ private:
     void setCurrentRating(float rating);
 
     StarRating m_rating;
+    QString m_ratingText;
     float m_previewRating{0};
     bool m_stretchEnabled{false};
 };
@@ -97,6 +100,13 @@ void RatingControlEditor::setRating(const StarRating& rating)
     m_previewRating = rating.rating();
 
     updateGeometry();
+    update();
+}
+
+void RatingControlEditor::setRatingText(const QString& text)
+{
+    m_ratingText = text;
+    setToolTip(text.isEmpty() ? QString{} : u"<qt>%1</qt>"_s.arg(text.toHtmlEscaped()));
     update();
 }
 
@@ -139,6 +149,19 @@ QSize RatingControlEditor::sizeHint() const
 void RatingControlEditor::paintEvent(QPaintEvent*)
 {
     QPainter painter{this};
+
+    if(!managedRatingsEnabled()) {
+        painter.setPen(palette().color(QPalette::Active, QPalette::WindowText));
+        QRect bounds{rect()};
+        if(m_rating.orientation() == Qt::Vertical && fontMetrics().horizontalAdvance(m_ratingText) > width()) {
+            painter.translate(0, height());
+            painter.rotate(-90);
+            bounds.setSize(size().transposed());
+        }
+        painter.drawText(bounds, Qt::AlignCenter,
+                         fontMetrics().elidedText(m_ratingText, Qt::ElideRight, bounds.width()));
+        return;
+    }
 
     auto displayedRating = ratingForSize();
     displayedRating.setRating(m_previewRating);
@@ -330,7 +353,8 @@ void RatingControl::updateOrientation()
 
 void RatingControl::updateTrack(const Track& track)
 {
-    const float rating    = track.isValid() ? std::max(0.0F, track.rating()) : 0.0F;
+    const bool managed    = managedRatingsEnabled();
+    const float rating    = managed && track.isValid() ? std::max(0.0F, track.rating()) : 0.0F;
     const auto appearance = m_settings->value<Settings::Gui::TrackEditorAppearance>().value<TrackEditorAppearance>();
     StarRating starRating{rating,
                           5,
@@ -338,10 +362,15 @@ void RatingControl::updateTrack(const Track& track)
                           appearance.ratingStarColours,
                           appearance.unratedStarColour,
                           appearance.ratingSymbols};
-    starRating.setRatingSteps(m_library->ratingSteps(track));
+    if(managed) {
+        starRating.setRatingSteps(m_library->ratingSteps(track));
+    }
+    else {
+        m_editor->setRatingText(track.isValid() ? track.rawRatingTag(u"RATING"_s) : QString{});
+    }
     starRating.setSymbolFont(appearance.ratingSymbolFont);
     m_editor->setRating(starRating);
-    m_editor->setInteractive(starRating.ratingSteps() > 0 && track.isValid()
+    m_editor->setInteractive(managed && starRating.ratingSteps() > 0 && track.isValid()
                              && m_playerController->playState() != Player::PlayState::Stopped);
     updateOrientation();
 }

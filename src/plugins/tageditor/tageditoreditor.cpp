@@ -31,6 +31,7 @@
 #include <core/engine/audioloader.h>
 #include <core/library/librarysource.h>
 #include <core/playlist/cuemetadata.h>
+#include <core/scripting/scripttrackwriter.h>
 #include <gui/widgets/autoheaderview.h>
 #include <gui/widgets/multilinedelegate.h>
 #include <gui/widgets/toolbutton.h>
@@ -341,8 +342,10 @@ void TagEditorEditor::configureDelegates(const std::vector<TagEditorField>& item
             continue;
         }
 
-        if(item.scriptField.compare(QLatin1StringView{Fooyin::Constants::MetaData::RatingEditor}, Qt::CaseInsensitive)
-           == 0) {
+        if(!isTextRatingField(item.scriptField)
+           && item.scriptField.compare(QLatin1StringView{Fooyin::Constants::MetaData::RatingEditor},
+                                       Qt::CaseInsensitive)
+                  == 0) {
             if(!m_starDelegate) {
                 m_starDelegate = new StarDelegate(this);
             }

@@ -29,6 +29,7 @@
 
 namespace Fooyin {
 namespace RatingSettings {
+constexpr auto Managed              = "Rating/Managed";
 constexpr auto ReadTag              = "Rating/ReadTag";
 constexpr auto ReadScale            = "Rating/ReadScale";
 constexpr auto WriteTag             = "Rating/WriteTag";
@@ -99,18 +100,19 @@ struct FYCORE_EXPORT RatingTagPolicy
     [[nodiscard]] QString effectiveWriteTag() const;
 };
 
-[[nodiscard]] FYCORE_EXPORT std::span<const RatingScaleDescriptor> ratingScaleDescriptors();
-[[nodiscard]] FYCORE_EXPORT std::span<const PopmMappingDescriptor> popmMappingDescriptors();
-[[nodiscard]] FYCORE_EXPORT QString ratingScaleKey(RatingScale scale);
-[[nodiscard]] FYCORE_EXPORT QString popmMappingKey(PopmMapping mapping);
-[[nodiscard]] FYCORE_EXPORT RatingScale ratingScaleFromString(QString scale);
-[[nodiscard]] FYCORE_EXPORT PopmMapping popmMappingFromString(QString mapping);
-[[nodiscard]] FYCORE_EXPORT RatingTagPolicy ratingTagPolicy();
-[[nodiscard]] FYCORE_EXPORT std::optional<float> normalisedTextRating(const QString& rawRating, RatingScale scale,
-                                                                      bool ratingTagFallback);
-[[nodiscard]] FYCORE_EXPORT QString formatTextRating(float rating, RatingScale scale);
-[[nodiscard]] FYCORE_EXPORT float asfSharedUserRatingToRating(int rating);
-[[nodiscard]] FYCORE_EXPORT int ratingToAsfSharedUserRating(float rating);
-[[nodiscard]] FYCORE_EXPORT float popmToRating(int popm, PopmMapping mapping);
-[[nodiscard]] FYCORE_EXPORT int ratingToPopm(float rating, PopmMapping mapping);
+FYCORE_EXPORT std::span<const RatingScaleDescriptor> ratingScaleDescriptors();
+FYCORE_EXPORT std::span<const PopmMappingDescriptor> popmMappingDescriptors();
+FYCORE_EXPORT QString ratingScaleKey(RatingScale scale);
+FYCORE_EXPORT QString popmMappingKey(PopmMapping mapping);
+FYCORE_EXPORT RatingScale ratingScaleFromString(QString scale);
+FYCORE_EXPORT PopmMapping popmMappingFromString(QString mapping);
+FYCORE_EXPORT bool managedRatingsEnabled();
+FYCORE_EXPORT RatingTagPolicy ratingTagPolicy();
+FYCORE_EXPORT std::optional<float> normalisedTextRating(const QString& rawRating, RatingScale scale,
+                                                        bool ratingTagFallback);
+FYCORE_EXPORT QString formatTextRating(float rating, RatingScale scale);
+FYCORE_EXPORT float asfSharedUserRatingToRating(int rating);
+FYCORE_EXPORT int ratingToAsfSharedUserRating(float rating);
+FYCORE_EXPORT float popmToRating(int popm, PopmMapping mapping);
+FYCORE_EXPORT int ratingToPopm(float rating, PopmMapping mapping);
 } // namespace Fooyin
