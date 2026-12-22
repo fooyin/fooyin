@@ -625,6 +625,11 @@ void LayoutProvider::importLayout(QWidget* parent)
     const QString layoutFile = QFileDialog::getOpenFileName(parent, tr("Open Layout"), {}, tr("fooyin Layout (*.fyl)"),
                                                             nullptr, QFileDialog::DontResolveSymlinks);
 
+    importLayout(layoutFile, parent);
+}
+
+void LayoutProvider::importLayout(const QString& layoutFile, QWidget* parent)
+{
     if(layoutFile.isEmpty()) {
         return;
     }

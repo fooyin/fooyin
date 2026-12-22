@@ -408,14 +408,24 @@ void GuiApplication::raise()
 
 void GuiApplication::openFiles(const QList<QUrl>& files, FileOpenAction action)
 {
+    QList<QUrl> media;
+    for(const auto& url : files) {
+        if(!m_mainWindow->openFooyinFile(url)) {
+            media.append(url);
+        }
+    }
+    if(media.isEmpty()) {
+        return;
+    }
+
     if(m_playlistController->playlistsHaveLoaded()) {
-        openFilesNow(files, action);
+        openFilesNow(media, action);
         return;
     }
 
     QObject::connect(
         m_playlistController.get(), &PlaylistController::playlistsLoaded, this,
-        [this, files, action] { openFilesNow(files, action); }, Qt::SingleShotConnection);
+        [this, media, action] { openFilesNow(media, action); }, Qt::SingleShotConnection);
 }
 
 void GuiApplication::executeCommand(const QString& commandId) const
@@ -898,6 +908,9 @@ void GuiApplication::setupConnections()
     m_settings->subscribe<Settings::Gui::RatingFullStarSymbol>(this, &GuiApplication::updateWindowTitle);
     m_settings->subscribe<Settings::Gui::RatingHalfStarSymbol>(this, &GuiApplication::updateWindowTitle);
     m_settings->subscribe<Settings::Gui::RatingEmptyStarSymbol>(this, &GuiApplication::updateWindowTitle);
+
+    QObject::connect(m_mainWindow.get(), &MainWindow::layoutImportRequested, this,
+                     [this](const QString& filepath) { m_layoutProvider->importLayout(filepath, m_mainWindow.get()); });
 
     QObject::connect(m_searchActions.get(), &SearchActionHandler::searchRequested, this,
                      &GuiApplication::handleSearchRequest);

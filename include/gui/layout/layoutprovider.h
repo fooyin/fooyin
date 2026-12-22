@@ -61,6 +61,7 @@ public:
 
     FyLayout importLayout(const QString& path);
     void importLayout(QWidget* parent);
+    void importLayout(const QString& layoutFile, QWidget* parent);
     bool exportLayout(const FyLayout& layout, const QString& path);
 
 Q_SIGNALS:

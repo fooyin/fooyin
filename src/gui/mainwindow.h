@@ -67,6 +67,7 @@ public:
     void raiseWindow();
     void toggleVisibility();
     void exit();
+    bool openFooyinFile(const QUrl& url);
 
     void setTitle(const QString& title);
     void resetTitle();
@@ -80,6 +81,7 @@ public:
     bool eventFilter(QObject* watched, QEvent* event) override;
 
 Q_SIGNALS:
+    void layoutImportRequested(const QString& filepath);
     void pluginInstallRequested(const QString& filepath);
 
 protected:

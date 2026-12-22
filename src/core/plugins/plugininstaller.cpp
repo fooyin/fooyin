@@ -375,7 +375,8 @@ std::expected<void, QString> removePath(const QString& path)
 } // namespace
 
 std::expected<std::unique_ptr<PluginInfo>, InstallError> install(const QString& filepath, const QString& pluginsPath,
-                                                                 bool overwrite)
+                                                                 bool overwrite,
+                                                                 const std::function<bool()>& confirmInstall)
 {
     const QFileInfo source{filepath};
     if(!source.isFile()) {
@@ -433,6 +434,9 @@ std::expected<std::unique_ptr<PluginInfo>, InstallError> install(const QString& 
             const QString version = PluginInfo{QString{}, plugin->metadata}.version();
             return std::unexpected{version == existingVersion ? InstallError::SameVersionInstalled
                                                               : InstallError::AlreadyInstalled};
+        }
+        if(confirmInstall && !confirmInstall()) {
+            return std::unexpected{InstallError::Cancelled};
         }
     }
 

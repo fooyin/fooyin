@@ -305,6 +305,8 @@ set_property(
         MIMETYPES
             x-content/audio-player
             application/x-cue
+            application/x-fooyin-plugin
+            application/x-fooyin-layout
             audio/x-mpegurl
             audio/x-scpls
             application/vnd.apple.mpegurl

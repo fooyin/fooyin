@@ -235,7 +235,7 @@ void PluginPageWidget::changeEvent(QEvent* event)
 
 void PluginPageWidget::dragEnterEvent(QDragEnterEvent* event)
 {
-    if(!PluginInstall::fileFromMimeData(event->mimeData(), PluginInstall::DropTarget::PluginsPage).isEmpty()) {
+    if(!PluginInstall::fileFromMimeData(event->mimeData()).isEmpty()) {
         event->setDropAction(Qt::CopyAction);
         event->accept();
     }
@@ -243,7 +243,7 @@ void PluginPageWidget::dragEnterEvent(QDragEnterEvent* event)
 
 void PluginPageWidget::dragMoveEvent(QDragMoveEvent* event)
 {
-    if(!PluginInstall::fileFromMimeData(event->mimeData(), PluginInstall::DropTarget::PluginsPage).isEmpty()) {
+    if(!PluginInstall::fileFromMimeData(event->mimeData()).isEmpty()) {
         event->setDropAction(Qt::CopyAction);
         event->accept();
     }
@@ -251,7 +251,7 @@ void PluginPageWidget::dragMoveEvent(QDragMoveEvent* event)
 
 void PluginPageWidget::dropEvent(QDropEvent* event)
 {
-    const QString filepath = PluginInstall::fileFromMimeData(event->mimeData(), PluginInstall::DropTarget::PluginsPage);
+    const QString filepath = PluginInstall::fileFromMimeData(event->mimeData());
     if(filepath.isEmpty()) {
         event->ignore();
         return;

@@ -21,7 +21,6 @@
 
 #include "internalguisettings.h"
 #include "menubar/mainmenubar.h"
-#include "plugininstallhandler.h"
 #include "scanprogresstext.h"
 #include "toolbarmanager.h"
 #include "widgets/statuswidget.h"
@@ -43,10 +42,12 @@
 #include <QApplication>
 #include <QContextMenuEvent>
 #include <QDropEvent>
+#include <QFileInfo>
 #include <QKeyEvent>
 #include <QKeySequence>
 #include <QMenu>
 #include <QMenuBar>
+#include <QMimeData>
 #include <QSystemTrayIcon>
 #include <QWindow>
 
@@ -57,6 +58,19 @@ constexpr auto MainWindowGeometry  = "MainWindow/Geometry"_L1;
 constexpr auto MainWindowSize      = "MainWindow/Size"_L1;
 
 namespace Fooyin {
+namespace {
+bool isFooyinFile(const QUrl& url)
+{
+    if(!url.isLocalFile()) {
+        return false;
+    }
+
+    const QFileInfo file{url.toLocalFile()};
+    const QString suffix = file.suffix().toLower();
+    return (suffix == "fyplugin"_L1 || suffix == "fyl"_L1) && file.isFile();
+}
+} // namespace
+
 MainWindow::MainWindow(ActionManager* actionManager, MainMenuBar* menubar, MusicLibrary* library,
                        WidgetProvider* widgetProvider, SettingsManager* settings, QWidget* parent)
     : QMainWindow{parent}
@@ -183,6 +197,22 @@ void MainWindow::exit()
     }
 }
 
+bool MainWindow::openFooyinFile(const QUrl& url)
+{
+    if(!isFooyinFile(url)) {
+        return false;
+    }
+
+    const QString filepath = url.toLocalFile();
+    if(filepath.endsWith(".fyl"_L1, Qt::CaseInsensitive)) {
+        Q_EMIT layoutImportRequested(filepath);
+    }
+    else {
+        Q_EMIT pluginInstallRequested(filepath);
+    }
+    return true;
+}
+
 void MainWindow::setTitle(const QString& title)
 {
     QString windowTitle{title};
@@ -262,16 +292,15 @@ bool MainWindow::eventFilter(QObject* watched, QEvent* event)
     }
 
     auto* dropEvent = static_cast<QDropEvent*>(event);
-    const QString filepath
-        = PluginInstall::fileFromMimeData(dropEvent->mimeData(), PluginInstall::DropTarget::MainWindow);
-    if(filepath.isEmpty()) {
+    const auto urls = dropEvent->mimeData()->urls();
+    if(urls.size() != 1 || !isFooyinFile(urls.front())) {
         return QMainWindow::eventFilter(watched, event);
     }
 
     dropEvent->setDropAction(Qt::CopyAction);
     dropEvent->accept();
     if(event->type() == QEvent::Drop) {
-        Q_EMIT pluginInstallRequested(filepath);
+        openFooyinFile(urls.front());
     }
 
     return true;

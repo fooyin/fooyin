@@ -26,6 +26,7 @@
 #include <QString>
 
 #include <expected>
+#include <functional>
 
 namespace Fooyin::PluginInstaller {
 enum class InstallError : uint8_t
@@ -42,10 +43,12 @@ enum class InstallError : uint8_t
     InvalidMetadata,
     MultiplePlugins,
     WriteFailed,
+    Cancelled,
 };
 
 FYCORE_EXPORT std::expected<std::unique_ptr<PluginInfo>, InstallError>
-install(const QString& filepath, const QString& pluginsPath, bool overwrite);
+install(const QString& filepath, const QString& pluginsPath, bool overwrite,
+        const std::function<bool()>& confirmInstall = {});
 
 FYCORE_EXPORT bool canRemove(const PluginInfo& plugin, const QString& pluginsPath);
 FYCORE_EXPORT std::expected<void, QString> remove(const QString& identifier, const QString& pluginsPath);
