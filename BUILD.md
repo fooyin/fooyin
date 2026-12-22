@@ -10,7 +10,6 @@ To build Fooyin you will need *at least*:
 The following libraries are required:
 
 * [Qt6](https://www.qt.io) (6.4+, 6.8+ on Windows)
-* [QtKeychain](https://github.com/frankosterfeld/qtkeychain)
 * [TagLib](https://taglib.org) (1.12+)
 * [FFmpeg](https://ffmpeg.org) (4.4+)
 * [ICU](https://icu.unicode.org/)
@@ -28,6 +27,7 @@ At least one of the following is required for audio output:
 The following libraries are optional:
 * [KDSingleApplication](https://github.com/KDAB/KDSingleApplication) - will use 3rd party dep if not present on system
 * [QCoro](https://github.com/qcoro/qcoro) - will use 3rd party dep if not present on system
+* [QtKeychain](https://github.com/frankosterfeld/qtkeychain) - will use 3rd party dep if not present on system
 * [libsndfile](https://libsndfile.github.io/libsndfile) - for the sndfile audio input plugin
 * [libFLAC](https://xiph.org/flac/) - for the FLAC audio input plugin
 * [libmpg123](https://www.mpg123.org/) - for the MPEG audio input plugin
