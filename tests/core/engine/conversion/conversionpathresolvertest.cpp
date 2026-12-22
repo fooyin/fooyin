@@ -100,10 +100,16 @@ TEST(ConversionPathResolverTest, FormatsFilenamePattern)
     Track track = makeTrack(QDir{dir.path()}.filePath(u"source.wav"_s), u"Track Title"_s);
     track.setArtists({u"Artist Name"_s});
 
-    const QString path = ConversionPathResolver::previewPath(
-        track, destination(DestinationMode::SourceFolder, u"%artist% - %title%"_s), u"flac"_s);
+    ConversionPathResolver::Request request;
+    request.tracks.assign(10, track);
+    request.destination = destination(DestinationMode::SourceFolder, u"%list_index% - %artist% - %title%"_s);
+    request.extension   = u"flac"_s;
 
-    EXPECT_EQ(path, QDir::cleanPath(QDir{dir.path()}.filePath(u"Artist Name - Track Title.flac"_s)));
+    const auto results = ConversionPathResolver::resolve(request);
+
+    ASSERT_EQ(results.size(), 10);
+    EXPECT_EQ(results.front().outputPath, dir.filePath(u"01 - Artist Name - Track Title.flac"_s));
+    EXPECT_EQ(results.back().outputPath, dir.filePath(u"10 - Artist Name - Track Title.flac"_s));
 }
 
 TEST(ConversionPathResolverTest, SanitisesInvalidFilenameCharacters)

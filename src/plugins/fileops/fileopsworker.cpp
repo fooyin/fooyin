@@ -90,10 +90,13 @@ FileOpsWorker::FileOpsWorker(MusicLibrary* library, std::shared_ptr<AudioLoader>
     , m_isMonitoring{settings->value<Fooyin::Settings::Core::Internal::MonitorLibraryDirectories>()}
 {
     m_libraryTracks = library->tracks();
-    for(const Track& track : m_tracks) {
+    for(int i{0}; const Track& track : m_tracks) {
+        // File ops process each source path once, even for repeated selections
+        m_selectionIndexes.try_emplace(track.filepath(), i);
         if(const auto info = library->libraryInfo(track.libraryId())) {
             m_libraries.insert_or_assign(info->id, *info);
         }
+        ++i;
     }
 }
 
@@ -593,7 +596,13 @@ void FileOpsWorker::simulateRename()
 QString FileOpsWorker::evaluatePath(const ParsedScript& script, const Track& track)
 {
     const ScriptEvaluationOptions options{.replacePathSeparators = true};
-    return m_scriptParser.evaluate(script, track, {}, options);
+    const auto it = m_selectionIndexes.find(track.filepath());
+    if(it == m_selectionIndexes.end()) {
+        return m_scriptParser.evaluate(script, track, {}, options);
+    }
+
+    const ScriptPlaylistData row{.trackCount = static_cast<int>(m_tracks.size()), .trackIndex = it->second};
+    return m_scriptParser.evaluate(script, track, {.playlistData = &row}, options);
 }
 
 FileOpResult FileOpsWorker::renameFile(const FileOpsItem& item)

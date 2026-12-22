@@ -111,6 +111,25 @@ QString destinationFolder(const Track& track, const ConversionDestination& desti
 
     return {};
 }
+
+QString outputFilePath(const Track& track, const ConversionDestination& destination, const QString& extension,
+                       const QString& askFolder, const ScriptPlaylistData& row)
+{
+    const QString folder = destinationFolder(track, destination, askFolder);
+    if(folder.isEmpty()) {
+        return {};
+    }
+
+    ScriptParser parser;
+    const ScriptEvaluationOptions options{.replacePathSeparators = true};
+    QString filename = parser.evaluate(destination.filenamePattern, track, {.playlistData = &row}, options).trimmed();
+    filename         = sanitisePathSegment(filename);
+    if(filename.isEmpty()) {
+        filename = sanitisePathSegment(sanitiseMetadataValue(fallbackFilename(track)));
+    }
+
+    return QDir::cleanPath(QDir{folder}.filePath(appendExtension(filename, extension)));
+}
 } // namespace
 
 std::vector<ConversionPathResult> ConversionPathResolver::resolve(const Request& request)
@@ -120,13 +139,14 @@ std::vector<ConversionPathResult> ConversionPathResolver::resolve(const Request&
     }
 
     std::vector<ConversionPathResult> results;
+    ScriptPlaylistData row{.trackCount = static_cast<int>(request.tracks.size()), .trackIndex = 0};
 
     if(request.destination.outputStyle == OutputStyle::MergeTracks) {
         const Track& track = request.tracks.front();
         results.push_back({
             .track      = track,
             .tracks     = request.tracks,
-            .outputPath = previewPath(track, request.destination, request.extension, request.askFolder),
+            .outputPath = outputFilePath(track, request.destination, request.extension, request.askFolder, row),
             .status     = ConversionPathStatus::Error,
             .error      = {},
         });
@@ -138,7 +158,9 @@ std::vector<ConversionPathResult> ConversionPathResolver::resolve(const Request&
         results.reserve(request.tracks.size());
 
         for(const Track& track : request.tracks) {
-            const QString outputPath  = previewPath(track, request.destination, request.extension, request.askFolder);
+            const QString outputPath
+                = outputFilePath(track, request.destination, request.extension, request.askFolder, row);
+            ++row.trackIndex;
             const QString key         = Utils::File::cleanPath(outputPath).toCaseFolded();
             const auto [it, inserted] = outputIndices.emplace(key, results.size());
             if(!inserted && groupTracks) {
@@ -195,19 +217,6 @@ std::vector<ConversionPathResult> ConversionPathResolver::resolve(const Request&
 QString ConversionPathResolver::previewPath(const Track& track, const ConversionDestination& destination,
                                             const QString& extension, const QString& askFolder)
 {
-    const QString folder = destinationFolder(track, destination, askFolder);
-    if(folder.isEmpty()) {
-        return {};
-    }
-
-    ScriptParser parser;
-    const ScriptEvaluationOptions options{.replacePathSeparators = true};
-    QString filename = parser.evaluate(destination.filenamePattern, track, {}, options).trimmed();
-    filename         = sanitisePathSegment(filename);
-    if(filename.isEmpty()) {
-        filename = sanitisePathSegment(sanitiseMetadataValue(fallbackFilename(track)));
-    }
-
-    return QDir::cleanPath(QDir{folder}.filePath(appendExtension(filename, extension)));
+    return outputFilePath(track, destination, extension, askFolder, {.trackCount = 1, .trackIndex = 0});
 }
 } // namespace Fooyin

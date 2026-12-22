@@ -130,6 +130,7 @@ private:
     SettingsManager* m_settings;
     ScriptParser m_scriptParser;
     TrackList m_tracks;
+    std::unordered_map<QString, int> m_selectionIndexes;
     std::unordered_multimap<QString, Track> m_trackPaths;
     FileOpPreset m_preset;
     std::deque<FileOpsItem> m_operations;

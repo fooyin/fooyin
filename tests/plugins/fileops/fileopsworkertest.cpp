@@ -177,12 +177,13 @@ TEST(FileOpsWorkerTest, CopiesMultipleFilesAndCreatesDestination)
     Track secondTrack            = simulation.createTrack(simulation.albumDir + u"/second.flac"_s);
     const QString destinationDir = simulation.tempDir.filePath(u"copy"_s);
 
-    const WorkerRun run = simulation.process(preset(Operation::Copy, destinationDir), {simulation.track, secondTrack});
+    const WorkerRun run = simulation.process(preset(Operation::Copy, destinationDir, u"%list_index% - %filename%"_s),
+                                             {simulation.track, secondTrack});
 
     EXPECT_EQ(std::ranges::count(run.operations, Operation::Create, &FileOpsItem::op), 1);
     EXPECT_EQ(std::ranges::count(run.operations, Operation::Copy, &FileOpsItem::op), 2);
-    EXPECT_TRUE(QFileInfo::exists(destinationDir + u"/track.flac"_s));
-    EXPECT_TRUE(QFileInfo::exists(destinationDir + u"/second.flac"_s));
+    EXPECT_TRUE(QFileInfo::exists(destinationDir + u"/1 - track.flac"_s));
+    EXPECT_TRUE(QFileInfo::exists(destinationDir + u"/2 - second.flac"_s));
 }
 
 TEST(FileOpsWorkerTest, CopiesWholeDirectoryIncludingNonTrackFiles)
