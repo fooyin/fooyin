@@ -153,7 +153,6 @@ set_package_properties(Qt6Concurrent PROPERTIES TYPE REQUIRED)
 set_package_properties(Qt6Network PROPERTIES TYPE REQUIRED)
 set_package_properties(Qt6Svg PROPERTIES TYPE REQUIRED)
 
-find_package(Qt6Keychain REQUIRED)
 find_package(ICU REQUIRED COMPONENTS uc i18n)
 if(APPLE)
     include(FooyinMacIcu)
