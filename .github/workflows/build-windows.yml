@@ -224,7 +224,7 @@ jobs:
         if: matrix.arch == 'amd64'
         uses: actions/upload-artifact@v7
         with:
-          name: sdk-windows-${{ matrix.arch }}
+          archive: false
           path: build-${{ matrix.cmake-preset }}/sdk/*.zip
           if-no-files-found: error
 
@@ -261,13 +261,13 @@ jobs:
       - name: Upload installer artifact
         uses: actions/upload-artifact@v7
         with:
-          name: windows-setup-${{ matrix.arch }}
+          archive: false
           path: artifacts/*.exe
 
       - name: Upload portable artifact
         uses: actions/upload-artifact@v7
         with:
-          name: windows-portable-${{ matrix.arch }}
+          archive: false
           path: artifacts/*.zip
 
       - name: Save ccache

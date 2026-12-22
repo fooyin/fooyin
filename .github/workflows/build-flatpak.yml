@@ -121,5 +121,5 @@ jobs:
       - name: Upload artifact
         uses: actions/upload-artifact@v7
         with:
-          name: flatpak-${{ matrix.arch }}
+          archive: false
           path: ${{ steps.flatpak-bundle.outputs.name }}

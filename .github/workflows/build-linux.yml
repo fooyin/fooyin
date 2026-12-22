@@ -72,8 +72,8 @@ jobs:
       - name: Upload artifacts
         uses: actions/upload-artifact@v7
         with:
-          name: fedora-${{matrix.fedora_version}}-${{ matrix.runner.arch }}
-          path: rpm
+          archive: false
+          path: rpm/*.rpm
 
       - name: Save ccache
         if: github.event_name == 'push' && github.ref == 'refs/heads/master' && steps.ccache-restore.outputs.cache-hit != 'true'
@@ -144,8 +144,8 @@ jobs:
       - name: Upload artifacts
         uses: actions/upload-artifact@v7
         with:
-          name: debian-${{matrix.debian_version}}-${{ matrix.runner.arch }}
-          path: deb
+          archive: false
+          path: deb/*.deb
 
       - name: Save ccache
         if: github.event_name == 'push' && github.ref == 'refs/heads/master' && steps.ccache-restore.outputs.cache-hit != 'true'
@@ -230,15 +230,15 @@ jobs:
         if: matrix.ubuntu_version == 'noble' && matrix.runner.arch == 'amd64'
         uses: actions/upload-artifact@v7
         with:
-          name: sdk-linux-x64-qt6.4
+          archive: false
           path: build/sdk/*.tar.xz
           if-no-files-found: error
 
       - name: Upload artifacts
         uses: actions/upload-artifact@v7
         with:
-          name: ubuntu-${{matrix.ubuntu_version}}-${{ matrix.runner.arch }}
-          path: deb
+          archive: false
+          path: deb/*.deb
 
       - name: Save ccache
         if: github.event_name == 'push' && github.ref == 'refs/heads/master' && steps.ccache-restore.outputs.cache-hit != 'true'

@@ -72,14 +72,18 @@ jobs:
         run: |
           ./ci/appimage-build.sh
 
-      - name: Upload artifact
+      - name: Upload AppImage
         uses: actions/upload-artifact@v7
         with:
-          name: appimage-${{ matrix.arch }}
-          path: |
-            build-appimage/output/*.AppImage
-            build-appimage/output/*.AppImage.zsync
-          compression-level: 0
+          archive: false
+          path: build-appimage/output/*.AppImage
+          if-no-files-found: error
+
+      - name: Upload AppImage update metadata
+        uses: actions/upload-artifact@v7
+        with:
+          archive: false
+          path: build-appimage/output/*.AppImage.zsync
           if-no-files-found: error
 
       - name: Save ccache

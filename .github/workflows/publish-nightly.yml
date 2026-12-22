@@ -98,7 +98,10 @@ jobs:
       - name: Download build artifacts
         uses: actions/download-artifact@v8
         with:
+          pattern: '*.{rpm,deb,pkg,exe,zip,tar.xz,flatpak,AppImage,AppImage.zsync}'
           path: artifacts
+          merge-multiple: true
+          skip-decompress: true
 
       - name: Ensure package filenames include commit
         env:
