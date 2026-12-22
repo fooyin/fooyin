@@ -249,12 +249,10 @@ void ShortcutsModel::populate(ActionManager* actionManager)
 
     resetRoot();
     m_nodes.clear();
+    m_sections.clear();
     m_conflicts.clear();
 
-    std::map<QString, ShortcutItem*> sections;
-
     const auto commands = actionManager->commands();
-
     for(Command* command : commands) {
         if(command->action() && command->action()->isSeparator()) {
             continue;
@@ -262,15 +260,14 @@ void ShortcutsModel::populate(ActionManager* actionManager)
 
         ShortcutItem* parent = rootItem();
 
-        const auto categories = command->categories();
-        for(const QString& category : categories) {
-            if(!sections.contains(category)) {
-                auto* categoryItem
-                    = &m_nodes.emplace(category, ShortcutItem{category, nullptr, rootItem()}).first->second;
-                sections.emplace(category, categoryItem);
-                parent->appendChild(categoryItem);
+        std::vector<QString> path;
+        for(const QString& category : command->categories()) {
+            path.push_back(category);
+            auto [section, inserted] = m_sections.try_emplace(path, category, nullptr, parent);
+            if(inserted) {
+                parent->appendChild(&section->second);
             }
-            parent = sections.at(category);
+            parent = &section->second;
         }
 
         ShortcutItem* child

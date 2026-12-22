@@ -129,6 +129,7 @@ private:
     void rebuildConflicts();
     void emitDataChanged(const IdSet& ids);
 
+    std::map<std::vector<QString>, ShortcutItem> m_sections;
     std::map<Id, ShortcutItem> m_nodes;
     ConflictMap m_conflicts;
     std::vector<QMetaObject::Connection> m_commandConnections;
