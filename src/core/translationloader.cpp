@@ -55,9 +55,19 @@ void TranslationLoader::initialiseTranslations(const QString& customLanguage)
         return;
     }
 
-    installTranslations(locale, u"qt"_s, QLibraryInfo::path(QLibraryInfo::TranslationsPath), false);
+    const QString translationsPath   = Core::translationsPath();
+    const QString qtTranslationsPath = QLibraryInfo::path(QLibraryInfo::TranslationsPath);
 
-    const QString translationsPath = Core::translationsPath();
+    const auto loadQtTranslations = [&](const QString& path) {
+        return !path.isEmpty()
+            && (installTranslations(locale, u"qt"_s, path, false)
+                || installTranslations(locale, u"qtbase"_s, path, false));
+    };
+
+    if(!loadQtTranslations(translationsPath) && qtTranslationsPath != translationsPath) {
+        loadQtTranslations(qtTranslationsPath);
+    }
+
     if(translationsPath.isEmpty()) {
         return;
     }

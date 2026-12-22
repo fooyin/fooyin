@@ -19,11 +19,15 @@ function(windeployqt target)
         set(WINDEPLOYQT_DEBUG ${WINDEPLOYQT_RELEASE})
     endif()
 
+    if(NOT BUILD_TRANSLATIONS)
+        set(WINDEPLOYQT_TRANSLATIONS_ARG --no-translations)
+    endif()
+
     set(WINDEPLOYQT_COMMON_ARGS
         --verbose
         1
         --concurrent
-        --no-translations
+        ${WINDEPLOYQT_TRANSLATIONS_ARG}
         --include-plugins
         qsqlite
     )
@@ -57,7 +61,7 @@ function(windeployqt target)
                     --verbose 1
                     --concurrent
                     ${WINDEPLOYQT_INSTALL_OPENGL_ARG}
-                    --no-translations
+                    ${WINDEPLOYQT_TRANSLATIONS_ARG}
                     --include-plugins qsqlite${WINDEPLOYQT_INSTALL_QTPATHS_ARG}
                     --dir \"\${CMAKE_INSTALL_PREFIX}/${BIN_INSTALL_DIR}\"
                     \"\${CMAKE_INSTALL_PREFIX}/${BIN_INSTALL_DIR}/${target}.exe\"
