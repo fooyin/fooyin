@@ -21,7 +21,6 @@
 
 #include "lyrics.h"
 
-#include <core/network/networkaccessmanager.h>
 #include <core/track.h>
 
 #include <QDialog>
@@ -39,6 +38,7 @@ class SettingsManager;
 
 namespace Lyrics {
 class LyricsFinder;
+class LyricsPlaybackService;
 class LyricsSearchModel;
 class LyricsSaver;
 
@@ -47,8 +47,8 @@ class LyricsSearchDialog : public QDialog
     Q_OBJECT
 
 public:
-    LyricsSearchDialog(const Track& track, std::shared_ptr<NetworkAccessManager> networkAccess,
-                       LyricsSaver* lyricsSaver, SettingsManager* settings, QWidget* parent = nullptr);
+    LyricsSearchDialog(const Track& track, LyricsPlaybackService* service, LyricsSaver* lyricsSaver,
+                       SettingsManager* settings, QWidget* parent = nullptr);
 
     void accept() override;
 
@@ -68,6 +68,7 @@ private:
     [[nodiscard]] Lyrics editedSelectedLyrics() const;
 
     Track m_track;
+    LyricsPlaybackService* m_service;
     LyricsSaver* m_lyricsSaver;
     LyricsFinder* m_finder;
 

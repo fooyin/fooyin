@@ -641,7 +641,7 @@ void LyricsWidget::contextMenuEvent(QContextMenuEvent* event)
         saveLyrics->setStatusTip(tr("Save lyrics using current settings"));
         QObject::connect(saveLyrics, &QAction::triggered, this,
                          [this] { m_lyricsSaver->saveLyrics(m_currentLyrics, m_currentTrack); });
-        saveLyrics->setEnabled(!m_currentTrack.isInArchive());
+        saveLyrics->setEnabled(m_lyricsSaver->canSaveLyrics(m_currentTrack));
         menu->addAction(saveLyrics);
     }
 
@@ -769,8 +769,8 @@ void LyricsWidget::openSearchDialog()
         return;
     }
 
-    auto* dialog = new LyricsSearchDialog(m_currentTrack, m_lyricsService->finder()->networkManager(), m_lyricsSaver,
-                                          m_settings, Utils::getMainWindow());
+    auto* dialog
+        = new LyricsSearchDialog(m_currentTrack, m_lyricsService, m_lyricsSaver, m_settings, Utils::getMainWindow());
     dialog->setAttribute(Qt::WA_DeleteOnClose);
     dialog->open();
 }

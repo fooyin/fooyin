@@ -24,6 +24,7 @@
 #include "settings/lyricssettings.h"
 #include "sources/lyricsource.h"
 
+#include <core/engine/audioloader.h>
 #include <core/library/musiclibrary.h>
 #include <core/track.h>
 #include <utils/fileutils.h>
@@ -31,6 +32,7 @@
 
 #include <QDir>
 #include <QFile>
+#include <QFileInfo>
 #include <QIODevice>
 #include <QSaveFile>
 #include <QTimerEvent>
@@ -148,18 +150,41 @@ void toLrc(const Fooyin::Lyrics::Lyrics& lyrics, Device device, const Fooyin::Ly
 } // namespace
 
 namespace Fooyin::Lyrics {
-LyricsSaver::LyricsSaver(MusicLibrary* library, SettingsManager* settings, QObject* parent)
+LyricsSaver::LyricsSaver(MusicLibrary* library, AudioLoader* audioLoader, SettingsManager* settings, QObject* parent)
     : QObject{parent}
     , m_library{library}
+    , m_audioLoader{audioLoader}
     , m_settings{settings}
     , m_hasPendingAutoSave{false}
 { }
+
+bool LyricsSaver::canSaveLyrics(const Track& track)
+{
+    if(!track.isRemoteFile()) {
+        return !track.isInArchive();
+    }
+
+    const auto method = static_cast<SaveMethod>(
+        m_settings->fileValue(Settings::SaveMethod, static_cast<int>(SaveMethod::Directory)).toInt());
+    if(method == SaveMethod::Tag) {
+        return track.isMetadataEditable(m_audioLoader->canWriteMetadata(track));
+    }
+
+    const QString dir = m_settings->fileValue(Settings::SaveDir, u"%path%"_s).toString();
+    // A library source can report an absolute path on the server
+    if(dir.trimmed().compare(u"%path%"_s, Qt::CaseInsensitive) == 0) {
+        return false;
+    }
+
+    const QFileInfo directory{m_parser.evaluate(dir, track)};
+    return directory.isAbsolute() && directory.isDir() && directory.isWritable();
+}
 
 void LyricsSaver::autoSaveLyrics(const Lyrics& lyrics, const Track& track)
 {
     clearAutoSaveTimer();
 
-    if(track.isInArchive()) {
+    if(!canSaveLyrics(track)) {
         return;
     }
 
@@ -192,7 +217,7 @@ bool LyricsSaver::saveLyrics(const Lyrics& lyrics, const Track& track)
 {
     clearAutoSaveTimer();
 
-    if(track.isInArchive()) {
+    if(!canSaveLyrics(track)) {
         return false;
     }
 

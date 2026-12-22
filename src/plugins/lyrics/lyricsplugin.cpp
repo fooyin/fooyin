@@ -61,7 +61,7 @@ void LyricsPlugin::initialise(const CorePluginContext& context)
 
     m_lyricsSettings = std::make_unique<LyricsSettings>(m_settings);
     m_lyricsFinder   = new LyricsFinder(context.networkAccess, m_settings, this);
-    m_lyricsSaver    = new LyricsSaver(context.library, m_settings, this);
+    m_lyricsSaver    = new LyricsSaver(context.library, m_audioLoader.get(), m_settings, this);
 
     m_lyricsService = new LyricsPlaybackService(context, m_lyricsFinder, m_lyricsSaver, this);
 }
@@ -179,7 +179,7 @@ void LyricsPlugin::openSearchDialog(const Track& track) const
         return;
     }
 
-    auto* dialog = new LyricsSearchDialog(track, m_networkAccess, m_lyricsSaver, m_settings, Utils::getMainWindow());
+    auto* dialog = new LyricsSearchDialog(track, m_lyricsService, m_lyricsSaver, m_settings, Utils::getMainWindow());
     dialog->setAttribute(Qt::WA_DeleteOnClose);
     dialog->open();
 }
@@ -201,8 +201,11 @@ void LyricsPlugin::quickSearchLyrics(const Track& track)
 
             QObject::disconnect(finder, &LyricsFinder::lyricsSearchFinished, this, nullptr);
 
-            if(m_lyricsSaver) {
+            if(m_lyricsSaver->canSaveLyrics(track)) {
                 m_lyricsSaver->saveLyrics(lyrics, track);
+            }
+            else {
+                m_lyricsService->selectLyrics(track, lyrics);
             }
 
             finder->deleteLater();

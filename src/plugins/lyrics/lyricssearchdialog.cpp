@@ -21,6 +21,7 @@
 
 #include "lyricsfinder.h"
 #include "lyricsparser.h"
+#include "lyricsplaybackservice.h"
 #include "lyricssaver.h"
 #include "lyricssearchmodel.h"
 
@@ -48,12 +49,13 @@ constexpr auto SearchDialogHeaderState = "Lyrics/SearchDialogHeaderState"_L1;
 constexpr auto SearchDialogSplitter    = "Lyrics/SearchDialogSplitter"_L1;
 
 namespace Fooyin::Lyrics {
-LyricsSearchDialog::LyricsSearchDialog(const Track& track, std::shared_ptr<NetworkAccessManager> networkAccess,
-                                       LyricsSaver* lyricsSaver, SettingsManager* settings, QWidget* parent)
+LyricsSearchDialog::LyricsSearchDialog(const Track& track, LyricsPlaybackService* service, LyricsSaver* lyricsSaver,
+                                       SettingsManager* settings, QWidget* parent)
     : QDialog{parent}
     , m_track{track}
+    , m_service{service}
     , m_lyricsSaver{lyricsSaver}
-    , m_finder{new LyricsFinder(std::move(networkAccess), settings, this)}
+    , m_finder{new LyricsFinder(service->finder()->networkManager(), settings, this)}
     , m_titleEdit{new LineEditEditor(tr("Title"), this)}
     , m_albumEdit{new LineEditEditor(tr("Album"), this)}
     , m_artistEdit{new LineEditEditor(tr("Artist"), this)}
@@ -125,6 +127,12 @@ LyricsSearchDialog::LyricsSearchDialog(const Track& track, std::shared_ptr<Netwo
     m_okButton    = buttonBox->button(QDialogButtonBox::Ok);
     m_applyButton = buttonBox->button(QDialogButtonBox::Apply);
     m_statusLabel->setTextFormat(Qt::PlainText);
+
+    if(!m_lyricsSaver->canSaveLyrics(track)) {
+        const QString tooltip = tr("Show lyrics for the playing track without saving");
+        m_okButton->setToolTip(tooltip);
+        m_applyButton->setToolTip(tooltip);
+    }
 
     auto* footerLayout = new QHBoxLayout();
     footerLayout->addWidget(m_statusLabel);
@@ -282,6 +290,17 @@ bool LyricsSearchDialog::applySelection()
     const Lyrics lyrics = editedSelectedLyrics();
     if(!lyrics.isValid() || !m_track.isValid() || m_track.isInArchive()) {
         return false;
+    }
+
+    if(!m_lyricsSaver->canSaveLyrics(m_track)) {
+        if(!m_track.sameIdentityAs(m_service->track())) {
+            m_statusLabel->setText(tr("Play this track to display lyrics without saving."));
+            return false;
+        }
+
+        m_service->selectLyrics(m_track, lyrics);
+        m_statusLabel->setText(tr("Showing lyrics from %1 without saving").arg(lyrics.source));
+        return true;
     }
 
     if(!m_lyricsSaver->saveLyrics(lyrics, m_track)) {

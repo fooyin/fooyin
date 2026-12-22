@@ -32,6 +32,7 @@
 class QTimerEvent;
 
 namespace Fooyin {
+class AudioLoader;
 class MusicLibrary;
 class SettingsManager;
 class Track;
@@ -53,8 +54,10 @@ public:
     Q_DECLARE_FLAGS(SaveOptions, SaveOption)
     Q_FLAG(SaveOptions)
 
-    explicit LyricsSaver(MusicLibrary* library, SettingsManager* settings, QObject* parent = nullptr);
+    explicit LyricsSaver(MusicLibrary* library, AudioLoader* audioLoader, SettingsManager* settings,
+                         QObject* parent = nullptr);
 
+    bool canSaveLyrics(const Track& track);
     void autoSaveLyrics(const Lyrics& lyrics, const Track& track);
     bool saveLyrics(const Lyrics& lyrics, const Track& track);
     [[nodiscard]] Lyrics savedLyrics(const Lyrics& lyrics, const Track& track);
@@ -80,6 +83,7 @@ private:
     bool saveToConfiguredMethod(const Lyrics& lyrics, const Track& track);
 
     MusicLibrary* m_library;
+    AudioLoader* m_audioLoader;
     SettingsManager* m_settings;
 
     ScriptParser m_parser;
