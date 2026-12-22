@@ -30,8 +30,10 @@
 #include <QApplication>
 #include <QClipboard>
 #include <QCryptographicHash>
+#include <QDateTime>
 #include <QDesktopServices>
 #include <QJsonArray>
+#include <QJsonDocument>
 #include <QJsonObject>
 #include <QJsonParseError>
 #include <QLoggingCategory>
@@ -74,6 +76,7 @@ ScrobblerService::ScrobblerService(ServiceDetails details, NetworkAccessManager*
     , m_submitError{false}
     , m_submitFailures{0}
     , m_submitCooldown{0}
+    , m_trackStatsCooldown{0}
     , m_lovedSubmitError{false}
     , m_timestamp{0}
     , m_scrobbled{false}
@@ -229,12 +232,9 @@ void ScrobblerService::authenticate()
         }
     });
     QObject::connect(message, &QMessageBox::finished, this, [this, url](const int result) {
-        switch(result) {
-            case QMessageBox::Cancel:
-                cleanupAuth();
-                Q_EMIT authenticationFinished(false);
-            default:
-                break;
+        if(result == QMessageBox::Cancel) {
+            cleanupAuth();
+            Q_EMIT authenticationFinished(false);
         }
     });
 
@@ -552,21 +552,81 @@ bool ScrobblerService::allowedByFilter(const Track& track)
     return filter.filter(query, {track}).empty();
 }
 
-bool ScrobblerService::extractJsonObj(const QByteArray& data, QJsonObject* obj, QString* errorDesc)
+ScrobblerService::ReplyResult ScrobblerService::parseReply(QNetworkReply* reply, QJsonObject* obj, QString* errorDesc)
 {
+    const int status = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
+    if(status == 429) {
+        deferTrackStats(reply);
+        *errorDesc = u"HTTP 429 (rate limited)"_s;
+        return ReplyResult::ServerError;
+    }
+
+    const bool success = status == 200 && reply->error() == QNetworkReply::NoError;
+    if(status >= 400) {
+        *errorDesc = u"HTTP %1"_s.arg(status);
+    }
+    else if(reply->error() != QNetworkReply::NoError) {
+        *errorDesc = reply->errorString();
+        return ReplyResult::ServerError;
+    }
+    else if(!success) {
+        *errorDesc = u"Unexpected HTTP status %1"_s.arg(status);
+    }
+
+    const QByteArray data = reply->readAll().trimmed();
+    if(data.startsWith('<')) {
+        const QString message = data.contains("Verifying your browser") ? u"Browser verification required"_s
+                                                                        : u"Received HTML instead of JSON"_s;
+        *errorDesc            = success ? message : *errorDesc + u" — "_s + message;
+        return ReplyResult::ServerError;
+    }
+
     QJsonParseError error;
     const QJsonDocument json = QJsonDocument::fromJson(data, &error);
-
-    if(errorDesc && error.error != QJsonParseError::NoError) {
-        *errorDesc = error.errorString();
-        return false;
-    }
-
     if(json.isObject()) {
         *obj = json.object();
+        return success ? ReplyResult::Success : ReplyResult::ServerError;
     }
+    if(success) {
+        if(data.isEmpty()) {
+            *errorDesc = u"Empty response body"_s;
+        }
+        else {
+            *errorDesc
+                = error.error == QJsonParseError::NoError ? u"JSON reply is not an object"_s : error.errorString();
+        }
+    }
+    return ReplyResult::ServerError;
+}
 
-    return true;
+void ScrobblerService::logUnexpectedReply(const QJsonObject& object) const
+{
+    qCDebug(SCROBBLER) << name() << "reply body:" << QJsonDocument(object).toJson(QJsonDocument::Compact).left(512);
+}
+
+int ScrobblerService::retryDelayMs(QNetworkReply* reply)
+{
+    const QByteArray retryAfter = reply->rawHeader("Retry-After").trimmed();
+    bool ok{false};
+    auto seconds = retryAfter.toLongLong(&ok);
+    if(!ok || seconds < 0) {
+        const auto date = QDateTime::fromString(QString::fromLatin1(retryAfter), Qt::RFC2822Date);
+        if(!date.isValid()) {
+            return 6 * 60 * 1000;
+        }
+        seconds = QDateTime::currentDateTimeUtc().secsTo(date);
+    }
+    return static_cast<int>(std::clamp<qint64>(seconds, 0, 24LL * 60 * 60) * 1000);
+}
+
+void ScrobblerService::deferTrackStats(QNetworkReply* reply)
+{
+    m_trackStatsCooldown.setRemainingTime(std::max<qint64>(m_trackStatsCooldown.remainingTime(), retryDelayMs(reply)));
+}
+
+bool ScrobblerService::trackStatsDeferred() const
+{
+    return !m_trackStatsCooldown.hasExpired();
 }
 
 void ScrobblerService::submitLoved(const LovedItem& /*item*/) { }
@@ -656,6 +716,7 @@ bool ScrobblerService::synchroniseAccount()
         m_submitError    = false;
         m_submitFailures = 0;
         m_submitCooldown.setRemainingTime(0);
+        m_trackStatsCooldown.setRemainingTime(0);
         m_lovedSubmitError = false;
         m_cache->setAccount(account);
         m_lovedCache->setAccount(account);

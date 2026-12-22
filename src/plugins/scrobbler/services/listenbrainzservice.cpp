@@ -111,25 +111,6 @@ QJsonObject getTrackMetadata(const Fooyin::Scrobbler::Metadata& metadata)
     return metaObj;
 }
 
-QString previewReplyBody(const QByteArray& data)
-{
-    QString body = QString::fromUtf8(data).simplified();
-
-    static constexpr auto MaxPreviewLength = 512;
-    if(body.size() > MaxPreviewLength) {
-        body = body.left(MaxPreviewLength - 3) + "..."_L1;
-    }
-
-    return body;
-}
-
-QString describeReply(QNetworkReply* reply)
-{
-    return u"HTTP %1, network error %2 (%3)"_s.arg(reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt())
-        .arg(reply->errorString())
-        .arg(reply->error());
-}
-
 int replyApiErrorCode(const QJsonObject& obj)
 {
     return obj.value("code"_L1).toInt();
@@ -316,7 +297,7 @@ void ListenBrainzService::submit()
 
 void ListenBrainzService::fetchTrackStats(const Track& track)
 {
-    if(!isAuthenticated()) {
+    if(!isAuthenticated() || trackStatsDeferred()) {
         return;
     }
 
@@ -367,74 +348,26 @@ AccountStore::Values ListenBrainzService::credentials() const
 ScrobblerService::ReplyResult ListenBrainzService::getJsonFromReply(QNetworkReply* reply, QJsonObject* obj,
                                                                     QString* errorDesc)
 {
-    ReplyResult replyResult{ReplyResult::ServerError};
-    const int httpStatus = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
-
-    if(reply->error() == QNetworkReply::NoError) {
-        if(httpStatus == 200) {
-            replyResult = ReplyResult::Success;
-        }
-        else {
-            *errorDesc = u"Received HTTP code %1"_s.arg(httpStatus);
-        }
-    }
-    else {
-        *errorDesc = u"%1 (%2)"_s.arg(reply->errorString()).arg(reply->error());
+    const ReplyResult result = parseReply(reply, obj, errorDesc);
+    if(obj->isEmpty()) {
+        return result;
     }
 
-    if(reply->error() == QNetworkReply::NoError || reply->error() >= 200) {
-        const QByteArray data = reply->readAll();
-        bool parsed{false};
-
-        if(!data.isEmpty()) {
-            QJsonParseError error;
-            const QJsonDocument document = QJsonDocument::fromJson(data, &error);
-            parsed                       = error.error == QJsonParseError::NoError && document.isObject();
-            if(parsed) {
-                *obj = document.object();
-            }
-            else {
-                *errorDesc
-                    = error.error == QJsonParseError::NoError ? u"JSON reply is not an object"_s : error.errorString();
-            }
-        }
-        else {
-            *errorDesc = u"Empty response body"_s;
-        }
-
-        if(!parsed && replyResult == ReplyResult::Success) {
-            replyResult = ReplyResult::ServerError;
-        }
-
-        if(parsed) {
-            if(obj->contains("error"_L1) && obj->contains("error_description"_L1)) {
-                *errorDesc  = obj->value("error_description"_L1).toString();
-                replyResult = ReplyResult::ApiError;
-            }
-            else if(obj->contains("code"_L1) && obj->contains("error"_L1)) {
-                *errorDesc  = u"%1 (%2)"_s.arg(obj->value("error"_L1).toString()).arg(obj->value("code"_L1).toInt());
-                replyResult = ReplyResult::ApiError;
-            }
-
-            const auto error = reply->error();
-            if(error == QNetworkReply::ContentAccessDenied || error == QNetworkReply::AuthenticationRequiredError
-               || error == QNetworkReply::ContentOperationNotPermittedError) {
-                logout();
-            }
-        }
-
-        if(replyResult != ReplyResult::Success) {
-            qCWarning(SCROBBLER) << "ListenBrainz reply details:" << describeReply(reply);
-            if(!data.isEmpty()) {
-                qCWarning(SCROBBLER) << "ListenBrainz reply body:" << previewReplyBody(data);
-            }
-        }
+    const auto error = reply->error();
+    if(error == QNetworkReply::ContentAccessDenied || error == QNetworkReply::AuthenticationRequiredError
+       || error == QNetworkReply::ContentOperationNotPermittedError) {
+        logout();
     }
-    else if(replyResult != ReplyResult::Success) {
-        qCWarning(SCROBBLER) << "ListenBrainz reply details:" << describeReply(reply);
+    if(obj->contains("error"_L1) && obj->contains("error_description"_L1)) {
+        *errorDesc = obj->value("error_description"_L1).toString();
+        return ReplyResult::ApiError;
+    }
+    if(obj->contains("code"_L1) && obj->contains("error"_L1)) {
+        *errorDesc = u"%1 (%2)"_s.arg(obj->value("error"_L1).toString()).arg(obj->value("code"_L1).toInt());
+        return ReplyResult::ApiError;
     }
 
-    return replyResult;
+    return result;
 }
 
 void ListenBrainzService::submitLoved(const LovedItem& item)
@@ -467,7 +400,7 @@ void ListenBrainzService::submitLoved(const LovedItem& item)
 
 QNetworkReply* ListenBrainzService::createRequest(RequestType type, const QUrl& url, const QJsonDocument& json)
 {
-    QNetworkRequest req = makeNetworkRequest(url);
+    QNetworkRequest req = makeNetworkRequest(url, NetworkRequestOption::Private);
     req.setHeader(QNetworkRequest::ContentTypeHeader, u"application/json"_s);
     req.setRawHeader("Authorization", u"Token %1"_s.arg(userToken()).toUtf8());
     const QByteArray payload = json.toJson();
@@ -537,7 +470,7 @@ void ListenBrainzService::resolveRecordingMbid(const Metadata& metadata, Recordi
 void ListenBrainzService::requestTrackStats(const Track& track, const QString& recordingMbid)
 {
     const QString user{username()};
-    if(user.isEmpty()) {
+    if(user.isEmpty() || trackStatsDeferred()) {
         return;
     }
 
@@ -596,7 +529,7 @@ void ListenBrainzService::updateNowPlayingFinished(QNetworkReply* reply)
     QJsonObject obj;
     QString errorStr;
     if(getJsonFromReply(reply, &obj, &errorStr) != ReplyResult::Success) {
-        qCWarning(SCROBBLER) << errorStr;
+        qCWarning(SCROBBLER) << "Unable to update Now Playing for" << name() << errorStr;
         return;
     }
 
@@ -622,8 +555,9 @@ void ListenBrainzService::scrobbleFinished(QNetworkReply* reply, const CacheItem
     QString errorStr;
     ReplyResult result   = getJsonFromReply(reply, &obj, &errorStr);
     const QString status = obj.value("status"_L1).toString();
-    qCDebug(SCROBBLER) << "Scrobble response from" << name() << describeReply(reply) << "status" << status << "count"
-                       << items.size();
+    qCDebug(SCROBBLER) << "Scrobble response from" << name() << "HTTP"
+                       << reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt() << "status" << status
+                       << "count" << items.size();
     if(result == ReplyResult::Success && status != "ok"_L1) {
         errorStr = u"Scrobble response is missing status ‘ok’ (received ‘%1’)"_s.arg(status);
         result   = ReplyResult::ServerError;
@@ -634,6 +568,9 @@ void ListenBrainzService::scrobbleFinished(QNetworkReply* reply, const CacheItem
         setSubmitError(false);
     }
     else {
+        if(reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt() == 429) {
+            setSubmitCooldown(retryDelayMs(reply));
+        }
         const int apiErrorCode = replyApiErrorCode(obj);
         const QString apiError = replyApiErrorText(obj);
 
@@ -694,6 +631,7 @@ void ListenBrainzService::usernameFinished(QNetworkReply* reply, const QString& 
 
     updateUsername(object);
     if(username().isEmpty()) {
+        logUnexpectedReply(object);
         qCWarning(SCROBBLER) << "Token validation response from" << name() << "is missing a valid username";
         return;
     }
@@ -716,22 +654,21 @@ void ListenBrainzService::trackStatsFinished(QNetworkReply* reply, const QString
         return;
     }
 
-    const QJsonValue feedback = object.value("feedback"_L1);
-    if(feedback.isArray()) {
-        for(const auto& value : feedback.toArray()) {
-            const QJsonObject item = value.toObject();
-            if(normaliseMusicBrainzId(item.value("recording_mbid"_L1).toString()) != recordingMbid) {
-                continue;
-            }
+    const QJsonArray feedback = object.value("feedback"_L1).toArray();
+    for(const auto& value : feedback) {
+        const QJsonObject item = value.toObject();
+        if(normaliseMusicBrainzId(item.value("recording_mbid"_L1).toString()) != recordingMbid) {
+            continue;
+        }
 
-            const int score = item.value("score"_L1).toInt(2);
-            if(score == -1 || score == 0 || score == 1) {
-                Q_EMIT trackStatsFetched(RemoteTrackStats{.track = track, .loved = score == 1, .playCount = {}});
-                return;
-            }
+        const int score = item.value("score"_L1).toInt(2);
+        if(score == -1 || score == 0 || score == 1) {
+            Q_EMIT trackStatsFetched(RemoteTrackStats{.track = track, .loved = score == 1, .playCount = {}});
+            return;
         }
     }
 
+    logUnexpectedReply(object);
     qCWarning(SCROBBLER) << "Loved status response from" << name() << "is missing valid feedback for" << recordingMbid;
 }
 
@@ -777,6 +714,7 @@ void ListenBrainzService::recordingMbidFinished(QNetworkReply* reply, const QStr
             }
         }
         else {
+            logUnexpectedReply(object);
             qCWarning(SCROBBLER) << "Recording lookup response from" << name() << "is missing a valid recording MBID";
         }
     }

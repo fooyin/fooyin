@@ -105,6 +105,7 @@ private:
     void applyRemoteLovedState(Track& track, const QString& trackKey, Track::Stats& changedStats, int64_t now);
     void pruneTrackStatsSyncState(int64_t now);
     void updateNowPlaying(const Track& track);
+    void fetchTrackStats();
     void updateNowPlayingTimer(bool reset = false);
     void setupService(ScrobblerService* service);
 
@@ -125,6 +126,7 @@ private:
     std::unordered_map<QString, std::unordered_map<QString, RemoteLovedState>> m_remoteLovedStates;
     std::unordered_map<QString, RemoteLovedState> m_selectedRemoteLoved;
     QBasicTimer m_nowPlayingTimer;
+    QBasicTimer m_trackStatsTimer;
     std::optional<StreamSong> m_streamSong;
 };
 } // namespace Scrobbler

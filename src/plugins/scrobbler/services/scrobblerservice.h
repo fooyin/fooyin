@@ -148,7 +148,11 @@ protected:
         ApiError,
     };
     virtual ReplyResult getJsonFromReply(QNetworkReply* reply, QJsonObject* obj, QString* errorDesc) = 0;
-    bool extractJsonObj(const QByteArray& data, QJsonObject* obj, QString* errorDesc);
+    ReplyResult parseReply(QNetworkReply* reply, QJsonObject* obj, QString* errorDesc);
+    void logUnexpectedReply(const QJsonObject& object) const;
+    static int retryDelayMs(QNetworkReply* reply);
+    void deferTrackStats(QNetworkReply* reply);
+    [[nodiscard]] bool trackStatsDeferred() const;
 
     enum class LovedUpdateResult : uint8_t
     {
@@ -197,6 +201,7 @@ private:
     bool m_submitError;
     int m_submitFailures;
     QDeadlineTimer m_submitCooldown;
+    QDeadlineTimer m_trackStatsCooldown;
     bool m_lovedSubmitError;
 
     Track m_currentTrack;

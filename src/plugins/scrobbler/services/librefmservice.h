@@ -31,6 +31,7 @@ public:
     [[nodiscard]] QUrl authUrl() const override;
     [[nodiscard]] bool supportsLoved() const override;
     [[nodiscard]] bool supportsTrackStatsSync() const override;
+    [[nodiscard]] bool supportsPlayCountSync() const override;
 
 protected:
     [[nodiscard]] QString apiKey() const override;

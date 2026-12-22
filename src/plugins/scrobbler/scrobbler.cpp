@@ -42,6 +42,7 @@ using namespace Qt::StringLiterals;
 constexpr auto NowPlayingRefreshIntervalMs  = 180000;
 constexpr auto NowPlayingFinalRefreshLeadMs = 180000;
 constexpr auto MinNowPlayingRefreshDelayMs  = 1000;
+constexpr auto TrackStatsDelayMs            = 5000;
 constexpr auto TrackStatsSyncIntervalMs     = 60 * 60 * 1000;
 constexpr auto RecentLovedChangeIntervalMs  = 60 * 1000;
 constexpr auto UnknownStreamThresholdMs     = 30000;
@@ -245,6 +246,11 @@ void Scrobbler::saveCache()
 
 void Scrobbler::timerEvent(QTimerEvent* event)
 {
+    if(event->timerId() == m_trackStatsTimer.timerId()) {
+        m_trackStatsTimer.stop();
+        fetchTrackStats();
+        return;
+    }
     if(event->timerId() == m_nowPlayingTimer.timerId()) {
         m_nowPlayingTimer.stop();
 
@@ -391,7 +397,7 @@ void Scrobbler::handleTrackStatsChanged(const TrackList& tracks, const Track::St
 
 void Scrobbler::handleFetchedTrackStats(const RemoteTrackStats& stats)
 {
-    auto* service = qobject_cast<ScrobblerService*>(sender());
+    const auto* service = qobject_cast<ScrobblerService*>(sender());
     if(!service) {
         return;
     }
@@ -570,26 +576,35 @@ void Scrobbler::pruneTrackStatsSyncState(const int64_t now)
 
 void Scrobbler::updateNowPlaying(const Track& track)
 {
+    for(auto& service : m_services) {
+        if(service->isEnabled()) {
+            service->updateNowPlaying(track);
+        }
+    }
+
+    m_trackStatsTimer.stop();
+    if(track.isValid() && !track.isStream() && m_settings->value<Settings::Scrobbler::SyncPlaybackStats>()) {
+        m_trackStatsTimer.start(TrackStatsDelayMs, this);
+    }
+    updateNowPlayingTimer(true);
+}
+
+void Scrobbler::fetchTrackStats()
+{
+    const Track track = m_playerController->currentTrack();
+    if(!track.isValid() || track.isStream() || !m_settings->value<Settings::Scrobbler::SyncPlaybackStats>()) {
+        return;
+    }
+
     const auto now = static_cast<int64_t>(QDateTime::currentMSecsSinceEpoch());
     pruneTrackStatsSyncState(now);
 
     for(auto& service : m_services) {
-        if(service->isEnabled()) {
-            service->updateNowPlaying(track);
-
-            if(!track.isStream() && m_settings->value<Settings::Scrobbler::SyncPlaybackStats>()
-               && service->supportsTrackStatsSync() && service->details().syncPlaybackStats
-               && service->isAuthenticated()) {
-                const QString key   = trackStatsSyncKey(service.get(), track);
-                const auto lastSync = m_lastTrackStatsSync.find(key);
-                if(lastSync == m_lastTrackStatsSync.cend() || now - lastSync->second >= TrackStatsSyncIntervalMs) {
-                    service->fetchTrackStats(track);
-                }
-            }
+        if(service->isEnabled() && service->supportsTrackStatsSync() && service->details().syncPlaybackStats
+           && service->isAuthenticated() && !m_lastTrackStatsSync.contains(trackStatsSyncKey(service.get(), track))) {
+            service->fetchTrackStats(track);
         }
     }
-
-    updateNowPlayingTimer(true);
 }
 
 void Scrobbler::updateNowPlayingTimer(const bool reset)
@@ -619,7 +634,7 @@ void Scrobbler::setupService(ScrobblerService* service)
 
 void Scrobbler::addDefaultServices()
 {
-    auto addService = [this]<class T>(const QString& name) {
+    const auto addService = [this]<class T>(const QString& name) {
         m_services.emplace_back(std::make_unique<T>(ServiceDetails{.name       = name,
                                                                    .url        = {},
                                                                    .token      = {},

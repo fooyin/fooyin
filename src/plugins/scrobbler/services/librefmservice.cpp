@@ -48,6 +48,11 @@ bool LibreFmService::supportsTrackStatsSync() const
     return true;
 }
 
+bool LibreFmService::supportsPlayCountSync() const
+{
+    return false;
+}
+
 QString LibreFmService::apiKey() const
 {
     return QString::fromLatin1(QByteArray::fromBase64(ApiKey));

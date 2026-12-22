@@ -79,25 +79,6 @@ enum class ScrobbleError : uint8_t
     RateLimitExceeded      = 29,
 };
 
-QString previewReplyBody(const QByteArray& data)
-{
-    QString body = QString::fromUtf8(data).simplified();
-
-    static constexpr auto MaxPreviewLength = 512;
-    if(body.size() > MaxPreviewLength) {
-        body = body.left(MaxPreviewLength - 3) + "..."_L1;
-    }
-
-    return body;
-}
-
-QString describeReply(QNetworkReply* reply)
-{
-    return u"HTTP %1, network error %2 (%3)"_s.arg(reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt())
-        .arg(reply->errorString())
-        .arg(reply->error());
-}
-
 QString requestMethod(const std::map<QString, QString>& params)
 {
     if(const auto methodIt = params.find(u"method"_s); methodIt != params.cend()) {
@@ -332,7 +313,7 @@ void LastFmService::submitLoved(const LovedItem& item)
 
 void LastFmService::fetchTrackStats(const Track& track)
 {
-    if(!isAuthenticated()) {
+    if(!isAuthenticated() || trackStatsDeferred()) {
         return;
     }
 
@@ -358,7 +339,7 @@ void LastFmService::fetchTrackStats(const Track& track)
     query.addQueryItem(u"format"_s, u"json"_s);
     requestUrl.setQuery(query);
 
-    const QNetworkRequest request = makeNetworkRequest(requestUrl);
+    const QNetworkRequest request = makeNetworkRequest(requestUrl, NetworkRequestOption::Private);
     QNetworkReply* reply          = addReply(network()->get(request));
     m_trackStatsReplies.insert_or_assign(key, reply);
     QObject::connect(reply, &QNetworkReply::finished, this,
@@ -399,7 +380,7 @@ void LastFmService::requestAuth(const QString& token)
     urlQuery.addQueryItem(u"format"_s, u"json"_s);
     reqUrl.setQuery(urlQuery);
 
-    const QNetworkRequest req = makeNetworkRequest(reqUrl);
+    const QNetworkRequest req = makeNetworkRequest(reqUrl, NetworkRequestOption::Private);
     QNetworkReply* reply      = addReply(network()->get(req));
     QObject::connect(reply, &QNetworkReply::finished, this, [this, reply] { authFinished(reply); });
 }
@@ -453,54 +434,26 @@ void LastFmService::authFinished(QNetworkReply* reply)
 ScrobblerService::ReplyResult LastFmService::getJsonFromReply(QNetworkReply* reply, QJsonObject* obj,
                                                               QString* errorDesc)
 {
-    ReplyResult replyResult{ReplyResult::ServerError};
-    const int httpStatus = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
-
-    if(reply->error() == QNetworkReply::NoError) {
-        if(httpStatus == 200) {
-            replyResult = ReplyResult::Success;
-        }
-        else {
-            *errorDesc = u"Received HTTP code %1"_s.arg(httpStatus);
-        }
-    }
-    else {
-        *errorDesc = u"%1 (%2)"_s.arg(reply->errorString()).arg(reply->error());
+    const ReplyResult result = parseReply(reply, obj, errorDesc);
+    if(obj->isEmpty()) {
+        return result;
     }
 
-    if(reply->error() == QNetworkReply::NoError || reply->error() >= 200) {
-        const QByteArray data = reply->readAll();
-        int errorCode{0};
-        bool parsed{false};
-
-        if(!data.isEmpty()) {
-            parsed = extractJsonObj(data, obj, errorDesc);
-            if(parsed && obj->contains("error"_L1) && obj->contains("message"_L1)) {
-                errorCode   = obj->value("error"_L1).toInt();
-                *errorDesc  = u"%1 (%2)"_s.arg(obj->value("message"_L1).toString()).arg(errorCode);
-                replyResult = ReplyResult::ApiError;
-            }
-        }
-
-        if(replyResult != ReplyResult::Success || (!data.isEmpty() && !parsed)) {
-            qCWarning(SCROBBLER) << "Last.fm reply details:" << describeReply(reply);
-            if(!data.isEmpty()) {
-                qCWarning(SCROBBLER) << "Last.fm reply body:" << previewReplyBody(data);
-            }
-        }
-
-        const auto lastfmError = static_cast<ScrobbleError>(errorCode);
-        if(reply->error() == QNetworkReply::AuthenticationRequiredError
-           || lastfmError == ScrobbleError::InvalidSessionKey || lastfmError == ScrobbleError::UnauthorisedToken
-           || lastfmError == ScrobbleError::LoginRequired || lastfmError == ScrobbleError::APIKeySuspended) {
-            logout();
-        }
+    const auto error = static_cast<ScrobbleError>(obj->value("error"_L1).toInt());
+    if(error == ScrobbleError::RateLimitExceeded) {
+        deferTrackStats(reply);
     }
-    else if(replyResult != ReplyResult::Success) {
-        qCWarning(SCROBBLER) << "Last.fm reply details:" << describeReply(reply);
+    if(reply->error() == QNetworkReply::AuthenticationRequiredError || error == ScrobbleError::InvalidSessionKey
+       || error == ScrobbleError::UnauthorisedToken || error == ScrobbleError::LoginRequired
+       || error == ScrobbleError::APIKeySuspended) {
+        logout();
+    }
+    if(obj->contains("error"_L1) && obj->contains("message"_L1)) {
+        *errorDesc = u"%1 (%2)"_s.arg(obj->value("message"_L1).toString()).arg(static_cast<int>(error));
+        return ReplyResult::ApiError;
     }
 
-    return replyResult;
+    return result;
 }
 
 QNetworkReply* LastFmService::createRequest(const std::map<QString, QString>& params)
@@ -520,7 +473,7 @@ QNetworkReply* LastFmService::createRequest(const std::map<QString, QString>& pa
     const QString signature = QString::fromLatin1(digest.toHex()).rightJustified(32, u'0').toLower();
 
     const QUrl reqUrl{url()};
-    QNetworkRequest req = makeNetworkRequest(reqUrl);
+    QNetworkRequest req = makeNetworkRequest(reqUrl, NetworkRequestOption::Private);
     req.setHeader(QNetworkRequest::ContentTypeHeader, u"application/x-www-form-urlencoded"_s);
 
     queryParams.emplace(u"api_sig"_s, signature);
@@ -575,7 +528,7 @@ void LastFmService::updateNowPlayingFinished(QNetworkReply* reply)
     QJsonObject obj;
     QString errorStr;
     if(getJsonFromReply(reply, &obj, &errorStr) != ReplyResult::Success) {
-        qCWarning(SCROBBLER) << errorStr;
+        qCWarning(SCROBBLER) << "Unable to update Now Playing for" << name() << errorStr;
         return;
     }
 
@@ -594,7 +547,7 @@ void LastFmService::scrobbleFinished(QNetworkReply* reply, const CacheItemList& 
     std::ranges::for_each(items, [](auto* item) { item->submitted = false; });
 
     const auto retry = [this](const QString& message) {
-        qCWarning(SCROBBLER) << message;
+        qCWarning(SCROBBLER) << "Unable to scrobble for" << name() << message;
         setSubmitError(true);
         doDelayedSubmit();
     };
@@ -606,8 +559,9 @@ void LastFmService::scrobbleFinished(QNetworkReply* reply, const CacheItemList& 
 
         if(errorInfo.apiErrorCode == static_cast<int>(ScrobbleError::InvalidMethodSignature)) {
             if(items.size() == 1 && items.front()->hasError) {
-                qCWarning(SCROBBLER) << "Discarding cached Last.fm scrobble after repeated signature failure:"
-                                     << items.front()->metadata.artist << items.front()->metadata.title;
+                qCWarning(SCROBBLER) << "Discarding cached scrobble for" << name()
+                                     << "after repeated signature failure:" << items.front()->metadata.artist
+                                     << items.front()->metadata.title;
                 cache()->flush(items);
                 cache()->writeCache();
                 setSubmitError(false);
@@ -619,11 +573,7 @@ void LastFmService::scrobbleFinished(QNetworkReply* reply, const CacheItemList& 
 
         if(reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt() == 429
            || errorInfo.apiErrorCode == static_cast<int>(ScrobbleError::RateLimitExceeded)) {
-            bool ok{false};
-            const auto seconds = reply->rawHeader("Retry-After").toLongLong(&ok);
-            const int cooldown
-                = ok ? static_cast<int>(std::clamp<qint64>(seconds, 0, 24LL * 60 * 60) * 1000) : 6 * 60 * 1000;
-            setSubmitCooldown(cooldown);
+            setSubmitCooldown(retryDelayMs(reply));
         }
         retry(errorStr);
         return;
@@ -650,7 +600,7 @@ void LastFmService::scrobbleFinished(QNetworkReply* reply, const CacheItemList& 
     if(!accepted || !ignored || *accepted < 0 || *ignored < 0 || std::cmp_greater(*accepted, items.size())
        || std::cmp_greater(*ignored, items.size()) || *accepted + *ignored != static_cast<qint64>(items.size())
        || array.size() != static_cast<qsizetype>(items.size())) {
-        retry(u"Invalid Last.fm scrobble response; keeping the submitted batch"_s);
+        retry(u"Invalid scrobble response; keeping the submitted batch"_s);
         return;
     }
 
@@ -662,7 +612,7 @@ void LastFmService::scrobbleFinished(QNetworkReply* reply, const CacheItemList& 
         const auto timestamp     = integer(result.value("timestamp"_L1));
         if(!code || *code < 0 || !timestamp || *timestamp < 0
            || std::cmp_not_equal(*timestamp, items.at(i)->timestamp)) {
-            retry(u"Ambiguous Last.fm scrobble result; keeping the submitted batch"_s);
+            retry(u"Ambiguous scrobble result; keeping the submitted batch"_s);
             return;
         }
         codes.push_back(*code);
@@ -670,7 +620,7 @@ void LastFmService::scrobbleFinished(QNetworkReply* reply, const CacheItemList& 
     }
 
     if(acceptedResults != *accepted) {
-        retry(u"Inconsistent Last.fm scrobble counts; keeping the submitted batch"_s);
+        retry(u"Inconsistent scrobble counts; keeping the submitted batch"_s);
         return;
     }
 
@@ -682,7 +632,7 @@ void LastFmService::scrobbleFinished(QNetworkReply* reply, const CacheItemList& 
             completed.push_back(items.at(i));
         }
         else {
-            qCWarning(SCROBBLER) << "Last.fm ignored scrobble:" << items.at(i)->metadata.title << "code" << code;
+            qCWarning(SCROBBLER) << name() << "ignored scrobble:" << items.at(i)->metadata.title << "code" << code;
             if(code >= 1 && code <= 4) {
                 completed.push_back(items.at(i));
             }
@@ -742,7 +692,8 @@ void LastFmService::trackStatsFinished(QNetworkReply* reply, const QString& key,
 
     const QJsonObject trackObject = object.value("track"_L1).toObject();
     if(trackObject.isEmpty()) {
-        qCWarning(SCROBBLER) << "Track statistics response from" << name() << "is missing track data";
+        logUnexpectedReply(object);
+        qCDebug(SCROBBLER) << "Track statistics response from" << name() << "is missing track data";
         return;
     }
 
@@ -750,7 +701,8 @@ void LastFmService::trackStatsFinished(QNetworkReply* reply, const QString& key,
     if(const QJsonValue loved = trackObject.value("userloved"_L1); !loved.isUndefined()) {
         stats.loved = loved.toVariant().toInt() != 0;
     }
-    if(const QJsonValue playCount = trackObject.value("userplaycount"_L1); !playCount.isUndefined()) {
+    if(const QJsonValue playCount = trackObject.value("userplaycount"_L1);
+       supportsPlayCountSync() && !playCount.isUndefined()) {
         stats.playCount = playCount.toVariant().toInt();
     }
 
