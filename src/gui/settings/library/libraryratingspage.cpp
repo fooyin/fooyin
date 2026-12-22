@@ -19,7 +19,7 @@
 
 #include "libraryratingspage.h"
 
-#include "plugininstallhandler.h"
+#include "guiapplication.h"
 
 #include <core/engine/input/playcounttagpolicy.h>
 #include <core/engine/input/ratingtagpolicy.h>
@@ -358,7 +358,7 @@ void LibraryRatingsPageWidget::apply()
     m_settings->fileSet(PlaycountSettings::WriteId3Popm, m_playcountWritePopm->isChecked());
 
     if(modeChanged && restartRequired) {
-        PluginInstall::promptForRestart(this, tr("Rating Management Changed"));
+        GuiApplication::promptForRestart(this, tr("Rating Management Changed"));
     }
 }
 

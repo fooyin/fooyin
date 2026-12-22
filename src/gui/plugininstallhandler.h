@@ -31,7 +31,6 @@ class PluginInfo;
 
 namespace PluginInstall {
 [[nodiscard]] QString fileFromMimeData(const QMimeData* mimeData);
-void promptForRestart(QWidget* parent, const QString& title);
 std::unique_ptr<PluginInfo> install(const QString& filepath, QWidget* parent, bool promptRestart = true);
 } // namespace PluginInstall
 } // namespace Fooyin

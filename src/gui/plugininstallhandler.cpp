@@ -19,7 +19,8 @@
 
 #include "plugininstallhandler.h"
 
-#include <core/application.h>
+#include "guiapplication.h"
+
 #include <core/corepaths.h>
 #include <core/plugins/plugininstaller.h>
 
@@ -110,17 +111,6 @@ QString fileFromMimeData(const QMimeData* mimeData)
     return {};
 }
 
-void promptForRestart(QWidget* parent, const QString& title)
-{
-    QMessageBox message{
-        QMessageBox::Question, title,
-        QCoreApplication::translate("Fooyin::PluginPageWidget", "Restart for changes to take effect. Restart now?"),
-        QMessageBox::Yes | QMessageBox::No, parent};
-    if(message.exec() == QMessageBox::Yes) {
-        Application::restart();
-    }
-}
-
 std::unique_ptr<PluginInfo> install(const QString& filepath, QWidget* parent, bool promptRestart)
 {
     bool updating{false};
@@ -177,7 +167,7 @@ std::unique_ptr<PluginInfo> install(const QString& filepath, QWidget* parent, bo
         else if(updating) {
             title = QCoreApplication::translate("Fooyin::PluginPageWidget", "Plugin Updated");
         }
-        promptForRestart(parent, title);
+        GuiApplication::promptForRestart(parent, title);
     }
 
     return std::move(*installResult);

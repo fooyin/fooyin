@@ -19,10 +19,10 @@
 
 #include "generalpage.h"
 
+#include "guiapplication.h"
 #include "internalguisettings.h"
 #include "mainwindow.h"
 
-#include <core/application.h>
 #include <core/corepaths.h>
 #include <core/coresettings.h>
 #include <core/internalcoresettings.h>
@@ -39,7 +39,6 @@
 #include <QGridLayout>
 #include <QGroupBox>
 #include <QLabel>
-#include <QMessageBox>
 #include <QPushButton>
 #include <QSystemTrayIcon>
 
@@ -178,12 +177,7 @@ void GeneralPageWidget::apply()
 
     if(chosenLanguage != m_settings->value<Settings::Core::Language>()) {
         m_settings->set<Settings::Core::Language>(chosenLanguage);
-        QMessageBox msg{QMessageBox::Question, tr("Language changed"),
-                        tr("Restart for changes to take effect. Restart now?"), QMessageBox::Yes | QMessageBox::No};
-        if(msg.exec() == QMessageBox::Yes) {
-            m_settings->storeSettings();
-            Application::restart();
-        }
+        GuiApplication::promptForRestart(this, tr("Language changed"), m_settings);
     }
 
     m_settings->set<Settings::Gui::StartupBehaviour>(m_startupBehaviour->currentIndex());

@@ -102,6 +102,7 @@ public:
 
     void startup();
     void shutdown();
+    static void promptForRestart(QWidget* parent, const QString& title, SettingsManager* settings = nullptr);
 
     void raise();
     void openFiles(const QList<QUrl>& files, FileOpenAction action);

@@ -401,6 +401,18 @@ void GuiApplication::shutdown()
     m_playlistController.reset();
 }
 
+void GuiApplication::promptForRestart(QWidget* parent, const QString& title, SettingsManager* settings)
+{
+    QMessageBox message{QMessageBox::Question, title, tr("Restart for changes to take effect. Restart now?"),
+                        QMessageBox::Yes | QMessageBox::No, parent};
+    if(message.exec() == QMessageBox::Yes) {
+        if(settings) {
+            settings->storeSettings();
+        }
+        Application::restart();
+    }
+}
+
 void GuiApplication::raise()
 {
     m_mainWindow->raiseWindow();

@@ -19,6 +19,7 @@
 
 #include "pluginspage.h"
 
+#include "guiapplication.h"
 #include "plugininstallhandler.h"
 #include "pluginsettingsregistry.h"
 #include "pluginsmodel.h"
@@ -215,7 +216,7 @@ void PluginPageWidget::apply()
     }
     m_model->apply(disabledIdentifiers);
 
-    PluginInstall::promptForRestart(this, tr("Plugins Changed"));
+    GuiApplication::promptForRestart(this, tr("Plugins Changed"));
 }
 
 void PluginPageWidget::finish()
