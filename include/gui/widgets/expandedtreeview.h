@@ -85,7 +85,7 @@ public:
         None = 0,
         Bottom,
         Right,
-        Overlay
+        Overlay,
     };
     Q_ENUM(CaptionDisplay)
 
@@ -102,19 +102,19 @@ public:
     public:
         enum StyleOptionType
         {
-            Type = SO_CustomBase + 1
+            Type = SO_CustomBase + 1,
         };
 
         enum StyleOptionVersion
         {
-            Version = 1
+            Version = 1,
         };
 
         enum class Element : uint8_t
         {
             Cover,
             Reflection,
-            Caption
+            Caption,
         };
 
         CoverFlowStyleOption()
@@ -188,6 +188,33 @@ public:
     void setIndentation(int indent);
     void resetIndentation();
 
+    //! Enables arrow and keyboard expansion in tree mode. Disabled by default.
+    [[nodiscard]] bool itemsExpandable() const;
+    void setItemsExpandable(bool enabled);
+    //! Animates individual branch changes in tree mode. Disabled by default.
+    [[nodiscard]] bool isAnimated() const;
+    void setAnimated(bool enabled);
+    //! Changes the initial state of branches and clears stored expansion state. Enabled by default.
+    [[nodiscard]] bool defaultExpanded() const;
+    void setDefaultExpanded(bool expanded);
+    //! Stored state applies only in tree mode and is cleared on model reset.
+    [[nodiscard]] bool isExpanded(const QModelIndex& index) const;
+    void setExpanded(const QModelIndex& index, bool expanded);
+    void expand(const QModelIndex& index);
+    void collapse(const QModelIndex& index);
+    void expandAll();
+    void collapseAll();
+
+    //! Leaves item panel painting to the delegate in tree mode. Disabled by default.
+    [[nodiscard]] bool delegateDrawsItemPanel() const;
+    void setDelegateDrawsItemPanel(bool enabled);
+    //! When alternating row colours are enabled, continues alternation across groups in tree mode. Disabled by default.
+    [[nodiscard]] bool alternateRowsByVisualIndex() const;
+    void setAlternateRowsByVisualIndex(bool enabled);
+
+    [[nodiscard]] bool selectChildrenOnParentClick() const;
+    void setSelectChildrenOnParentClick(bool enabled);
+
     [[nodiscard]] bool selectBeforeDrag() const;
     void setSelectBeforeDrag(bool enabled);
 
@@ -259,6 +286,8 @@ Q_SIGNALS:
     void middleClicked(const QModelIndex& index);
     void contentSizeChanged();
     void effectiveIconSizeChanged(const QSize& size);
+    void expanded(const QModelIndex& index);
+    void collapsed(const QModelIndex& index);
 
 protected:
     friend class ExpandedTreeViewPrivate;
@@ -277,7 +306,9 @@ protected:
     void dragMoveEvent(QDragMoveEvent* event) override;
     void dragLeaveEvent(QDragLeaveEvent* event) override;
     void dropEvent(QDropEvent* event) override;
+    void keyPressEvent(QKeyEvent* event) override;
     void mousePressEvent(QMouseEvent* event) override;
+    void mouseReleaseEvent(QMouseEvent* event) override;
     void mouseMoveEvent(QMouseEvent* event) override;
     void mouseDoubleClickEvent(QMouseEvent* event) override;
     void wheelEvent(QWheelEvent* event) override;

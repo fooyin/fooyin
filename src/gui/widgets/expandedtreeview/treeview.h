@@ -58,6 +58,7 @@ public:
     [[nodiscard]] int itemHeight(int item) const override;
     [[nodiscard]] int itemPadding(int item) const;
     [[nodiscard]] int itemIdentation(int item) const;
+    [[nodiscard]] QRect branchRect(const QModelIndex& index) const;
 
     void drawRow(QPainter* painter, const QStyleOptionViewItem& option, int item) const;
     void drawRowBackground(QPainter* painter, const QStyleOptionViewItem& option, const QModelIndex& index,
@@ -70,6 +71,7 @@ private:
     [[nodiscard]] int itemOffset(int item) const;
     [[nodiscard]] int itemAtOffset(int offset, bool includePadding) const;
     void recalculatePadding();
+    void drawBranches(QPainter* painter, const QStyleOptionViewItem& option, int item) const;
     void drawAndClipSpans(QPainter* painter, const QStyleOptionViewItem& option, int firstVisibleItem,
                           int firstVisibleItemOffset) const;
     void adjustViewOptionsForIndex(QStyleOptionViewItem* option, const QModelIndex& currentIndex) const;

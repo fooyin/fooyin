@@ -61,7 +61,9 @@ void TreeView::drawView(QPainter* painter, const QRegion& region) const
         return;
     }
 
-    if(!m_p->m_spans.empty()) {
+    const QRegion branchClip = painter->hasClipping() ? painter->clipRegion() : region;
+    const bool hasSpans      = !m_p->m_spans.empty();
+    if(hasSpans) {
         drawAndClipSpans(painter, opt, firstVisible, firstVisibleOffset);
     }
 
@@ -94,7 +96,7 @@ void TreeView::drawView(QPainter* painter, const QRegion& region) const
             opt.rect = {0, y, rowWidth, itemHeight(i)};
             opt.state.setFlag(QStyle::State_Selected, m_view->selectionModel()->isSelected(index));
             opt.state.setFlag(QStyle::State_MouseOver, index.parent() == hover.parent() && index.row() == hover.row());
-            opt.state.setFlag(QStyle::State_Open, true);
+            opt.state.setFlag(QStyle::State_Open, !item.hasChildren || item.expanded);
             opt.state.setFlag(QStyle::State_Sibling, item.hasMoreSiblings);
 
             if(item.hasChildren) {
@@ -106,6 +108,16 @@ void TreeView::drawView(QPainter* painter, const QRegion& region) const
 
             if(!multipleRects || !drawn.contains(i)) {
                 drawRow(painter, opt, i);
+                if(m_p->m_itemsExpandable) {
+                    if(hasSpans) {
+                        painter->save();
+                        painter->setClipRegion(branchClip);
+                    }
+                    drawBranches(painter, opt, i);
+                    if(hasSpans) {
+                        painter->restore();
+                    }
+                }
 
                 if(multipleRects) {
                     drawn.emplace(i);
@@ -226,7 +238,9 @@ void TreeView::dataChanged(const QModelIndex& topLeft, const QModelIndex& bottom
             m_p->invalidateHeightCache(topViewIndex);
             sizeChanged |= (oldHeight != itemHeight(topViewIndex));
             if(topLeft.column() == 0) {
-                viewItem(topViewIndex).hasChildren = m_p->hasVisibleChildren(topLeft);
+                auto& item       = viewItem(topViewIndex);
+                item.hasChildren = m_p->hasVisibleChildren(topLeft);
+                item.expanded    = item.hasChildren && m_view->isExpanded(item.index);
             }
         }
         else {
@@ -236,13 +250,16 @@ void TreeView::dataChanged(const QModelIndex& topLeft, const QModelIndex& bottom
                 m_p->invalidateHeightCache(i);
                 sizeChanged |= (oldHeight != itemHeight(i));
                 if(topLeft.column() == 0) {
-                    viewItem(i).hasChildren = m_p->hasVisibleChildren(viewItem(i).index);
+                    auto& item       = viewItem(i);
+                    item.hasChildren = m_p->hasVisibleChildren(item.index);
+                    item.expanded    = item.hasChildren && m_view->isExpanded(item.index);
                 }
             }
         }
     }
 
     if(sizeChanged) {
+        m_p->stopBranchAnimation();
         m_p->m_itemOffsetsDirty = true;
         updateScrollBars();
         viewport()->update();
@@ -506,6 +523,18 @@ int TreeView::itemRight(int /*item*/) const
 
 int TreeView::pageUp(int item) const
 {
+    if(m_p->m_itemsExpandable) {
+        auto coord = coordinateForItem(item);
+        coord.ry() -= viewport()->height();
+        const int target    = std::max(0, itemAtCoordinate(coord, false));
+        const int candidate = findValidItem(target + 1, -1);
+        if(candidate <= target && candidate >= 0) {
+            return candidate;
+        }
+        const int next = findValidItem(target - 1, 1);
+        return next >= target && next < itemCount() ? next : item;
+    }
+
     auto coord = coordinateForItem(item);
     coord.ry() -= viewport()->height();
 
@@ -528,6 +557,19 @@ int TreeView::pageUp(int item) const
 
 int TreeView::pageDown(int item) const
 {
+    if(m_p->m_itemsExpandable) {
+        auto coord = coordinateForItem(item);
+        coord.ry() += viewport()->height();
+        const int targetItem = itemAtCoordinate(coord, false);
+        const int target     = targetItem < 0 ? itemCount() - 1 : targetItem;
+        const int candidate  = findValidItem(target - 1, 1);
+        if(candidate >= target && candidate < itemCount()) {
+            return candidate;
+        }
+        const int previous = findValidItem(target + 1, -1);
+        return previous <= target && previous >= 0 ? previous : item;
+    }
+
     auto coord = coordinateForItem(item);
     coord.ry() += viewport()->height();
 
@@ -732,7 +774,30 @@ int TreeView::itemIdentation(int item) const
     }
 
     const int level = viewItem(item).level;
+    if(m_p->m_itemsExpandable) {
+        const int indent = std::max(m_p->m_indent, m_view->style()->pixelMetric(QStyle::PM_TreeViewIndentation));
+        return (level + 1) * indent;
+    }
     return level * m_p->m_indent;
+}
+
+QRect TreeView::branchRect(const QModelIndex& index) const
+{
+    if(!m_p->m_itemsExpandable || !index.isValid()) {
+        return {};
+    }
+
+    const int item = m_p->viewIndex(index);
+    if(item < 0 || !viewItem(item).hasChildren) {
+        return {};
+    }
+
+    const int width = std::max(m_p->m_indent, m_view->style()->pixelMetric(QStyle::PM_TreeViewIndentation));
+    QRect rect      = visualRect(index, RectRule::FullRow, false);
+    const int inset = itemIdentation(item) - width;
+    rect.setLeft(m_view->isRightToLeft() ? rect.right() - inset - width + 1 : rect.left() + inset);
+    rect.setWidth(width);
+    return rect;
 }
 
 void TreeView::drawRow(QPainter* painter, const QStyleOptionViewItem& option, int item) const
@@ -749,9 +814,14 @@ void TreeView::drawRow(QPainter* painter, const QStyleOptionViewItem& option, in
     const bool isParent   = row.hasChildren;
 
     if(m_view->alternatingRowColors()) {
-        // Group headers use the base colour; child rows restart alternation within each group
-        const bool alternate = !isParent && (index.parent().isValid() ? (index.row() % 2) == 0 : index.row() & 1);
-        opt.features.setFlag(QStyleOptionViewItem::Alternate, alternate);
+        if(m_p->m_alternateRowsByVisualIndex) {
+            opt.features.setFlag(QStyleOptionViewItem::Alternate, item & 1);
+        }
+        else {
+            // Group headers use the base colour; child rows restart alternation within each group
+            const bool alternate = !isParent && (index.parent().isValid() ? (index.row() % 2) == 0 : index.row() & 1);
+            opt.features.setFlag(QStyleOptionViewItem::Alternate, alternate);
+        }
     }
 
     if(isParent) {
@@ -765,8 +835,19 @@ void TreeView::drawRow(QPainter* painter, const QStyleOptionViewItem& option, in
         }
 
         m_view->style()->drawPrimitive(QStyle::PE_PanelItemViewRow, &opt, painter, m_view);
-        m_view->style()->drawControl(QStyle::CE_ItemViewItem, &opt, painter, m_view);
+        if(!m_p->m_delegateDrawsItemPanel) {
+            WidgetBackground::drawItemBackground(painter, opt);
+        }
+        if(m_p->m_itemsExpandable) {
+            const int indent = itemIdentation(item);
+            opt.rect.adjust(m_view->isRightToLeft() ? 0 : indent, 0, m_view->isRightToLeft() ? -indent : 0, 0);
+        }
         delegate(index)->paint(painter, opt, index);
+
+        if(m_p->m_itemsExpandable && rowFocused
+           && m_view->currentIndex().siblingAtColumn(0) == index.siblingAtColumn(0)) {
+            m_view->drawFocus(painter, opt, index, opt.rect.y());
+        }
         return;
     }
 
@@ -834,7 +915,8 @@ void TreeView::drawRow(QPainter* painter, const QStyleOptionViewItem& option, in
 
             if(section == 0) {
                 const int indent = itemIdentation(item);
-                opt.rect.adjust(indent, 0, 0, 0);
+                opt.rect.adjust(m_p->m_itemsExpandable && m_view->isRightToLeft() ? 0 : indent, 0,
+                                m_p->m_itemsExpandable && m_view->isRightToLeft() ? -indent : 0, 0);
             }
 
             if(!paintedBg) {
@@ -870,6 +952,9 @@ void TreeView::drawRowBackground(QPainter* painter, const QStyleOptionViewItem& 
             }
 
             m_view->style()->drawPrimitive(QStyle::PE_PanelItemViewRow, &opt, painter, m_view);
+            if(m_p->m_delegateDrawsItemPanel) {
+                continue;
+            }
             opt.backgroundBrush = WidgetBackground::itemBackground(index, opt);
             if(opt.backgroundBrush.style() != Qt::NoBrush) {
                 opt.features.setFlag(QStyleOptionViewItem::Alternate, false);
@@ -1106,6 +1191,56 @@ void TreeView::recalculatePadding()
     m_p->m_itemOffsetsDirty = true;
 }
 
+void TreeView::drawBranches(QPainter* painter, const QStyleOptionViewItem& option, int item) const
+{
+    const auto& row    = viewItem(item);
+    const bool reverse = m_view->isRightToLeft();
+    const int indent   = std::max(m_p->m_indent, m_view->style()->pixelMetric(QStyle::PM_TreeViewIndentation));
+    const int inset    = row.level * indent;
+
+    QStyleOptionViewItem branch{option};
+    branch.rect.setLeft(reverse ? option.rect.right() - inset - indent + 1 : option.rect.left() + inset);
+    branch.rect.setWidth(indent);
+
+    auto state = option.state;
+    state &= ~(QStyle::State_Item | QStyle::State_Children | QStyle::State_Sibling | QStyle::State_Open);
+
+    branch.state = state | QStyle::State_Item;
+    branch.state.setFlag(QStyle::State_Children, row.hasChildren);
+    branch.state.setFlag(QStyle::State_Sibling, row.hasMoreSiblings);
+    branch.state.setFlag(QStyle::State_Open, row.hasChildren && option.state.testFlag(QStyle::State_Open));
+
+    const bool perPixel = m_view->verticalScrollMode() == QAbstractItemView::ScrollPerPixel;
+    if(perPixel) {
+        painter->save();
+        painter->setBrushOrigin(0, m_view->verticalOffset());
+    }
+    m_view->style()->drawPrimitive(QStyle::PE_IndicatorBranch, &branch, painter, m_view);
+
+    const int padding = itemPadding(item);
+    if(padding > 0 && row.hasMoreSiblings) {
+        const QRect rowRect = branch.rect;
+        branch.rect.setTop(rowRect.bottom() + 1);
+        branch.rect.setHeight(padding);
+        branch.state = state | QStyle::State_Sibling;
+        m_view->style()->drawPrimitive(QStyle::PE_IndicatorBranch, &branch, painter, m_view);
+        branch.rect = rowRect;
+    }
+
+    // Ancestor branches continue through the full row, including artwork padding
+    branch.rect.setHeight(option.rect.height() + padding);
+    for(int parent = row.parentItem; parent >= 0; parent = viewItem(parent).parentItem) {
+        branch.rect.translate(reverse ? indent : -indent, 0);
+        if(viewItem(parent).hasMoreSiblings) {
+            branch.state = state | QStyle::State_Sibling;
+            m_view->style()->drawPrimitive(QStyle::PE_IndicatorBranch, &branch, painter, m_view);
+        }
+    }
+    if(perPixel) {
+        painter->restore();
+    }
+}
+
 void TreeView::drawAndClipSpans(QPainter* painter, const QStyleOptionViewItem& option, int firstVisibleItem,
                                 int firstVisibleItemOffset) const
 {
@@ -1220,7 +1355,7 @@ void TreeView::adjustViewOptionsForIndex(QStyleOptionViewItem* option, const QMo
 {
     const int row    = m_p->viewIndex(currentIndex);
     const auto& item = viewItem(row);
-    option->state.setFlag(QStyle::State_Open, true);
+    option->state.setFlag(QStyle::State_Open, !item.hasChildren || item.expanded);
     option->state.setFlag(QStyle::State_Children, item.hasChildren);
     option->state.setFlag(QStyle::State_Sibling, item.hasMoreSiblings);
 

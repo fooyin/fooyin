@@ -91,8 +91,16 @@ namespace Fooyin {
 ExpandedTreeViewPrivate::ExpandedTreeViewPrivate(ExpandedTreeView* self)
     : m_self{self}
     , m_header{new QHeaderView(Qt::Horizontal, m_self)}
+    , m_branchAnimation{this}
     , m_expansionAnimation{this}
 {
+    QObject::connect(&m_branchAnimation, &QVariantAnimation::valueChanged, this, [this] {
+        if(m_branchAnimationData) {
+            m_self->viewport()->update(m_branchAnimationData->rect);
+        }
+    });
+    QObject::connect(&m_branchAnimation, &QVariantAnimation::finished, this,
+                     &ExpandedTreeViewPrivate::stopBranchAnimation);
     QObject::connect(&m_expansionAnimation, &QVariantAnimation::valueChanged, this,
                      &ExpandedTreeViewPrivate::updateExpansionAnimation);
     QObject::connect(&m_expansionAnimation, &QVariantAnimation::finished, this, [this] {
@@ -223,6 +231,39 @@ void ExpandedTreeViewPrivate::select(const QModelIndex& topIndex, const QModelIn
         }
     }
 
+    if(m_viewMode == ViewMode::Tree && m_selectChildrenOnParentClick
+       && (!m_defaultExpanded || !m_expansionOverrides.empty())) {
+        QItemSelection descendants;
+
+        const auto appendDescendants = [&](const QModelIndex& index) {
+            if(index.isValid() && selection.contains(index)) {
+                selectChildren(m_model, index, descendants);
+            }
+        };
+
+        if(m_defaultExpanded) {
+            for(const auto& index : m_expansionOverrides) {
+                appendDescendants(index);
+            }
+        }
+        else {
+            for(const auto& item : m_viewItems) {
+                if(item.hasChildren && !item.expanded) {
+                    appendDescendants(item.index);
+                }
+            }
+        }
+
+        if(fullRows) {
+            for(auto& range : descendants) {
+                range = {range.topLeft(),
+                         m_model->index(range.bottom(), m_model->columnCount(range.parent()) - 1, range.parent())};
+            }
+        }
+
+        selection.append(descendants);
+    }
+
     m_self->selectionModel()->select(selection, command);
 }
 
@@ -319,6 +360,8 @@ void ExpandedTreeViewPrivate::doItemsLayout(bool reuseIconMeasurements)
     if(m_layingOutItems) {
         return;
     }
+
+    stopBranchAnimation();
 
     auto* iconView        = m_viewMode == ViewMode::Icon ? static_cast<IconView*>(m_view.get()) : nullptr;
     reuseIconMeasurements = reuseIconMeasurements && iconView && iconView->canReuseMeasurements();
@@ -426,6 +469,7 @@ int ExpandedTreeViewPrivate::viewIndex(const QModelIndex& index) const
 
 void ExpandedTreeViewPrivate::clearViewItems()
 {
+    stopBranchAnimation();
     m_viewIndexes.clear();
     m_viewItems.clear();
     if(m_view) {
@@ -507,6 +551,189 @@ bool ExpandedTreeViewPrivate::itemHasChildren(int i) const
     return m_viewItems.at(i).hasChildren;
 }
 
+bool ExpandedTreeViewPrivate::skipParent(int item) const
+{
+    return m_selectIgnoreParents && itemHasChildren(item)
+        && (m_viewMode != ViewMode::Tree || !m_itemsExpandable || m_viewItems.at(item).expanded);
+}
+
+void ExpandedTreeViewPrivate::relayoutBranches(const QModelIndex& anchor)
+{
+    if(m_viewMode != ViewMode::Tree) {
+        return;
+    }
+
+    layoutItems();
+
+    QPersistentModelIndex savedAnchor{anchor};
+    QRect anchorRect = m_self->visualRect(savedAnchor);
+    if(!anchorRect.intersects(m_self->viewport()->rect())) {
+        const auto visible = m_view->visibleIndexes(0);
+        savedAnchor        = visible.isEmpty() ? QModelIndex{} : visible.front();
+        anchorRect         = m_self->visualRect(savedAnchor);
+    }
+
+    const bool perItem = m_self->verticalScrollMode() == QAbstractItemView::ScrollPerItem;
+    const int offset   = perItem ? viewIndex(savedAnchor) - m_self->verticalScrollBar()->value() : anchorRect.top();
+
+    // Keep the current item visible without discarding selected descendants
+    QModelIndex current = m_self->currentIndex();
+    for(auto parent = current.parent(); parent.isValid() && parent != m_self->rootIndex(); parent = parent.parent()) {
+        if(!m_self->isExpanded(parent)) {
+            current = parent;
+        }
+    }
+    if(current.isValid() && current != m_self->currentIndex()) {
+        m_self->selectionModel()->setCurrentIndex(current, QItemSelectionModel::NoUpdate);
+    }
+
+    interruptDelayedItemsLayout();
+    m_self->doItemsLayout();
+    if(savedAnchor.isValid() && viewIndex(savedAnchor) >= 0) {
+        auto* scroll = m_self->verticalScrollBar();
+        scroll->setValue(perItem ? viewIndex(savedAnchor) - offset
+                                 : scroll->value() + m_self->visualRect(savedAnchor).top() - offset);
+    }
+
+    m_self->viewport()->update();
+}
+
+std::optional<BranchAnimationData> ExpandedTreeViewPrivate::prepareBranchAnimation(const QModelIndex& index)
+{
+    if(!m_animated || m_viewMode != ViewMode::Tree || !m_self->isVisible() || !m_self->updatesEnabled()
+       || m_self->state() != QAbstractItemView::NoState
+       || m_self->style()->styleHint(QStyle::SH_Widget_Animation_Duration, nullptr, m_self) <= 0) {
+        return {};
+    }
+
+    // Live editors can't follow a transition rendered from row snapshots
+    for(const auto* child : m_self->viewport()->children()) {
+        if(const auto* widget = qobject_cast<const QWidget*>(child); widget && widget->isVisible()) {
+            return {};
+        }
+    }
+
+    const QRect row      = m_view->visualRect(index, RectRule::FullRow, false);
+    const QRect viewport = m_self->viewport()->rect();
+    if(!row.intersects(viewport) || row.bottom() + 1 >= viewport.height()) {
+        return {};
+    }
+
+    BranchAnimationData data;
+    data.index = index;
+    data.rect  = viewport;
+    data.rect.setTop(row.bottom() + 1);
+    data.viewportSize = viewport.size();
+    if(m_self->isExpanded(index)) {
+        data.height = branchHeight(index, data.rect.height());
+        if(data.height <= 0) {
+            return {};
+        }
+        data.expandedRows = captureBranchRows(data.rect);
+    }
+    else {
+        data.collapsedRows = captureBranchRows(data.rect);
+    }
+    return data;
+}
+
+int ExpandedTreeViewPrivate::branchHeight(const QModelIndex& index, int limit) const
+{
+    const int item = viewIndex(index);
+    if(item < 0) {
+        return 0;
+    }
+
+    int height{0};
+    const int end = item + m_viewItems.at(item).childCount;
+    for(int i{item + 1}; i <= end && height < limit; ++i) {
+        height += m_view->itemHeight(i) + m_viewItems.at(i).padding;
+    }
+    return std::min(height, limit);
+}
+
+QPixmap ExpandedTreeViewPrivate::captureBranchRows(const QRect& rect) const
+{
+    const qreal dpr = m_self->devicePixelRatioF();
+    QPixmap snapshot{rect.size() * dpr};
+    if(snapshot.isNull()) {
+        return {};
+    }
+    snapshot.setDevicePixelRatio(dpr);
+    snapshot.fill(Qt::transparent);
+
+    QPainter painter{&snapshot};
+    painter.setLayoutDirection(m_self->layoutDirection());
+    painter.translate(-rect.topLeft());
+    m_view->drawView(&painter, QRegion{rect});
+    return snapshot;
+}
+
+void ExpandedTreeViewPrivate::startBranchAnimation(BranchAnimationData data, bool expanding)
+{
+    layoutItems();
+    if(!m_animated || m_viewMode != ViewMode::Tree || !data.index.isValid()
+       || m_self->state() != QAbstractItemView::NoState || m_self->isExpanded(data.index) != expanding
+       || m_self->viewport()->height() != data.viewportSize.height()
+       || m_view->visualRect(data.index, RectRule::FullRow, false).bottom() + 1 != data.rect.top()) {
+        return;
+    }
+
+    // Showing a vertical scrollbar may change the width while the branch remains anchored
+    data.rect.setWidth(m_self->viewport()->width());
+    if(expanding) {
+        data.height       = branchHeight(data.index, data.rect.height());
+        data.expandedRows = captureBranchRows(data.rect);
+    }
+    else {
+        data.collapsedRows = captureBranchRows(data.rect);
+    }
+    const int duration = m_self->style()->styleHint(QStyle::SH_Widget_Animation_Duration, nullptr, m_self);
+    if(data.height <= 0 || data.expandedRows.isNull() || data.collapsedRows.isNull() || duration <= 0) {
+        return;
+    }
+
+    const int height      = data.height;
+    m_branchAnimationData = std::move(data);
+    m_branchAnimation.setDuration(duration);
+    m_branchAnimation.setEasingCurve(QEasingCurve::InOutQuad);
+    m_branchAnimation.setStartValue(expanding ? 0 : height);
+    m_branchAnimation.setEndValue(expanding ? height : 0);
+    m_self->setState(QAbstractItemView::AnimatingState);
+    m_branchAnimation.start();
+}
+
+void ExpandedTreeViewPrivate::drawBranchAnimation(QPainter* painter) const
+{
+    const auto& data = *m_branchAnimationData;
+    const int height = m_branchAnimation.currentValue().toInt();
+
+    painter->save();
+    painter->setClipRect(data.rect, Qt::IntersectClip);
+    if(height > 0) {
+        painter->save();
+        painter->setClipRect(QRect{data.rect.topLeft(), QSize{data.rect.width(), height}}, Qt::IntersectClip);
+        painter->drawPixmap(data.rect.topLeft() - QPoint{0, data.height - height}, data.expandedRows);
+        painter->restore();
+    }
+    painter->drawPixmap(data.rect.topLeft() + QPoint{0, height}, data.collapsedRows);
+    painter->restore();
+}
+
+void ExpandedTreeViewPrivate::stopBranchAnimation()
+{
+    if(!m_branchAnimationData) {
+        return;
+    }
+    const QRect rect = m_branchAnimationData->rect;
+    m_branchAnimation.stop();
+    m_branchAnimationData.reset();
+    if(m_self->state() == QAbstractItemView::AnimatingState) {
+        m_self->setState(QAbstractItemView::NoState);
+    }
+    m_self->viewport()->update(rect);
+}
+
 void ExpandedTreeViewPrivate::invalidateHeightCache(int item) const
 {
     m_viewItems[item].height = 0;
@@ -515,7 +742,8 @@ void ExpandedTreeViewPrivate::invalidateHeightCache(int item) const
 int ExpandedTreeViewPrivate::itemForHomeKey() const
 {
     int index{0};
-    while(isItemDisabled(index) || itemHasChildren(index)) {
+    const bool expandable = m_viewMode == ViewMode::Tree && m_itemsExpandable;
+    while(index < itemCount() && (isItemDisabled(index) || (expandable ? skipParent(index) : itemHasChildren(index)))) {
         index++;
     }
     return index >= itemCount() ? 0 : index;
@@ -1122,6 +1350,7 @@ ExpandedTreeView::ExpandedTreeView(QWidget* parent)
 
 ExpandedTreeView::~ExpandedTreeView()
 {
+    p->stopBranchAnimation();
     p->m_autoScrollTimer.stop();
     p->m_delayedLayout.stop();
 }
@@ -1459,6 +1688,239 @@ void ExpandedTreeView::setIndentation(int indent)
 void ExpandedTreeView::resetIndentation()
 {
     p->m_indent = 0;
+}
+
+bool ExpandedTreeView::itemsExpandable() const
+{
+    return p->m_itemsExpandable;
+}
+
+void ExpandedTreeView::setItemsExpandable(bool enabled)
+{
+    if(std::exchange(p->m_itemsExpandable, enabled) != enabled && p->m_viewMode == ViewMode::Tree) {
+        p->doDelayedItemsLayout();
+        viewport()->update();
+    }
+}
+
+bool ExpandedTreeView::isAnimated() const
+{
+    return p->m_animated;
+}
+
+void ExpandedTreeView::setAnimated(bool enabled)
+{
+    p->m_animated = enabled;
+    if(!enabled) {
+        p->stopBranchAnimation();
+    }
+}
+
+bool ExpandedTreeView::defaultExpanded() const
+{
+    return p->m_defaultExpanded;
+}
+
+void ExpandedTreeView::setDefaultExpanded(bool expanded)
+{
+    if(std::exchange(p->m_defaultExpanded, expanded) == expanded) {
+        return;
+    }
+    p->m_expansionOverrides.clear();
+    p->relayoutBranches({});
+}
+
+bool ExpandedTreeView::isExpanded(const QModelIndex& index) const
+{
+    return p->isIndexValid(index) && p->hasVisibleChildren(index.siblingAtColumn(0))
+        && (p->m_expansionOverrides.empty()
+                ? p->m_defaultExpanded
+                : p->m_defaultExpanded != p->m_expansionOverrides.contains(index.siblingAtColumn(0)));
+}
+
+void ExpandedTreeView::setExpanded(const QModelIndex& index, bool expanded)
+{
+    if(!p->isIndexValid(index) || index == rootIndex()) {
+        return;
+    }
+
+    const QPersistentModelIndex branch{index.siblingAtColumn(0)};
+    if(!p->hasVisibleChildren(branch) || isExpanded(branch) == expanded) {
+        return;
+    }
+
+    p->stopBranchAnimation();
+    p->layoutItems();
+
+    auto animation = p->prepareBranchAnimation(branch);
+    if(expanded == p->m_defaultExpanded) {
+        p->m_expansionOverrides.erase(branch);
+    }
+    else {
+        p->m_expansionOverrides.insert(branch);
+    }
+
+    p->relayoutBranches(branch);
+
+    if(expanded) {
+        Q_EMIT this->expanded(branch);
+    }
+    else {
+        Q_EMIT collapsed(branch);
+    }
+
+    if(animation && branch.isValid()) {
+        p->startBranchAnimation(std::move(*animation), expanded);
+    }
+}
+
+void ExpandedTreeView::expand(const QModelIndex& index)
+{
+    setExpanded(index, true);
+}
+
+void ExpandedTreeView::collapse(const QModelIndex& index)
+{
+    setExpanded(index, false);
+}
+
+void ExpandedTreeView::expandAll()
+{
+    p->stopBranchAnimation();
+
+    if(!p->m_defaultExpanded) {
+        if(!model()) {
+            return;
+        }
+
+        p->layoutItems();
+
+        std::vector<QPersistentModelIndex> changed;
+        std::vector<QPersistentModelIndex> parents{rootIndex()};
+        while(!parents.empty()) {
+            const QModelIndex parent = parents.back();
+            parents.pop_back();
+
+            int previousCount{-1};
+            while(model()->canFetchMore(parent) && model()->rowCount(parent) != previousCount) {
+                previousCount = model()->rowCount(parent);
+                model()->fetchMore(parent);
+            }
+
+            const int count = model()->rowCount(parent);
+            for(int row{0}; row < count; ++row) {
+                const auto index = model()->index(row, 0, parent);
+                if(p->hasVisibleChildren(index)) {
+                    parents.emplace_back(index);
+                    if(p->m_expansionOverrides.emplace(index).second) {
+                        changed.emplace_back(index);
+                    }
+                }
+            }
+        }
+
+        p->relayoutBranches({});
+
+        for(const auto& index : changed) {
+            if(index.isValid()) {
+                Q_EMIT expanded(index);
+            }
+        }
+        return;
+    }
+
+    if(p->m_expansionOverrides.empty()) {
+        return;
+    }
+
+    p->layoutItems();
+
+    const auto collapsedIndexes = std::exchange(p->m_expansionOverrides, {});
+    p->relayoutBranches({});
+    for(const auto& index : collapsedIndexes) {
+        if(index.isValid()) {
+            Q_EMIT expanded(index);
+        }
+    }
+}
+
+void ExpandedTreeView::collapseAll()
+{
+    p->stopBranchAnimation();
+    if(!model()) {
+        return;
+    }
+
+    std::vector<QPersistentModelIndex> changed;
+    std::vector parents{rootIndex()};
+    while(!parents.empty()) {
+        const auto parent = parents.back();
+        parents.pop_back();
+
+        const int rows = model()->rowCount(parent);
+        for(int row{0}; row < rows; ++row) {
+            const auto index = model()->index(row, 0, parent);
+            if(p->hasVisibleChildren(index)) {
+                parents.push_back(index);
+                const bool wasExpanded = isExpanded(index);
+                if(p->m_defaultExpanded) {
+                    p->m_expansionOverrides.emplace(index);
+                }
+                else {
+                    p->m_expansionOverrides.erase(index);
+                }
+
+                if(wasExpanded) {
+                    changed.emplace_back(index);
+                }
+            }
+        }
+    }
+
+    if(!changed.empty()) {
+        p->relayoutBranches({});
+        for(const auto& index : changed) {
+            if(index.isValid()) {
+                Q_EMIT collapsed(index);
+            }
+        }
+    }
+}
+
+bool ExpandedTreeView::delegateDrawsItemPanel() const
+{
+    return p->m_delegateDrawsItemPanel;
+}
+
+void ExpandedTreeView::setDelegateDrawsItemPanel(bool enabled)
+{
+    if(std::exchange(p->m_delegateDrawsItemPanel, enabled) != enabled && p->m_viewMode == ViewMode::Tree) {
+        p->stopBranchAnimation();
+        viewport()->update();
+    }
+}
+
+bool ExpandedTreeView::alternateRowsByVisualIndex() const
+{
+    return p->m_alternateRowsByVisualIndex;
+}
+
+void ExpandedTreeView::setAlternateRowsByVisualIndex(bool enabled)
+{
+    if(std::exchange(p->m_alternateRowsByVisualIndex, enabled) != enabled && p->m_viewMode == ViewMode::Tree) {
+        p->stopBranchAnimation();
+        viewport()->update();
+    }
+}
+
+bool ExpandedTreeView::selectChildrenOnParentClick() const
+{
+    return p->m_selectChildrenOnParentClick;
+}
+
+void ExpandedTreeView::setSelectChildrenOnParentClick(bool enabled)
+{
+    p->m_selectChildrenOnParentClick = enabled;
 }
 
 bool ExpandedTreeView::selectBeforeDrag() const
@@ -1897,6 +2359,16 @@ void ExpandedTreeView::scrollTo(const QModelIndex& index, ScrollHint hint)
         return;
     }
 
+    if(p->m_viewMode == ViewMode::Tree && (!p->m_defaultExpanded || !p->m_expansionOverrides.empty())) {
+        std::vector<QPersistentModelIndex> ancestors;
+        for(auto parent = index.parent(); parent.isValid() && parent != rootIndex(); parent = parent.parent()) {
+            ancestors.emplace_back(parent);
+        }
+        for(const auto& parent : ancestors | std::views::reverse) {
+            expand(parent);
+        }
+    }
+
     p->layoutItems();
     if(p->m_view) {
         p->m_view->updateScrollBars();
@@ -2070,6 +2542,8 @@ void ExpandedTreeViewPrivate::clearSelectionRubberBand()
 
 void ExpandedTreeView::reset()
 {
+    p->m_expansionOverrides.clear();
+    p->m_branchPressed = false;
     p->clearSelectionRubberBand();
     p->stopExpansionAnimation();
     p->m_preserveLayoutPosition = false;
@@ -2094,7 +2568,9 @@ void ExpandedTreeView::selectAll()
         const QModelIndex lastItemIndex = last.sibling(last.row(), p->m_model->columnCount(last.parent()) - 1);
         static constexpr auto command   = QItemSelectionModel::ClearAndSelect | QItemSelectionModel::Rows;
 
-        if(first.parent() == last.parent()) {
+        if(first.parent() == last.parent() && p->itemCount() == last.row() - first.row() + 1
+           && (p->m_viewMode != ViewMode::Tree || !p->m_selectChildrenOnParentClick
+               || (p->m_defaultExpanded && p->m_expansionOverrides.empty()))) {
             selectionModel()->select({first, lastItemIndex}, command);
         }
         else {
@@ -2216,6 +2692,8 @@ void ExpandedTreeView::dataChanged(const QModelIndex& topLeft, const QModelIndex
 
 void ExpandedTreeView::changeEvent(QEvent* event)
 {
+    p->stopBranchAnimation();
+
     if(event->type() == QEvent::EnabledChange && !isEnabled()) {
         p->clearSelectionRubberBand();
     }
@@ -2233,12 +2711,42 @@ void ExpandedTreeView::changeEvent(QEvent* event)
 
 bool ExpandedTreeView::viewportEvent(QEvent* event)
 {
+    if(p->m_branchAnimationData) {
+        switch(event->type()) {
+            case QEvent::MouseButtonPress:
+            case QEvent::MouseButtonDblClick: {
+                const bool movingRows
+                    = p->m_branchAnimationData->rect.contains(static_cast<QMouseEvent*>(event)->position().toPoint());
+                p->stopBranchAnimation();
+                if(movingRows) {
+                    event->accept();
+                    return true;
+                }
+                break;
+            }
+            case QEvent::Wheel:
+            case QEvent::DragEnter:
+            case QEvent::DragMove:
+            case QEvent::Resize:
+            case QEvent::Hide:
+            case QEvent::WindowDeactivate:
+                p->stopBranchAnimation();
+                break;
+            case QEvent::MouseMove:
+            case QEvent::HoverMove:
+                return true;
+            default:
+                break;
+        }
+    }
     switch(event->type()) {
-        case QEvent::MouseButtonPress:
-        case QEvent::MouseButtonRelease:
         case QEvent::UngrabMouse:
         case QEvent::WindowDeactivate:
         case QEvent::Hide:
+            p->m_branchPressed = false;
+            [[fallthrough]];
+        case QEvent::MouseButtonPress:
+        case QEvent::MouseButtonRelease:
             p->clearSelectionRubberBand();
             break;
         case QEvent::HoverEnter:
@@ -2393,6 +2901,51 @@ void ExpandedTreeView::dropEvent(QDropEvent* event)
     viewport()->update();
 }
 
+void ExpandedTreeView::keyPressEvent(QKeyEvent* event)
+{
+    p->stopBranchAnimation();
+
+    if(p->m_viewMode == ViewMode::Tree && p->m_itemsExpandable && event->modifiers() == Qt::NoModifier) {
+        p->layoutItems();
+
+        const QModelIndex current = currentIndex().siblingAtColumn(0);
+        const int collapseKey     = isRightToLeft() ? Qt::Key_Right : Qt::Key_Left;
+        const int expandKey       = isRightToLeft() ? Qt::Key_Left : Qt::Key_Right;
+        if(current.isValid() && (event->key() == collapseKey || event->key() == expandKey)) {
+            QModelIndex target;
+            if(event->key() == collapseKey) {
+                if(isExpanded(current)) {
+                    collapse(current);
+                }
+                else if(current.parent() != rootIndex()) {
+                    target = current.parent();
+                }
+            }
+            else if(p->hasVisibleChildren(current)) {
+                if(!isExpanded(current)) {
+                    expand(current);
+                }
+                else {
+                    target = model()->index(0, 0, current);
+                }
+            }
+
+            if(target.isValid()) {
+                if(p->m_selectChildrenOnParentClick) {
+                    selectionModel()->setCurrentIndex(target, QItemSelectionModel::NoUpdate);
+                }
+                else {
+                    setCurrentIndex(target);
+                }
+                scrollTo(target, EnsureVisible);
+            }
+            event->accept();
+            return;
+        }
+    }
+    QAbstractItemView::keyPressEvent(event);
+}
+
 void ExpandedTreeView::mousePressEvent(QMouseEvent* event)
 {
     const auto modifierGuard = ContextMenuUtils::normaliseContextMenuModifiers(event);
@@ -2405,6 +2958,16 @@ void ExpandedTreeView::mousePressEvent(QMouseEvent* event)
     const QPoint pos            = event->position().toPoint();
     const QModelIndex index     = indexAt(pos);
     const QModelIndex prevIndex = currentIndex().siblingAtColumn(0);
+
+    p->m_branchPressed = false;
+    if(event->button() == Qt::LeftButton && p->m_viewMode == ViewMode::Tree && p->m_itemsExpandable
+       && static_cast<TreeView*>(p->m_view.get())->branchRect(index).contains(pos)) {
+        p->clearSelectionRubberBand();
+        p->m_branchPressed = true;
+        setExpanded(index, !isExpanded(index));
+        event->accept();
+        return;
+    }
 
     if(p->m_selectionRubberBandEnabled && event->button() == Qt::LeftButton && selectionMode() != SingleSelection
        && selectionMode() != NoSelection) {
@@ -2451,7 +3014,7 @@ void ExpandedTreeView::mousePressEvent(QMouseEvent* event)
 
     QAbstractItemView::mousePressEvent(event);
 
-    if(p->m_model->hasChildren(modelIndex)) {
+    if(p->m_selectChildrenOnParentClick && p->m_model->hasChildren(modelIndex)) {
         if(event->modifiers().testFlag(Qt::ShiftModifier) && prevIndex.isValid()) {
             p->selectIncludingChildren(prevIndex, modelIndex, command);
             return;
@@ -2462,8 +3025,21 @@ void ExpandedTreeView::mousePressEvent(QMouseEvent* event)
     }
 }
 
+void ExpandedTreeView::mouseReleaseEvent(QMouseEvent* event)
+{
+    if(event->button() == Qt::LeftButton && std::exchange(p->m_branchPressed, false)) {
+        event->accept();
+        return;
+    }
+    QAbstractItemView::mouseReleaseEvent(event);
+}
+
 void ExpandedTreeView::mouseMoveEvent(QMouseEvent* event)
 {
+    if(p->m_branchPressed) {
+        event->accept();
+        return;
+    }
     if(p->m_selectionOrigin && (event->buttons() & Qt::LeftButton)) {
         p->m_selectionEnd = event->position().toPoint();
     }
@@ -2507,6 +3083,15 @@ void ExpandedTreeView::mouseDoubleClickEvent(QMouseEvent* event)
 {
     if(event->button() != Qt::LeftButton) {
         event->ignore();
+        return;
+    }
+
+    if(p->m_viewMode == ViewMode::Tree && p->m_itemsExpandable
+       && static_cast<TreeView*>(p->m_view.get())
+              ->branchRect(indexAt(event->position().toPoint()))
+              .contains(event->position().toPoint())) {
+        p->m_branchPressed = true;
+        event->accept();
         return;
     }
 
@@ -2562,6 +3147,8 @@ void ExpandedTreeView::wheelEvent(QWheelEvent* event)
 
 void ExpandedTreeView::resizeEvent(QResizeEvent* event)
 {
+    p->stopBranchAnimation();
+
     const QSize delta = event->size() - event->oldSize();
     if(delta.isNull()) {
         return;
@@ -2596,9 +3183,22 @@ void ExpandedTreeView::paintEvent(QPaintEvent* event)
 
     QStylePainter painter{viewport()};
 
-    painter.save();
-    p->m_view->drawView(&painter, event->region());
-    painter.restore();
+    QRegion region{event->region()};
+    if(p->m_branchAnimationData) {
+        region -= p->m_branchAnimationData->rect;
+    }
+    if(!region.isEmpty()) {
+        painter.save();
+        if(p->m_branchAnimationData) {
+            painter.setClipRegion(region);
+        }
+        p->m_view->drawView(&painter, region);
+        painter.restore();
+    }
+
+    if(p->m_branchAnimationData) {
+        p->drawBranchAnimation(&painter);
+    }
 
     if(p->m_expansionAnimationHeight >= 0 && p->m_expansionRect.isValid()) {
         const QRect rect = p->m_expansionRect.translated(0, -verticalScrollBar()->value());
@@ -2655,6 +3255,8 @@ void ExpandedTreeView::timerEvent(QTimerEvent* event)
 
 void ExpandedTreeView::scrollContentsBy(int dx, int dy)
 {
+    p->stopBranchAnimation();
+
     if(p->m_viewMode == ViewMode::CoverFlow) {
         viewport()->update();
         updateEditorGeometries();
@@ -2765,6 +3367,7 @@ void ExpandedTreeView::rowsAboutToBeRemoved(const QModelIndex& parent, int start
 
 void ExpandedTreeView::rowsRemoved(const QModelIndex& /*parent*/, int /*first*/, int /*last*/)
 {
+    std::erase_if(p->m_expansionOverrides, [](const auto& index) { return !index.isValid(); });
     p->clearViewItems();
     p->doDelayedItemsLayout();
 
@@ -2774,6 +3377,7 @@ void ExpandedTreeView::rowsRemoved(const QModelIndex& /*parent*/, int /*first*/,
 
 void ExpandedTreeView::startDrag(Qt::DropActions supportedActions)
 {
+    p->stopBranchAnimation();
     p->clearSelectionRubberBand();
     if(!dragEnabled() || !p->m_canStartDrag) {
         return;
@@ -2993,7 +3597,17 @@ int ExpandedTreeView::verticalOffset() const
 
 bool ExpandedTreeView::isIndexHidden(const QModelIndex& index) const
 {
-    return p->m_header->isSectionHidden(index.column());
+    if(p->m_header->isSectionHidden(index.column())) {
+        return true;
+    }
+    if(p->m_viewMode == ViewMode::Tree && (!p->m_defaultExpanded || !p->m_expansionOverrides.empty())) {
+        for(auto parent = index.parent(); parent.isValid() && parent != rootIndex(); parent = parent.parent()) {
+            if(!isExpanded(parent)) {
+                return true;
+            }
+        }
+    }
+    return false;
 }
 
 QItemSelectionModel::SelectionFlags ExpandedTreeView::selectionCommand(const QModelIndex& index,

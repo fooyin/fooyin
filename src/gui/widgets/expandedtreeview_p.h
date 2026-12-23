@@ -27,6 +27,7 @@
 
 #include <optional>
 #include <unordered_map>
+#include <unordered_set>
 #include <vector>
 
 class QHeaderView;
@@ -42,12 +43,21 @@ struct ModelIndexHash
     }
 };
 
+struct PersistentModelIndexHash
+{
+    size_t operator()(const QPersistentModelIndex& index) const noexcept
+    {
+        return qHash(index);
+    }
+};
+
 struct ExpandedTreeViewItem
 {
     QModelIndex index;
     int parentItem{-1};
     int level{0};
     bool hasChildren{false};
+    bool expanded{false};
     bool hasMoreSiblings{false};
     int childCount{0};
     int columnCount{0};
@@ -88,6 +98,16 @@ struct ViewportAnchor
     bool expansion{false};
 };
 
+struct BranchAnimationData
+{
+    QPersistentModelIndex index;
+    QRect rect;
+    QSize viewportSize;
+    QPixmap expandedRows;
+    QPixmap collapsedRows;
+    int height{0};
+};
+
 class ExpandedTreeViewPrivate : public QObject
 {
     Q_OBJECT
@@ -124,6 +144,14 @@ public:
     bool isIndexEnabled(const QModelIndex& index) const;
     bool isItemDisabled(int i) const;
     bool itemHasChildren(int i) const;
+    bool skipParent(int item) const;
+    void relayoutBranches(const QModelIndex& anchor);
+    std::optional<BranchAnimationData> prepareBranchAnimation(const QModelIndex& index);
+    int branchHeight(const QModelIndex& index, int limit) const;
+    QPixmap captureBranchRows(const QRect& rect) const;
+    void startBranchAnimation(BranchAnimationData data, bool expanding);
+    void drawBranchAnimation(QPainter* painter) const;
+    void stopBranchAnimation();
     void invalidateHeightCache(int item) const;
     int itemForHomeKey() const;
     int itemForEndKey() const;
@@ -188,6 +216,16 @@ public:
     bool m_selectBeforeDrag{false};
     bool m_selectIgnoreParents{false};
     bool m_sortingEnabled{false};
+    bool m_itemsExpandable{false};
+    bool m_animated{false};
+    QVariantAnimation m_branchAnimation;
+    std::optional<BranchAnimationData> m_branchAnimationData;
+    bool m_defaultExpanded{true};
+    bool m_selectChildrenOnParentClick{true};
+    bool m_delegateDrawsItemPanel{false};
+    bool m_alternateRowsByVisualIndex{false};
+    bool m_branchPressed{false};
+    std::unordered_set<QPersistentModelIndex, PersistentModelIndexHash> m_expansionOverrides;
 
     mutable bool m_delayedPendingLayout{false};
     bool m_updatingGeometry{false};

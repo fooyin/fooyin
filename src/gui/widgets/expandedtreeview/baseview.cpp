@@ -137,9 +137,11 @@ void BaseView::layout(int i, bool afterIsUninitialised)
         item->childCount      = 0;
         item->hasMoreSiblings = false;
         item->hasChildren     = model()->hasChildren(currentIndex);
+        item->expanded        = item->hasChildren
+                             && (m_view->viewMode() != ExpandedTreeView::ViewMode::Tree || m_view->isExpanded(currentIndex));
         item->columnCount     = columnCount;
 
-        if(item->hasChildren) {
+        if(item->expanded) {
             layout(last, afterIsUninitialised);
             item = &viewItem(last);
             children += item->childCount;
@@ -275,7 +277,7 @@ int BaseView::findValidItem(int item, int step) const
 {
     int newItem{item + step};
     while(newItem >= 0 && newItem < itemCount()) {
-        if(!m_p->isItemDisabled(newItem) && (!m_view->selectIgnoreParents() || !viewItem(newItem).hasChildren)) {
+        if(!m_p->isItemDisabled(newItem) && !m_p->skipParent(newItem)) {
             return newItem;
         }
         newItem += step;
