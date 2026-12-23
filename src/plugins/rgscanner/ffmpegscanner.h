@@ -36,8 +36,7 @@ public:
 
     void calculatePerTrack(const TrackList& tracks, bool truePeak, std::stop_token token) override;
     void calculateAsAlbum(const TrackList& tracks, bool truePeak, std::stop_token token) override;
-    void calculateByAlbumTags(const TrackList& tracks, const QString& groupScript, bool truePeak,
-                              std::stop_token token) override;
+    void calculateByAlbumTags(Albums albums, bool truePeak, std::stop_token token) override;
 
 private:
     std::unique_ptr<FFmpegReplayGainPrivate> p;

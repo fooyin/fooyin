@@ -28,6 +28,7 @@ set(SOURCES
     ${CMAKE_SOURCE_DIR}/include/gui/playlist/currentplaylistcontroller.h
     ${CMAKE_SOURCE_DIR}/include/gui/playlist/playlisteditcontroller.h
     ${CMAKE_SOURCE_DIR}/include/gui/playlist/playlistinteractor.h
+    ${CMAKE_SOURCE_DIR}/include/gui/plugins/conversionactionplugin.h
     ${CMAKE_SOURCE_DIR}/include/gui/plugins/dspguiplugin.h
     ${CMAKE_SOURCE_DIR}/include/gui/plugins/guiplugin.h
     ${CMAKE_SOURCE_DIR}/include/gui/plugins/guiplugincontext.h

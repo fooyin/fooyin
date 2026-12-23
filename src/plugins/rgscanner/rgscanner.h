@@ -26,7 +26,12 @@
 #include <QObject>
 #include <QThread>
 
+#include <set>
+#include <unordered_map>
+
 namespace Fooyin::RGScanner {
+using Albums = std::unordered_map<QString, TrackList>;
+
 class RGWorker : public Worker
 {
     Q_OBJECT
@@ -36,8 +41,7 @@ public:
 
     virtual void calculatePerTrack(const TrackList& tracks, bool truePeak, std::stop_token token) = 0;
     virtual void calculateAsAlbum(const TrackList& tracks, bool truePeak, std::stop_token token)  = 0;
-    virtual void calculateByAlbumTags(const TrackList& tracks, const QString& groupScript, bool truePeak,
-                                      std::stop_token token)                                      = 0;
+    virtual void calculateByAlbumTags(Albums albums, bool truePeak, std::stop_token token)        = 0;
 
 Q_SIGNALS:
     void startingCalculation(const QString& filepath);
@@ -59,7 +63,7 @@ public:
 
     void calculatePerTrack(const TrackList& tracks);
     void calculateAsAlbum(const TrackList& tracks);
-    void calculateByAlbumTags(const TrackList& tracks);
+    void calculateByAlbumTags(const TrackList& tracks, std::set<QString> requiredPaths = {});
 
 Q_SIGNALS:
     void startingCalculation(const QString& filepath);

@@ -41,11 +41,13 @@ class QTabWidget;
 class QTableView;
 
 namespace Fooyin {
+struct ConversionAction;
 class AudioEncoderRegistry;
 class DspChainStore;
 class DspSettingsRegistry;
 class DspDelegate;
 class DspModel;
+class ElidedLabel;
 class ExtendableTableView;
 class SettingsManager;
 
@@ -55,15 +57,17 @@ class ConverterSetupDialog : public QDialog
 
 public:
     ConverterSetupDialog(AudioEncoderRegistry* registry, DspChainStore* dspChainStore, SettingsManager* settings,
-                         TrackList tracks, QWidget* parent = nullptr,
+                         TrackList tracks, const std::vector<ConversionAction>& actions, QWidget* parent = nullptr,
                          DspSettingsRegistry* dspSettingsRegistry = nullptr);
 
     [[nodiscard]] ConversionJob job() const;
     [[nodiscard]] QString askFolder() const;
     [[nodiscard]] bool showReport() const;
     [[nodiscard]] bool showOutputFiles() const;
+    [[nodiscard]] bool transferReplayGain() const;
     [[nodiscard]] bool writeCueSheet() const;
     [[nodiscard]] bool embedCueSheet() const;
+    [[nodiscard]] QJsonObject conversionActions() const;
 
     void applySuggestedFilenamePattern(const QString& pattern);
 
@@ -75,8 +79,9 @@ private:
     QWidget* createOutputPage();
     QWidget* createDestinationPage();
     QWidget* createProcessingPage();
-    QWidget* createOtherPage();
+    QWidget* createOtherPage(const std::vector<ConversionAction>& actions);
 
+    void setActions(const QJsonObject& actions);
     void populateProfiles();
     void refreshProfileTable(int selectedRow = -1);
     void addProfile();
@@ -144,6 +149,7 @@ private:
     QCheckBox* m_embedCueSheet;
     QListWidget* m_preview;
     QCheckBox* m_transferMetadata;
+    QCheckBox* m_transferReplayGain;
     QCheckBox* m_transferRating;
     QCheckBox* m_transferPlaycount;
     QCheckBox* m_transferPictures;
@@ -161,14 +167,25 @@ private:
     QCheckBox* m_generatePreview;
     QSpinBox* m_previewPercentage;
     QSpinBox* m_maxParallelConversions;
+
+    struct ActionRow
+    {
+        QString id;
+        QString name;
+        QCheckBox* enabled;
+        std::vector<std::pair<QString, QComboBox*>> options;
+    };
+    std::vector<ActionRow> m_actionRows;
+    QJsonObject m_unavailableActions;
+
     QCheckBox* m_showReport;
     QCheckBox* m_showOutputFiles;
     QLineEdit* m_copyFilesPattern;
     QCheckBox* m_verifyOutput;
-    QLabel* m_outputSummary;
-    QLabel* m_destinationSummary;
-    QLabel* m_processingSummary;
-    QLabel* m_otherSummary;
+    ElidedLabel* m_outputSummary;
+    ElidedLabel* m_destinationSummary;
+    ElidedLabel* m_processingSummary;
+    ElidedLabel* m_otherSummary;
     QPushButton* m_convert;
 };
 } // namespace Fooyin

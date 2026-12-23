@@ -21,6 +21,7 @@
 
 #include <core/plugins/coreplugin.h>
 #include <core/plugins/plugin.h>
+#include <gui/plugins/conversionactionplugin.h>
 #include <gui/plugins/guiplugin.h>
 
 #include "rgscanresults.h"
@@ -31,15 +32,18 @@ namespace Fooyin::RGScanner {
 class RGScannerPlugin : public QObject,
                         public Plugin,
                         public CorePlugin,
-                        public GuiPlugin
+                        public GuiPlugin,
+                        public ConversionActionPlugin
 {
     Q_OBJECT
     Q_PLUGIN_METADATA(IID FOOYIN_PLUGIN_IID FILE "rgscanner.json")
-    Q_INTERFACES(Fooyin::Plugin Fooyin::CorePlugin Fooyin::GuiPlugin)
+    Q_INTERFACES(Fooyin::Plugin Fooyin::CorePlugin Fooyin::GuiPlugin Fooyin::ConversionActionPlugin)
 
 public:
     void initialise(const CorePluginContext& context) override;
     void initialise(const GuiPluginContext& context) override;
+
+    [[nodiscard]] std::vector<ConversionAction> conversionActions() const override;
 
 private:
     void calculateReplayGain(RGScanType type);

@@ -175,19 +175,29 @@ void showConversionResults(QWidget* parent, const std::vector<ConversionTrackRes
     dialog->show();
 }
 
+struct SelectedAction
+{
+    ConversionAction action;
+    ConversionActionValues values;
+};
+
 class ConversionSession : public QObject
 {
     Q_OBJECT
 
 public:
     ConversionSession(std::shared_ptr<AudioLoader> audioLoader, AudioEncoderRegistry* encoderRegistry,
-                      DspRegistry* dspRegistry, ConversionController::StartOptions options, QWidget* parentWindow,
-                      QObject* parent);
+                      DspRegistry* dspRegistry, ConversionController::StartOptions options,
+                      const std::vector<ConversionAction>& actions, QWidget* parentWindow, QObject* parent);
 
     void start();
 
 private:
-    void finish();
+    void conversionFinished();
+    void runNextAction();
+    void runAction(const SelectedAction& selected, const std::vector<ConversionOutput>& outputs);
+    void warn(const QString& message, const QString& path = {});
+    void finish(const TrackList& tracks);
 
     std::shared_ptr<AudioLoader> m_audioLoader;
     AudioEncoderRegistry* m_encoderRegistry;
@@ -195,10 +205,16 @@ private:
 
     ConversionJob m_job;
     QString m_askFolder;
-    bool m_showReport;
-    bool m_showOutputFiles;
-    bool m_writeCueSheet;
-    bool m_embedCueSheet;
+    bool m_showReport{true};
+    bool m_showOutputFiles{false};
+    bool m_writeCueSheet{true};
+    bool m_embedCueSheet{false};
+    bool m_transferReplayGain{true};
+    QJsonObject m_unavailableActions;
+    std::vector<SelectedAction> m_actions;
+    std::vector<ConversionTrackResult> m_results;
+    std::vector<std::pair<QString, bool>> m_outputPaths;
+    size_t m_nextAction{0};
     std::shared_ptr<ConversionInputObserver> m_sourceObserver;
     std::function<void(const std::vector<ConversionTrackResult>&)> m_completion;
     QWidget* m_parentWindow;
@@ -212,7 +228,8 @@ Q_SIGNALS:
 
 ConversionSession::ConversionSession(std::shared_ptr<AudioLoader> audioLoader, AudioEncoderRegistry* encoderRegistry,
                                      DspRegistry* dspRegistry, ConversionController::StartOptions options,
-                                     QWidget* parentWindow, QObject* parent)
+                                     const std::vector<ConversionAction>& actions, QWidget* parentWindow,
+                                     QObject* parent)
     : QObject{parent}
     , m_audioLoader{std::move(audioLoader)}
     , m_encoderRegistry{encoderRegistry}
@@ -223,6 +240,8 @@ ConversionSession::ConversionSession(std::shared_ptr<AudioLoader> audioLoader, A
     , m_showOutputFiles{options.showOutputFiles}
     , m_writeCueSheet{options.writeCueSheet}
     , m_embedCueSheet{options.embedCueSheet}
+    , m_transferReplayGain{options.transferReplayGain}
+    , m_unavailableActions{std::move(options.actions)}
     , m_sourceObserver{std::move(options.sourceObserver)}
     , m_completion{std::move(options.completion)}
     , m_parentWindow{parentWindow}
@@ -230,6 +249,29 @@ ConversionSession::ConversionSession(std::shared_ptr<AudioLoader> audioLoader, A
     , m_progress{new ElapsedProgressDialog(tr("Preparing conversion…"), tr("Cancel"), 0, 100, parentWindow)}
     , m_watcher{new QFutureWatcher<std::vector<ConversionTrackResult>>(this)}
 {
+    for(const auto& action : actions) {
+        const auto saved = m_unavailableActions.value(action.id);
+        if(!saved.isObject()) {
+            continue;
+        }
+
+        const auto settings = saved.toObject();
+
+        ConversionActionValues values;
+        for(const auto& option : action.options) {
+            const auto id
+                = settings.contains(option.id) ? settings.value(option.id).toString() : option.choices.front().id;
+            if(std::ranges::find(option.choices, id, &ConversionActionChoice::id) == option.choices.end()) {
+                break;
+            }
+            values.emplace(option.id, id);
+        }
+        if(values.size() == action.options.size()) {
+            m_actions.emplace_back(action, std::move(values));
+            m_unavailableActions.remove(action.id);
+        }
+    }
+
     m_progress->setAttribute(Qt::WA_DeleteOnClose, false);
     m_progress->setWindowTitle(tr("Audio Conversion"));
     m_progress->setModal(false);
@@ -241,7 +283,7 @@ ConversionSession::ConversionSession(std::shared_ptr<AudioLoader> audioLoader, A
                      [cancelled = m_cancelled] { cancelled->store(true, std::memory_order_release); });
     QObject::connect(m_progress, &QDialog::rejected, m_progress,
                      [cancelled = m_cancelled] { cancelled->store(true, std::memory_order_release); });
-    QObject::connect(m_watcher, &QFutureWatcherBase::finished, this, &ConversionSession::finish);
+    QObject::connect(m_watcher, &QFutureWatcherBase::finished, this, &ConversionSession::conversionFinished);
 }
 
 void ConversionSession::start()
@@ -250,7 +292,7 @@ void ConversionSession::start()
                                           dspRegistry = m_dspRegistry, job = m_job, askFolder = m_askFolder,
                                           cancelled = m_cancelled, progress = m_progress, session = this,
                                           sourceObserver = m_sourceObserver, writeCueSheet = m_writeCueSheet,
-                                          embedCueSheet          = m_embedCueSheet,
+                                          embedCueSheet = m_embedCueSheet, transferReplayGain = m_transferReplayGain,
                                           maxParallelConversions = ConverterSettings::maxParallelConversions()] {
         ConversionRunner::Request request;
         request.audioLoader     = audioLoader.get();
@@ -348,17 +390,122 @@ void ConversionSession::start()
                 Qt::QueuedConnection);
             return invoked ? decisionFuture.get() : ExistingFileMode::Ask;
         };
-        return ConversionRunner::run(request, writeCueSheet, embedCueSheet);
+        return ConversionRunner::run(request, writeCueSheet, embedCueSheet, transferReplayGain);
     });
 
     m_watcher->setFuture(future);
 }
 
-void ConversionSession::finish()
+void ConversionSession::conversionFinished()
 {
-    const auto results = m_watcher->result();
-    m_progress->setValue(100);
+    m_results = m_watcher->future().takeResult();
+    if(!m_showOutputFiles && m_actions.empty() && m_unavailableActions.isEmpty()) {
+        finish({});
+        return;
+    }
 
+    std::set<QString> seen;
+    for(const auto& result : m_results) {
+        if(result.status == ConversionResultStatus::Succeeded && !result.outputPath.isEmpty()) {
+            const auto path = QDir::cleanPath(QFileInfo{result.outputPath}.absoluteFilePath());
+            if(seen.insert(path).second) {
+                m_outputPaths.emplace_back(path, result.audioPreserved);
+            }
+        }
+    }
+
+    const auto unavailable = m_unavailableActions.keys();
+    for(const auto& id : unavailable) {
+        warn(tr("Conversion action ‘%1’ or one of its selected options is unavailable").arg(id));
+    }
+
+    runNextAction();
+}
+
+void ConversionSession::runNextAction()
+{
+    const bool done = m_cancelled->load() || m_nextAction == m_actions.size();
+    if(m_outputPaths.empty() || (done && !m_showOutputFiles)) {
+        finish({});
+        return;
+    }
+
+    // Each action may change the tags used by the next action or the output playlist
+    m_progress->setBusy(true);
+    m_progress->setText(tr("Reading converted files…"));
+    Utils::asyncExec([loader = m_audioLoader, paths = m_outputPaths] {
+        std::vector<ConversionOutput> outputs;
+        outputs.reserve(paths.size());
+        for(const auto& [path, preserved] : paths) {
+            Track track{path};
+            if(!loader->readTrackMetadata(track)) {
+                qCWarning(CONV_CTRL) << "Failed to read metadata of file:" << path;
+            }
+            readFileProperties(track);
+            outputs.push_back({.track = track, .audioPreserved = preserved});
+        }
+        return outputs;
+    }).then(this, [this, done](std::vector<ConversionOutput> outputs) {
+        if(done || m_cancelled->load()) {
+            TrackList tracks;
+            tracks.reserve(outputs.size());
+            for(auto& output : outputs) {
+                tracks.push_back(std::move(output.track));
+            }
+            finish(tracks);
+            return;
+        }
+        runAction(m_actions[m_nextAction++], outputs);
+    });
+}
+
+void ConversionSession::runAction(const SelectedAction& selected, const std::vector<ConversionOutput>& outputs)
+{
+    const auto& action = selected.action;
+    m_progress->setText(action.name);
+
+    auto* watcher = new QFutureWatcher<ConversionActionWarning>(this);
+
+    QObject::connect(m_progress, &ElapsedProgressDialog::cancelled, watcher, &QFutureWatcherBase::cancel);
+    QObject::connect(m_progress, &QDialog::rejected, watcher, &QFutureWatcherBase::cancel);
+    QObject::connect(watcher, &QFutureWatcherBase::progressValueChanged, this, [this, watcher](int value) {
+        if(const int maximum = watcher->progressMaximum(); maximum > 0) {
+            m_progress->setValue(std::min(99, static_cast<int>(100.0 * value / maximum)));
+        }
+    });
+    QObject::connect(watcher, &QFutureWatcherBase::progressTextChanged, this,
+                     [this, name = action.name](const QString& text) { m_progress->setText(name + "\n"_L1 + text); });
+    QObject::connect(watcher, &QFutureWatcherBase::finished, this, [this, watcher, name = action.name] {
+        if(watcher->isCanceled()) {
+            warn(tr("‘%1’ was cancelled").arg(name));
+        }
+        else {
+            const auto warnings = watcher->future().results();
+            for(const auto& warning : warnings) {
+                warn(name + ": "_L1 + warning.message, warning.outputPath);
+            }
+        }
+        watcher->deleteLater();
+        runNextAction();
+    });
+
+    watcher->setFuture(action.run(outputs, selected.values));
+}
+
+void ConversionSession::warn(const QString& message, const QString& path)
+{
+    for(auto& result : m_results) {
+        if(result.status == ConversionResultStatus::Succeeded
+           && (path.isEmpty() || QFileInfo{result.outputPath}.absoluteFilePath() == path)) {
+            result.warnings.append(message);
+        }
+    }
+}
+
+void ConversionSession::finish(const TrackList& tracks)
+{
+    const auto& results{m_results};
+    m_progress->setValue(100);
     const ConversionCounts counts = conversionCounts(results);
 
     bool hasDetails{false};
@@ -371,30 +518,8 @@ void ConversionSession::finish()
         showConversionResults(m_parentWindow, results, counts, hasDetails, m_job.preset.other.verifyOutput);
     }
 
-    if(m_showOutputFiles) {
-        TrackList convertedTracks;
-        std::set<QString> outputPaths;
-        for(const ConversionTrackResult& result : results) {
-            if(result.status != ConversionResultStatus::Succeeded || result.outputPath.isEmpty()) {
-                continue;
-            }
-
-            const QString outputPath = QDir::cleanPath(QFileInfo{result.outputPath}.absoluteFilePath());
-            if(!outputPaths.insert(outputPath).second) {
-                continue;
-            }
-
-            Track outputTrack{outputPath};
-            if(!m_audioLoader->readTrackMetadata(outputTrack)) {
-                qCWarning(CONV_CTRL) << "Failed to read metadata of file:" << outputPath;
-            }
-            readFileProperties(outputTrack);
-            convertedTracks.push_back(std::move(outputTrack));
-        }
-
-        if(!convertedTracks.empty()) {
-            Q_EMIT convertedFilesReady(convertedTracks);
-        }
+    if(m_showOutputFiles && !tracks.empty()) {
+        Q_EMIT convertedFilesReady(tracks);
     }
 
     if(m_completion) {
@@ -420,6 +545,28 @@ ConversionController::ConversionController(std::shared_ptr<AudioLoader> audioLoa
     , m_parentWindow{parentWindow}
 { }
 
+void ConversionController::registerAction(ConversionAction action)
+{
+    std::set<QString> ids;
+    for(const auto& option : action.options) {
+        if(option.id.isEmpty() || option.choices.empty() || !ids.insert(option.id).second) {
+            return;
+        }
+
+        std::set<QString> choices;
+        for(const auto& choice : option.choices) {
+            if(choice.id.isEmpty() || !choices.insert(choice.id).second) {
+                return;
+            }
+        }
+    }
+
+    if(!action.id.isEmpty() && action.run
+       && std::ranges::find(m_actions, action.id, &ConversionAction::id) == m_actions.end()) {
+        m_actions.push_back(std::move(action));
+    }
+}
+
 void ConversionController::showSetup(const TrackList& tracks)
 {
     showSetup(tracks, {}, {}, {});
@@ -433,8 +580,8 @@ void ConversionController::showSetup(const TrackList& tracks, const QString& sug
         return;
     }
 
-    auto* setup = new ConverterSetupDialog(m_encoderRegistry, m_dspChainStore, m_settings, tracks, m_parentWindow,
-                                           m_dspSettingsRegistry);
+    auto* setup = new ConverterSetupDialog(m_encoderRegistry, m_dspChainStore, m_settings, tracks, m_actions,
+                                           m_parentWindow, m_dspSettingsRegistry);
     setup->setAttribute(Qt::WA_DeleteOnClose);
     setup->setModal(false);
     setup->applySuggestedFilenamePattern(suggestedFilenamePattern);
@@ -451,23 +598,27 @@ void ConversionController::showSetup(const TrackList& tracks, const QString& sug
                          const bool showReport      = setup->showReport();
                          const bool showOutputFiles = setup->showOutputFiles();
                          ConverterSettings::setLastUsedConversionPreset({
-                             .name            = u"[last used]"_s,
-                             .preset          = job.preset,
-                             .showReport      = showReport,
-                             .showOutputFiles = showOutputFiles,
-                             .writeCueSheet   = setup->writeCueSheet(),
-                             .embedCueSheet   = setup->embedCueSheet(),
+                             .name               = u"[last used]"_s,
+                             .preset             = job.preset,
+                             .showReport         = showReport,
+                             .showOutputFiles    = showOutputFiles,
+                             .writeCueSheet      = setup->writeCueSheet(),
+                             .embedCueSheet      = setup->embedCueSheet(),
+                             .transferReplayGain = setup->transferReplayGain(),
+                             .actions            = setup->conversionActions(),
                          });
                          Q_EMIT conversionPresetsChanged();
                          start({
-                             .job             = std::move(job),
-                             .askFolder       = setup->askFolder(),
-                             .showReport      = showReport,
-                             .showOutputFiles = showOutputFiles,
-                             .sourceObserver  = std::move(sourceObserver),
-                             .completion      = std::move(completion),
-                             .writeCueSheet   = setup->writeCueSheet(),
-                             .embedCueSheet   = setup->embedCueSheet(),
+                             .job                = std::move(job),
+                             .askFolder          = setup->askFolder(),
+                             .showReport         = showReport,
+                             .showOutputFiles    = showOutputFiles,
+                             .sourceObserver     = std::move(sourceObserver),
+                             .completion         = std::move(completion),
+                             .writeCueSheet      = setup->writeCueSheet(),
+                             .embedCueSheet      = setup->embedCueSheet(),
+                             .transferReplayGain = setup->transferReplayGain(),
+                             .actions            = setup->conversionActions(),
                          });
                      });
 
@@ -532,14 +683,16 @@ bool ConversionController::startPreset(const QString& presetId, const TrackList&
     Q_EMIT conversionPresetsChanged();
 
     start({
-        .job             = {.tracks = tracks, .preset = std::move(selected.preset)},
-        .askFolder       = std::move(askFolder),
-        .showReport      = selected.showReport,
-        .showOutputFiles = selected.showOutputFiles,
-        .sourceObserver  = std::move(sourceObserver),
-        .completion      = std::move(completion),
-        .writeCueSheet   = selected.writeCueSheet,
-        .embedCueSheet   = selected.embedCueSheet,
+        .job                = {.tracks = tracks, .preset = std::move(selected.preset)},
+        .askFolder          = std::move(askFolder),
+        .showReport         = selected.showReport,
+        .showOutputFiles    = selected.showOutputFiles,
+        .sourceObserver     = std::move(sourceObserver),
+        .completion         = std::move(completion),
+        .writeCueSheet      = selected.writeCueSheet,
+        .embedCueSheet      = selected.embedCueSheet,
+        .transferReplayGain = selected.transferReplayGain,
+        .actions            = selected.actions,
     });
     return true;
 }
@@ -550,8 +703,8 @@ void ConversionController::start(StartOptions options)
         return;
     }
 
-    auto* session = new ConversionSession{m_audioLoader,      m_encoderRegistry, m_dspRegistry,
-                                          std::move(options), m_parentWindow,    this};
+    auto* session = new ConversionSession{m_audioLoader, m_encoderRegistry, m_dspRegistry, std::move(options),
+                                          m_actions,     m_parentWindow,    this};
     QObject::connect(session, &ConversionSession::convertedFilesReady, this,
                      &ConversionController::convertedFilesReady);
     session->start();

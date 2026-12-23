@@ -67,6 +67,16 @@ Track mergePerTrackReplayGainWriteData(const Track& scannedTrack, const TrackLis
 }
 } // namespace
 
+Track prepareScanWriteTrack(const Track& scanned, const TrackList& originals, RGScanType type, OpusRGWriteMode mode)
+{
+    Track track = type == RGScanType::Track ? mergePerTrackReplayGainWriteData(scanned, originals) : scanned;
+    track       = prepareOpusRGWriteTrack(track, mode);
+    if(scanned.isOpus() && mode == OpusRGWriteMode::LeaveNull && scanned.hasOpusHeaderGain()) {
+        track.setOpusHeaderGainQ78(0);
+    }
+    return track;
+}
+
 RGScanResults::RGScanResults(MusicLibrary* library, SettingsManager* settings, TrackList originalTracks,
                              TrackList tracks, const RGScanType scanType, std::chrono::milliseconds timeTaken,
                              QWidget* parent)
@@ -117,18 +127,7 @@ void RGScanResults::accept()
     tracksToWrite.reserve(m_tracks.size());
 
     for(const Track& track : std::as_const(m_tracks)) {
-        Track writeTrack = m_scanType == RGScanType::Track ? mergePerTrackReplayGainWriteData(track, m_originalTracks)
-                                                           : Track{track};
-        if(writeTrack.isOpus()) {
-            writeTrack = prepareOpusRGWriteTrack(writeTrack, m_opusWriteMode);
-            if(m_opusWriteMode == OpusRGWriteMode::LeaveNull && track.hasOpusHeaderGain()) {
-                writeTrack.setOpusHeaderGainQ78(0);
-            }
-        }
-        else {
-            writeTrack = prepareOpusRGWriteTrack(writeTrack, m_opusWriteMode);
-        }
-        tracksToWrite.emplace_back(std::move(writeTrack));
+        tracksToWrite.emplace_back(prepareScanWriteTrack(track, m_originalTracks, m_scanType, m_opusWriteMode));
     }
 
     const auto request = m_library->writeTrackMetadata(tracksToWrite);

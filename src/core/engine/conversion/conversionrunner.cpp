@@ -842,8 +842,8 @@ QString transferPictures(const ConversionRunner::Request& request, bool supports
     return {};
 }
 
-bool canCopyReplayGain(const ConversionRunner::Request& request, const Track& source, const QString& outputPath,
-                       const AudioFormat& input)
+bool preservesAudio(const ConversionRunner::Request& request, const Track& source, const QString& outputPath,
+                    const AudioFormat& input)
 {
     const auto& preset = request.job.preset;
     if(!isUnprocessedLosslessConversion(preset) || source.hasOpusHeaderGain()
@@ -875,16 +875,16 @@ bool canCopyReplayGain(const ConversionRunner::Request& request, const Track& so
 }
 
 QString transferMetadata(const ConversionRunner::Request& request, const Track& source, const QString& outputPath,
-                         const AudioFormat* individualFormat)
+                         bool individualOutput, bool copyReplayGain)
 {
     AudioReader::WriteOptions options{AudioReader::None};
-    if(request.job.preset.processing.transferMetadata) {
+    if(request.job.preset.processing.transferMetadata || copyReplayGain) {
         options |= AudioReader::Metadata;
     }
-    if(individualFormat && request.job.preset.processing.transferRating) {
+    if(individualOutput && request.job.preset.processing.transferRating) {
         options |= AudioReader::Rating;
     }
-    if(individualFormat && request.job.preset.processing.transferPlaycount) {
+    if(individualOutput && request.job.preset.processing.transferPlaycount) {
         options |= AudioReader::Playcount;
     }
     if(options == AudioReader::None) {
@@ -893,8 +893,10 @@ QString transferMetadata(const ConversionRunner::Request& request, const Track& 
 
     Track outputTrack{source};
     outputTrack.setFilePath(outputPath);
-    if(source.hasRGInfo()
-       && (!individualFormat || !canCopyReplayGain(request, source, outputPath, *individualFormat))) {
+    if(copyReplayGain && !request.job.preset.processing.transferMetadata) {
+        outputTrack.clearWritableTags();
+    }
+    if(!copyReplayGain && source.hasRGInfo()) {
         outputTrack.clearRGInfo();
     }
     if(!request.audioLoader->writeTrackMetadata(outputTrack, options)) {
@@ -939,6 +941,7 @@ struct OutputOptions
     bool supportsPictures{false};
     bool writeCueSheet{true};
     bool embedCueSheet{false};
+    bool transferReplayGain{true};
 };
 
 std::vector<ConversionTrackResult> runGroupedOutput(const ConversionRunner::Request& request,
@@ -1092,7 +1095,7 @@ std::vector<ConversionTrackResult> runGroupedOutput(const ConversionRunner::Requ
             metadataSource.removeExtraTag(tag);
         }
     }
-    const QString metadataError = transferMetadata(request, metadataSource, output.path(), nullptr);
+    const QString metadataError = transferMetadata(request, metadataSource, output.path(), false, false);
     if(!metadataError.isEmpty()) {
         warnings.append(metadataError);
     }
@@ -1170,7 +1173,8 @@ std::vector<ConversionTrackResult> runGroupedOutput(const ConversionRunner::Requ
 }
 
 ConversionTrackResult runIndividualOutput(const ConversionRunner::Request& request,
-                                          const ConversionPathResult& pathResult, size_t i, bool supportsPictures)
+                                          const ConversionPathResult& pathResult, size_t i,
+                                          const OutputOptions& options)
 {
     const Track& track = request.job.tracks[i];
 
@@ -1241,11 +1245,13 @@ ConversionTrackResult runIndividualOutput(const ConversionRunner::Request& reque
     }
 
     QStringList warnings{encoding.warnings};
-    const QString metadataError = transferMetadata(request, track, output.path(), &encoding.encoderInputFormat);
+    const bool transferGain     = options.transferReplayGain && track.hasRGInfo();
+    const bool audioPreserved   = preservesAudio(request, track, output.path(), encoding.encoderInputFormat);
+    const QString metadataError = transferMetadata(request, track, output.path(), true, transferGain && audioPreserved);
     if(!metadataError.isEmpty()) {
         warnings.append(metadataError);
     }
-    const QString pictureError = transferPictures(request, supportsPictures, track, output.path());
+    const QString pictureError = transferPictures(request, options.supportsPictures, track, output.path());
     if(!pictureError.isEmpty()) {
         warnings.append(pictureError);
     }
@@ -1283,11 +1289,12 @@ ConversionTrackResult runIndividualOutput(const ConversionRunner::Request& reque
     }
 
     return {
-        .sourceTrack = track,
-        .outputPath  = pathResult.outputPath,
-        .status      = ConversionResultStatus::Succeeded,
-        .error       = {},
-        .warnings    = std::move(warnings),
+        .sourceTrack    = track,
+        .outputPath     = pathResult.outputPath,
+        .status         = ConversionResultStatus::Succeeded,
+        .error          = {},
+        .warnings       = std::move(warnings),
+        .audioPreserved = audioPreserved,
     };
 }
 
@@ -1384,8 +1391,7 @@ std::vector<ConversionTrackResult> runOutputs(const ConversionRunner::Request& r
             }
 
             if(individualOutputs) {
-                outputResults[i].push_back(
-                    runIndividualOutput(workerRequest, pathResults[i], i, options.supportsPictures));
+                outputResults[i].push_back(runIndividualOutput(workerRequest, pathResults[i], i, options));
             }
             else {
                 outputResults[i] = runGroupedOutput(workerRequest, pathResults[i], trackOffsets[i], options);
@@ -1449,6 +1455,12 @@ std::vector<ConversionTrackResult> run(const Request& request, bool writeCueShee
 
 std::vector<ConversionTrackResult> run(const Request& request, bool writeCueSheet, bool embedCueSheet)
 {
+    return run(request, writeCueSheet, embedCueSheet, request.job.preset.processing.transferMetadata);
+}
+
+std::vector<ConversionTrackResult> run(const Request& request, bool writeCueSheet, bool embedCueSheet,
+                                       bool transferReplayGain)
+{
     std::vector<ConversionTrackResult> results;
     results.reserve(request.job.tracks.size());
 
@@ -1480,9 +1492,10 @@ std::vector<ConversionTrackResult> run(const Request& request, bool writeCueShee
         = profileSupportsPictures(*request.encoderRegistry, request.job.preset.encoder.profile.id);
     return runOutputs(request, pathResults,
                       {
-                          .supportsPictures = supportsPictures,
-                          .writeCueSheet    = writeCueSheet,
-                          .embedCueSheet    = embedCueSheet,
+                          .supportsPictures   = supportsPictures,
+                          .writeCueSheet      = writeCueSheet,
+                          .embedCueSheet      = embedCueSheet,
+                          .transferReplayGain = transferReplayGain,
                       });
 }
 } // namespace ConversionRunner

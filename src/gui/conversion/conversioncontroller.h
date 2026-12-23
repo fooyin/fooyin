@@ -21,7 +21,9 @@
 
 #include <core/engine/conversion/conversiondefs.h>
 #include <gui/conversion/conversionservice.h>
+#include <gui/plugins/conversionactionplugin.h>
 
+#include <QJsonObject>
 #include <QObject>
 
 #include <memory>
@@ -47,6 +49,8 @@ public:
                          DspSettingsRegistry* dspSettingsRegistry, SettingsManager* settings, QWidget* parentWindow,
                          QObject* parent = nullptr);
 
+    void registerAction(ConversionAction action);
+
     void showSetup(const TrackList& tracks) override;
     void showSetup(const TrackList& tracks, const QString& suggestedFilenamePattern,
                    std::shared_ptr<ConversionInputObserver> sourceObserver,
@@ -68,6 +72,8 @@ public:
         std::function<void(const std::vector<ConversionTrackResult>&)> completion;
         bool writeCueSheet{true};
         bool embedCueSheet{false};
+        bool transferReplayGain{true};
+        QJsonObject actions;
     };
 
     void start(StartOptions options);
@@ -84,5 +90,6 @@ private:
     DspSettingsRegistry* m_dspSettingsRegistry;
     SettingsManager* m_settings;
     QWidget* m_parentWindow;
+    std::vector<ConversionAction> m_actions;
 };
 } // namespace Fooyin

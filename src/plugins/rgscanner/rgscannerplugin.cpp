@@ -25,24 +25,135 @@
 #include "rgscannerpage.h"
 #include "rgscanresults.h"
 
+#include <core/internalcoresettings.h>
 #include <core/library/musiclibrary.h>
 #include <gui/guiconstants.h>
 #include <gui/trackselectioncontroller.h>
 #include <gui/widgets/elapsedprogressdialog.h>
 #include <utils/actions/actionmanager.h>
+#include <utils/async.h>
+#include <utils/settings/settingsmanager.h>
 #include <utils/utils.h>
 
 #include <QDialog>
 #include <QDialogButtonBox>
+#include <QFutureWatcher>
 #include <QLabel>
 #include <QMainWindow>
 #include <QMenu>
+#include <QPromise>
 #include <QPushButton>
 #include <QVBoxLayout>
 
 using namespace Qt::StringLiterals;
 
 namespace Fooyin::RGScanner {
+namespace {
+void startScan(RGScanner* scanner, const TrackList& tracks, RGScanType type, std::set<QString> requiredPaths = {})
+{
+    switch(type) {
+        case RGScanType::Track:
+            scanner->calculatePerTrack(tracks);
+            break;
+        case RGScanType::SingleAlbum:
+            scanner->calculateAsAlbum(tracks);
+            break;
+        case RGScanType::Album:
+            scanner->calculateByAlbumTags(tracks, std::move(requiredPaths));
+            break;
+    }
+}
+
+void writeScanResults(QPromise<ConversionActionWarning>& promise, const AudioLoader& loader, const TrackList& originals,
+                      const TrackList& scanned, RGScanType type, OpusRGWriteMode mode)
+{
+    auto current = static_cast<int>(originals.size());
+    for(const auto& track : scanned) {
+        if(promise.isCanceled()) {
+            break;
+        }
+
+        promise.setProgressValueAndText(current++, RGScannerPlugin::tr("Writing tags…") + "\n"_L1 + track.filepath());
+
+        if(!track.metadataWasRead()) {
+            promise.addResult(ConversionActionWarning{.outputPath = track.filepath(),
+                                                      .message    = RGScannerPlugin::tr("Failed to read tags")});
+            continue;
+        }
+        if(!track.hasTrackGain() || (type != RGScanType::Track && !track.hasAlbumGain())) {
+            promise.addResult(
+                ConversionActionWarning{.outputPath = track.filepath(), .message = RGScannerPlugin::tr("Scan failed")});
+            continue;
+        }
+
+        const auto updated = prepareScanWriteTrack(track, originals, type, mode);
+        if(!loader.writeTrackMetadata(updated, AudioReader::Metadata)) {
+            promise.addResult(ConversionActionWarning{.outputPath = track.filepath(),
+                                                      .message    = RGScannerPlugin::tr("Failed to write tags")});
+        }
+    }
+    promise.finish();
+}
+
+QFuture<ConversionActionWarning> scanConvertedFiles(const std::shared_ptr<AudioLoader>& loader,
+                                                    const std::vector<ConversionOutput>& outputs, RGScanType type,
+                                                    OpusRGWriteMode mode, const QString& condition)
+{
+    const auto promise = std::make_shared<QPromise<ConversionActionWarning>>();
+    promise->start();
+
+    TrackList tracks;
+    tracks.reserve(outputs.size());
+
+    std::set<QString> requiredPaths;
+
+    bool needsScan{false};
+    for(const auto& [track, audioPreserved] : outputs) {
+        const bool missing
+            = !track.hasEffectiveTrackGain() || (type != RGScanType::Track && !track.hasEffectiveAlbumGain());
+        const bool selected = condition == "always"_L1 || (condition == "changed"_L1 && !audioPreserved)
+                           || (condition == "missing"_L1 && missing);
+        needsScan           = needsScan || selected;
+        if(selected || type != RGScanType::Track) {
+            tracks.push_back(track);
+        }
+        if(selected && type == RGScanType::Album && condition != "always"_L1) {
+            requiredPaths.insert(track.filepath());
+        }
+    }
+    if(!needsScan) {
+        promise->finish();
+        return promise->future();
+    }
+
+    const int count = static_cast<int>(tracks.size());
+    promise->setProgressRange(0, count * 2);
+
+    auto* scanner = new RGScanner(loader);
+    auto* watcher = new QFutureWatcher<ConversionActionWarning>(scanner);
+    QObject::connect(watcher, &QFutureWatcherBase::canceled, scanner, &RGScanner::close);
+    watcher->setFuture(promise->future());
+
+    QObject::connect(
+        scanner, &RGScanner::startingCalculation, scanner,
+        [promise, current = 0](const QString& path) mutable { promise->setProgressValueAndText(++current, path); });
+    QObject::connect(scanner, &RGScanner::calculationFinished, scanner,
+                     [scanner, watcher, promise, loader, tracks, type, mode](const TrackList& scanned) {
+                         if(promise->isCanceled()) {
+                             return;
+                         }
+                         QObject::disconnect(watcher, nullptr, scanner, nullptr);
+                         scanner->close();
+                         const auto write = Utils::asyncExec([promise, loader, tracks, type, mode, scanned] {
+                             writeScanResults(*promise, *loader, tracks, scanned, type, mode);
+                         });
+                     });
+
+    startScan(scanner, tracks, type, std::move(requiredPaths));
+    return promise->future();
+}
+} // namespace
+
 void RGScannerPlugin::initialise(const CorePluginContext& context)
 {
     m_audioLoader = context.audioLoader;
@@ -57,6 +168,34 @@ void RGScannerPlugin::initialise(const GuiPluginContext& context)
 
     new RGScannerPage(m_settings, this);
     setupReplayGainMenu();
+}
+
+std::vector<ConversionAction> RGScannerPlugin::conversionActions() const
+{
+    return {{
+        .id      = u"rgscanner.scan"_s,
+        .name    = tr("ReplayGain"),
+        .toolTip = tr("Scan converted files and write ReplayGain tags"),
+        .options = {
+            {.id=u"mode"_s, .name=tr("Scan mode"), .choices={{.id=u"albums"_s, .name=tr("Scan as albums (by tags)")},
+                                           {.id=u"track"_s, .name=tr("Scan per track")},
+                                           {.id=u"album"_s, .name=tr("Scan as a single album")}}},
+            {.id=u"condition"_s, .name=tr("When to scan"), .choices={{.id=u"always"_s, .name=tr("Always")},
+                                                   {.id=u"changed"_s, .name=tr("If audio changed")},
+                                                   {.id=u"missing"_s, .name=tr("If missing")}}},
+        },
+        .run =
+            [loader = m_audioLoader, settings = m_settings](const std::vector<ConversionOutput>& outputs,
+                                                            const ConversionActionValues& values) {
+                const auto& mode = values.at(u"mode"_s);
+                const auto type = mode == "track"_L1 ? RGScanType::Track
+                                : mode == "album"_L1 ? RGScanType::SingleAlbum
+                                                     : RGScanType::Album;
+                const auto writeMode
+                    = static_cast<OpusRGWriteMode>(settings->value<Settings::Core::Internal::OpusHeaderWriteMode>());
+                return scanConvertedFiles(loader, outputs, type, writeMode, values.at(u"condition"_s));
+            },
+    }};
 }
 
 void RGScannerPlugin::calculateReplayGain(RGScanType type)
@@ -96,18 +235,7 @@ void RGScannerPlugin::calculateReplayGain(RGScanType type)
         progress->setText(tr("Current file") + ":\n"_L1 + filepath);
     });
 
-    switch(type) {
-        case RGScanType::Track:
-            scanner->calculatePerTrack(tracksToScan);
-            break;
-        case RGScanType::SingleAlbum:
-            scanner->calculateAsAlbum(tracksToScan);
-            break;
-        case RGScanType::Album:
-            scanner->calculateByAlbumTags(tracksToScan);
-            break;
-    }
-
+    startScan(scanner, tracksToScan, type);
     progress->startTimer();
 }
 

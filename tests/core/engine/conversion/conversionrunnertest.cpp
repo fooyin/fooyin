@@ -550,6 +550,77 @@ TEST(ConversionRunnerTest, ConvertsTrackToFlac)
     EXPECT_EQ(convertedWithoutMetadata.playCount(), 12);
 }
 
+TEST(ConversionRunnerTest, TransfersReplayGainIndependentlyOfOtherTagsWhenAudioIsPreserved)
+{
+    const auto flacProfile = profileById(FFmpegEncoder{}.availableEncoders(), u"ffmpeg-flac"_s);
+    if(!flacProfile) {
+        GTEST_SKIP() << "Runtime FFmpeg FLAC encoder is unavailable";
+    }
+
+    const QTemporaryDir outputDir;
+    ASSERT_TRUE(outputDir.isValid());
+
+    AudioLoader loader;
+    loader.addDecoder(u"FFmpeg"_s, [] { return std::make_unique<FFmpegDecoder>(); });
+    loader.addReader(u"TagLib"_s, [] { return std::make_unique<TagLibReader>(); });
+
+    AudioEncoderRegistry registry;
+    registry.addEncoderBackend(u"ffmpeg"_s, u"FFmpeg"_s, [] { return std::make_unique<FFmpegEncoder>(); });
+
+    Track track{QDir{QString::fromLatin1(FOOYIN_TEST_SOURCE_DIR)}.filePath(u"data/audio/audiotest.wav"_s)};
+    track.setTitle(u"Converted Track"_s);
+    track.setRGTrackGain(-6.0F);
+
+    ConversionRunner::Request request;
+    request.audioLoader     = &loader;
+    request.encoderRegistry = &registry;
+    request.job.tracks      = {track};
+
+    auto& preset                        = request.job.preset;
+    preset.encoder.profile              = flacProfile->profile;
+    preset.encoder.outputSampleFormat   = SampleFormat::S16;
+    preset.destination.mode             = DestinationMode::FixedFolder;
+    preset.destination.fixedFolder      = outputDir.path();
+    preset.destination.filenamePattern  = u"%title%"_s;
+    preset.destination.existingFileMode = ExistingFileMode::Overwrite;
+
+    preset.processing.transferMetadata = false;
+    const auto replayGainOnly          = ConversionRunner::run(request, true, false, true);
+    ASSERT_EQ(replayGainOnly.size(), 1);
+    ASSERT_EQ(replayGainOnly.front().status, ConversionResultStatus::Succeeded);
+    EXPECT_TRUE(replayGainOnly.front().audioPreserved);
+    Track gainOnly{replayGainOnly.front().outputPath};
+    ASSERT_TRUE(loader.readTrackMetadata(gainOnly));
+    EXPECT_TRUE(gainOnly.title().isEmpty());
+    EXPECT_FLOAT_EQ(gainOnly.rgTrackGain(), -6.0F);
+
+    preset.processing.transferMetadata = true;
+    const auto withoutReplayGain       = ConversionRunner::run(request, true, false, false);
+    ASSERT_EQ(withoutReplayGain.size(), 1);
+    ASSERT_EQ(withoutReplayGain.front().status, ConversionResultStatus::Succeeded);
+    EXPECT_TRUE(withoutReplayGain.front().audioPreserved);
+    Track tagsOnly{withoutReplayGain.front().outputPath};
+    ASSERT_TRUE(loader.readTrackMetadata(tagsOnly));
+    EXPECT_EQ(tagsOnly.title(), track.title());
+    EXPECT_FALSE(tagsOnly.hasRGInfo());
+
+    preset.destination.existingFileMode = ExistingFileMode::Skip;
+    const auto skipped                  = ConversionRunner::run(request);
+    ASSERT_EQ(skipped.size(), 1);
+    EXPECT_EQ(skipped.front().status, ConversionResultStatus::Skipped);
+    EXPECT_FALSE(skipped.front().audioPreserved);
+
+    preset.destination.existingFileMode = ExistingFileMode::Overwrite;
+    preset.processing.replayGainMode    = ConversionReplayGainMode::Track;
+    const auto processed                = ConversionRunner::run(request, true, false, true);
+    ASSERT_EQ(processed.size(), 1);
+    ASSERT_EQ(processed.front().status, ConversionResultStatus::Succeeded);
+    EXPECT_FALSE(processed.front().audioPreserved);
+    Track processedTrack{processed.front().outputPath};
+    ASSERT_TRUE(loader.readTrackMetadata(processedTrack));
+    EXPECT_FALSE(processedTrack.hasRGInfo());
+}
+
 TEST(ConversionRunnerTest, BoundsParallelConversionsAndPreservesResultOrder)
 {
     const auto profile = profileById(FFmpegEncoder{}.availableEncoders(), u"ffmpeg-flac"_s);

@@ -27,6 +27,7 @@
 #endif
 
 #include <core/coresettings.h>
+#include <core/scripting/scriptparser.h>
 
 using namespace Qt::StringLiterals;
 
@@ -101,14 +102,35 @@ void RGScanner::calculateAsAlbum(const TrackList& tracks)
     });
 }
 
-void RGScanner::calculateByAlbumTags(const TrackList& tracks)
+void RGScanner::calculateByAlbumTags(const TrackList& tracks, std::set<QString> requiredPaths)
 {
-    QMetaObject::invokeMethod(m_worker.get(), [this, tracks, token = m_worker->prepareWork()] {
-        const FySettings settings;
-        m_worker->calculateByAlbumTags(
-            tracks, settings.value(AlbumGroupScriptSetting, u"%albumartist% - %date% - %album%"_s).toString(),
-            settings.value(TruePeakSetting, false).toBool(), token);
-    });
+    QMetaObject::invokeMethod(
+        m_worker.get(), [this, tracks, requiredPaths = std::move(requiredPaths), token = m_worker->prepareWork()] {
+            const FySettings settings;
+            ScriptParser parser;
+            const auto script = parser.parse(
+                settings.value(AlbumGroupScriptSetting, QString::fromLatin1(DefaultAlbumGroupScript)).toString());
+
+            Albums albums;
+            for(const auto& track : tracks) {
+                if(token.stop_requested()) {
+                    return;
+                }
+                auto& album = albums[parser.evaluate(script, track)];
+                album.push_back(track);
+                album.back().clearRGInfo();
+            }
+
+            // Album gain and peak must include every output in each affected album
+            if(!requiredPaths.empty()) {
+                std::erase_if(albums, [&requiredPaths](const auto& entry) {
+                    return std::ranges::none_of(entry.second, [&requiredPaths](const Track& track) {
+                        return requiredPaths.contains(track.filepath());
+                    });
+                });
+            }
+            m_worker->calculateByAlbumTags(std::move(albums), settings.value(TruePeakSetting, false).toBool(), token);
+        });
 }
 } // namespace Fooyin::RGScanner
 

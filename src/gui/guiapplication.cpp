@@ -94,6 +94,7 @@
 #include <gui/iconloader.h>
 #include <gui/layout/editablelayout.h>
 #include <gui/playlist/currentplaylistcontroller.h>
+#include <gui/plugins/conversionactionplugin.h>
 #include <gui/plugins/dspguiplugin.h>
 #include <gui/plugins/guiplugin.h>
 #include <gui/plugins/guiplugincontext.h>
@@ -1075,7 +1076,11 @@ void GuiApplication::initialisePlugins()
 
     m_core->pluginManager()->initialisePlugins<GuiPlugin>(
         [this](GuiPlugin* plugin) { plugin->initialise(m_guiPluginContext); });
-
+    m_core->pluginManager()->initialisePlugins<ConversionActionPlugin>([this](ConversionActionPlugin* plugin) {
+        for(auto& action : plugin->conversionActions()) {
+            m_conversionController->registerAction(std::move(action));
+        }
+    });
     m_core->pluginManager()->initialisePlugins<DspGuiPlugin>([this](DspGuiPlugin* plugin) {
         auto providers = plugin->settingsProviders();
         for(auto& provider : providers) {
@@ -1084,10 +1089,9 @@ void GuiApplication::initialisePlugins()
             }
         }
     });
-
     m_core->pluginManager()->initialisePlugins<PluginConfigGuiPlugin>([this](PluginConfigGuiPlugin* plugin) {
         auto provider          = plugin->settingsProvider();
-        auto* root             = dynamic_cast<QObject*>(plugin);
+        const auto* root       = dynamic_cast<QObject*>(plugin);
         const QString pluginId = pluginIdentifierForRoot(*m_core->pluginManager(), root);
         if(provider && m_widgets->pluginSettingsRegistry() && !pluginId.isEmpty()) {
             m_widgets->pluginSettingsRegistry()->registerProvider(pluginId, std::move(provider));
@@ -1872,14 +1876,16 @@ void GuiApplication::startConversionPreset(const StoredConversionPreset& stored,
 
     ConversionJob job{.tracks = tracks, .preset = stored.preset};
     m_conversionController->start({
-        .job             = std::move(job),
-        .askFolder       = std::move(askFolder),
-        .showReport      = stored.showReport,
-        .showOutputFiles = stored.showOutputFiles,
-        .sourceObserver  = {},
-        .completion      = {},
-        .writeCueSheet   = stored.writeCueSheet,
-        .embedCueSheet   = stored.embedCueSheet,
+        .job                = std::move(job),
+        .askFolder          = std::move(askFolder),
+        .showReport         = stored.showReport,
+        .showOutputFiles    = stored.showOutputFiles,
+        .sourceObserver     = {},
+        .completion         = {},
+        .writeCueSheet      = stored.writeCueSheet,
+        .embedCueSheet      = stored.embedCueSheet,
+        .transferReplayGain = stored.transferReplayGain,
+        .actions            = stored.actions,
     });
 }
 

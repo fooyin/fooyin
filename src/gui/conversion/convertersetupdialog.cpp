@@ -31,6 +31,8 @@
 #include <core/engine/dsp/dspchainstore.h>
 #include <gui/guiconstants.h>
 #include <gui/iconloader.h>
+#include <gui/plugins/conversionactionplugin.h>
+#include <gui/widgets/elidedlabel.h>
 #include <gui/widgets/extendabletableview.h>
 #include <utils/settings/settingsmanager.h>
 
@@ -64,14 +66,15 @@
 #include <QUuid>
 #include <QVBoxLayout>
 
+#include <ranges>
 #include <set>
-#include <utility>
 
 using namespace Qt::StringLiterals;
 
 namespace Fooyin {
 ConverterSetupDialog::ConverterSetupDialog(AudioEncoderRegistry* registry, DspChainStore* dspChainStore,
-                                           SettingsManager* settings, TrackList tracks, QWidget* parent,
+                                           SettingsManager* settings, TrackList tracks,
+                                           const std::vector<ConversionAction>& actions, QWidget* parent,
                                            DspSettingsRegistry* dspSettingsRegistry)
     : QDialog{parent}
     , m_registry{registry}
@@ -103,6 +106,7 @@ ConverterSetupDialog::ConverterSetupDialog(AudioEncoderRegistry* registry, DspCh
     , m_embedCueSheet{new QCheckBox(tr("Embed CUE sheet"), this)}
     , m_preview{new QListWidget(this)}
     , m_transferMetadata{new QCheckBox(tr("Transfer metadata (tags)"), this)}
+    , m_transferReplayGain{new QCheckBox(tr("Transfer ReplayGain information"), this)}
     , m_transferRating{new QCheckBox(tr("Transfer rating"), this)}
     , m_transferPlaycount{new QCheckBox(tr("Transfer play count"), this)}
     , m_transferPictures{new QCheckBox(tr("Transfer attached pictures"), this)}
@@ -124,10 +128,10 @@ ConverterSetupDialog::ConverterSetupDialog(AudioEncoderRegistry* registry, DspCh
     , m_showOutputFiles{new QCheckBox(tr("Show converted files when finished"), this)}
     , m_copyFilesPattern{new QLineEdit(this)}
     , m_verifyOutput{new QCheckBox(tr("Verify converted output"), this)}
-    , m_outputSummary{new QLabel(this)}
-    , m_destinationSummary{new QLabel(this)}
-    , m_processingSummary{new QLabel(this)}
-    , m_otherSummary{new QLabel(this)}
+    , m_outputSummary{new ElidedLabel(this)}
+    , m_destinationSummary{new ElidedLabel(this)}
+    , m_processingSummary{new ElidedLabel(this)}
+    , m_otherSummary{new ElidedLabel(this)}
     , m_convert{nullptr}
 {
     setWindowTitle(tr("Converter Setup"));
@@ -137,7 +141,7 @@ ConverterSetupDialog::ConverterSetupDialog(AudioEncoderRegistry* registry, DspCh
     m_pages->addTab(createOutputPage(), tr("Output"));
     m_pages->addTab(createDestinationPage(), tr("Destination"));
     m_pages->addTab(createProcessingPage(), tr("Processing"));
-    m_pages->addTab(createOtherPage(), tr("Other"));
+    m_pages->addTab(createOtherPage(actions), tr("Other"));
     m_pages->tabBar()->setExpanding(false);
     m_pages->setCurrentIndex(0);
 
@@ -167,12 +171,14 @@ ConverterSetupDialog::ConverterSetupDialog(AudioEncoderRegistry* registry, DspCh
     QObject::connect(this, &QDialog::finished, this, [this] {
         ConverterSettings::setMaxParallelConversions(m_maxParallelConversions->value());
         ConverterSettings::setCurrentConversionPreset({
-            .name            = u"[current]"_s,
-            .preset          = job().preset,
-            .showReport      = showReport(),
-            .showOutputFiles = showOutputFiles(),
-            .writeCueSheet   = writeCueSheet(),
-            .embedCueSheet   = embedCueSheet(),
+            .name               = u"[current]"_s,
+            .preset             = job().preset,
+            .showReport         = showReport(),
+            .showOutputFiles    = showOutputFiles(),
+            .writeCueSheet      = writeCueSheet(),
+            .embedCueSheet      = embedCueSheet(),
+            .transferReplayGain = transferReplayGain(),
+            .actions            = conversionActions(),
         });
     });
 }
@@ -231,6 +237,11 @@ bool ConverterSetupDialog::showOutputFiles() const
     return m_showOutputFiles->isChecked();
 }
 
+bool ConverterSetupDialog::transferReplayGain() const
+{
+    return m_transferReplayGain->isChecked();
+}
+
 bool ConverterSetupDialog::writeCueSheet() const
 {
     return m_writeCueSheet->isChecked();
@@ -239,6 +250,21 @@ bool ConverterSetupDialog::writeCueSheet() const
 bool ConverterSetupDialog::embedCueSheet() const
 {
     return m_embedCueSheet->isChecked();
+}
+
+QJsonObject ConverterSetupDialog::conversionActions() const
+{
+    QJsonObject result{m_unavailableActions};
+    for(const auto& row : m_actionRows) {
+        if(row.enabled->isChecked()) {
+            QJsonObject values;
+            for(const auto& [id, combo] : row.options) {
+                values.insert(id, combo->currentData().toString());
+            }
+            result.insert(row.id, values);
+        }
+    }
+    return result;
 }
 
 void ConverterSetupDialog::applySuggestedFilenamePattern(const QString& pattern)
@@ -311,6 +337,7 @@ QWidget* ConverterSetupDialog::createSummaryBar()
         QFont font  = label->font();
         font.setBold(true);
         label->setFont(font);
+        value->setTextFormat(Qt::PlainText);
         value->setTextInteractionFlags(Qt::TextSelectableByMouse);
         grid->addWidget(label, row, column);
         grid->addWidget(value, row, column + 1);
@@ -443,6 +470,7 @@ QWidget* ConverterSetupDialog::createDestinationPage()
 QWidget* ConverterSetupDialog::createProcessingPage()
 {
     m_transferMetadata->setChecked(true);
+    m_transferReplayGain->setChecked(true);
     m_transferRating->setChecked(true);
     m_transferPlaycount->setChecked(false);
     m_transferPictures->setChecked(true);
@@ -514,14 +542,17 @@ QWidget* ConverterSetupDialog::createProcessingPage()
     dspLayout->addLayout(dspListLayout, 1);
     dspLayout->addWidget(m_preserveDspState);
 
+    m_transferReplayGain->setToolTip(tr("Copy ReplayGain information when conversion preserves the original audio"));
+
     auto* metadataBox    = new QGroupBox(tr("Metadata"), this);
     auto* metadataLayout = new QGridLayout(metadataBox);
 
     row = 0;
     metadataLayout->addWidget(m_transferMetadata, row, 0);
     metadataLayout->addWidget(m_transferRating, row++, 1);
-    metadataLayout->addWidget(m_transferPlaycount, row, 0);
-    metadataLayout->addWidget(m_transferPictures, row++, 1);
+    metadataLayout->addWidget(m_transferReplayGain, row, 0);
+    metadataLayout->addWidget(m_transferPlaycount, row++, 1);
+    metadataLayout->addWidget(m_transferPictures, row, 0);
     metadataLayout->setColumnStretch(0, 1);
     metadataLayout->setColumnStretch(1, 1);
 
@@ -532,6 +563,7 @@ QWidget* ConverterSetupDialog::createProcessingPage()
     layout->addWidget(metadataBox);
 
     QObject::connect(m_transferMetadata, &QCheckBox::toggled, this, &ConverterSetupDialog::updateOverview);
+    QObject::connect(m_transferReplayGain, &QCheckBox::toggled, this, &ConverterSetupDialog::updateOverview);
     QObject::connect(m_transferRating, &QCheckBox::toggled, this, &ConverterSetupDialog::updateOverview);
     QObject::connect(m_transferPlaycount, &QCheckBox::toggled, this, &ConverterSetupDialog::updateOverview);
     QObject::connect(m_transferPictures, &QCheckBox::toggled, this, &ConverterSetupDialog::updateOverview);
@@ -563,7 +595,7 @@ QWidget* ConverterSetupDialog::createProcessingPage()
     return page;
 }
 
-QWidget* ConverterSetupDialog::createOtherPage()
+QWidget* ConverterSetupDialog::createOtherPage(const std::vector<ConversionAction>& actions)
 {
     m_copyFilesPattern->setPlaceholderText(u"*.jpg; *.png"_s);
     m_previewPercentage->setRange(1, 100);
@@ -596,9 +628,42 @@ QWidget* ConverterSetupDialog::createOtherPage()
 
     auto* whenDoneBox    = new QGroupBox(tr("When done"), this);
     auto* whenDoneLayout = new QVBoxLayout(whenDoneBox);
-    whenDoneLayout->addWidget(m_showReport);
-    whenDoneLayout->addWidget(m_showOutputFiles);
-    whenDoneLayout->addWidget(m_verifyOutput);
+
+    const auto addRow = [&](QCheckBox* enabled) {
+        auto* layout = new QHBoxLayout();
+        layout->addWidget(enabled);
+        whenDoneLayout->addLayout(layout);
+        QObject::connect(enabled, &QCheckBox::toggled, this, &ConverterSetupDialog::updateOverview);
+        return layout;
+    };
+
+    addRow(m_showReport);
+    addRow(m_showOutputFiles);
+    addRow(m_verifyOutput);
+
+    for(const auto& action : actions) {
+        auto* enabled = new QCheckBox(action.options.empty() ? action.name : action.name + ":"_L1, whenDoneBox);
+        enabled->setToolTip(action.toolTip);
+        auto* layout = addRow(enabled);
+
+        ActionRow actionRow{.id = action.id, .name = action.name, .enabled = enabled, .options = {}};
+        for(const auto& option : action.options) {
+            auto* combo = new QComboBox(whenDoneBox);
+            combo->setToolTip(option.name);
+            for(const auto& choice : option.choices) {
+                combo->addItem(choice.name, choice.id);
+            }
+            combo->setEnabled(false);
+            layout->addWidget(combo);
+
+            QObject::connect(enabled, &QCheckBox::toggled, combo, &QComboBox::setEnabled);
+            QObject::connect(combo, &QComboBox::currentIndexChanged, this, &ConverterSetupDialog::updateOverview);
+            actionRow.options.emplace_back(option.id, combo);
+        }
+
+        layout->addStretch();
+        m_actionRows.push_back(std::move(actionRow));
+    }
 
     auto* copyFilesBox    = new QGroupBox(tr("Copy other files to the destination folder"), this);
     auto* copyFilesLayout = new QVBoxLayout(copyFilesBox);
@@ -614,12 +679,30 @@ QWidget* ConverterSetupDialog::createOtherPage()
 
     QObject::connect(m_generatePreview, &QCheckBox::toggled, this, &ConverterSetupDialog::updateState);
     QObject::connect(m_previewPercentage, &QSpinBox::valueChanged, this, &ConverterSetupDialog::updateOverview);
-    QObject::connect(m_showReport, &QCheckBox::toggled, this, &ConverterSetupDialog::updateOverview);
-    QObject::connect(m_showOutputFiles, &QCheckBox::toggled, this, &ConverterSetupDialog::updateOverview);
     QObject::connect(m_copyFilesPattern, &QLineEdit::textChanged, this, &ConverterSetupDialog::updateOverview);
-    QObject::connect(m_verifyOutput, &QCheckBox::toggled, this, &ConverterSetupDialog::updateOverview);
 
     return page;
+}
+
+void ConverterSetupDialog::setActions(const QJsonObject& actions)
+{
+    m_unavailableActions = actions;
+
+    for(const auto& row : m_actionRows) {
+        const auto saved  = actions.value(row.id);
+        const auto values = saved.toObject();
+
+        bool enabled{saved.isObject()};
+        for(const auto& [id, combo] : row.options) {
+            const int index = values.contains(id) ? combo->findData(values.value(id).toString()) : 0;
+            combo->setCurrentIndex(std::max(0, index));
+            enabled = enabled && index >= 0;
+        }
+        row.enabled->setChecked(enabled);
+        if(enabled) {
+            m_unavailableActions.remove(row.id);
+        }
+    }
 }
 
 void ConverterSetupDialog::populateProfiles()
@@ -902,14 +985,16 @@ void ConverterSetupDialog::savePreset()
         presetId = QUuid::createUuid().toString(QUuid::WithoutBraces);
     }
 
-    stored.name            = name;
-    stored.preset          = job().preset;
-    stored.preset.id       = presetId;
-    stored.preset.name     = name;
-    stored.showReport      = m_showReport->isChecked();
-    stored.showOutputFiles = m_showOutputFiles->isChecked();
-    stored.writeCueSheet   = writeCueSheet();
-    stored.embedCueSheet   = embedCueSheet();
+    stored.name               = name;
+    stored.preset             = job().preset;
+    stored.preset.id          = presetId;
+    stored.preset.name        = name;
+    stored.showReport         = m_showReport->isChecked();
+    stored.showOutputFiles    = m_showOutputFiles->isChecked();
+    stored.writeCueSheet      = writeCueSheet();
+    stored.embedCueSheet      = embedCueSheet();
+    stored.transferReplayGain = transferReplayGain();
+    stored.actions            = conversionActions();
 
     if(existing != m_presets.end()) {
         *existing = std::move(stored);
@@ -1085,6 +1170,7 @@ void ConverterSetupDialog::applyPreset(const StoredConversionPreset& stored)
     m_folder->setText(stored.preset.destination.fixedFolder);
     m_filenamePattern->setText(stored.preset.destination.filenamePattern);
     m_transferMetadata->setChecked(stored.preset.processing.transferMetadata);
+    m_transferReplayGain->setChecked(stored.transferReplayGain);
     m_transferRating->setChecked(stored.preset.processing.transferRating);
     m_transferPlaycount->setChecked(stored.preset.processing.transferPlaycount);
     m_transferPictures->setChecked(stored.preset.processing.transferPictures);
@@ -1098,6 +1184,7 @@ void ConverterSetupDialog::applyPreset(const StoredConversionPreset& stored)
     m_previewPercentage->setValue(stored.preset.preview.lengthPercentage);
     m_copyFilesPattern->setText(stored.preset.other.copyFilesPattern);
     m_verifyOutput->setChecked(stored.preset.other.verifyOutput);
+    setActions(stored.actions);
     m_showReport->setChecked(stored.showReport);
     m_showOutputFiles->setChecked(stored.showOutputFiles);
     m_writeCueSheet->setChecked(stored.writeCueSheet);
@@ -1126,6 +1213,7 @@ void ConverterSetupDialog::applyDefaultPreset()
     m_folder->clear();
     m_filenamePattern->setText(u"%filename%"_s);
     m_transferMetadata->setChecked(true);
+    m_transferReplayGain->setChecked(true);
     m_transferRating->setChecked(true);
     m_transferPlaycount->setChecked(false);
     m_transferPictures->setChecked(true);
@@ -1139,6 +1227,7 @@ void ConverterSetupDialog::applyDefaultPreset()
     m_generatePreview->setChecked(false);
     m_previewPercentage->setValue(20);
     m_copyFilesPattern->clear();
+    setActions({});
     m_verifyOutput->setChecked(false);
     m_showReport->setChecked(true);
     m_showOutputFiles->setChecked(false);
@@ -1211,6 +1300,7 @@ void ConverterSetupDialog::updateState()
 
     const bool individualOutput
         = static_cast<OutputStyle>(m_outputStyle->currentData().toInt()) == OutputStyle::IndividualFiles;
+    m_transferReplayGain->setEnabled(individualOutput);
     m_transferRating->setEnabled(individualOutput);
     m_transferPlaycount->setEnabled(individualOutput);
 
@@ -1340,6 +1430,9 @@ void ConverterSetupDialog::updateOverview()
     if(m_transferMetadata->isChecked()) {
         processing.push_back(tr("metadata"));
     }
+    if(transferReplayGain() && m_transferReplayGain->isEnabled()) {
+        processing.push_back(tr("ReplayGain tags"));
+    }
     if(m_transferRating->isChecked() && m_transferRating->isEnabled()) {
         processing.push_back(tr("rating"));
     }
@@ -1370,25 +1463,47 @@ void ConverterSetupDialog::updateOverview()
 
     m_processingSummary->setText(processing.isEmpty() ? tr("None") : processing.join(u", "_s));
 
-    QStringList other;
+    for(auto* summary : {m_outputSummary, m_destinationSummary, m_processingSummary}) {
+        summary->setToolTip(summary->text());
+    }
 
+    QStringList other;
+    QStringList details;
     if(m_generatePreview->isChecked()) {
-        other.push_back(tr("%1% previews").arg(m_previewPercentage->value()));
+        const auto preview = tr("%1% previews").arg(m_previewPercentage->value());
+        other.push_back(preview);
+        details.push_back(preview);
     }
     if(m_showReport->isChecked()) {
-        other.push_back(tr("Show status report"));
+        other.push_back(tr("Status report"));
+        details.push_back(m_showReport->text());
     }
     if(m_showOutputFiles->isChecked()) {
-        other.push_back(tr("Show converted files"));
+        other.push_back(tr("Show files"));
+        details.push_back(m_showOutputFiles->text());
     }
-    if(!m_copyFilesPattern->text().trimmed().isEmpty()) {
+    if(const auto pattern = m_copyFilesPattern->text().trimmed(); !pattern.isEmpty()) {
         other.push_back(tr("Copy matching files"));
+        details.push_back(tr("Copy matching files") + ": "_L1 + pattern);
     }
     if(m_verifyOutput->isChecked()) {
-        other.push_back(tr("Verify output"));
+        other.push_back(tr("Verify"));
+        details.push_back(m_verifyOutput->text());
+    }
+
+    for(const auto& row : m_actionRows) {
+        if(row.enabled->isChecked()) {
+            other.push_back(row.name);
+            QStringList choices;
+            for(const auto& combo : row.options | std::views::values) {
+                choices.push_back(combo->currentText());
+            }
+            details.push_back(choices.empty() ? row.name : row.name + ": "_L1 + choices.join(u", "_s));
+        }
     }
 
     m_otherSummary->setText(other.isEmpty() ? tr("None") : other.join(u", "_s));
+    m_otherSummary->setToolTip(details.join(u'\n'));
 }
 
 const AudioEncoderInfo* ConverterSetupDialog::selectedEncoder() const

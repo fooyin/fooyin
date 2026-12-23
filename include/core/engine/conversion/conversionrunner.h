@@ -47,6 +47,8 @@ struct ConversionTrackResult
     ConversionResultStatus status{ConversionResultStatus::Failed};
     QString error;
     QStringList warnings;
+    //! True for successful individual outputs that preserve the original audio, regardless of tag transfer.
+    bool audioPreserved{false};
 };
 
 struct ConversionProgress
@@ -93,5 +95,8 @@ FYCORE_EXPORT std::vector<ConversionTrackResult> run(const Request& request);
 FYCORE_EXPORT std::vector<ConversionTrackResult> run(const Request& request, bool writeCueSheet);
 //! Embedded CUE output applies only to joined FLAC files.
 FYCORE_EXPORT std::vector<ConversionTrackResult> run(const Request& request, bool writeCueSheet, bool embedCueSheet);
+//! Select ReplayGain transfer independently of other tags. Only unchanged audio is eligible.
+FYCORE_EXPORT std::vector<ConversionTrackResult> run(const Request& request, bool writeCueSheet, bool embedCueSheet,
+                                                     bool transferReplayGain);
 }; // namespace ConversionRunner
 } // namespace Fooyin

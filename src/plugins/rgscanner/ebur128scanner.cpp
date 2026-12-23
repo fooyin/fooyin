@@ -29,6 +29,8 @@
 #include <QString>
 #include <QtConcurrentMap>
 
+#include <ranges>
+
 Q_LOGGING_CATEGORY(EBUR128, "fy.ebur128")
 
 using namespace Qt::StringLiterals;
@@ -181,28 +183,20 @@ void Ebur128Scanner::calculateAsAlbum(const TrackList& tracks, bool truePeak, st
     });
 }
 
-void Ebur128Scanner::calculateByAlbumTags(const TrackList& tracks, const QString& groupScript, bool truePeak,
-                                          std::stop_token token)
+void Ebur128Scanner::calculateByAlbumTags(Albums albums, bool truePeak, std::stop_token token)
 {
     if(!startWork(token)) {
         Q_EMIT finished();
         return;
     }
 
-    qCDebug(EBUR128) << "Calculating RG using ebur128 for" << tracks.size() << "tracks";
-
-    for(const auto& track : tracks) {
-        const QString album = m_parser.evaluate(groupScript, track);
-        auto scannedTrack   = track;
-        scannedTrack.clearRGInfo();
-        m_albums[album].push_back(std::move(scannedTrack));
-    }
-
+    qCDebug(EBUR128) << "Calculating RG using ebur128 for" << albums.size() << "albums";
+    m_albums       = std::move(albums);
     m_currentAlbum = m_albums.begin();
     scanAlbum(truePeak, token);
 }
 
-void Ebur128Scanner::scanTrack(Track& track, bool truePeak, std::stop_token token, const QString& album)
+void Ebur128Scanner::scanTrack(Track& track, bool truePeak, std::stop_token token, const std::optional<QString>& album)
 {
     if(!mayRun(token) || track.isStream()) {
         return;
@@ -272,9 +266,9 @@ void Ebur128Scanner::scanTrack(Track& track, bool truePeak, std::stop_token toke
         track.setRGTrackPeak(static_cast<float>(trackPeak));
     }
 
-    if(!album.isEmpty()) {
+    if(album) {
         const std::scoped_lock lock{m_mutex};
-        m_albumStates[album].emplace_back(std::move(state));
+        m_albumStates[*album].emplace_back(std::move(state));
     }
 }
 
@@ -282,7 +276,7 @@ void Ebur128Scanner::scanAlbum(bool truePeak, std::stop_token token)
 {
     if(!mayRun(token) || m_currentAlbum == m_albums.cend()) {
         if(mayRun(token)) {
-            for(const auto& [_, tracks] : m_albums) {
+            for(const auto& tracks : m_albums | std::views::values) {
                 m_scannedTracks.insert(m_scannedTracks.end(), tracks.cbegin(), tracks.cend());
             }
             qCDebug(EBUR128) << "Finished calculating RG for" << m_scannedTracks.size() << "tracks";

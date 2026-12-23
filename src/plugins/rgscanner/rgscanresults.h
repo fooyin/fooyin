@@ -40,8 +40,10 @@ enum class RGScanType : uint8_t
 {
     Track = 0,
     SingleAlbum,
-    Album
+    Album,
 };
+
+Track prepareScanWriteTrack(const Track& scanned, const TrackList& originals, RGScanType type, OpusRGWriteMode mode);
 
 class RGScanResults : public QDialog
 {

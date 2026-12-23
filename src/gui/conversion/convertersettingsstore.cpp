@@ -148,6 +148,7 @@ QJsonObject conversionPresetToJson(const StoredConversionPreset& stored)
         {u"existingFileMode"_s, static_cast<int>(preset.destination.existingFileMode)},
         {u"outputStyle"_s, static_cast<int>(preset.destination.outputStyle)},
         {u"transferMetadata"_s, preset.processing.transferMetadata},
+        {u"transferReplayGain"_s, stored.transferReplayGain},
         {u"transferRating"_s, preset.processing.transferRating},
         {u"transferPlaycount"_s, preset.processing.transferPlaycount},
         {u"transferPictures"_s, preset.processing.transferPictures},
@@ -161,6 +162,7 @@ QJsonObject conversionPresetToJson(const StoredConversionPreset& stored)
         {u"previewLengthPercentage"_s, preset.preview.lengthPercentage},
         {u"copyFilesPattern"_s, preset.other.copyFilesPattern},
         {u"verifyOutput"_s, preset.other.verifyOutput},
+        {u"actions"_s, stored.actions},
         {u"showReport"_s, stored.showReport},
         {u"showOutputFiles"_s, stored.showOutputFiles},
         {u"writeCueSheet"_s, stored.writeCueSheet},
@@ -183,8 +185,9 @@ StoredConversionPreset conversionPresetFromJson(const QJsonObject& object)
     stored.preset.destination.filenamePattern = object.value(u"filenamePattern"_s).toString(u"%filename%"_s);
     stored.preset.destination.existingFileMode
         = static_cast<ExistingFileMode>(object.value(u"existingFileMode"_s).toInt());
-    stored.preset.destination.outputStyle      = static_cast<OutputStyle>(object.value(u"outputStyle"_s).toInt());
-    stored.preset.processing.transferMetadata  = object.value(u"transferMetadata"_s).toBool(true);
+    stored.preset.destination.outputStyle     = static_cast<OutputStyle>(object.value(u"outputStyle"_s).toInt());
+    stored.preset.processing.transferMetadata = object.value(u"transferMetadata"_s).toBool(true);
+    stored.transferReplayGain = object.value(u"transferReplayGain"_s).toBool(stored.preset.processing.transferMetadata);
     stored.preset.processing.transferRating    = object.value(u"transferRating"_s).toBool(true);
     stored.preset.processing.transferPlaycount = object.value(u"transferPlaycount"_s).toBool(false);
     stored.preset.processing.transferPictures  = object.value(u"transferPictures"_s).toBool(true);
@@ -201,6 +204,7 @@ StoredConversionPreset conversionPresetFromJson(const QJsonObject& object)
     stored.preset.preview.lengthPercentage = object.value(u"previewLengthPercentage"_s).toInt(20);
     stored.preset.other.copyFilesPattern   = object.value(u"copyFilesPattern"_s).toString();
     stored.preset.other.verifyOutput       = object.value(u"verifyOutput"_s).toBool(false);
+    stored.actions                         = object.value(u"actions"_s).toObject();
     stored.showReport                      = object.value(u"showReport"_s).toBool(true);
     stored.showOutputFiles                 = object.value(u"showOutputFiles"_s).toBool(false);
     stored.writeCueSheet                   = object.value(u"writeCueSheet"_s).toBool(true);

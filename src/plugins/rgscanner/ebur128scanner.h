@@ -21,12 +21,12 @@
 
 #include "rgscanner.h"
 
-#include <core/scripting/scriptparser.h>
-
 #include <QFile>
 #include <QFutureWatcher>
 
 #include <ebur128.h>
+
+#include <optional>
 
 namespace Fooyin::RGScanner {
 class Ebur128Scanner : public RGWorker
@@ -40,8 +40,7 @@ public:
 
     void calculatePerTrack(const TrackList& tracks, bool truePeak, std::stop_token token) override;
     void calculateAsAlbum(const TrackList& tracks, bool truePeak, std::stop_token token) override;
-    void calculateByAlbumTags(const TrackList& tracks, const QString& groupScript, bool truePeak,
-                              std::stop_token token) override;
+    void calculateByAlbumTags(Albums albums, bool truePeak, std::stop_token token) override;
 
 private:
     struct EburStateDeleter
@@ -55,15 +54,13 @@ private:
     };
     using EburStatePtr = std::unique_ptr<ebur128_state, EburStateDeleter>;
 
-    using Albums        = std::unordered_map<QString, TrackList>;
     using AlbumWatchers = std::unordered_map<QString, QFutureWatcher<void>*>;
     using AlbumStates   = std::unordered_map<QString, std::vector<EburStatePtr>>;
 
-    void scanTrack(Track& track, bool truePeak, std::stop_token token, const QString& album = {});
+    void scanTrack(Track& track, bool truePeak, std::stop_token token, const std::optional<QString>& album = {});
     void scanAlbum(bool truePeak, std::stop_token token);
 
     std::shared_ptr<AudioLoader> m_audioLoader;
-    ScriptParser m_parser;
 
     TrackList m_tracks;
     TrackList m_scannedTracks;

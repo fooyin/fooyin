@@ -24,7 +24,6 @@
 #include <core/coresettings.h>
 #include <core/engine/input/ffmpeg/ffmpeginput.h>
 #include <core/engine/input/ffmpeg/ffmpegutils.h>
-#include <core/scripting/scriptparser.h>
 #include <core/track.h>
 #include <utils/settings/settingsmanager.h>
 
@@ -268,11 +267,8 @@ public:
 
     TrackList m_tracks;
     TrackList m_scannedTracks;
-    ScriptParser m_parser;
     QFutureWatcher<void>* m_future{nullptr};
     int m_logLevel{av_log_get_level()};
-
-    using Albums = std::unordered_map<QString, TrackList>;
     Albums m_albums;
 };
 
@@ -422,26 +418,17 @@ void FFmpegScanner::calculateAsAlbum(const TrackList& tracks, bool truePeak, std
     setState(Idle);
 }
 
-void FFmpegScanner::calculateByAlbumTags(const TrackList& tracks, const QString& groupScript, bool truePeak,
-                                         std::stop_token token)
+void FFmpegScanner::calculateByAlbumTags(Albums albums, bool truePeak, std::stop_token token)
 {
     if(!startWork(token)) {
         Q_EMIT finished();
         return;
     }
 
-    qCDebug(FFMPEG) << "Calculating RG using ffmpeg for" << tracks.size() << "tracks";
-
+    qCDebug(FFMPEG) << "Calculating RG using ffmpeg for" << albums.size() << "albums";
     p->m_future = new QFutureWatcher<void>(this);
     p->m_scannedTracks.clear();
-    p->m_albums.clear();
-
-    for(const auto& track : tracks) {
-        const QString album = p->m_parser.evaluate(groupScript, track);
-        auto scannedTrack   = track;
-        scannedTrack.clearRGInfo();
-        p->m_albums[album].push_back(std::move(scannedTrack));
-    }
+    p->m_albums = std::move(albums);
 
     auto future = QtConcurrent::map(p->m_albums, [this, truePeak, token](auto& album) {
         FFmpegContext context{truePeak};
@@ -452,7 +439,7 @@ void FFmpegScanner::calculateByAlbumTags(const TrackList& tracks, const QString&
 
     future.then(this, [this, token] {
         if(mayRun(token)) {
-            for(const auto& [_, album] : p->m_albums) {
+            for(const auto& album : p->m_albums | std::views::values) {
                 p->m_scannedTracks.insert(p->m_scannedTracks.end(), album.cbegin(), album.cend());
             }
             qCDebug(FFMPEG) << "Finished calculating RG for" << p->m_scannedTracks.size() << "tracks";

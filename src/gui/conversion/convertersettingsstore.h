@@ -22,6 +22,7 @@
 #include <core/engine/conversion/conversiondefs.h>
 
 #include <QByteArray>
+#include <QJsonObject>
 #include <QString>
 
 #include <array>
@@ -48,6 +49,8 @@ struct StoredConversionPreset
     bool showOutputFiles{false};
     bool writeCueSheet{true};
     bool embedCueSheet{false};
+    bool transferReplayGain{true};
+    QJsonObject actions;
 };
 
 namespace ConverterSettings {
