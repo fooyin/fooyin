@@ -601,7 +601,7 @@ void ExpandedTreeViewPrivate::relayoutBranches(const QModelIndex& anchor)
 std::optional<BranchAnimationData> ExpandedTreeViewPrivate::prepareBranchAnimation(const QModelIndex& index)
 {
     if(!m_animated || m_viewMode != ViewMode::Tree || !m_self->isVisible() || !m_self->updatesEnabled()
-       || m_self->state() != QAbstractItemView::NoState
+       || m_self->state() != ExpandedTreeView::NoState
        || m_self->style()->styleHint(QStyle::SH_Widget_Animation_Duration, nullptr, m_self) <= 0) {
         return {};
     }
@@ -673,7 +673,7 @@ void ExpandedTreeViewPrivate::startBranchAnimation(BranchAnimationData data, boo
 {
     layoutItems();
     if(!m_animated || m_viewMode != ViewMode::Tree || !data.index.isValid()
-       || m_self->state() != QAbstractItemView::NoState || m_self->isExpanded(data.index) != expanding
+       || m_self->state() != ExpandedTreeView::NoState || m_self->isExpanded(data.index) != expanding
        || m_self->viewport()->height() != data.viewportSize.height()
        || m_view->visualRect(data.index, RectRule::FullRow, false).bottom() + 1 != data.rect.top()) {
         return;
@@ -699,7 +699,7 @@ void ExpandedTreeViewPrivate::startBranchAnimation(BranchAnimationData data, boo
     m_branchAnimation.setEasingCurve(QEasingCurve::InOutQuad);
     m_branchAnimation.setStartValue(expanding ? 0 : height);
     m_branchAnimation.setEndValue(expanding ? height : 0);
-    m_self->setState(QAbstractItemView::AnimatingState);
+    m_self->setState(ExpandedTreeView::AnimatingState);
     m_branchAnimation.start();
 }
 
@@ -728,8 +728,8 @@ void ExpandedTreeViewPrivate::stopBranchAnimation()
     const QRect rect = m_branchAnimationData->rect;
     m_branchAnimation.stop();
     m_branchAnimationData.reset();
-    if(m_self->state() == QAbstractItemView::AnimatingState) {
-        m_self->setState(QAbstractItemView::NoState);
+    if(m_self->state() == ExpandedTreeView::AnimatingState) {
+        m_self->setState(ExpandedTreeView::NoState);
     }
     m_self->viewport()->update(rect);
 }
