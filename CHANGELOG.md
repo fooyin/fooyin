@@ -17,6 +17,8 @@
   - Suppress sensitive and binary values in database query failure logs
   - Update Radio Browser fallback API servers
   - Reduce track metadata memory use and speed up library database writes and metadata updates
+  - Support `%list_index%` in audio conversion and file operation patterns
+  - Add an option to disable automatic rating management and preserve raw rating tag values ([#1637](https://github.com/fooyin/fooyin/issues/1637))
 - **Interface**
   - Support artwork source overrides for widgets and backgrounds ([#1991](https://github.com/fooyin/fooyin/issues/1991))
   - Add background image support to Playlist Manager and Organiser ([#1996](https://github.com/fooyin/fooyin/issues/1996))
@@ -24,8 +26,15 @@
   - Add a shortcut to global background settings from widget configs
   - Add persistent search history with a configurable limit
   - Support multi-row playlist tabs ([#1262](https://github.com/fooyin/fooyin/issues/1262))
+  - Support searching for and displaying lyrics for read-only remote library tracks
+  - Support drag-and-drop and file associations for `.fyplugin` and `.fyl` files
+- **Audio Conversion**
+  - Add a separate ReplayGain metadata transfer option
+  - Add configurable post-conversion actions, including conditional ReplayGain scanning ([#2020](https://github.com/fooyin/fooyin/issues/2020))
+  - Discard ReplayGain metadata when conversion alters the audio ([#2020](https://github.com/fooyin/fooyin/issues/2020))
 - **Playback & Playlists**
   - Add playback actions to Playlist Organiser and improve context menu behaviour ([#2002](https://github.com/fooyin/fooyin/issues/2002))
+  - Improve scrobbler statistics synchronisation, rate limit handling and API error reporting; limit Libre.fm synchronisation to Loved status
 
 ### Fixes
 
@@ -43,6 +52,7 @@
   - Respect the active theme when updating search field colours ([#2019](https://github.com/fooyin/fooyin/issues/2019))
   - Only follow playback in playlists when the track changes ([#2013](https://github.com/fooyin/fooyin/issues/2013))
   - Distinguish shortcut categories by their full path
+  - Use configured search parameters when manually searching for lyrics ([#2030](https://github.com/fooyin/fooyin/issues/2030))
 - **Playback**
   - Honour the prebuffer target before starting playback
   - Fix pipeline thread command wake synchronisation
@@ -57,6 +67,7 @@
 ### Dev/API
 
 - **Library Sources:** Add plugin interfaces for library sources, remote track providers and library setup UI
+- **Audio Conversion:** Add the `ConversionActionPlugin` interface for configurable post-conversion actions
 
 
 ## [0.16.2](https://github.com/fooyin/fooyin/releases/tag/v0.16.2) (2026-12-14)
