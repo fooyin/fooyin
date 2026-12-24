@@ -1,0 +1,21 @@
+create_fooyin_plugin_internal(
+    jellyfin
+    DEPENDS #
+        Fooyin::Gui
+        Fooyin::GuiPrivate
+    SOURCES
+        jellyfinclient.cpp
+        jellyfinclient.h
+        jellyfinconnectiondialog.cpp
+        jellyfinconnectiondialog.h
+        jellyfinplugin.cpp
+        jellyfinplugin.h
+        jellyfinquickconnectdialog.cpp
+        jellyfinquickconnectdialog.h
+        jellyfinscan.cpp
+        jellyfinscan.h
+        jellyfinsetupdialog.cpp
+        jellyfinsetupdialog.h
+        jellyfinsource.cpp
+        jellyfinsource.h
+)

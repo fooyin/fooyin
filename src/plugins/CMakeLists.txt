@@ -10,6 +10,7 @@ set(FOOYIN_KNOWN_PLUGINS
     gme
     globalhotkeys
     jack
+    jellyfin
     libarchive
     lyrics
     mediacontrol
@@ -52,6 +53,7 @@ set(FOOYIN_DEFAULT_PLUGINS
     flac
     gme
     globalhotkeys
+    jellyfin
     libarchive
     lyrics
     mpg123
@@ -142,6 +144,7 @@ fooyin_add_selected_plugin(fileops)
 fooyin_add_selected_plugin(flac)
 fooyin_add_selected_plugin(gme)
 fooyin_add_selected_plugin(globalhotkeys)
+fooyin_add_selected_plugin(jellyfin)
 fooyin_add_selected_plugin(libarchive)
 fooyin_add_selected_plugin(lyrics)
 fooyin_add_selected_plugin(mpg123)

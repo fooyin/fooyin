@@ -64,7 +64,6 @@ SubsonicClient::SubsonicClient(QJsonObject config, AccountStore::Values credenti
     , m_reporting{false}
     , m_paused{false}
     , m_sourceCount{0}
-    , m_stopping{false}
 { }
 
 SubsonicClient::~SubsonicClient()
@@ -89,32 +88,20 @@ void SubsonicClient::detachSource()
 
 void SubsonicClient::shutdown()
 {
-    m_stopping.store(true);
+    m_stop.request_stop();
     m_reports.clear();
 
     finishSelection({.object = {}, .error = tr("The library source is unavailable.")});
-
-    while(!m_requests.empty()) {
-        auto [reply, promise] = *m_requests.begin();
-        m_requests.erase(m_requests.begin());
-
-        QObject::disconnect(reply, nullptr, this, nullptr);
-        reply->abort();
-        reply->deleteLater();
-
-        promise->addResult(Response{.object = {}, .error = tr("The library source is unavailable.")});
-        promise->finish();
-    }
 }
 
 bool SubsonicClient::matches(const QJsonObject& configuration, const AccountStore::Values& credentials) const
 {
-    return !m_stopping.load() && m_config == configuration && m_credentials == credentials;
+    return !m_stop.stop_requested() && m_config == configuration && m_credentials == credentials;
 }
 
 QFuture<Response> SubsonicClient::request(const QString& method, QUrlQuery query, std::stop_token token)
 {
-    if(token.stop_requested() || m_stopping.load()) {
+    if(token.stop_requested() || m_stop.stop_requested()) {
         return Utils::makeReadyFuture(Response{.object = {}, .error = tr("The library source is unavailable.")});
     }
 
@@ -128,7 +115,7 @@ QFuture<Response> SubsonicClient::request(const QString& method, QUrlQuery query
         return result
             .then(this,
                   [this, server, method, query, token](const Response& response) {
-                      if(!response.transportFailure || token.stop_requested() || m_stopping.load()) {
+                      if(!response.transportFailure || token.stop_requested() || m_stop.stop_requested()) {
                           return Utils::makeReadyFuture(response);
                       }
 
@@ -209,37 +196,38 @@ QFuture<MusicFolderResult> SubsonicClient::musicFolders(bool navidrome)
 
 QFuture<LibraryPlaylistResult> SubsonicClient::playlists(std::stop_token token)
 {
-    return request(u"getPlaylists"_s, {}, token).then([](const Response& response) -> LibraryPlaylistResult {
-        if(!response.error.isEmpty()) {
-            return std::unexpected{response.error};
-        }
-
-        const auto container = response.object.value("playlists"_L1);
-        const auto items     = container.toObject().value("playlist"_L1);
-        if(!container.isObject() || (!items.isArray() && !items.isObject() && !container.toObject().isEmpty())) {
-            return std::unexpected{tr("Invalid playlist response.")};
-        }
-
-        std::vector<LibraryPlaylist> playlists;
-        std::set<QString> ids;
-
-        const auto itemArray = items.isObject() ? QJsonArray{items} : items.toArray();
-        for(const auto& item : itemArray) {
-            const auto object = item.toObject();
-
-            const auto id   = jsonId(object.value("id"_L1));
-            const auto name = object.value("name"_L1).toString();
-            if(id.isEmpty() || name.trimmed().isEmpty() || !ids.insert(id).second) {
-                return std::unexpected{tr("Invalid playlist information.")};
+    return request(u"getPlaylists"_s, {}, token)
+        .then(QtFuture::Launch::Async, [](const Response& response) -> LibraryPlaylistResult {
+            if(!response.error.isEmpty()) {
+                return std::unexpected{response.error};
             }
 
-            playlists.push_back({.id         = id,
-                                 .name       = name,
-                                 .changed    = object.value("changed"_L1).toString(),
-                                 .trackCount = object.value("songCount"_L1).toInt(-1)});
-        }
-        return playlists;
-    });
+            const auto container = response.object.value("playlists"_L1);
+            const auto items     = container.toObject().value("playlist"_L1);
+            if(!container.isObject() || (!items.isArray() && !items.isObject() && !container.toObject().isEmpty())) {
+                return std::unexpected{tr("Invalid playlist response.")};
+            }
+
+            std::vector<LibraryPlaylist> playlists;
+            std::set<QString> ids;
+
+            const auto itemArray = items.isObject() ? QJsonArray{items} : items.toArray();
+            for(const auto& item : itemArray) {
+                const auto object = item.toObject();
+
+                const auto id   = jsonId(object.value("id"_L1));
+                const auto name = object.value("name"_L1).toString();
+                if(id.isEmpty() || name.trimmed().isEmpty() || !ids.insert(id).second) {
+                    return std::unexpected{tr("Invalid playlist information.")};
+                }
+
+                playlists.push_back({.id         = id,
+                                     .name       = name,
+                                     .changed    = object.value("changed"_L1).toString(),
+                                     .trackCount = object.value("songCount"_L1).toInt(-1)});
+            }
+            return playlists;
+        });
 }
 
 QFuture<RemoteMedia> SubsonicClient::resolve(const QString& method, QUrlQuery query, std::stop_token token)
@@ -301,7 +289,7 @@ SubsonicClient::PlaybackReportSupport SubsonicClient::playbackReportSupport() co
 
 void SubsonicClient::reportPlayback(const QString& id, const LibrarySourcePlaybackEvent& event, std::stop_token token)
 {
-    if(token.stop_requested() || m_stopping.load()) {
+    if(token.stop_requested() || m_stop.stop_requested()) {
         return;
     }
 
@@ -398,7 +386,7 @@ void SubsonicClient::discoverExtensions()
 
 void SubsonicClient::sendNextReport()
 {
-    if(m_reporting || m_discovering || m_stopping.load() || m_reports.empty()) {
+    if(m_reporting || m_discovering || m_stop.stop_requested() || m_reports.empty()) {
         return;
     }
 
@@ -472,7 +460,7 @@ QFuture<Response> SubsonicClient::selectServer(bool recheck)
 
     auto future = promise->future();
     QMetaObject::invokeMethod(this, [this, promise, recheck]() {
-        if(m_stopping.load()) {
+        if(m_stop.stop_requested()) {
             promise->addResult(Response{.object = {}, .error = tr("The library source is unavailable.")});
             promise->finish();
             return;
@@ -542,62 +530,53 @@ void SubsonicClient::finishSelection(const Response& response)
 
 QFuture<Response> SubsonicClient::send(const QUrl& requestUrl, std::stop_token token)
 {
-    const auto promise = std::make_shared<QPromise<Response>>();
-    promise->start();
+    if(token.stop_requested() || m_stop.stop_requested() || !requestUrl.isValid()) {
+        return Utils::makeReadyFuture(
+            Response{.object = {}, .error = tr("The library source is unavailable or its configuration is invalid.")});
+    }
 
-    auto future = promise->future();
-    QMetaObject::invokeMethod(this, [this, promise, requestUrl, token]() {
-        if(token.stop_requested() || m_stopping.load() || !requestUrl.isValid()) {
-            promise->addResult(Response{
-                .object = {}, .error = tr("The library source is unavailable or its configuration is invalid.")});
-            promise->finish();
-            return;
-        }
+    auto request = makeNetworkRequest(requestUrl, NetworkRequestOption::Private);
+    request.setTransferTimeout(15000);
 
-        auto request = makeNetworkRequest(requestUrl, NetworkRequestOption::Private);
-        request.setTransferTimeout(15000);
-
-        auto* reply = m_network->get(request);
-        m_requests.emplace(reply, promise);
-
-        const auto cancellation = std::make_shared<std::stop_callback<std::function<void()>>>(
-            token, [reply] { QMetaObject::invokeMethod(reply, &QNetworkReply::abort, Qt::QueuedConnection); });
-
-        QObject::connect(reply, &QNetworkReply::finished, this, [this, reply, promise, cancellation]() {
-            m_requests.erase(reply);
-
-            auto result = parseResponse(*reply);
+    return Network::getJson(m_network, request, token, m_stop.get_token())
+        .then(this, [this, token](const Network::Response& reply) {
+            if(token.stop_requested() || m_stop.stop_requested()) {
+                return Response{.object = {}, .error = tr("The library source is unavailable.")};
+            }
+            auto result = parseResponse(reply);
             if(result.error.isEmpty()) {
                 if(m_server.load() != Server::Unknown) {
                     identifyServer(result.object);
                 }
                 Q_EMIT authenticated();
             }
-
-            reply->deleteLater();
-            promise->addResult(std::move(result));
-            promise->finish();
+            return result;
         });
-    });
-    return future;
 }
 
-Response SubsonicClient::parseResponse(QNetworkReply& reply)
+Response SubsonicClient::parseResponse(const Network::Response& reply)
 {
     Response result;
-    result.httpStatus        = reply.attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
-    result.retryAfterSeconds = reply.rawHeader("Retry-After").toInt();
-
-    if(reply.error() != QNetworkReply::NoError || result.httpStatus >= 400) {
-        result.transportFailure = result.httpStatus == 0 && reply.error() != QNetworkReply::OperationCanceledError;
+    result.httpStatus = reply.status;
+    for(const auto& [key, value] : reply.headers) {
+        if(key.compare("Retry-After", Qt::CaseInsensitive) == 0) {
+            result.retryAfterSeconds = value.toInt();
+            break;
+        }
+    }
+    if(reply.tooLarge) {
+        result.error = tr("Subsonic response is too large.");
+        return result;
+    }
+    if(reply.error != QNetworkReply::NoError || result.httpStatus >= 400) {
+        result.transportFailure = result.httpStatus == 0 && reply.error != QNetworkReply::OperationCanceledError;
         result.error = result.httpStatus >= 400
                          ? tr("The server request failed (HTTP %1).").arg(result.httpStatus)
-                         : tr("The server request failed (network error %1).").arg(static_cast<int>(reply.error()));
+                         : tr("The server request failed (network error %1).").arg(static_cast<int>(reply.error));
         return result;
     }
 
-    const auto document = QJsonDocument::fromJson(reply.readAll());
-    result.object       = document.object().value("subsonic-response"_L1).toObject();
+    result.object = reply.json.object().value("subsonic-response"_L1).toObject();
     if(result.object.isEmpty()) {
         result.error = tr("The server returned an invalid Subsonic response.");
     }

@@ -22,19 +22,19 @@
 #include <core/accountstore.h>
 #include <core/library/librarysource.h>
 #include <core/network/networkaccessmanager.h>
+#include <core/network/networkrequest.h>
 #include <gui/settings/library/libraryfolders.h>
 
 #include <QBasicTimer>
 #include <QElapsedTimer>
 #include <QJsonObject>
-#include <QNetworkReply>
 #include <QPromise>
 #include <QUrlQuery>
 
 #include <atomic>
 #include <deque>
 #include <expected>
-#include <map>
+#include <stop_token>
 #include <vector>
 
 namespace Fooyin::Subsonic {
@@ -117,13 +117,12 @@ private:
     void probe(Server server);
     void finishSelection(const Response& response);
     QFuture<Response> send(const QUrl& requestUrl, std::stop_token token);
-    static Response parseResponse(QNetworkReply& reply);
+    static Response parseResponse(const Network::Response& reply);
     [[nodiscard]] QUrl url(Server server, const QString& method, QUrlQuery query) const;
 
     QJsonObject m_config;
     AccountStore::Values m_credentials;
     std::shared_ptr<QNetworkAccessManager> m_network;
-    std::map<QNetworkReply*, std::shared_ptr<QPromise<Response>>> m_requests;
     QUrl m_primary;
     QUrl m_alternative;
     std::atomic<Server> m_server;
@@ -142,6 +141,6 @@ private:
     bool m_reporting;
     bool m_paused;
     int m_sourceCount;
-    std::atomic_bool m_stopping;
+    std::stop_source m_stop;
 };
 } // namespace Fooyin::Subsonic

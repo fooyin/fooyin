@@ -41,6 +41,7 @@ set(SOURCES
     ${CMAKE_SOURCE_DIR}/include/core/library/playbackstatistics.h
     ${CMAKE_SOURCE_DIR}/include/core/library/tracksort.h
     ${CMAKE_SOURCE_DIR}/include/core/network/networkaccessmanager.h
+    ${CMAKE_SOURCE_DIR}/include/core/network/networkrequest.h
     ${CMAKE_SOURCE_DIR}/include/core/network/networkutils.h
     ${CMAKE_SOURCE_DIR}/include/core/network/remoteioservice.h
     ${CMAKE_SOURCE_DIR}/include/core/network/remotesourceprovider.h
@@ -305,6 +306,9 @@ set(SOURCES
     network/hlsstreamdevice.cpp
     network/hlsstreamdevice.h
     network/networkaccessmanager.cpp
+    network/networkreply.cpp
+    network/networkreply.h
+    network/networkrequest.cpp
     network/networkstreamdevice.cpp
     network/networkstreamdevice.h
     network/networkutils.cpp

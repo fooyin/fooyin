@@ -21,6 +21,7 @@
 
 #include "hlsstreamdevice.h"
 #include "internalcoresettings.h"
+#include "networkreply.h"
 #include "networkstreamdevice.h"
 #include "streamdeviceutils.h"
 
@@ -257,18 +258,9 @@ void RemoteDownloadHandle::cancel()
 {
     m_cancelled.store(true, std::memory_order_release);
 
-    QPointer<QNetworkReply> reply;
-    {
-        const std::scoped_lock lock{m_mutex};
-        reply = m_reply;
-    }
-
-    if(reply) {
-        QMetaObject::invokeMethod(reply, [reply] {
-            if(reply) {
-                reply->abort();
-            }
-        });
+    const std::scoped_lock lock{m_mutex};
+    if(m_reply) {
+        QMetaObject::invokeMethod(m_reply, &QNetworkReply::abort, Qt::QueuedConnection);
     }
 }
 
@@ -281,6 +273,9 @@ void RemoteDownloadHandle::setReply(QNetworkReply* reply)
 {
     const std::scoped_lock lock{m_mutex};
     m_reply = reply;
+    if(isCancelled()) {
+        QMetaObject::invokeMethod(reply, &QNetworkReply::abort, Qt::QueuedConnection);
+    }
 }
 
 void RemoteDownloadHandle::clearReply()
@@ -406,47 +401,35 @@ std::shared_ptr<RemoteDownloadHandle> RemoteIoService::downloadRequest(const QNe
         auto* reply = network->get(request);
         handle->setReply(reply);
 
-        const auto revoke
-            = std::make_shared<std::stop_callback<std::function<void()>>>(cancellation, [network, handle] {
-                  QMetaObject::invokeMethod(network.get(), [handle] { handle->cancel(); }, Qt::QueuedConnection);
-              });
-
         auto* timer = new QTimer(reply);
         timer->setSingleShot(true);
-        const auto timedOut = std::make_shared<std::atomic_bool>(false);
-
-        QObject::connect(timer, &QTimer::timeout, reply, [reply, timedOut] {
-            timedOut->store(true, std::memory_order_release);
-            reply->abort();
-        });
-
-        QObject::connect(reply, &QNetworkReply::finished, reply,
-                         [reply, handle, timedOut, revoke, deliver = std::move(deliver)] mutable {
-                             handle->clearReply();
-
-                             std::optional<QByteArray> data;
-                             QString error;
-
-                             if(handle->isCancelled()) {
-                                 error = u"Cancelled"_s;
-                             }
-                             else if(timedOut->load(std::memory_order_acquire)) {
-                                 error = u"Timed out"_s;
-                             }
-                             else if(reply->error() == QNetworkReply::NoError) {
-                                 data = reply->readAll();
-                             }
-                             else {
-                                 error = u"Network error %1 (HTTP %2)"_s.arg(static_cast<int>(reply->error()))
-                                             .arg(reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt());
-                             }
-
-                             reply->deleteLater();
-
-                             deliver(std::move(data), std::move(error));
-                         });
+        QObject::connect(timer, &QTimer::timeout, reply, &QNetworkReply::abort);
 
         timer->start(timeoutMs);
+
+        static constexpr qsizetype MaxDownloadBytes = 64 * 1024UL * 1024;
+        readNetworkReply(
+            reply, MaxDownloadBytes, cancellation, {},
+            [handle, timer, deliver = std::move(deliver)](Network::Response response) mutable {
+                handle->clearReply();
+                if(handle->isCancelled()) {
+                    deliver({}, u"Cancelled"_s);
+                }
+                else if(!timer->isActive()) {
+                    deliver({}, u"Timed out"_s);
+                }
+                else if(response.tooLarge) {
+                    deliver({}, u"Download is too large"_s);
+                }
+                else if(response.error == QNetworkReply::NoError) {
+                    deliver(std::move(response.data), {});
+                }
+                else {
+                    deliver({},
+                            u"Network error %1 (HTTP %2)"_s.arg(static_cast<int>(response.error)).arg(response.status));
+                }
+                timer->stop();
+            });
     };
 
     QMetaObject::invokeMethod(m_networkManager.get(), std::move(startRequest));

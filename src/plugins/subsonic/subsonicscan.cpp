@@ -266,7 +266,7 @@ QFuture<LibrarySourcePage> readRequestedTracks(const std::shared_ptr<TrackReadSt
     query.addQueryItem(u"id"_s, id);
 
     return request(state->context, u"getSong"_s, query, token)
-        .then(QtFuture::Launch::Sync,
+        .then(QtFuture::Launch::Async,
               [state, id, token](const Response& response) -> QFuture<LibrarySourcePage> {
                   if(!response.error.isEmpty()) {
                       state->page.error = response.error;
@@ -295,7 +295,7 @@ QFuture<LibrarySourcePage> readRequestedTracks(const std::shared_ptr<TrackReadSt
                   albumQuery.addQueryItem(u"id"_s, albumId);
 
                   return request(state->context, u"getAlbum"_s, albumQuery, token)
-                      .then(QtFuture::Launch::Sync,
+                      .then(QtFuture::Launch::Async,
                             [state, albumId, token](const Response& result) {
                                 if(!result.error.isEmpty()) {
                                     state->page.error = result.error;
@@ -447,7 +447,7 @@ QFuture<LibrarySourcePage> SubsonicScan::nextPage(std::stop_token token)
     }
 
     return request(m_state->context, u"ping"_s, {}, token)
-        .then(QtFuture::Launch::Sync,
+        .then(QtFuture::Launch::Async,
               [state = m_state, token](const Response& response) -> QFuture<LibrarySourcePage> {
                   if(!response.error.isEmpty()) {
                       return Utils::makeReadyFuture(LibrarySourcePage{.entries = {}, .error = response.error});
@@ -481,7 +481,7 @@ QFuture<LibrarySourcePage> SubsonicScan::readAlbumPage(const std::shared_ptr<Sta
     query.addQueryItem(u"offset"_s, QString::number(state->albumOffset));
 
     return request(state->context, u"getAlbumList2"_s, query, token)
-        .then(QtFuture::Launch::Sync, [state](const Response& response) {
+        .then(QtFuture::Launch::Async, [state](const Response& response) {
             if(!response.error.isEmpty()) {
                 return LibrarySourcePage{.error = response.error};
             }
@@ -526,7 +526,7 @@ QFuture<LibrarySourcePage> SubsonicScan::readSongPage(const std::shared_ptr<Stat
     query.addQueryItem(u"songOffset"_s, QString::number(state->offset));
 
     return request(state->context, u"search3"_s, query, token)
-        .then(QtFuture::Launch::Sync, [state](const Response& response) {
+        .then(QtFuture::Launch::Async, [state](const Response& response) {
             LibrarySourcePage page;
             page.error = response.error;
             if(!page.error.isEmpty()) {
@@ -577,7 +577,7 @@ QFuture<LibrarySourcePage> SubsonicScan::readDirectoryPage(const std::shared_ptr
     }
 
     return request(state->context, index ? u"getIndexes"_s : u"getMusicDirectory"_s, query, token)
-        .then(QtFuture::Launch::Sync, [state, id](const Response& response) {
+        .then(QtFuture::Launch::Async, [state, id](const Response& response) {
             if(!response.error.isEmpty()) {
                 return LibrarySourcePage{.error = response.error};
             }
