@@ -120,11 +120,18 @@ QFuture<LibraryPlaylistResult> SubsonicConnectionDialog::fetchPlaylists()
 
 void SubsonicConnectionDialog::updateAuthentication()
 {
-    const bool password = authenticationBox()->currentIndex() == 0;
-    setFieldVisible(usernameEdit(), password);
-    setFieldVisible(passwordEdit(), password);
-    setFieldVisible(m_legacy, password && !m_navidrome);
-    setFieldVisible(m_apiKey, !password);
+    if(authenticationBox()->currentIndex() == 0) {
+        setFieldVisible(m_apiKey, false);
+        setFieldVisible(usernameEdit(), true);
+        setFieldVisible(passwordEdit(), true);
+        setFieldVisible(m_legacy, !m_navidrome);
+    }
+    else {
+        setFieldVisible(usernameEdit(), false);
+        setFieldVisible(passwordEdit(), false);
+        setFieldVisible(m_legacy, false);
+        setFieldVisible(m_apiKey, true);
+    }
     connectionChanged();
 }
 

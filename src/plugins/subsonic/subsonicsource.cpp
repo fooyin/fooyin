@@ -309,7 +309,7 @@ QFuture<LibraryPlaylistResult> SubsonicSource::playlists(std::stop_token token)
 QFuture<LibraryPlaylistEntries> SubsonicSource::playlistEntries(const QString& id, std::stop_token token)
 {
     return request(u"getPlaylist"_s, {{u"id"_s, id}}, token)
-        .then([id](const Response& response) -> LibraryPlaylistEntries {
+        .then(QtFuture::Launch::Async, [id](const Response& response) -> LibraryPlaylistEntries {
             if(!response.error.isEmpty()) {
                 return std::unexpected{response.error};
             }
