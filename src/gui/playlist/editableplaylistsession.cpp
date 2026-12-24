@@ -1420,11 +1420,21 @@ void EditablePlaylistSession::syncTrackChangeState(EditablePlaylistSessionHost& 
 
     const QModelIndexList selectedIndexes = filterSelectedIndexes(host.playlistView());
     if(!selectedIndexes.empty()) {
-        const TrackList selectedTracks = getAllTracks(host.playlistModel(), selectedIndexes);
+        TrackList selectedTracks;
+        selectedTracks.reserve(selectedIndexes.size());
         std::vector<int> playlistIndexes;
         playlistIndexes.reserve(selectedIndexes.size());
         for(const QModelIndex& index : selectedIndexes) {
-            playlistIndexes.emplace_back(index.data(PlaylistItem::Role::Index).toInt());
+            if(index.data(PlaylistItem::Role::Type).toInt() != PlaylistItem::Track) {
+                // Group selections already include their track rows
+                continue;
+            }
+
+            if(const auto track = index.data(PlaylistItem::Role::PersistentItemData).value<PlaylistTrack>();
+               track.isValid()) {
+                selectedTracks.push_back(track.track);
+                playlistIndexes.emplace_back(index.data(PlaylistItem::Role::Index).toInt());
+            }
         }
 
         host.selectionController()->changeSelectedTracks(

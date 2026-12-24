@@ -44,7 +44,6 @@
 #include <QScrollBar>
 
 #include <ranges>
-#include <stack>
 
 namespace {
 QModelIndexList selectedRowsFromRanges(const QAbstractItemView* view)
@@ -525,36 +524,6 @@ TrackSelection PlaylistWidgetSession::makeTrackSelection(const TrackList& tracks
     }
 
     return selection;
-}
-
-TrackList PlaylistWidgetSession::getAllTracks(QAbstractItemModel* model, const QModelIndexList& indexes)
-{
-    TrackList tracks;
-
-    std::stack<QModelIndex> indexStack;
-    for(const QModelIndex& index : indexes | std::views::reverse) {
-        indexStack.push(index);
-    }
-
-    while(!indexStack.empty()) {
-        const QModelIndex currentIndex = indexStack.top();
-        indexStack.pop();
-
-        const int rowCount = model->rowCount(currentIndex);
-        if(rowCount == 0 && currentIndex.data(PlaylistItem::Role::Type).toInt() == PlaylistItem::Track) {
-            auto track = currentIndex.data(PlaylistItem::PersistentItemData).value<PlaylistTrack>();
-            if(track.isValid()) {
-                tracks.push_back(track.track);
-            }
-        }
-        else {
-            for(int row{rowCount - 1}; row >= 0; --row) {
-                const QModelIndex childIndex = model->index(row, 0, currentIndex);
-                indexStack.push(childIndex);
-            }
-        }
-    }
-    return tracks;
 }
 
 PlaylistViewState PlaylistWidgetSession::playlistViewState(const PlaylistWidgetSessionHost& host, Playlist* playlist)

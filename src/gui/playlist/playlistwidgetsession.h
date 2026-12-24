@@ -159,7 +159,6 @@ protected:
     static QModelIndexList filterSelectedIndexes(const QAbstractItemView* view);
     static TrackSelection makeTrackSelection(const TrackList& tracks, const std::vector<int>& playlistIndexes,
                                              const Playlist* playlist);
-    static TrackList getAllTracks(QAbstractItemModel* model, const QModelIndexList& indexes);
     static PlaylistViewState playlistViewState(const PlaylistWidgetSessionHost& host, Playlist* playlist);
     static void savePlaylistViewState(const PlaylistWidgetSessionHost& host, Playlist* playlist,
                                       bool requireVisible = true);
