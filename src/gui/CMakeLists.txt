@@ -588,10 +588,13 @@ set(SOURCES
     settings/guitrackdisplaypage.h
     settings/layouttreemodel.cpp
     settings/layouttreemodel.h
+    settings/library/libraryconnectiondialog.cpp
+    settings/library/libraryconnectiondialog.h
     settings/library/libraryfiltermodel.cpp
     settings/library/libraryfiltermodel.h
     settings/library/libraryfilterpage.cpp
     settings/library/libraryfilterpage.h
+    settings/library/libraryfolders.h
     settings/library/librarygeneralpage.cpp
     settings/library/librarygeneralpage.h
     settings/library/librarymetadatapage.cpp
@@ -600,6 +603,8 @@ set(SOURCES
     settings/library/librarymodel.h
     settings/library/libraryratingspage.cpp
     settings/library/libraryratingspage.h
+    settings/library/librarysetupdialog.cpp
+    settings/library/librarysetupdialog.h
     settings/library/librarysortingpage.cpp
     settings/library/librarysortingpage.h
     settings/library/sortingmodel.cpp

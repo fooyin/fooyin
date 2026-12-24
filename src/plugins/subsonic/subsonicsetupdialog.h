@@ -21,19 +21,10 @@
 
 #include "subsonicclient.h"
 
-#include <gui/plugins/librarysourceguiplugin.h>
-
-#include <QDialog>
-
-class QCheckBox;
-class QComboBox;
-class QLabel;
-class QLineEdit;
-class QListWidget;
-class QPushButton;
+#include <gui/settings/library/librarysetupdialog.h>
 
 namespace Fooyin::Subsonic {
-class SubsonicSetupDialog : public QDialog
+class SubsonicSetupDialog : public LibrarySetupDialog
 {
     Q_OBJECT
 
@@ -42,38 +33,12 @@ public:
                         QWidget* parent);
     ~SubsonicSetupDialog() override;
 
-    [[nodiscard]] LibrarySourceSetupResult setupResult() const;
-
 private:
-    void setupLayout();
-    void setupSyncOptions();
-    void selectConnection(int index);
-    void editConnection(bool create);
-    void updateConnection();
-    void loadFolders();
-    void showFolders(const MusicFolders& folders);
-    void validate();
+    LibraryConnectionDialog* createConnectionDialog(const LibraryConnectionChoice& choice,
+                                                    const QString& libraryId) override;
+    QFuture<MusicFolderResult> fetchFolders(const LibraryConnectionChoice& choice) override;
 
     std::shared_ptr<QNetworkAccessManager> m_network;
     std::shared_ptr<SubsonicClient> m_client;
-    LibrarySourceSetupContext m_context;
-    const bool m_navidrome;
-    const bool m_adding;
-    int m_index;
-    QComboBox* m_connection;
-    QLabel* m_connectionName;
-    QPushButton* m_edit;
-    QLineEdit* m_libraryName;
-    QListWidget* m_folders;
-    QCheckBox* m_selectAll;
-    QPushButton* m_refresh;
-    QLabel* m_status;
-    QString m_error;
-    QCheckBox* m_syncLoved;
-    QCheckBox* m_syncRatings;
-    QCheckBox* m_importPlaybackStats;
-    QCheckBox* m_nowPlaying;
-    QCheckBox* m_scrobble;
-    QPushButton* m_save;
 };
 } // namespace Fooyin::Subsonic

@@ -21,23 +21,12 @@
 
 #include "subsonicclient.h"
 
-#include <gui/plugins/librarysourceguiplugin.h>
-
-#include <QDialog>
+#include <gui/settings/library/libraryconnectiondialog.h>
 
 class QCheckBox;
-class QComboBox;
-class QFormLayout;
-class QLabel;
-class QLineEdit;
-class QPushButton;
-
-namespace Fooyin {
-class Spinner;
-}
 
 namespace Fooyin::Subsonic {
-class SubsonicConnectionDialog : public QDialog
+class SubsonicConnectionDialog : public LibraryConnectionDialog
 {
     Q_OBJECT
 
@@ -46,46 +35,22 @@ public:
                              std::shared_ptr<QNetworkAccessManager> network, QWidget* parent);
     ~SubsonicConnectionDialog() override;
 
-    [[nodiscard]] LibraryConnectionChoice connection() const;
-    [[nodiscard]] const MusicFolders& folders() const;
+    [[nodiscard]] LibraryConnectionChoice connection() const override;
 
 private:
-    void setupFields();
-    void setupLayout();
-    void connectSignals();
-    void updateAuthentication();
-    void connectionChanged();
-    void validate();
-    void clearStatus();
-    void showError(const QString& summary, const QString& details);
-    void beginRequest(const QString& status);
-    void endRequest();
-    void choosePlaylists();
-    void testConnection();
+    [[nodiscard]] QUrl serverUrl(const QString& address) const override;
+    [[nodiscard]] bool credentialsValid() const override;
+    [[nodiscard]] bool usingAlternative() const override;
+    QFuture<MusicFolderResult> fetchFolders() override;
+    QFuture<LibraryPlaylistResult> fetchPlaylists() override;
 
-    LibraryConnectionChoice m_choice;
-    QString m_libraryId;
+    void updateAuthentication();
+    void prepareClient();
+
     std::shared_ptr<QNetworkAccessManager> m_network;
     std::shared_ptr<SubsonicClient> m_testClient;
-    const bool m_navidrome;
-    MusicFolders m_folders;
-    QWidget* m_fields;
-    QFormLayout* m_form;
-    QLineEdit* m_name;
-    QLineEdit* m_server;
-    QLineEdit* m_alternative;
-    QComboBox* m_authentication;
-    QLineEdit* m_username;
-    QLineEdit* m_password;
+    bool m_navidrome;
     QCheckBox* m_legacy;
     QLineEdit* m_apiKey;
-    QComboBox* m_playlists;
-    QPushButton* m_choosePlaylists;
-    LibraryPlaylistSelection m_playlistSelection;
-    Spinner* m_indicator;
-    QLabel* m_status;
-    QString m_details;
-    QPushButton* m_test;
-    QPushButton* m_save;
 };
 } // namespace Fooyin::Subsonic

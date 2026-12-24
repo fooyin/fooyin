@@ -22,6 +22,7 @@
 #include <core/accountstore.h>
 #include <core/library/librarysource.h>
 #include <core/network/networkaccessmanager.h>
+#include <gui/settings/library/libraryfolders.h>
 
 #include <QBasicTimer>
 #include <QElapsedTimer>
@@ -40,14 +41,6 @@ namespace Fooyin::Subsonic {
 constexpr auto NavidromeId = "navidrome";
 
 QString jsonId(const QJsonValue& value);
-
-struct MusicFolder
-{
-    QString id;
-    QString name;
-};
-using MusicFolders      = std::vector<MusicFolder>;
-using MusicFolderResult = std::expected<MusicFolders, QString>;
 
 struct Response
 {

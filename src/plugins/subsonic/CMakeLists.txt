@@ -1,6 +1,8 @@
 create_fooyin_plugin_internal(
     subsonic
-    DEPENDS Fooyin::Gui
+    DEPENDS #
+        Fooyin::Gui
+        Fooyin::GuiPrivate
     SOURCES
         subsonicclient.cpp
         subsonicclient.h
