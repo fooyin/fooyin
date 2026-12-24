@@ -18,9 +18,11 @@
  *
  */
 
+#define NOMINMAX
 #include "mediacontrolplugin.h"
 
 #include <core/player/playercontroller.h>
+#include <core/track.h>
 #include <gui/windowcontroller.h>
 
 #include <QBuffer>
@@ -30,6 +32,9 @@
 
 #include <winrt/Windows.Foundation.Collections.h>
 #include <winrt/Windows.Foundation.h>
+
+#include <algorithm>
+#include <chrono>
 
 using namespace winrt::Windows::Media;
 using namespace winrt::Windows::Storage;
@@ -51,6 +56,11 @@ winrt::Windows::Foundation::IAsyncAction setThumbnailAsync(QByteArray ba,
 
     updater.Thumbnail(RandomAccessStreamReference::CreateFromStream(stream));
     updater.Update();
+}
+
+winrt::Windows::Foundation::TimeSpan timeSpanFromMs(uint64_t ms)
+{
+    return std::chrono::duration_cast<winrt::Windows::Foundation::TimeSpan>(std::chrono::milliseconds{ms});
 }
 } // namespace
 
@@ -78,6 +88,11 @@ void MediaControlPlugin::initialise(const CorePluginContext& context)
                      &MediaControlPlugin::trackChanged);
     QObject::connect(m_playerController, &PlayerController::playStateChanged, this,
                      &MediaControlPlugin::playStateChanged);
+    QObject::connect(m_playerController, &PlayerController::positionChangedSeconds, this,
+                     &MediaControlPlugin::updateTimeline);
+    QObject::connect(m_playerController, &PlayerController::positionMoved, this, &MediaControlPlugin::updateTimeline);
+    QObject::connect(m_playerController, &PlayerController::currentTrackSeekableChanged, this,
+                     &MediaControlPlugin::updateTimeline);
 }
 
 void MediaControlPlugin::initialise(const GuiPluginContext& context)
@@ -101,13 +116,13 @@ bool MediaControlPlugin::ensureSmtc()
                 return true;
             }
         }
-        catch(...) {
-            // Object became invalid
-            destroySmtc();
+        catch(const winrt::hresult_error& ex) {
+            qCDebug(MEDIA_CONTROL) << "SMTC is no longer valid:" << ex.code().value;
         }
+        destroySmtc();
     }
 
-    if(!m_windowController->mainWindow()) {
+    if(!m_windowController || !m_windowController->mainWindow()) {
         return false;
     }
 
@@ -132,13 +147,15 @@ bool MediaControlPlugin::ensureSmtc()
         m_smtc.IsRewindEnabled(true);
 
         m_buttonPressedToken = m_smtc.ButtonPressed({this, &MediaControlPlugin::buttonPressed});
+        m_positionChangeRequestedToken
+            = m_smtc.PlaybackPositionChangeRequested({this, &MediaControlPlugin::playbackPositionChangeRequested});
 
         qCDebug(MEDIA_CONTROL) << "SMTC initialized successfully";
         return true;
     }
     catch(const winrt::hresult_error& ex) {
         qCWarning(MEDIA_CONTROL) << "Failed to initialize SMTC:" << ex.code().value;
-        m_smtc = nullptr;
+        destroySmtc();
         return false;
     }
 }
@@ -154,12 +171,18 @@ void MediaControlPlugin::destroySmtc()
             m_smtc.ButtonPressed(m_buttonPressedToken);
             m_buttonPressedToken = {};
         }
+        if(m_positionChangeRequestedToken) {
+            m_smtc.PlaybackPositionChangeRequested(m_positionChangeRequestedToken);
+            m_positionChangeRequestedToken = {};
+        }
         m_smtc.DisplayUpdater().ClearAll();
         m_smtc = nullptr;
         qCDebug(MEDIA_CONTROL) << "SMTC destroyed successfully";
     }
     catch(...) {
-        m_smtc = nullptr;
+        m_buttonPressedToken           = {};
+        m_positionChangeRequestedToken = {};
+        m_smtc                         = nullptr;
     }
 }
 
@@ -177,6 +200,7 @@ void MediaControlPlugin::trackChanged(const PlaylistTrack& playlistTrack)
         m_smtc.IsNextEnabled(m_playerController->hasNextTrack());
         m_smtc.IsPreviousEnabled(m_playerController->hasPreviousTrack());
         updateDisplay();
+        updateTimeline();
     }
     catch(const winrt::hresult_error&) {
         destroySmtc();
@@ -201,6 +225,8 @@ void MediaControlPlugin::playStateChanged()
                 m_smtc.PlaybackStatus(MediaPlaybackStatus::Stopped);
                 break;
         }
+
+        updateTimeline();
     }
     catch(const winrt::hresult_error&) {
         destroySmtc();
@@ -262,31 +288,77 @@ void MediaControlPlugin::updateDisplay()
     }
 }
 
+void MediaControlPlugin::updateTimeline()
+{
+    if(!ensureSmtc()) {
+        return;
+    }
+
+    try {
+        const Track track         = m_playerController->currentTrack();
+        const uint64_t durationMs = track.isValid() ? track.duration() : 0;
+        const bool seekable       = durationMs > 0 && m_playerController->currentTrackSeekable();
+        uint64_t positionMs       = track.isValid() ? m_playerController->currentPosition() : 0;
+        if(durationMs > 0) {
+            positionMs = std::min(positionMs, durationMs);
+        }
+
+        const auto start    = timeSpanFromMs(0);
+        const auto end      = timeSpanFromMs(durationMs > 0 ? durationMs : positionMs);
+        const auto position = timeSpanFromMs(positionMs);
+
+        SystemMediaTransportControlsTimelineProperties timeline;
+        timeline.StartTime(start);
+        timeline.EndTime(end);
+        timeline.Position(position);
+        timeline.MinSeekTime(seekable ? start : position);
+        timeline.MaxSeekTime(seekable ? end : position);
+        m_smtc.UpdateTimelineProperties(timeline);
+    }
+    catch(const winrt::hresult_error&) {
+        destroySmtc();
+    }
+}
+
 void MediaControlPlugin::buttonPressed(const ISystemMediaTransportControls& /*sender*/,
                                        const SystemMediaTransportControlsButtonPressedEventArgs& args)
 {
     switch(args.Button()) {
         case SystemMediaTransportControlsButton::Play:
-            m_playerController->play();
+            QMetaObject::invokeMethod(m_playerController, &PlayerController::play, Qt::QueuedConnection);
             break;
         case SystemMediaTransportControlsButton::Pause:
-            m_playerController->pause();
+            QMetaObject::invokeMethod(m_playerController, &PlayerController::pause, Qt::QueuedConnection);
             break;
         case SystemMediaTransportControlsButton::Stop:
-            m_playerController->stop();
+            QMetaObject::invokeMethod(m_playerController, &PlayerController::stop, Qt::QueuedConnection);
             break;
         case SystemMediaTransportControlsButton::Next:
-            m_playerController->next();
+            QMetaObject::invokeMethod(m_playerController, &PlayerController::next, Qt::QueuedConnection);
             break;
         case SystemMediaTransportControlsButton::Previous:
-            m_playerController->previous();
+            QMetaObject::invokeMethod(m_playerController, &PlayerController::previous, Qt::QueuedConnection);
             break;
         case SystemMediaTransportControlsButton::Rewind:
-            m_playerController->setCurrentPosition(0);
+            QMetaObject::invokeMethod(m_playerController, &PlayerController::setCurrentPosition, Qt::QueuedConnection,
+                                      uint64_t{0});
             break;
         default:
             break;
     }
+}
+
+void MediaControlPlugin::playbackPositionChangeRequested(const ISystemMediaTransportControls& /*sender*/,
+                                                         const PlaybackPositionChangeRequestedEventArgs& args)
+{
+    const auto requestedMs
+        = std::chrono::duration_cast<std::chrono::milliseconds>(args.RequestedPlaybackPosition()).count();
+    if(requestedMs < 0) {
+        return;
+    }
+
+    QMetaObject::invokeMethod(m_playerController, &PlayerController::seek, Qt::QueuedConnection,
+                              static_cast<uint64_t>(requestedMs));
 }
 
 } // namespace Fooyin::MediaControl

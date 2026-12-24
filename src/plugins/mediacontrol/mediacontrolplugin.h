@@ -27,6 +27,7 @@
 
 #include <systemmediatransportcontrolsinterop.h>
 #include <winrt/Windows.Media.Control.h>
+#include <winrt/Windows.Media.h>
 #include <winrt/Windows.Storage.Streams.h>
 
 namespace Fooyin {
@@ -55,8 +56,11 @@ private:
     void trackChanged(const PlaylistTrack& playlistTrack);
     void playStateChanged();
     void updateDisplay();
+    void updateTimeline();
     void buttonPressed(const winrt::Windows::Media::ISystemMediaTransportControls& sender,
                        const winrt::Windows::Media::SystemMediaTransportControlsButtonPressedEventArgs& args);
+    void playbackPositionChangeRequested(const winrt::Windows::Media::ISystemMediaTransportControls& sender,
+                                         const winrt::Windows::Media::PlaybackPositionChangeRequestedEventArgs& args);
     bool ensureSmtc();
     void destroySmtc();
 
@@ -66,8 +70,9 @@ private:
     SettingsManager* m_settings;
     CoverProvider* m_coverProvider;
 
-    winrt::Windows::Media::ISystemMediaTransportControls m_smtc;
+    winrt::Windows::Media::SystemMediaTransportControls m_smtc;
     winrt::event_token m_buttonPressedToken;
+    winrt::event_token m_positionChangeRequestedToken;
 };
 
 } // namespace MediaControl
