@@ -134,11 +134,11 @@ ProjectMConfigDialog::ProjectMConfigDialog(ProjectMWidget* widget, QWidget* pare
     }
     m_meshSize->setToolTip(
         tr("Resolution used to evaluate preset equations; higher values improve detail but require more processing"));
-    m_meshSize->addItem(tr("32 x 24"), u"32x24"_s);
-    m_meshSize->addItem(tr("48 x 36 (default)"), u"48x36"_s);
-    m_meshSize->addItem(tr("64 x 48"), u"64x48"_s);
-    m_meshSize->addItem(tr("96 x 72"), u"96x72"_s);
-    m_meshSize->addItem(tr("128 x 96"), u"128x96"_s);
+    m_meshSize->addItem(tr("32 × 24"), u"32x24"_s);
+    m_meshSize->addItem(tr("48 × 36 (default)"), u"48x36"_s);
+    m_meshSize->addItem(tr("64 × 48"), u"64x48"_s);
+    m_meshSize->addItem(tr("96 × 72"), u"96x72"_s);
+    m_meshSize->addItem(tr("128 × 96"), u"128x96"_s);
 
     m_aspectCorrection->setToolTip(
         tr("Allow supporting presets to correct shapes when the visualisation is not square"));
