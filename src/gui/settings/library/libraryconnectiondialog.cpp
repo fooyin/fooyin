@@ -19,12 +19,10 @@
 
 #include "libraryconnectiondialog.h"
 
-#include <gui/guiconstants.h>
-#include <gui/iconloader.h>
+#include <gui/guiutils.h>
 #include <gui/widgets/hintlabel.h>
 #include <gui/widgets/spinner.h>
 
-#include <QAction>
 #include <QComboBox>
 #include <QDialogButtonBox>
 #include <QFormLayout>
@@ -125,17 +123,7 @@ void LibraryConnectionDialog::finishSetup()
 
 void LibraryConnectionDialog::setupSecret(QLineEdit* edit, const QString& show, const QString& hide)
 {
-    edit->setEchoMode(QLineEdit::Password);
-    auto* reveal
-        = edit->addAction(Gui::iconFromTheme(Constants::Icons::Reveal, edit->palette()), QLineEdit::TrailingPosition);
-    reveal->setCheckable(true);
-    reveal->setText(show);
-    QObject::connect(reveal, &QAction::toggled, edit, [edit, reveal, show, hide](bool visible) {
-        edit->setEchoMode(visible ? QLineEdit::Normal : QLineEdit::Password);
-        reveal->setIcon(
-            Gui::iconFromTheme(visible ? Constants::Icons::Conceal : Constants::Icons::Reveal, edit->palette()));
-        reveal->setText(visible ? hide : show);
-    });
+    Gui::setupSecretEdit(edit, show, hide);
 }
 
 void LibraryConnectionDialog::connectionChanged()

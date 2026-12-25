@@ -24,8 +24,8 @@
 #include "scrobblerconstants.h"
 #include "scrobblersettings.h"
 
+#include <gui/guiutils.h>
 #include <gui/widgets/hintlabel.h>
-
 #include <utils/settings/settingsmanager.h>
 
 #include <QCheckBox>
@@ -39,6 +39,7 @@
 using namespace Qt::StringLiterals;
 
 namespace Fooyin::Scrobbler {
+namespace {
 class ScrobblerServicesPageWidget : public SettingsPageWidget
 {
     Q_OBJECT
@@ -93,6 +94,7 @@ private:
 
     QPushButton* m_addCustomService;
 };
+} // namespace
 
 ScrobblerServicesPageWidget::ScrobblerServicesPageWidget(Scrobbler* scrobbler, SettingsManager* settings)
     : m_scrobbler{scrobbler}
@@ -290,10 +292,13 @@ void ScrobblerServicesPageWidget::addService(ScrobblerService* service)
     else {
         auto* tokenLabel = new QLabel(tr("Token") + ":"_L1, this);
 
+        auto* tokenEdit = new QLineEdit(this);
+        Gui::setupSecretEdit(tokenEdit, tr("Show token"), tr("Hide token"));
+
         if(isCustom) {
             auto* urlLabel = new QLabel(tr("URL") + ":"_L1, this);
             context.url    = new QLineEdit(this);
-            context.token  = new QLineEdit(this);
+            context.token  = tokenEdit;
 
             context.url->setReadOnly(true);
             context.token->setReadOnly(true);
@@ -304,7 +309,7 @@ void ScrobblerServicesPageWidget::addService(ScrobblerService* service)
             layout->addWidget(context.token, 1, 1);
         }
         else {
-            context.tokenInput = new QLineEdit(this);
+            context.tokenInput = tokenEdit;
 
             layout->addWidget(tokenLabel, 0, 0);
             layout->addWidget(context.tokenInput, 0, 1);

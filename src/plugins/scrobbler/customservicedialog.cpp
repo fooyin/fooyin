@@ -22,6 +22,8 @@
 #include "scrobbler.h"
 #include "services/scrobblerservice.h"
 
+#include <gui/guiutils.h>
+
 #include <QComboBox>
 #include <QDialogButtonBox>
 #include <QGridLayout>
@@ -66,6 +68,8 @@ CustomServiceDialog::CustomServiceDialog(ScrobblerService* service, Scrobbler* s
 
         button->setEnabled(unique && hasValidDetails());
     };
+
+    Gui::setupSecretEdit(m_token, tr("Show token"), tr("Hide token"));
 
     auto* buttonBox
         = new QDialogButtonBox(QDialogButtonBox::Apply | QDialogButtonBox::Ok | QDialogButtonBox::Cancel, this);

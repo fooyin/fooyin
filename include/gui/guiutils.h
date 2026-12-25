@@ -43,6 +43,7 @@ class QObject;
 class QMimeData;
 class QLabel;
 class QLayout;
+class QLineEdit;
 class QAbstractItemView;
 class QPalette;
 class QPainter;
@@ -57,6 +58,9 @@ namespace Gui {
 //! Scales artwork to a logical size, cropping Fill according to alignment.
 FYGUI_EXPORT QPixmap scaleArtworkPixmap(const QPixmap& pixmap, const QSize& size, double dpr, ArtworkScaling scaling,
                                         Qt::Alignment alignment = Qt::AlignCenter);
+
+//! Masks the input and adds a trailing action to show or hide its contents.
+FYGUI_EXPORT void setupSecretEdit(QLineEdit* edit, const QString& show, const QString& hide);
 
 //! Sets the selected content margins, preserving the other edges.
 FYGUI_EXPORT void setContentsMargins(QLayout* layout, Qt::Edges edges, int margin);

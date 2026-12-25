@@ -24,6 +24,7 @@
 #include <core/internalcoresettings.h>
 #include <core/network/networkaccessmanager.h>
 #include <gui/guiconstants.h>
+#include <gui/guiutils.h>
 #include <gui/widgets/hintlabel.h>
 #include <utils/settings/settingsmanager.h>
 
@@ -40,6 +41,7 @@
 using namespace Qt::StringLiterals;
 
 namespace Fooyin {
+namespace {
 class NetworkPageWidget : public SettingsPageWidget
 {
     Q_OBJECT
@@ -73,6 +75,7 @@ private:
     QLabel* m_passwordLabel;
     QLineEdit* m_password;
 };
+} // namespace
 
 NetworkPageWidget::NetworkPageWidget(SettingsManager* settings)
     : m_settings{settings}
@@ -93,8 +96,6 @@ NetworkPageWidget::NetworkPageWidget(SettingsManager* settings)
     , m_passwordLabel{new QLabel(tr("Password") + ":"_L1, this)}
     , m_password{new QLineEdit(this)}
 {
-    m_password->setEchoMode(QLineEdit::Password);
-
     auto* proxyGroup  = new QGroupBox(tr("Proxy"), this);
     auto* proxyLayout = new QGridLayout(proxyGroup);
 
@@ -135,6 +136,8 @@ NetworkPageWidget::NetworkPageWidget(SettingsManager* settings)
     manualLayout->addWidget(m_auth, row++, 0, 1, 2);
     manualLayout->addLayout(authSettingsLayout, row++, 0, 1, 2);
     manualLayout->setColumnStretch(1, 1);
+
+    Gui::setupSecretEdit(m_password, tr("Show password"), tr("Hide password"));
 
     row = 0;
     authSettingsLayout->addWidget(m_usernameLabel, row, 0);

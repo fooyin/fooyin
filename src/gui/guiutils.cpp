@@ -22,7 +22,9 @@
 #include <core/coresettings.h>
 #include <core/library/musiclibrary.h>
 #include <core/library/tracksort.h>
+#include <gui/guiconstants.h>
 #include <gui/guisettings.h>
+#include <gui/iconloader.h>
 #include <utils/datastream.h>
 #include <utils/settings/settingsmanager.h>
 #include <utils/utils.h>
@@ -30,6 +32,7 @@
 #include <gui/widgets/expandedtreeview.h>
 
 #include <QAbstractItemView>
+#include <QAction>
 #include <QActionGroup>
 #include <QApplication>
 #include <QDir>
@@ -38,6 +41,7 @@
 #include <QIODevice>
 #include <QLabel>
 #include <QLayout>
+#include <QLineEdit>
 #include <QMenu>
 #include <QMimeData>
 #include <QPainter>
@@ -120,15 +124,29 @@ void updateContentsMargins(auto* target, Qt::Edges edges, int margin)
 
 QHeaderView* itemViewHeader(QAbstractItemView* view)
 {
-    if(auto* expandedView = qobject_cast<ExpandedTreeView*>(view)) {
+    if(const auto* expandedView = qobject_cast<ExpandedTreeView*>(view)) {
         return expandedView->header();
     }
-    if(auto* treeView = qobject_cast<QTreeView*>(view)) {
+    if(const auto* treeView = qobject_cast<QTreeView*>(view)) {
         return treeView->header();
     }
     return nullptr;
 }
 } // namespace
+
+void setupSecretEdit(QLineEdit* edit, const QString& show, const QString& hide)
+{
+    edit->setEchoMode(QLineEdit::Password);
+    auto* reveal
+        = edit->addAction(iconFromTheme(Constants::Icons::Reveal, edit->palette()), QLineEdit::TrailingPosition);
+    reveal->setCheckable(true);
+    reveal->setText(show);
+    QObject::connect(reveal, &QAction::toggled, edit, [edit, reveal, show, hide](bool visible) {
+        edit->setEchoMode(visible ? QLineEdit::Normal : QLineEdit::Password);
+        reveal->setIcon(iconFromTheme(visible ? Constants::Icons::Conceal : Constants::Icons::Reveal, edit->palette()));
+        reveal->setText(visible ? hide : show);
+    });
+}
 
 void setContentsMargins(QLayout* layout, Qt::Edges edges, int margin)
 {
