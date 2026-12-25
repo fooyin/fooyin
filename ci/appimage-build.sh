@@ -53,6 +53,7 @@ UPINFO="gh-releases-zsync|${UPDATE_REPOSITORY%/*}|${UPDATE_REPOSITORY#*/}|$UPDAT
 
 export APPDIR ARCH OUTPATH OUTNAME VERSION DESKTOP ICON UPINFO
 export DEPLOY_PIPEWIRE=1
+export USE_HOST_DRIVERS=1
 export QT_QPA_PLATFORM=offscreen
 
 "$QUICK_SHARUN" /usr/bin/fooyin /usr/lib/fooyin/plugins
