@@ -153,13 +153,6 @@ std::optional<AudioFormat> OpusDecoder::init(const AudioSource& source, const Tr
         return {};
     }
 
-    // ReplayGainProcessor accounts for the Opus header gain together with R128/ReplayGain tags
-    if(op_set_gain_offset(m_decoder.get(), OP_ABSOLUTE_GAIN, 0) != 0) {
-        qCWarning(OPUS_DECODER) << "Unable to configure Opus stream gain for" << track.filepath();
-        stop();
-        return {};
-    }
-
     const int channels = op_channel_count(m_decoder.get(), 0);
     if(channels <= 0 || channels > AudioFormat::MaxChannels) {
         qCWarning(OPUS_DECODER) << "Unsupported Opus channel count for" << track.filepath() << ":" << channels;
