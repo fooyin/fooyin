@@ -328,10 +328,8 @@ void ExtendableTableViewPrivate::handleMoveUp() const
     for(const auto& index : uniqueRows) {
         rows.emplace_back(index);
     }
-    std::ranges::sort(rows);
 
     const auto ranges = Utils::getIndexRanges(rows);
-
     for(const auto& range : ranges) {
         m_model->moveRowsUp(range);
     }
@@ -352,10 +350,8 @@ void ExtendableTableViewPrivate::handleMoveDown() const
     for(const auto& index : uniqueRows) {
         rows.emplace_back(index);
     }
-    std::ranges::sort(rows);
 
     const auto ranges = Utils::getIndexRanges(rows);
-
     for(const auto& range : ranges) {
         m_model->moveRowsDown(range);
     }
