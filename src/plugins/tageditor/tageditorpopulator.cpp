@@ -20,6 +20,7 @@
 #include "tageditorpopulator.h"
 
 #include <core/constants.h>
+#include <core/metadataoverrides.h>
 #include <core/trackmetadatastore.h>
 
 #include <ranges>
@@ -77,9 +78,10 @@ void TagEditorPopulator::run(uint64_t requestId, const TrackList& tracks, const 
     std::array<std::set<QString>, TagEditorCompletionDomainCount> completionSets;
     std::set<const TrackMetadataStore*> seenStores;
 
-    const auto addCustomTags = [&data, &fields, &multiValueSeparators](const auto& tags, int previousTrackCount) {
+    const auto addCustomTags = [&data, &fields, &multiValueSeparators](const auto& tags, int previousTrackCount,
+                                                                       bool includeEmpty = false) {
         for(const auto& [field, value] : tags) {
-            if(value.isEmpty() || hasEnabledDefaultField(fields, field)) {
+            if((!includeEmpty && value.isEmpty()) || hasEnabledDefaultField(fields, field)) {
                 continue;
             }
 
@@ -108,6 +110,16 @@ void TagEditorPopulator::run(uint64_t requestId, const TrackList& tracks, const 
         }
 
         addCustomTags(track.extraTags(), trackIndex);
+        const auto originals = MetadataOverrides::originalValues(track);
+        // A locally deleted tag still needs a row so it can be restored
+        addCustomTags(originals, trackIndex, true);
+        for(const auto& [field, values] : originals) {
+            auto& info = data->overrides[field];
+            ++info.count;
+            if(tracks.size() == 1) {
+                info.original = values;
+            }
+        }
 
         for(auto& node : data->tags | std::views::values) {
             const auto result = track.metaValue(node.field().scriptField);

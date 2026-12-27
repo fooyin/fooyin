@@ -627,17 +627,19 @@ void LyricsWidget::contextMenuEvent(QContextMenuEvent* event)
     auto* searchLyricsDialog = new QAction(tr("Search for lyrics…"), menu);
     searchLyricsDialog->setStatusTip(tr("Open the lyrics search dialog for the current track"));
     QObject::connect(searchLyricsDialog, &QAction::triggered, this, &LyricsWidget::openSearchDialog);
-    searchLyricsDialog->setEnabled(m_currentTrack.isValid() && !m_currentTrack.isInArchive());
+    searchLyricsDialog->setEnabled(m_currentTrack.isValid() && m_lyricsSaver->canEditLyrics(m_currentTrack));
     menu->addAction(searchLyricsDialog);
 
     auto* editLyrics = new QAction(tr("Edit lyrics"), menu);
     editLyrics->setStatusTip(tr("Open editor for the current lyrics"));
     QObject::connect(editLyrics, &QAction::triggered, this, [this] { openEditor(m_currentLyrics); });
-    editLyrics->setEnabled(!m_currentTrack.isInArchive());
+    editLyrics->setEnabled(m_lyricsSaver->canEditLyrics(m_currentTrack));
     menu->addAction(editLyrics);
 
     if(m_currentLyrics.isValid()) {
-        auto* saveLyrics = new QAction(tr("Save lyrics"), menu);
+        auto* saveLyrics = new QAction(m_lyricsSaver->savesToDatabase(m_currentTrack) ? tr("Save lyrics in fooyin only")
+                                                                                      : tr("Save lyrics"),
+                                       menu);
         saveLyrics->setStatusTip(tr("Save lyrics using current settings"));
         QObject::connect(saveLyrics, &QAction::triggered, this,
                          [this] { m_lyricsSaver->saveLyrics(m_currentLyrics, m_currentTrack); });
@@ -765,7 +767,7 @@ void LyricsWidget::openEditor(const Lyrics& lyrics)
 
 void LyricsWidget::openSearchDialog()
 {
-    if(!m_currentTrack.isValid() || m_currentTrack.isInArchive()) {
+    if(!m_currentTrack.isValid() || !m_lyricsSaver->canEditLyrics(m_currentTrack)) {
         return;
     }
 

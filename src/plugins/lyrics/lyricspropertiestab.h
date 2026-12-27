@@ -25,6 +25,7 @@
 #include <gui/propertiesdialog.h>
 
 namespace Fooyin {
+enum class MetadataEditDestination : uint8_t;
 class PlayerController;
 
 namespace Lyrics {
@@ -37,11 +38,11 @@ class LyricsPropertiesTab : public PropertiesTabWidget
     Q_OBJECT
 
 public:
-    using TrackEditable = std::function<bool(const Track&)>;
+    using DestinationResolver = std::function<MetadataEditDestination(const Track&)>;
 
     LyricsPropertiesTab(const Track& track, std::shared_ptr<NetworkAccessManager> networkAccess,
                         LyricsSaver* lyricsSaver, PlayerController* playerController, SettingsManager* settings,
-                        TrackEditable canEditTrack = {}, QWidget* parent = nullptr);
+                        DestinationResolver destination, QWidget* parent = nullptr);
 
     void setTrackScope(const TrackList& tracks) override;
     [[nodiscard]] bool isAvailableForScope(const TrackList& tracks) const override;
@@ -86,7 +87,7 @@ private:
     LyricsSaver* m_lyricsSaver;
     PlayerController* m_playerController;
     SettingsManager* m_settings;
-    TrackEditable m_canEditTrack;
+    DestinationResolver m_destination;
 
     LyricsFinder* m_lyricsFinder;
     LyricsEditor* m_editor;

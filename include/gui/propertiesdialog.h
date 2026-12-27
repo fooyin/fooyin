@@ -97,6 +97,8 @@ Q_SIGNALS:
     void tracksChanged(const Fooyin::TrackList& tracks);
     void tracksReloaded(const Fooyin::TrackList& tracks);
     void writeRequestStarted(Fooyin::WriteRequest request);
+    //! Set the notice beside the dialog buttons when the active track scope is applied.
+    void footerTextChanged(const QString& text);
 };
 
 using WidgetBuilder = std::function<PropertiesTabWidget*(const TrackList& tracks)>;

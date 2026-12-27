@@ -22,15 +22,17 @@
 #include "tagfilloperation.h"
 
 #include <functional>
+#include <memory>
 
 class QDialog;
 class QWidget;
 
 namespace Fooyin {
 class SettingsManager;
-}
+class AudioLoader;
 
-namespace Fooyin::TagEditor {
-QDialog* openFillDialog(const TrackList& tracks, SettingsManager* settings, QWidget* parent = nullptr,
-                        std::function<void(const FillValuesResult&)> onAccepted = {});
-} // namespace Fooyin::TagEditor
+namespace TagEditor {
+QDialog* openFillDialog(const TrackList& tracks, SettingsManager* settings, std::shared_ptr<AudioLoader> loader,
+                        QWidget* parent, std::function<void(const FillValuesResult&)> onAccepted = {});
+} // namespace TagEditor
+} // namespace Fooyin

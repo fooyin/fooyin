@@ -52,7 +52,11 @@ public:
 Q_SIGNALS:
     void lyricsEdited(const Fooyin::Lyrics::Lyrics& lyrics);
 
+protected:
+    void changeEvent(QEvent* event) override;
+
 private:
+    void updateSaveNotice();
     [[nodiscard]] bool apply();
 
     Track m_track;

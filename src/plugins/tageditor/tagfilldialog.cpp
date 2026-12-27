@@ -23,6 +23,7 @@
 
 #include <core/constants.h>
 #include <core/coresettings.h>
+#include <gui/metadatadestinations.h>
 #include <gui/widgets/scriptlineedit.h>
 #include <utils/utils.h>
 
@@ -33,6 +34,7 @@
 #include <QGridLayout>
 #include <QHeaderView>
 #include <QLabel>
+#include <QMessageBox>
 #include <QPushButton>
 #include <QTableView>
 
@@ -102,7 +104,8 @@ class FillValuesDialog : public QDialog
     Q_OBJECT
 
 public:
-    explicit FillValuesDialog(TrackList tracks, SettingsManager* settings, QWidget* parent = nullptr);
+    explicit FillValuesDialog(TrackList tracks, SettingsManager* settings,
+                              const Gui::MetadataDestinations& destinations, QWidget* parent);
 
     [[nodiscard]] FillValuesResult fillResult() const;
 
@@ -135,7 +138,8 @@ private:
     QPushButton* m_autoCapitaliseButton;
 };
 
-FillValuesDialog::FillValuesDialog(TrackList tracks, SettingsManager* settings, QWidget* parent)
+FillValuesDialog::FillValuesDialog(TrackList tracks, SettingsManager* settings,
+                                   const Gui::MetadataDestinations& destinations, QWidget* parent)
     : QDialog(parent)
     , m_tracks{std::move(tracks)}
     , m_settings{settings}
@@ -172,6 +176,13 @@ FillValuesDialog::FillValuesDialog(TrackList tracks, SettingsManager* settings, 
     layout->addWidget(m_pattern, row++, 1, 1, 2);
     layout->addWidget(m_previewLabel, row++, 0, 1, 2);
     layout->addWidget(m_preview, row++, 0, 1, 3);
+
+    if(destinations.hasLocalEdits()) {
+        auto* notice = new QLabel(tr("Save changes to: %1").arg(destinations.label()), this);
+        notice->setToolTip(destinations.toolTip());
+        layout->addWidget(notice, row++, 0, 1, 3, Qt::AlignTrailing);
+    }
+
     layout->addWidget(m_buttons, row++, 0, 1, 3);
     layout->setColumnStretch(2, 1);
     layout->setRowStretch(4, 1);
@@ -384,22 +395,31 @@ QStringList FillValuesDialog::comboItems(const QComboBox* combo)
 }
 } // namespace
 
-QDialog* openFillDialog(const TrackList& tracks, SettingsManager* settings, QWidget* parent,
-                        std::function<void(const FillValuesResult&)> onAccepted)
+QDialog* openFillDialog(const TrackList& tracks, SettingsManager* settings, std::shared_ptr<AudioLoader> loader,
+                        QWidget* parent, std::function<void(const FillValuesResult&)> onAccepted)
 {
     if(tracks.empty()) {
         return nullptr;
     }
 
-    auto* dialog = new FillValuesDialog(tracks, settings, parent);
+    const Gui::MetadataDestinations destinations{*loader, tracks};
+    auto* dialog = new FillValuesDialog(tracks, settings, destinations, parent);
     dialog->setAttribute(Qt::WA_DeleteOnClose);
 
-    QObject::connect(dialog, &QDialog::accepted, dialog, [dialog, onAccepted = std::move(onAccepted)] {
-        dialog->saveState();
-        if(onAccepted) {
-            onAccepted(dialog->fillResult());
-        }
-    });
+    QObject::connect(
+        dialog, &QDialog::accepted, dialog,
+        [dialog, tracks, destinations, loader = std::move(loader), onAccepted = std::move(onAccepted)] {
+            if(destinations != Gui::MetadataDestinations{*loader, tracks}) {
+                QMessageBox::warning(
+                    dialog, FillValuesDialog::tr("Automatically Fill Values"),
+                    FillValuesDialog::tr("The save destination has changed. Reopen the editor and try again."));
+                return;
+            }
+            dialog->saveState();
+            if(onAccepted) {
+                onAccepted(dialog->fillResult());
+            }
+        });
 
     QObject::connect(dialog, &QDialog::finished, dialog, [dialog](int result) {
         if(result != QDialog::Accepted) {

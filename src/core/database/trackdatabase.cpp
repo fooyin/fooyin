@@ -19,6 +19,7 @@
 
 #include "trackdatabase.h"
 
+#include "core/metadataoverrides.h"
 #include "databasehelpers.h"
 #include "library/statisticsutils.h"
 
@@ -314,7 +315,8 @@ std::expected<QString, QSqlError> TrackDatabase::rawRatingTag(int trackId, const
     return stored.rawRatingTag(tag);
 }
 
-TrackDatabase::MetadataUpdateResult TrackDatabase::updateTrackMetadata(const TrackList& tracks)
+TrackDatabase::MetadataUpdateResult TrackDatabase::updateTrackMetadata(const TrackList& tracks,
+                                                                       const std::map<int, Track>& localEdits)
 {
     MetadataUpdateResult result;
     if(tracks.empty()) {
@@ -326,7 +328,9 @@ TrackDatabase::MetadataUpdateResult TrackDatabase::updateTrackMetadata(const Tra
     result.tracks.reserve(tracks.size());
 
     for(const Track& track : tracks) {
-        if(auto updated = updateTrack(track, statistics, migratedGroups, false)) {
+        const auto local      = localEdits.find(track.id());
+        const Track* previous = local == localEdits.end() || track.isDatabaseOnlyMetadata() ? nullptr : &local->second;
+        if(auto updated = updateTrack(track, statistics, migratedGroups, false, false, previous)) {
             result.tracks.push_back(std::move(*updated));
         }
         else {
@@ -726,11 +730,37 @@ int TrackDatabase::trackCount() const
 
 std::expected<Track, QSqlError> TrackDatabase::updateTrack(Track track, PlaybackStatisticsDatabase& statistics,
                                                            std::set<std::pair<QString, QString>>& migratedGroups,
-                                                           bool importStatistics, bool overwritePlaycount)
+                                                           bool importStatistics, bool overwritePlaycount,
+                                                           const Track* localEdit)
 {
-    const auto previous = statistics.trackStatistics(track.id());
+    DbTransaction transaction{db(), localEdit ? DbTransaction::Mode::Immediate : DbTransaction::Mode::Deferred};
+    if(!transaction) {
+        return std::unexpected{transaction.lastError()};
+    }
+
+    if(localEdit) {
+        Track current;
+        current.setId(track.id());
+        if(!localEdit->isValid() || !reloadTrack(current) || !current.isValid()
+           || current.uniqueFilepath() != track.uniqueFilepath()
+           || !MetadataOverrides::save(track, *localEdit, current)) {
+            return std::unexpected{QSqlError{u"Could not save local metadata"_s, {}, QSqlError::StatementError}};
+        }
+    }
+
+    const auto previous = statistics.trackStatistics(track.id(), importStatistics);
     if(!previous) {
         return std::unexpected{previous.error()};
+    }
+
+    // A scan may have started before an override was edited or restored
+    if(importStatistics && (MetadataOverrides::hasOverrides(track) || MetadataOverrides::hasOverrides(*previous))) {
+        Track current{track};
+        if(!reloadTrack(current)) {
+            return std::unexpected{QSqlError{u"Could not reload local metadata"_s, {}, QSqlError::StatementError}};
+        }
+        MetadataOverrides::restoreAll(track);
+        MetadataOverrides::mergeReloaded(track, current);
     }
 
     if(track.statisticsRevision() < statistics.revision()) {
@@ -741,11 +771,6 @@ std::expected<Track, QSqlError> TrackDatabase::updateTrack(Track track, Playback
 
     const auto migration  = std::pair{previous->statisticsKey(), track.statisticsKey()};
     const bool keyChanged = migration.first != migration.second;
-
-    DbTransaction transaction{db()};
-    if(!transaction) {
-        return std::unexpected{transaction.lastError()};
-    }
 
     PlaybackStatisticsDatabase::Statistics current{.added       = previous->addedTime(),
                                                    .firstPlayed = previous->firstPlayed(),

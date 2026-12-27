@@ -23,6 +23,7 @@
 #include "lyricssaver.h"
 #include "settings/lyricssettings.h"
 
+#include <core/engine/audioloader.h>
 #include <core/player/playercontroller.h>
 #include <utils/settings/settingsmanager.h>
 
@@ -46,14 +47,14 @@ bool hasSameTagLyrics(const Fooyin::Track& lhs, const Fooyin::Track& rhs, const 
 namespace Fooyin::Lyrics {
 LyricsPropertiesTab::LyricsPropertiesTab(const Track& track, std::shared_ptr<NetworkAccessManager> networkAccess,
                                          LyricsSaver* lyricsSaver, PlayerController* playerController,
-                                         SettingsManager* settings, TrackEditable canEditTrack, QWidget* parent)
+                                         SettingsManager* settings, DestinationResolver destination, QWidget* parent)
     : PropertiesTabWidget{parent}
     , m_track{track}
     , m_networkAccess{std::move(networkAccess)}
     , m_lyricsSaver{lyricsSaver}
     , m_playerController{playerController}
     , m_settings{settings}
-    , m_canEditTrack{std::move(canEditTrack)}
+    , m_destination{std::move(destination)}
     , m_lyricsFinder{new LyricsFinder(m_networkAccess, m_settings, this)}
     , m_editor{new LyricsEditor(playerController, settings, this)}
     , m_hasPendingScopeChanges{false}
@@ -75,7 +76,8 @@ void LyricsPropertiesTab::setTrackScope(const TrackList& tracks)
 
 bool LyricsPropertiesTab::isAvailableForScope(const TrackList& tracks) const
 {
-    return tracks.size() == 1 && tracks.front().isValid() && (!m_canEditTrack || m_canEditTrack(tracks.front()));
+    return tracks.size() == 1 && tracks.front().isValid()
+        && m_destination(tracks.front()) != MetadataEditDestination::Unavailable;
 }
 
 bool LyricsPropertiesTab::hasPendingScopeChanges() const
@@ -91,7 +93,7 @@ bool LyricsPropertiesTab::commitPendingChanges()
 
     storeCurrentDraftText();
 
-    auto* draft = currentDraft();
+    const auto* draft = currentDraft();
     if(!draft) {
         updatePendingState();
         return true;
@@ -193,6 +195,9 @@ void LyricsPropertiesTab::updateTrack(const Track& track)
     const Lyrics currentLyrics = m_editor->currentLyrics();
     const bool preserveLyrics  = currentLyrics.isValid() && hasSameTagLyrics(m_track, track, m_settings);
 
+    const bool local = track.isValid() && m_destination(track) == MetadataEditDestination::Database;
+    Q_EMIT footerTextChanged(local ? LyricsEditor::tr("Lyrics will be saved in fooyin only.") : QString{});
+
     m_track           = track;
     m_currentTrackKey = track.isValid() ? trackKey(track) : QString{};
 
@@ -226,7 +231,7 @@ void LyricsPropertiesTab::updateLyrics(const Track& track, const Lyrics& lyrics)
 {
     const QString key = trackKey(track);
 
-    auto it = m_drafts.find(key);
+    const auto it = m_drafts.find(key);
     if(it == m_drafts.end()) {
         return;
     }
@@ -337,7 +342,7 @@ LyricsPropertiesTab::Draft* LyricsPropertiesTab::currentDraft()
         return nullptr;
     }
 
-    auto it = m_drafts.find(m_currentTrackKey);
+    const auto it = m_drafts.find(m_currentTrackKey);
     return it != m_drafts.end() ? &it->second : nullptr;
 }
 

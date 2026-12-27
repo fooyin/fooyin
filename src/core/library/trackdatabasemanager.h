@@ -27,6 +27,7 @@
 #include <utils/database/dbconnectionhandler.h>
 #include <utils/worker.h>
 
+#include <map>
 #include <memory>
 #include <stop_token>
 #include <vector>
@@ -88,7 +89,7 @@ public Q_SLOTS:
 
     void updateTracks(const Fooyin::TrackList& tracks, bool write, int operationId, std::stop_token stopToken,
                       std::stop_token workerToken, std::optional<Track::Stats> fileTagStats = {},
-                      bool statisticsCommitted = false);
+                      bool statisticsCommitted = false, const std::map<int, Track>& localEdits = {});
     void writeCovers(const Fooyin::TrackCoverData& tracks, int operationId, std::stop_token stopToken,
                      std::stop_token workerToken);
     void deleteTracks(const Fooyin::TrackList& tracks, int operationId, std::stop_token stopToken,

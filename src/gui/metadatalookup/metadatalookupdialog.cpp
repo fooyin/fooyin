@@ -514,7 +514,7 @@ void MetadataLookupDialog::buildUi()
 
     m_buttons = new QDialogButtonBox(this);
     m_buttons->addButton(m_changesButton, QDialogButtonBox::ActionRole);
-    m_updateFiles = m_buttons->addButton(m_purpose == Purpose::ReturnTracks ? tr("Apply") : tr("Update files"),
+    m_updateFiles = m_buttons->addButton(m_purpose == Purpose::ReturnTracks ? tr("Apply") : tr("Update metadata"),
                                          QDialogButtonBox::AcceptRole);
     m_close       = m_buttons->addButton(QDialogButtonBox::Close);
     m_updateFiles->setDefault(true);
@@ -921,13 +921,18 @@ void MetadataLookupDialog::updateActions()
                                 && !m_applyResult.tracks.empty() && canApply;
     m_updateFiles->setEnabled(valid);
 
+    if(m_purpose == Purpose::WriteFiles) {
+        m_destinations = Gui::MetadataDestinations{*m_audioLoader, m_applyResult.tracks};
+        m_updateFiles->setText(m_destinations.hasLocalEdits() ? tr("Update metadata (%1)").arg(m_destinations.label())
+                                                              : tr("Update metadata"));
+        m_updateFiles->setToolTip(m_destinations.toolTip());
+    }
+
     if(m_releaseLoaded && !canApply) {
         m_status->setText(tr("One or more selected tracks cannot be updated."));
     }
     else if(m_releaseLoaded && m_matchModel->hasUnresolved() && !m_allowUnresolved->isChecked()) {
-        m_status->setText(m_purpose == Purpose::ReturnTracks
-                              ? tr("Review unmatched or ambiguous tracks before applying metadata.")
-                              : tr("Review unmatched or ambiguous tracks before updating files."));
+        m_status->setText(tr("Review unmatched or ambiguous tracks before applying metadata."));
     }
     else if(m_releaseLoaded && m_applyResult.tracks.empty()) {
         m_status->setText(tr("The selected release produces no metadata changes."));
@@ -942,6 +947,7 @@ void MetadataLookupDialog::updateActions()
 
 void MetadataLookupDialog::applyMetadata()
 {
+    const auto displayed{m_destinations};
     updatePreview();
 
     if(!m_updateFiles->isEnabled() || !confirmMetadataWipe()) {
@@ -949,6 +955,11 @@ void MetadataLookupDialog::applyMetadata()
     }
 
     if(m_purpose == Purpose::WriteFiles) {
+        if(displayed != Gui::MetadataDestinations{*m_audioLoader, m_applyResult.tracks}) {
+            updatePreview();
+            m_status->setText(tr("The save destination has changed. Review the changes before applying them."));
+            return;
+        }
         writeMetadata();
         return;
     }
@@ -1081,7 +1092,7 @@ MetadataApplyOptions MetadataLookupDialog::applyOptions() const
 bool MetadataLookupDialog::canWriteAllTracks() const
 {
     return !m_tracks.empty() && std::ranges::all_of(m_tracks, [this](const Track& track) {
-        return track.isMetadataEditable(m_audioLoader->canWriteMetadata(track));
+        return m_audioLoader->metadataEditDestination(track) != MetadataEditDestination::Unavailable;
     });
 }
 } // namespace Fooyin

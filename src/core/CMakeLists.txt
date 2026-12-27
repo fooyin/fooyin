@@ -303,6 +303,8 @@ set(SOURCES
     library/tracksort.cpp
     library/unifiedmusiclibrary.cpp
     library/unifiedmusiclibrary.h
+    metadataoverrides.cpp
+    metadataoverrides.h
     network/hlsstreamdevice.cpp
     network/hlsstreamdevice.h
     network/networkaccessmanager.cpp

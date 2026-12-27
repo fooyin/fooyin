@@ -67,7 +67,7 @@ private:
     void runRemoveQuickTag(const QuickTag& tag);
     void applyQuickTag(const QuickTag& tag, const QString& value, TrackList tracks);
     void removeQuickTag(const QuickTag& tag, TrackList tracks);
-    bool confirmQuickTag(const QString& field, int trackCount, int threshold);
+    bool confirmQuickTag(const QuickTag& tag, const TrackList& tracks, int threshold);
 
     [[nodiscard]] QAction* registeredAction(const Id& id) const;
     void syncRegisteredAction(const Id& id, const QString& text, bool active);

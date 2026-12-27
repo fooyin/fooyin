@@ -31,6 +31,7 @@
 #include <QSqlError>
 
 #include <expected>
+#include <map>
 #include <memory>
 #include <optional>
 #include <set>
@@ -72,7 +73,7 @@ public:
         TrackList tracks;
         int failed{0};
     };
-    MetadataUpdateResult updateTrackMetadata(const TrackList& tracks);
+    MetadataUpdateResult updateTrackMetadata(const TrackList& tracks, const std::map<int, Track>& localEdits = {});
     [[nodiscard]] bool updateTrackModifiedTime(const Track& track) const;
     [[nodiscard]] bool updateTrackFileProperties(const Track& track) const;
     bool updateTrackStats(const Track& track);
@@ -103,7 +104,8 @@ private:
     [[nodiscard]] int trackCount() const;
     std::expected<Track, QSqlError> updateTrack(Track track, PlaybackStatisticsDatabase& statistics,
                                                 std::set<std::pair<QString, QString>>& migratedGroups,
-                                                bool importStatistics, bool overwritePlaycount = false);
+                                                bool importStatistics, bool overwritePlaycount = false,
+                                                const Track* localEdit = nullptr);
     void removeUnmanagedTracks() const;
 
     std::shared_ptr<TrackMetadataStore> m_metadataStore;

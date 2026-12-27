@@ -33,13 +33,14 @@
 #include <map>
 
 class QComboBox;
+class QLabel;
 
 namespace Fooyin {
 class AudioLoader;
+enum class MetadataEditDestination : uint8_t;
 class ActionManager;
 class AutoHeaderView;
 class HeartDelegate;
-class MultiLineEditDelegate;
 class SettingsManager;
 class StarDelegate;
 class ToolButton;
@@ -56,6 +57,7 @@ struct TagEdit
     Track track;
     bool metadata{false};
     Track::Stats stats;
+    MetadataEditDestination destination{};
 };
 using TagEdits = std::map<QString, TagEdit>;
 
@@ -74,8 +76,9 @@ public:
     [[nodiscard]] bool hasChanges() const;
     [[nodiscard]] bool canSave() const;
     [[nodiscard]] bool hasOnlyStatChanges() const;
-    [[nodiscard]] Track::Stats changedStats() const;
+    [[nodiscard]] TagEdits pendingEdits() const;
     [[nodiscard]] TrackList tracks() const;
+    [[nodiscard]] MetadataEditDestination destinationFor(const Track& track) const;
     TrackList applyChanges();
     bool confirmChanges(const TagEdits& edits);
     void submit(const TagEdits& edits);
@@ -115,6 +118,8 @@ private:
     AutoHeaderView* m_header;
     QWidget* m_destinationTools;
     QComboBox* m_cueDestination;
+    QLabel* m_destinationLabel;
+    std::map<QString, MetadataEditDestination> m_destinations;
     bool m_destinationWritable;
 
     QThread m_populatorThread;
@@ -126,7 +131,6 @@ private:
 
     std::set<int> m_delegateRows;
     TagEditorAutocompleteDelegate* m_autocompleteDelegate;
-    MultiLineEditDelegate* m_multilineDelegate;
     StarDelegate* m_starDelegate;
     HeartDelegate* m_heartDelegate;
 

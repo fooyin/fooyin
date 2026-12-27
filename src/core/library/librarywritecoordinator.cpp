@@ -18,9 +18,12 @@
  */
 
 #include "librarywritecoordinator.h"
+
+#include "core/metadataoverrides.h"
 #include "trackdatabasemanager.h"
 
 #include <core/coresettings.h>
+#include <core/engine/audioloader.h>
 #include <core/engine/input/ratingtagpolicy.h>
 #include <core/library/librarysourceregistry.h>
 #include <utils/settings/settingsmanager.h>
@@ -72,10 +75,11 @@ Fooyin::WriteRequest completedWriteRequest(QObject* context, int succeeded)
 namespace Fooyin {
 LibraryWriteCoordinator::LibraryWriteCoordinator(MusicLibrary* library, std::unique_ptr<TrackDatabaseManager> database,
                                                  std::shared_ptr<LibrarySourceRegistry> registry,
-                                                 SettingsManager* settings)
+                                                 std::shared_ptr<AudioLoader> loader, SettingsManager* settings)
     : m_library{library}
     , m_settings{settings}
     , m_sourceRegistry{std::move(registry)}
+    , m_audioLoader{std::move(loader)}
     , m_trackDatabaseManager{std::move(database)}
 {
     m_trackDatabaseManager->moveToThread(&m_databaseThread);
@@ -140,11 +144,20 @@ WriteRequest LibraryWriteCoordinator::writeUpdatedTracks(const TrackList& tracks
 {
     TrackList activeTracks;
     TrackList inactiveTracks;
+    std::map<int, Track> localEdits;
     activeTracks.reserve(tracks.size());
     inactiveTracks.reserve(tracks.size());
 
     for(const Track& track : tracks) {
-        if(m_pending.isActiveSource(track)) {
+        const auto destination = m_audioLoader->metadataEditDestination(track);
+        const auto previous    = track.isInDatabase() ? m_library->trackForId(track.id()) : Track{};
+        // Restoring the last override may have already removed its marker from the edited copy
+        if(destination == MetadataEditDestination::Database
+           || (destination != MetadataEditDestination::Unavailable && MetadataOverrides::hasOverrides(previous))) {
+            localEdits.emplace(track.id(), previous);
+            inactiveTracks.push_back(track);
+        }
+        else if(m_pending.isActiveSource(track) && destination != MetadataEditDestination::Unavailable) {
             m_pending.queueMetadata(track);
             activeTracks.push_back(track);
         }
@@ -165,9 +178,10 @@ WriteRequest LibraryWriteCoordinator::writeUpdatedTracks(const TrackList& tracks
 
     const auto operation = addWriteOperation(static_cast<int>(activeTracks.size()));
 
-    postDatabaseTask([this, inactiveTracks, operationId = operation.id, stopToken = operation.stopToken,
-                      workerToken = m_trackDatabaseManager->prepareWork()] {
-        m_trackDatabaseManager->updateTracks(inactiveTracks, true, operationId, stopToken, workerToken);
+    postDatabaseTask([this, inactiveTracks, localEdits = std::move(localEdits), operationId = operation.id,
+                      stopToken = operation.stopToken, workerToken = m_trackDatabaseManager->prepareWork()] {
+        m_trackDatabaseManager->updateTracks(inactiveTracks, true, operationId, stopToken, workerToken, {}, false,
+                                             localEdits);
     });
 
     return operation.request;

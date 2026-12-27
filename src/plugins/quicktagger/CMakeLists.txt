@@ -1,6 +1,6 @@
 create_fooyin_plugin_internal(
     quicktagger
-    DEPENDS Fooyin::Gui
+    DEPENDS Fooyin::Gui Fooyin::GuiPrivate
     SOURCES
         quicktagger.cpp
         quicktagger.h

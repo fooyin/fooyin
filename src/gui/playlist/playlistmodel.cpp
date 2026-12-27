@@ -28,6 +28,7 @@
 #include <core/coresettings.h>
 #include <core/engine/audioloader.h>
 #include <core/engine/input/ratingtagpolicy.h>
+#include <core/metadataoverrides.h>
 #include <core/player/playercontroller.h>
 #include <core/playlist/playlist.h>
 #include <core/playlist/playlisthandler.h>
@@ -817,8 +818,10 @@ Qt::ItemFlags PlaylistModel::flags(const QModelIndex& index) const
         defaultFlags |= Qt::ItemNeverHasChildren;
 
         if(const auto context = editableTrackContextForColumn(index.column()); context.has_value()) {
-            const auto track = index.data(PlaylistItem::Role::PersistentItemData).value<PlaylistTrack>().track;
-            if(canEditTrack(track, *context)) {
+            const bool editable = context->ratingField || context->loveField
+                                    ? canEditTrack(persistentTrackForIndex(index).track, *context)
+                                    : metadataEditable(index);
+            if(editable) {
                 defaultFlags |= Qt::ItemIsEditable;
             }
         }
@@ -917,7 +920,8 @@ QVariant PlaylistModel::data(const QModelIndex& index, int role) const
 
 bool PlaylistModel::setData(const QModelIndex& index, const QVariant& value, int role)
 {
-    if(role != Qt::EditRole || !checkIndex(index, CheckIndexOption::IndexIsValid)) {
+    if((role != Qt::EditRole && role != PlaylistItem::RestoreOriginal)
+       || !checkIndex(index, CheckIndexOption::IndexIsValid)) {
         return false;
     }
 
@@ -926,7 +930,7 @@ bool PlaylistModel::setData(const QModelIndex& index, const QVariant& value, int
         return false;
     }
 
-    const auto updatedTrack = prepareEditedTrack(index, *context, value);
+    const auto updatedTrack = prepareEditedTrack(index, *context, value, role == PlaylistItem::RestoreOriginal);
     if(!updatedTrack.has_value()) {
         return false;
     }
@@ -1144,7 +1148,7 @@ bool PlaylistModel::shouldShowLoadingText() const
 }
 
 std::expected<PlaylistModel::BulkEditResult, PlaylistModel::BulkEditError>
-PlaylistModel::setBulkData(const QModelIndexList& indexes, const QVariant& value)
+PlaylistModel::setBulkData(const QModelIndexList& indexes, const QVariant& value, bool restore)
 {
     if(indexes.empty()) {
         return std::unexpected{BulkEditError::InvalidRequest};
@@ -1171,7 +1175,7 @@ PlaylistModel::setBulkData(const QModelIndexList& indexes, const QVariant& value
             continue;
         }
 
-        const auto updatedTrack = prepareEditedTrack(index, *bulkEditContext, value);
+        const auto updatedTrack = prepareEditedTrack(index, *bulkEditContext, value, restore);
         if(!updatedTrack.has_value()) {
             continue;
         }
@@ -1385,6 +1389,7 @@ void PlaylistModel::reset(const PlaylistTrackList& tracks)
     ++m_populationGeneration;
     m_pendingTrackGroups = 0;
     m_pendingScriptChanges.clear();
+    m_metadataEditable.clear();
     m_indexesPendingRemoval.clear();
 
     const bool loadingTextVisible = shouldShowLoadingText();
@@ -1679,6 +1684,8 @@ void PlaylistModel::refreshPlaylistRows(const UId& playlistId, const std::vector
     }
 
     if(!indexes.empty()) {
+        // A source can change its capabilities without changing any displayed field
+        m_metadataEditable.clear();
         refreshTracks(indexes);
     }
 }
@@ -1784,6 +1791,8 @@ void PlaylistModel::tracksAboutToBeChanged()
 
 void PlaylistModel::tracksChanged()
 {
+    m_metadataEditable.clear();
+
     const auto updateIndex = [this](QPersistentModelIndex& indexToUpdate, PlaylistTrack& associatedTrack) {
         const int index = resolveTrackIndex(associatedTrack);
         if(index >= 0) {
@@ -1934,6 +1943,28 @@ PlaylistModel::editableTrackContext(const QModelIndex& index) const
     return std::unexpected{BulkEditError::InvalidRequest};
 }
 
+MetadataEditDestination PlaylistModel::inlineEditDestination(const Track& track) const
+{
+    const auto destination = m_audioLoader->metadataEditDestination(track);
+    const auto resolved    = track.hasCue() && destination != MetadataEditDestination::Database
+                               ? MetadataEditDestination::Unavailable
+                               : destination;
+    if(track.isInDatabase()) {
+        m_metadataEditable.insert_or_assign(track.id(), resolved != MetadataEditDestination::Unavailable);
+    }
+    return resolved;
+}
+
+bool PlaylistModel::metadataEditable(const QModelIndex& index) const
+{
+    // Opening and committing an editor always resolve the current destination
+    const int id = std::get<PlaylistTrackItem>(itemForIndex(index)->data()).track().track.id();
+    if(const auto it = m_metadataEditable.find(id); it != m_metadataEditable.end()) {
+        return it->second;
+    }
+    return inlineEditDestination(persistentTrackForIndex(index).track) != MetadataEditDestination::Unavailable;
+}
+
 bool PlaylistModel::canEditTrack(const Track& track, const EditableTrackContext& context) const
 {
     if(context.ratingField || context.loveField) {
@@ -1941,18 +1972,14 @@ bool PlaylistModel::canEditTrack(const Track& track, const EditableTrackContext&
             || m_library->writableStats(track).testFlag(context.ratingField ? Track::Stat::Rating : Track::Stat::Loved);
     }
 
-    if(track.isInArchive() || track.hasCue()) {
-        return false;
-    }
-
-    return track.isMetadataEditable(m_audioLoader->canWriteMetadata(track));
+    return inlineEditDestination(track) != MetadataEditDestination::Unavailable;
 }
 
 std::expected<Track, PlaylistModel::BulkEditError>
-PlaylistModel::prepareEditedTrack(const QModelIndex& index, const EditableTrackContext& context,
-                                  const QVariant& value) const
+PlaylistModel::prepareEditedTrack(const QModelIndex& index, const EditableTrackContext& context, const QVariant& value,
+                                  bool restore) const
 {
-    auto* item = itemForIndex(index);
+    const auto* item = itemForIndex(index);
     if(!item) {
         return std::unexpected{BulkEditError::InvalidRequest};
     }
@@ -1961,6 +1988,14 @@ PlaylistModel::prepareEditedTrack(const QModelIndex& index, const EditableTrackC
 
     if(!canEditTrack(track, context)) {
         return std::unexpected{BulkEditError::InvalidRequest};
+    }
+
+    if(restore) {
+        Track restored{track};
+        if(context.ratingField || context.loveField || !MetadataOverrides::restore(restored, context.writeField)) {
+            return std::unexpected{BulkEditError::NoChanges};
+        }
+        return restored;
     }
 
     if(context.ratingField) {
@@ -2218,6 +2253,9 @@ void PlaylistModel::updateTracks(const ItemList& tracks, const std::set<int>& co
                     // An asynchronous refresh completed after this model node changed identity.
                     continue;
                 }
+                if(!currentTrack.track.sameDataAs(updatedTrack.track)) {
+                    m_metadataEditable.erase(updatedTrack.track.id());
+                }
             }
 
             const auto updatedData = mergeUpdatedItemData(node->data(), item.data(), columnsUpdated);
@@ -2398,6 +2436,7 @@ bool PlaylistModel::tryUpdateTrackGroupInPlace(const PendingData& data)
 
     for(const auto& [trackIndex, trackData] : trackUpdates) {
         if(auto* item = itemForIndex(trackIndex)) {
+            m_metadataEditable.erase(std::get<PlaylistTrackItem>(trackData).track().track.id());
             const auto updatedData = mergeUpdatedItemData(item->data(), trackData, {});
             item->setState(PlaylistItem::State::None);
             if(sameItemData(item->data(), updatedData)) {
@@ -2605,6 +2644,14 @@ QVariant PlaylistModel::trackData(PlaylistItem* item, const QModelIndex& index, 
             return trackItem.track();
         case PlaylistItem::Role::PersistentItemData:
             return QVariant::fromValue(persistentTrackForIndex(index));
+        case PlaylistItem::Role::RestoreOriginal: {
+            const auto field     = index.data(PlaylistItem::EditableWriteField).toString().toUpper();
+            const auto originals = MetadataOverrides::originalValues(persistentTrackForIndex(index).track);
+            const auto it        = originals.find(field);
+            return it == originals.end() ? QVariant{} : QVariant{it->second};
+        }
+        case PlaylistItem::Role::EditDestination:
+            return QVariant::fromValue(inlineEditDestination(persistentTrackForIndex(index).track));
         case PlaylistItem::Role::EditableWriteField: {
             if(singleColumnMode || column < 0 || std::cmp_greater_equal(column, m_columns.size())) {
                 return {};

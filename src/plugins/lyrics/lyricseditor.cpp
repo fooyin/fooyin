@@ -88,6 +88,7 @@ LyricsEditor::LyricsEditor(PlayerController* playerController, SettingsManager* 
     , m_splitter{nullptr}
     , m_positionLabel{nullptr}
     , m_durationLabel{nullptr}
+    , m_saveNotice{nullptr}
     , m_positionSlider{nullptr}
     , m_adjustmentLayout{nullptr}
     , m_compactTimingLayout{nullptr}
@@ -143,6 +144,15 @@ void LyricsEditor::setControlsEnabled(bool enabled)
         if(!seekable) {
             m_positionSlider->setSliderDown(false);
         }
+    }
+}
+
+void LyricsEditor::setSaveNotice(const QString& notice, const QString& path)
+{
+    if(m_saveNotice) {
+        m_saveNotice->setText(notice);
+        m_saveNotice->setToolTip(path);
+        m_saveNotice->setVisible(!notice.isEmpty());
     }
 }
 
@@ -401,10 +411,16 @@ void LyricsEditor::setupStandaloneUi()
     auto* toolsLayout = new QGridLayout(tools);
     toolsLayout->setContentsMargins({});
 
+    m_saveNotice = new HintLabel(tools);
+    m_saveNotice->setTextFormat(Qt::PlainText);
+    m_saveNotice->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
+    m_saveNotice->hide();
+
     row = 0;
     toolsLayout->addWidget(timingGroup, row++, 0);
     toolsLayout->addWidget(offsetGroup, row++, 0);
     toolsLayout->addWidget(actionsGroup, row++, 0);
+    toolsLayout->addWidget(m_saveNotice, row++, 0);
     toolsLayout->setRowStretch(row, 1);
 
     m_splitter->addWidget(tools);

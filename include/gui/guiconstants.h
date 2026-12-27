@@ -66,6 +66,7 @@ constexpr auto WindowUnpin  = "window-unpin";
 constexpr auto Clear        = "edit-clear";
 constexpr auto Inherited    = "property-inherited";
 constexpr auto Reset        = "property-reset";
+constexpr auto Database     = "server-database";
 constexpr auto ReadOnly     = "emblem-readonly";
 constexpr auto Reveal       = "view-reveal";
 constexpr auto Conceal      = "view-conceal";

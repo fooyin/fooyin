@@ -25,6 +25,8 @@
 #include <utils/utils.h>
 
 #include <QDialogButtonBox>
+#include <QEvent>
+#include <QFileInfo>
 #include <QHBoxLayout>
 #include <QPushButton>
 #include <QVBoxLayout>
@@ -64,12 +66,14 @@ LyricsEditorDialog::LyricsEditorDialog(const Track& track, const Lyrics& lyrics,
         QObject::connect(m_lyricsSaver, &LyricsSaver::lyricsSaved, this, [this](const Track& updatedTrack) {
             if(updatedTrack.sameIdentityAs(m_track)) {
                 m_track = updatedTrack;
+                updateSaveNotice();
             }
         });
     }
 
     m_editor->setTrack(track);
     m_editor->setLyrics(lyrics);
+    updateSaveNotice();
 }
 
 LyricsEditor* LyricsEditorDialog::editor() const
@@ -101,6 +105,30 @@ void LyricsEditorDialog::accept()
 QSize LyricsEditorDialog::sizeHint() const
 {
     return QDialog::sizeHint().expandedTo(m_editor->sizeHint());
+}
+
+void LyricsEditorDialog::changeEvent(QEvent* event)
+{
+    QDialog::changeEvent(event);
+    if(event->type() == QEvent::ActivationChange && isActiveWindow()) {
+        updateSaveNotice();
+    }
+}
+
+void LyricsEditorDialog::updateSaveNotice()
+{
+    QString notice;
+    QString path;
+    if(m_lyricsSaver && m_track.isValid()) {
+        path = m_lyricsSaver->saveFilePath(m_track);
+        if(!path.isEmpty()) {
+            notice = tr("Lyrics will be saved to ‘%1’.").arg(QFileInfo{path}.fileName());
+        }
+        else if(m_lyricsSaver->savesToDatabase(m_track)) {
+            notice = LyricsEditor::tr("Lyrics will be saved in fooyin only.");
+        }
+    }
+    m_editor->setSaveNotice(notice, path);
 }
 
 bool LyricsEditorDialog::apply()

@@ -138,6 +138,9 @@ LyricsSearchDialog::LyricsSearchDialog(const Track& track, LyricsPlaybackService
     auto* footerLayout = new QHBoxLayout();
     footerLayout->addWidget(m_statusLabel);
     footerLayout->addStretch();
+    if(m_lyricsSaver && m_lyricsSaver->savesToDatabase(track)) {
+        footerLayout->addWidget(new QLabel(tr("fooyin only"), this));
+    }
     footerLayout->addWidget(buttonBox);
     layout->addLayout(footerLayout);
 
@@ -249,7 +252,7 @@ void LyricsSearchDialog::updateSelection()
 
 void LyricsSearchDialog::updateActionState()
 {
-    const bool canApply = selectedLyrics() && m_track.isValid() && !m_track.isInArchive();
+    const bool canApply = selectedLyrics() && m_track.isValid() && m_lyricsSaver->canEditLyrics(m_track);
     if(m_okButton) {
         m_okButton->setEnabled(canApply);
     }
@@ -289,7 +292,7 @@ void LyricsSearchDialog::restoreState()
 bool LyricsSearchDialog::applySelection()
 {
     const Lyrics lyrics = editedSelectedLyrics();
-    if(!lyrics.isValid() || !m_track.isValid() || m_track.isInArchive()) {
+    if(!lyrics.isValid() || !m_track.isValid() || !m_lyricsSaver->canEditLyrics(m_track)) {
         return false;
     }
 

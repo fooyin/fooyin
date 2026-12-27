@@ -61,6 +61,7 @@ public:
     void setTrack(const Track& track);
     void setLyrics(const Lyrics& lyrics);
     void setControlsEnabled(bool enabled);
+    void setSaveNotice(const QString& notice, const QString& path);
 
     [[nodiscard]] QString text() const;
     [[nodiscard]] const Lyrics& currentLyrics() const;
@@ -136,6 +137,7 @@ private:
     QSplitter* m_splitter;
     QLabel* m_positionLabel;
     QLabel* m_durationLabel;
+    QLabel* m_saveNotice;
     QSlider* m_positionSlider;
     QGridLayout* m_adjustmentLayout;
     QGridLayout* m_compactTimingLayout;

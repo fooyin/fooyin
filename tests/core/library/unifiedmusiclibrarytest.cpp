@@ -40,6 +40,7 @@
 #include <core/engine/input/ratingtagpolicy.h>
 #include <core/library/librarysourceregistry.h>
 #include <core/library/pendingtrackcoverprovider.h>
+#include <core/metadataoverrides.h>
 #include <core/playlist/cuemetadata.h>
 #include <utils/async.h>
 #include <utils/database/dbconnectionhandler.h>
@@ -1644,6 +1645,111 @@ TEST_F(UnifiedMusicLibraryTest, SourceHonoursWriteCapabilityAndPendingLovedChang
     waitForSuccessfulScan(refresh, ScanRequest::Tracks);
     EXPECT_TRUE(waitForCondition([&] { return ctx.library.trackForId(track.id()).isLoved(); }));
     EXPECT_FALSE(source->pending);
+}
+
+class MetadataOverrideTest : public UnifiedMusicLibraryTest
+{
+protected:
+    void SetUp() override
+    {
+        UnifiedMusicLibraryTest::SetUp();
+        if(HasFatalFailure()) {
+            return;
+        }
+
+        auto& ctx     = context();
+        auto registry = ctx.libraryManager.sourceRegistry();
+        ASSERT_TRUE(registry->registerProvider(&ctx.libraryManager, {u"testcatalogue"_s, u"Test"_s},
+                                               [source = m_source](const auto&, const auto&) { return source; }));
+
+        QSignalSpy finished{&ctx.library, &MusicLibrary::scanFinished};
+        auto added = registry->addSource(u"Test"_s, u"testcatalogue"_s, {}, {});
+        ASSERT_TRUE(waitForCondition([&] { return added.isFinished(); }));
+        ASSERT_GT(added.result(), 0);
+        ASSERT_FALSE(waitForSignal(finished).isEmpty());
+        ASSERT_EQ(ctx.library.tracks().size(), 1);
+        m_track = ctx.library.tracks().front();
+    }
+
+    void save()
+    {
+        auto& library = context().library;
+        QSignalSpy changed{&library, &MusicLibrary::tracksMetadataChanged};
+        const auto request = library.writeTrackMetadata({m_track});
+        ASSERT_TRUE(waitForCondition([&] { return request.finished.isFinished(); }));
+        ASSERT_EQ(request.finished.result().succeeded, 1);
+        ASSERT_FALSE(waitForSignal(changed).isEmpty());
+        m_track = library.trackForId(m_track.id());
+    }
+
+    std::shared_ptr<TestCatalogue> m_source{std::make_shared<TestCatalogue>()};
+    Track m_track;
+};
+
+TEST_F(MetadataOverrideTest, ReadOnlySourceStoresEditsLocallyWithoutChangingStatisticsKey)
+{
+    EXPECT_EQ(context().audioLoader->metadataEditDestination(m_track), MetadataEditDestination::Database);
+    const auto originalKey = m_track.statisticsKey();
+    m_track.setTitle(u"Local"_s);
+    ASSERT_NO_FATAL_FAILURE(save());
+
+    EXPECT_EQ(m_track.title(), u"Local"_s);
+    EXPECT_EQ(m_track.statisticsKey(), originalKey);
+    EXPECT_TRUE(m_source->writtenTitle.isEmpty());
+    const auto originals = MetadataOverrides::originalValues(m_track);
+    ASSERT_TRUE(originals.contains(u"TITLE"_s));
+    EXPECT_EQ(originals.at(u"TITLE"_s), QStringList{u"Track"_s});
+}
+
+TEST_F(MetadataOverrideTest, ReloadPreservesOverridesAndRestoresLatestSourceValues)
+{
+    m_track.setTitle({});
+    m_track.setArtists({u"A"_s, u"B"_s});
+    m_track.replaceExtraTag(u"CUSTOM"_s, u"Local"_s);
+    ASSERT_NO_FATAL_FAILURE(save());
+
+    auto& upstream = m_source->reloadPage.entries.front().track;
+    upstream.setTitle(u"Updated"_s);
+    upstream.setAlbum(u"Album"_s);
+    upstream.setArtists({u"Artist"_s});
+    waitForSuccessfulScan([&] { return context().library.scanTracks({m_track}); }, ScanRequest::Tracks);
+    m_track = context().library.trackForId(m_track.id());
+    EXPECT_TRUE(m_track.title().isEmpty());
+    EXPECT_EQ(m_track.album(), u"Album"_s);
+    EXPECT_EQ(m_track.artists(), (QStringList{u"A"_s, u"B"_s}));
+    EXPECT_EQ(m_track.extraTag(u"CUSTOM"_s), QStringList{u"Local"_s});
+
+    ASSERT_TRUE(MetadataOverrides::restore(m_track, u"TITLE"_s));
+    ASSERT_TRUE(MetadataOverrides::restore(m_track, u"ARTIST"_s));
+    ASSERT_TRUE(MetadataOverrides::restore(m_track, u"CUSTOM"_s));
+    ASSERT_NO_FATAL_FAILURE(save());
+    EXPECT_EQ(m_track.title(), u"Updated"_s);
+    EXPECT_EQ(m_track.artists(), QStringList{u"Artist"_s});
+    EXPECT_FALSE(m_track.hasExtraTag(u"CUSTOM"_s));
+    EXPECT_TRUE(MetadataOverrides::originalValues(m_track).empty());
+}
+
+TEST_F(MetadataOverrideTest, WritableSourceResumesWritesOnlyAfterLastOverrideIsRestored)
+{
+    m_track.setTitle(u"Local"_s);
+    m_track.setAlbum(u"Local album"_s);
+    ASSERT_NO_FATAL_FAILURE(save());
+
+    m_source->writable = true;
+    EXPECT_EQ(context().audioLoader->metadataEditDestination(m_track), MetadataEditDestination::Database);
+    ASSERT_TRUE(MetadataOverrides::restore(m_track, u"title"_s));
+    ASSERT_NO_FATAL_FAILURE(save());
+    EXPECT_EQ(m_track.title(), u"Track"_s);
+    EXPECT_EQ(m_track.album(), u"Local album"_s);
+    EXPECT_FALSE(MetadataOverrides::restore(m_track, u"TITLE"_s));
+    EXPECT_EQ(context().audioLoader->metadataEditDestination(m_track), MetadataEditDestination::Database);
+    EXPECT_TRUE(m_source->writtenTitle.isEmpty());
+
+    ASSERT_TRUE(MetadataOverrides::restore(m_track, u"ALBUM"_s));
+    ASSERT_NO_FATAL_FAILURE(save());
+    EXPECT_TRUE(m_track.album().isEmpty());
+    EXPECT_TRUE(m_source->writtenTitle.isEmpty());
+    EXPECT_EQ(context().audioLoader->metadataEditDestination(m_track), MetadataEditDestination::LibrarySource);
 }
 
 TEST_F(UnifiedMusicLibraryTest, SourceRatingsRespectGranularityAndIndependentPendingChanges)

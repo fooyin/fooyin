@@ -39,6 +39,8 @@ class Track;
 struct WriteRequest;
 
 namespace Lyrics {
+enum class SaveMethod : uint8_t;
+
 class LyricsSaver : public QObject
 {
     Q_OBJECT
@@ -57,6 +59,9 @@ public:
     explicit LyricsSaver(MusicLibrary* library, AudioLoader* audioLoader, SettingsManager* settings,
                          QObject* parent = nullptr);
 
+    [[nodiscard]] QString saveFilePath(const Track& track);
+    [[nodiscard]] bool savesToDatabase(const Track& track) const;
+    [[nodiscard]] bool canEditLyrics(const Track& track) const;
     bool canSaveLyrics(const Track& track);
     void autoSaveLyrics(const Lyrics& lyrics, const Track& track);
     bool saveLyrics(const Lyrics& lyrics, const Track& track);
@@ -78,6 +83,7 @@ protected:
 
 private:
     void clearAutoSaveTimer();
+    [[nodiscard]] SaveMethod saveMethod() const;
     [[nodiscard]] QString configuredLyricsFilepath(const Track& track);
     [[nodiscard]] QString configuredLyricsTag(const Lyrics& lyrics) const;
     bool saveToConfiguredMethod(const Lyrics& lyrics, const Track& track);

@@ -91,7 +91,7 @@ void LyricsPlugin::initialise(const GuiPluginContext& context)
     context.propertiesDialog->addTab(tr("Lyrics"), [this](const TrackList& tracks) {
         return new LyricsPropertiesTab(
             tracks.empty() ? Track{} : tracks.front(), m_networkAccess, m_lyricsSaver, m_playerController, m_settings,
-            [this](const Track& track) { return track.isMetadataEditable(m_audioLoader->canWriteMetadata(track)); });
+            [this](const Track& track) { return m_audioLoader->metadataEditDestination(track); });
     });
 
     m_widgetProvider->registerWidget(u"Lyrics"_s, createLyricsWidget, tr("Lyrics"));
@@ -109,7 +109,7 @@ void LyricsPlugin::initialise(const GuiPluginContext& context)
     auto* editLyricsCmd = m_actionManager->registerAction(editLyrics, "Lyrics.Edit");
     editLyricsCmd->setCategories({tr("Lyrics")});
     QObject::connect(editLyrics, &QAction::triggered, this, [this] {
-        if(const Track track = selectedTrack(); track.isValid() && !track.isInArchive()) {
+        if(const Track track = selectedTrack(); track.isValid() && m_lyricsSaver->canEditLyrics(track)) {
             loadTrackLyricsAndOpenDialog(track);
         }
     });
@@ -132,14 +132,13 @@ void LyricsPlugin::initialise(const GuiPluginContext& context)
         }
     });
 
-    const auto renderTrackAction
-        = [](QAction* action, QMenu* menu, const TrackSelection& selection, bool allowArchive = false) {
-              if(selection.tracks.size() != 1) {
-                  return;
-              }
-              action->setEnabled(allowArchive || !selection.tracks.front().isInArchive());
-              menu->addAction(action);
-          };
+    const auto renderTrackAction = [this](QAction* action, QMenu* menu, const TrackSelection& selection) {
+        if(selection.tracks.size() != 1) {
+            return;
+        }
+        action->setEnabled(m_lyricsSaver->canEditLyrics(selection.tracks.front()));
+        menu->addAction(action);
+    };
 
     m_trackSelection->registerTrackContextAction(
         this, TrackContextMenuArea::Track, LyricsMenuId, "Lyrics.Edit", editLyrics->text(),
@@ -175,7 +174,7 @@ Track LyricsPlugin::selectedTrack() const
 
 void LyricsPlugin::openSearchDialog(const Track& track) const
 {
-    if(!track.isValid() || track.isInArchive()) {
+    if(!track.isValid() || !m_lyricsSaver->canEditLyrics(track)) {
         return;
     }
 
@@ -186,7 +185,7 @@ void LyricsPlugin::openSearchDialog(const Track& track) const
 
 void LyricsPlugin::quickSearchLyrics(const Track& track)
 {
-    if(!track.isValid() || track.isInArchive()) {
+    if(!track.isValid() || !m_lyricsSaver->canEditLyrics(track)) {
         return;
     }
 

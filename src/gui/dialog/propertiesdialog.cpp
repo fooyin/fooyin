@@ -26,6 +26,7 @@
 #include <gui/internalguisettings.h>
 #include <gui/propertiesdialog.h>
 #include <gui/widgets/elapsedprogressdialog.h>
+#include <gui/widgets/elidedlabel.h>
 #include <gui/widgets/toolbutton.h>
 #include <utils/actions/actionmanager.h>
 #include <utils/actions/command.h>
@@ -393,6 +394,7 @@ private:
     ToolButton* m_scopeButton;
     ToolButton* m_previousTrackButton;
     ToolButton* m_nextTrackButton;
+    ElidedLabel* m_footerLabel;
     QSplitter* m_splitter;
     QGridLayout* m_bottomLayout{nullptr};
     QWidget* m_scopeHost;
@@ -423,6 +425,7 @@ PropertiesDialogWidget::PropertiesDialogWidget(ActionManager* actionManager, Set
     , m_scopeButton{new ToolButton(this)}
     , m_previousTrackButton{new ToolButton(this)}
     , m_nextTrackButton{new ToolButton(this)}
+    , m_footerLabel{new ElidedLabel(this)}
     , m_splitter{new QSplitter(Qt::Horizontal, this)}
     , m_bottomLayout(new QGridLayout())
     , m_scopeHost{new QWidget(this)}
@@ -519,6 +522,8 @@ PropertiesDialogWidget::PropertiesDialogWidget(ActionManager* actionManager, Set
     m_bottomLayout->addWidget(m_scopeButton, 1, 0);
     m_bottomLayout->addWidget(m_previousTrackButton, 1, 1);
     m_bottomLayout->addWidget(m_nextTrackButton, 1, 2);
+    m_bottomLayout->addWidget(m_footerLabel, 1, 3);
+    m_bottomLayout->setColumnStretch(3, 1);
     m_bottomLayout->addWidget(buttonBox, 1, 5);
 
     mainLayout->addWidget(m_tabWidget, 1);
@@ -542,6 +547,14 @@ PropertiesDialogWidget::PropertiesDialogWidget(ActionManager* actionManager, Set
             tabPage->setSession(&m_session);
             tabPage->setTrackScope(m_session.activeTracks());
             m_tabWidget->insertTab(tab.index(), tabPage, tab.title());
+            QObject::connect(tabPage, &PropertiesTabWidget::footerTextChanged, this,
+                             [this, tabPage](const QString& text) {
+                                 if(m_tabWidget->currentWidget() == tabPage) {
+                                     m_footerLabel->setText(text);
+                                     m_footerLabel->setToolTip(text);
+                                     m_footerLabel->setVisible(!text.isEmpty());
+                                 }
+                             });
             QObject::connect(tabPage, &PropertiesTabWidget::tracksChanged, this, &PropertiesDialogWidget::updateTracks);
             QObject::connect(tabPage, &PropertiesTabWidget::tracksReloaded, this,
                              &PropertiesDialogWidget::refreshTracks);
@@ -712,6 +725,7 @@ void PropertiesDialogWidget::currentTabChanged(int index)
     }
 
     m_currentTabIndex = index;
+    m_footerLabel->hide();
     tab->setVisited(true);
     QString windowTitle         = tr("Properties");
     const TrackList titleTracks = m_session.activeTracks();

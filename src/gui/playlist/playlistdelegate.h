@@ -21,10 +21,36 @@
 
 #include "artwork/artworkreflection.h"
 #include "scripting/inlinetrackeditors.h"
+#include "widgets/reseteditor.h"
 
+#include <gui/metadatadestinations.h>
+
+#include <QLineEdit>
 #include <QStyledItemDelegate>
 
+class QLabel;
+
 namespace Fooyin {
+class PlaylistMetadataEditor : public Gui::ResetEditor
+{
+public:
+    PlaylistMetadataEditor(QWidget* parent, QObject* filter);
+
+    [[nodiscard]] QLineEdit* lineEdit() const;
+
+    bool setDestinations(const QModelIndexList& rows);
+    [[nodiscard]] bool destinationsMatch(const QModelIndexList& rows) const;
+
+    bool eventFilter(QObject* watched, QEvent* event) override;
+
+private:
+    void updateIndicator();
+
+    QLineEdit* m_lineEdit;
+    QLabel* m_indicator;
+    Gui::MetadataDestinations m_summary;
+};
+
 class PlaylistDelegate : public QStyledItemDelegate
 {
     Q_OBJECT
@@ -36,9 +62,10 @@ public:
 
     [[nodiscard]] QWidget* createEditor(QWidget* parent, const QStyleOptionViewItem& option,
                                         const QModelIndex& index) const override;
+    void setEditorData(QWidget* editor, const QModelIndex& index) const override;
+    void setModelData(QWidget* editor, QAbstractItemModel* model, const QModelIndex& index) const override;
     void paint(QPainter* painter, const QStyleOptionViewItem& option, const QModelIndex& index) const override;
     [[nodiscard]] QSize sizeHint(const QStyleOptionViewItem& option, const QModelIndex& index) const override;
-    void setEditorData(QWidget* editor, const QModelIndex& index) const override;
 
     void setArtworkCornerRadius(int radius);
     void setArtworkReflection(const ReflectionOptions& options);

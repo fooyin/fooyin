@@ -40,12 +40,19 @@ constexpr auto TagEditorCompletionDomainCount = static_cast<size_t>(StringPool::
 using TagEditorCompletionValues               = std::array<QStringList, TagEditorCompletionDomainCount>;
 using TagEditorTagMap                         = std::unordered_map<QString, TagEditorItem>;
 
+struct OverrideInfo
+{
+    int count{0};
+    QStringList original;
+};
+
 struct TagEditorData
 {
     uint64_t requestId{0};
     TrackList tracks;
     std::vector<TagEditorField> fields;
     TagEditorTagMap tags;
+    std::unordered_map<QString, OverrideInfo> overrides;
     std::vector<QString> tagOrder;
     TagEditorCompletionValues completionValues;
 };
