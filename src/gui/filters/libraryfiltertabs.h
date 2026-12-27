@@ -78,6 +78,7 @@ protected:
     FyWidget* exchangeWidgetImpl(int index, FyWidget* newWidget) override;
 
 private:
+    void syncActiveTab();
     void filterChanged(const LibraryFilter& filter);
     void activateCurrent();
     void tabMoved(int from, int to);
@@ -94,6 +95,7 @@ private:
 
     QString m_allLibraryName;
     int m_allLibraryIndex;
+    bool m_movingTab;
     bool m_rememberLastFilter;
     int m_lastFilterId;
 };
