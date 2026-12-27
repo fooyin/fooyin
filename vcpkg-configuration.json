@@ -1,0 +1,3 @@
+{
+  "overlay-ports": [ "3rdparty/vcpkg-overlay-ports" ]
+}

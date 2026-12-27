@@ -131,7 +131,7 @@ jobs:
         uses: actions/cache@v6
         with:
           path: ${{ github.workspace }}/vcpkg-binary-cache
-          key: ${{ runner.os }}-vcpkg-${{ matrix.cmake-preset }}-${{ steps.vcpkg-cache.outputs.toolchain }}-${{ hashFiles('vcpkg.json', 'vcpkg-configuration.json', 'CMakePresets.json', 'triplets/**') }}
+          key: ${{ runner.os }}-vcpkg-${{ matrix.cmake-preset }}-${{ steps.vcpkg-cache.outputs.toolchain }}-${{ hashFiles('vcpkg.json', 'vcpkg-configuration.json', 'CMakePresets.json', 'triplets/**', '3rdparty/vcpkg-overlay-ports/**') }}
           restore-keys: |
             ${{ runner.os }}-vcpkg-${{ matrix.cmake-preset }}-${{ steps.vcpkg-cache.outputs.toolchain }}-
 

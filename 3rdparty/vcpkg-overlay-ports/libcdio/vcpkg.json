@@ -1,0 +1,14 @@
+{
+  "name": "libcdio",
+  "version-string": "df3f8427583f",
+  "description": "CD-ROM access and control",
+  "homepage": "https://github.com/libcdio/libcdio-C",
+  "license": "GPL-3.0-or-later",
+  "supports": "windows & !uwp",
+  "dependencies": [
+    {
+      "name": "vcpkg-tool-meson",
+      "host": true
+    }
+  ]
+}

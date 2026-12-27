@@ -1,0 +1,15 @@
+{
+  "name": "libcdio-paranoia",
+  "version-string": "34cdfe3d1115",
+  "description": "Secure audio CD extraction using libcdio",
+  "homepage": "https://github.com/libcdio/libcdio-paranoia",
+  "license": "GPL-3.0-or-later",
+  "supports": "windows & !uwp",
+  "dependencies": [
+    "libcdio",
+    {
+      "name": "vcpkg-tool-meson",
+      "host": true
+    }
+  ]
+}

@@ -1,8 +1,3 @@
-if(NOT UNIX OR APPLE)
-    message(STATUS "Audio CD plugin is currently only available on Linux; skipping.")
-    return()
-endif()
-
 find_package(Cdio QUIET)
 if(NOT Cdio_FOUND)
     message(STATUS "libcdio and libcdio-paranoia not found; skipping Audio CD plugin.")

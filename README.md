@@ -58,7 +58,7 @@ It's built around extensibility and supports plugins for widgets, decoders, tag 
 - Native support for VGM and tracker/module formats through optional plugins
 - Playback of files directly from archives
 - CUE sheet support, including embedded CUE sheets
-- Audio CD playback and ripping (Linux-only)
+- Audio CD playback and ripping
 - File integrity checks and AccurateRip verification for complete discs
 - Internet radio discovery and remote audio stream playback
 - Gapless and bit-perfect playback

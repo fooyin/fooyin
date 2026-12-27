@@ -22,7 +22,11 @@
     "libgme",
     "soundtouch",
     "soxr",
-    "projectm"
+    "projectm",
+    {
+      "name": "libcdio-paranoia",
+      "platform": "windows"
+    }
   ],
   "features": {
     "fooyin-tests": {
