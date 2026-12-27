@@ -27,7 +27,7 @@
 namespace Fooyin {
 template <typename Registry>
 ScriptActionsModel<Registry>::ScriptActionsModel(Registry* registry, QObject* parent)
-    : ExtendableTableModel{parent}
+    : ReorderableTableModel{parent}
     , m_registry{registry}
 { }
 
@@ -99,7 +99,7 @@ int ScriptActionsModel<Registry>::columnCount(const QModelIndex& /*parent*/) con
 template <typename Registry>
 Qt::ItemFlags ScriptActionsModel<Registry>::flags(const QModelIndex& index) const
 {
-    auto flags = ExtendableTableModel::flags(index);
+    auto flags = ReorderableTableModel::flags(index);
     if(!index.isValid()) {
         return flags;
     }
@@ -240,31 +240,9 @@ void ScriptActionsModel<Registry>::removePendingRow()
 }
 
 template <typename Registry>
-void ScriptActionsModel<Registry>::moveRowsUp(const QModelIndexList& indexes)
+void ScriptActionsModel<Registry>::rotateRows(int first, int middle, int last)
 {
-    if(indexes.empty() || indexes.front().row() == 0) {
-        return;
-    }
-
-    const int first = indexes.front().row();
-    const int last  = indexes.back().row();
-    beginMoveRows({}, first, last, {}, first - 1);
-    std::rotate(m_items.begin() + first - 1, m_items.begin() + first, m_items.begin() + last + 1);
-    endMoveRows();
-}
-
-template <typename Registry>
-void ScriptActionsModel<Registry>::moveRowsDown(const QModelIndexList& indexes)
-{
-    if(indexes.empty() || indexes.back().row() + 1 >= rowCount({})) {
-        return;
-    }
-
-    const int first = indexes.front().row();
-    const int last  = indexes.back().row();
-    beginMoveRows({}, first, last, {}, last + 2);
-    std::rotate(m_items.begin() + first, m_items.begin() + last + 1, m_items.begin() + last + 2);
-    endMoveRows();
+    std::rotate(m_items.begin() + first, m_items.begin() + middle, m_items.begin() + last);
 }
 
 template <typename Registry>

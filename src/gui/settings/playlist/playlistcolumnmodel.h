@@ -21,28 +21,12 @@
 
 #include "playlist/playlistcolumn.h"
 
-#include <gui/widgets/extendabletableview.h>
-#include <utils/tablemodel.h>
-#include <utils/treestatusitem.h>
+#include "settings/registrytablemodel.h"
 
 namespace Fooyin {
 class PlaylistColumnRegistry;
 
-class ColumnItem : public TreeStatusItem<ColumnItem>
-{
-public:
-    ColumnItem();
-    explicit ColumnItem(PlaylistColumn column, ColumnItem* parent);
-
-    [[nodiscard]] const PlaylistColumn& column() const;
-    [[nodiscard]] bool isEmptyDraft() const;
-    void changeColumn(const PlaylistColumn& column);
-
-private:
-    PlaylistColumn m_column;
-};
-
-class PlaylistColumnModel : public ExtendableTableModel
+class PlaylistColumnModel : public RegistryTableModel<PlaylistColumn>
 {
     Q_OBJECT
 
@@ -53,22 +37,15 @@ public:
     [[nodiscard]] ValidationError firstError() const;
     void processQueue();
 
-    [[nodiscard]] Qt::ItemFlags flags(const QModelIndex& index) const override;
     [[nodiscard]] QVariant headerData(int section, Qt::Orientation orientation, int role) const override;
     [[nodiscard]] QVariant data(const QModelIndex& index, int role) const override;
     bool setData(const QModelIndex& index, const QVariant& value, int role) override;
-    [[nodiscard]] QModelIndex index(int row, int column, const QModelIndex& parent) const override;
-    [[nodiscard]] int rowCount(const QModelIndex& parent) const override;
     [[nodiscard]] int columnCount(const QModelIndex& parent) const override;
 
-    [[nodiscard]] bool removeRows(int row, int count, const QModelIndex& parent) override;
-
-    void addPendingRow() override;
-    void removePendingRow() override;
+protected:
+    [[nodiscard]] bool isEmptyDraft(const Row& row) const override;
 
 private:
     PlaylistColumnRegistry* m_columnsRegistry;
-    ColumnItem m_root;
-    std::map<int, ColumnItem> m_nodes;
 };
 } // namespace Fooyin

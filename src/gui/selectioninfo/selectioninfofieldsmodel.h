@@ -21,24 +21,12 @@
 
 #include "selectioninfofield.h"
 
-#include <gui/widgets/extendabletableview.h>
-#include <utils/treestatusitem.h>
+#include "settings/registrytablemodel.h"
 
 namespace Fooyin {
 class SelectionInfoFieldRegistry;
 
-struct SelectionInfoFieldItem : public TreeStatusItem<SelectionInfoFieldItem>
-{
-public:
-    SelectionInfoFieldItem();
-    SelectionInfoFieldItem(SelectionInfoField field, SelectionInfoFieldItem* parent);
-
-    [[nodiscard]] bool isEmptyDraft() const;
-
-    SelectionInfoField m_field;
-};
-
-class SelectionInfoFieldsModel : public ExtendableTableModel
+class SelectionInfoFieldsModel : public RegistryTableModel<SelectionInfoField>
 {
     Q_OBJECT
 
@@ -53,19 +41,12 @@ public:
     [[nodiscard]] QVariant headerData(int section, Qt::Orientation orientation, int role) const override;
     [[nodiscard]] QVariant data(const QModelIndex& index, int role) const override;
     bool setData(const QModelIndex& index, const QVariant& value, int role) override;
-    [[nodiscard]] QModelIndex index(int row, int column, const QModelIndex& parent) const override;
-    [[nodiscard]] int rowCount(const QModelIndex& parent) const override;
     [[nodiscard]] int columnCount(const QModelIndex& parent) const override;
-    bool removeRows(int row, int count, const QModelIndex& parent) override;
 
-    void addPendingRow() override;
-    void removePendingRow() override;
-    void moveRowsUp(const QModelIndexList& indexes) override;
-    void moveRowsDown(const QModelIndexList& indexes) override;
+protected:
+    [[nodiscard]] bool isEmptyDraft(const Row& row) const override;
 
 private:
     SelectionInfoFieldRegistry* m_registry;
-    SelectionInfoFieldItem m_root;
-    std::vector<std::unique_ptr<SelectionInfoFieldItem>> m_nodes;
 };
 } // namespace Fooyin

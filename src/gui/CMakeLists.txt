@@ -667,6 +667,9 @@ set(SOURCES
     settings/plugins/pluginsmodel.h
     settings/plugins/pluginspage.cpp
     settings/plugins/pluginspage.h
+    settings/registrytablemodel.h
+    settings/registrytableview.cpp
+    settings/registrytableview.h
     settings/scriptactionseditor.cpp
     settings/scriptactionseditor.h
     settings/scriptactionsmodel.cpp

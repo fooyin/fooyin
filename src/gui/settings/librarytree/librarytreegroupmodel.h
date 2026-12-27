@@ -21,28 +21,13 @@
 
 #include "librarytree/librarytreegroup.h"
 
-#include <gui/widgets/extendabletableview.h>
-#include <utils/treestatusitem.h>
+#include "settings/registrytablemodel.h"
 
 namespace Fooyin {
 class LibraryTreeGroupRegistry;
 struct LibraryTreeGrouping;
 
-class LibraryTreeGroupItem : public TreeStatusItem<LibraryTreeGroupItem>
-{
-public:
-    LibraryTreeGroupItem();
-    explicit LibraryTreeGroupItem(LibraryTreeGrouping group, LibraryTreeGroupItem* parent);
-
-    [[nodiscard]] LibraryTreeGrouping group() const;
-    [[nodiscard]] bool isEmptyDraft() const;
-    void changeGroup(const LibraryTreeGrouping& group);
-
-private:
-    LibraryTreeGrouping m_group;
-};
-
-class LibraryTreeGroupModel : public ExtendableTableModel
+class LibraryTreeGroupModel : public RegistryTableModel<LibraryTreeGrouping>
 {
     Q_OBJECT
 
@@ -51,24 +36,19 @@ public:
 
     void populate();
     [[nodiscard]] ValidationError firstError() const;
-    void processQueue();
+    int processQueue(int currentRow);
 
-    [[nodiscard]] Qt::ItemFlags flags(const QModelIndex& index) const override;
     [[nodiscard]] QVariant headerData(int section, Qt::Orientation orientation, int role) const override;
     [[nodiscard]] QVariant data(const QModelIndex& index, int role) const override;
     bool setData(const QModelIndex& index, const QVariant& value, int role) override;
-    [[nodiscard]] QModelIndex index(int row, int column, const QModelIndex& parent) const override;
-    [[nodiscard]] int rowCount(const QModelIndex& parent) const override;
     [[nodiscard]] int columnCount(const QModelIndex& parent) const override;
 
-    [[nodiscard]] bool removeRows(int row, int count, const QModelIndex& parent) override;
-
     void addPendingRow() override;
-    void removePendingRow() override;
+
+protected:
+    [[nodiscard]] bool isEmptyDraft(const Row& row) const override;
 
 private:
     LibraryTreeGroupRegistry* m_groupsRegistry;
-    std::map<int, LibraryTreeGroupItem> m_nodes;
-    LibraryTreeGroupItem m_root;
 };
 } // namespace Fooyin

@@ -19,10 +19,10 @@
 
 #pragma once
 
-#include <gui/widgets/extendabletableview.h>
+#include "registrytableview.h"
 
 namespace Fooyin {
-class ScriptActionsEditor : public ExtendableTableView
+class ScriptActionsEditor : public RegistryTableView
 {
     Q_OBJECT
 

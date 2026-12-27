@@ -49,19 +49,18 @@ private:
     void updateButtonState();
 
     FilterColumnRegistry* m_columnRegistry;
-    ExtendableTableView* m_columnList;
     FiltersColumnModel* m_model;
+    RegistryTableView* m_columnList;
     QToolButton* m_openEditor;
 };
 
 FilterColumnEditorWidget::FilterColumnEditorWidget(FilterColumnRegistry* columnRegistry, QWidget* parent)
     : QWidget{parent}
     , m_columnRegistry{columnRegistry}
-    , m_columnList{new ExtendableTableView(this)}
     , m_model{new FiltersColumnModel(m_columnRegistry, this)}
+    , m_columnList{new RegistryTableView(m_model, this)}
     , m_openEditor{new QToolButton(this)}
 {
-    m_columnList->setExtendableModel(m_model);
     m_columnList->setItemDelegateForColumn(0, new CheckBoxDelegate(this));
     m_columnList->hideColumn(1);
     m_columnList->setExtendableColumn(2);
@@ -88,7 +87,7 @@ FilterColumnEditorWidget::FilterColumnEditorWidget(FilterColumnRegistry* columnR
             return;
         }
 
-        const QModelIndex index = selection.front();
+        const QPersistentModelIndex index = selection.front();
         ScriptEditor::openEditor(
             index.data(Qt::EditRole).toString(),
             [this, index](const QString& script) { m_model->setData(index, script, Qt::EditRole); }, {}, this);

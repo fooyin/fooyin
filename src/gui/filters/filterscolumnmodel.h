@@ -23,29 +23,12 @@
 
 #include "filterfwd.h"
 
-#include <gui/widgets/extendabletableview.h>
-#include <utils/tablemodel.h>
-#include <utils/treestatusitem.h>
+#include "settings/registrytablemodel.h"
 
 namespace Fooyin::Filters {
 class FilterColumnRegistry;
-class FieldItem;
 
-class ColumnItem : public TreeStatusItem<ColumnItem>
-{
-public:
-    ColumnItem();
-    explicit ColumnItem(FilterColumn column, ColumnItem* parent);
-
-    [[nodiscard]] FilterColumn column() const;
-    [[nodiscard]] bool isEmptyDraft() const;
-    void changeColumn(const FilterColumn& column);
-
-private:
-    FilterColumn m_column;
-};
-
-class FYGUI_EXPORT FiltersColumnModel : public ExtendableTableModel
+class FYGUI_EXPORT FiltersColumnModel : public RegistryTableModel<FilterColumn>
 {
     Q_OBJECT
 
@@ -56,22 +39,15 @@ public:
     [[nodiscard]] ValidationError firstError() const;
     void processQueue();
 
-    [[nodiscard]] Qt::ItemFlags flags(const QModelIndex& index) const override;
     [[nodiscard]] QVariant headerData(int section, Qt::Orientation orientation, int role) const override;
     [[nodiscard]] QVariant data(const QModelIndex& index, int role) const override;
     bool setData(const QModelIndex& index, const QVariant& value, int role) override;
-    [[nodiscard]] QModelIndex index(int row, int column, const QModelIndex& parent) const override;
-    [[nodiscard]] int rowCount(const QModelIndex& parent) const override;
     [[nodiscard]] int columnCount(const QModelIndex& parent) const override;
 
-    [[nodiscard]] bool removeRows(int row, int count, const QModelIndex& parent) override;
-
-    void addPendingRow() override;
-    void removePendingRow() override;
+protected:
+    [[nodiscard]] bool isEmptyDraft(const Row& row) const override;
 
 private:
     FilterColumnRegistry* m_columnsRegistry;
-    ColumnItem m_root;
-    std::map<int, ColumnItem> m_nodes;
 };
 } // namespace Fooyin::Filters

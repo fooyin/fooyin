@@ -51,14 +51,13 @@ public:
     void reset();
 
 private:
-    void populate(const LibraryTreeGrouping& selected = {}, int row = 0);
     void loadCurrentGroup();
     void setField(int column, const QString& text);
     void updateButtonState();
 
     LibraryTreeGroupRegistry* m_groupsRegistry;
-    ExtendableTableView* m_groupList;
     LibraryTreeGroupModel* m_model;
+    RegistryTableView* m_groupList;
     QWidget* m_details;
     QLineEdit* m_name;
     ScriptTextEdit* m_grouping;
@@ -69,15 +68,14 @@ private:
 LibraryTreeGroupEditorWidget::LibraryTreeGroupEditorWidget(LibraryTreeGroupRegistry* groupsRegistry, QWidget* parent)
     : QWidget{parent}
     , m_groupsRegistry{groupsRegistry}
-    , m_groupList{new ExtendableTableView(this)}
     , m_model{new LibraryTreeGroupModel(m_groupsRegistry, this)}
+    , m_groupList{new RegistryTableView(m_model, this)}
     , m_details{new QWidget(this)}
     , m_name{new QLineEdit(m_details)}
     , m_grouping{new ScriptTextEdit(m_details)}
     , m_display{new ScriptTextEdit(m_details)}
     , m_sort{new ScriptTextEdit(m_details)}
 {
-    m_groupList->setExtendableModel(m_model);
     m_groupList->setExtendableColumn(2);
     m_groupList->setEditOnAdd(false);
     m_groupList->setEditTriggers(QAbstractItemView::NoEditTriggers);
@@ -160,7 +158,7 @@ LibraryTreeGroupEditorWidget::LibraryTreeGroupEditorWidget(LibraryTreeGroupRegis
         m_name->selectAll();
     });
 
-    populate();
+    m_model->populate();
 }
 
 bool LibraryTreeGroupEditorWidget::apply()
@@ -176,47 +174,16 @@ bool LibraryTreeGroupEditorWidget::apply()
         return false;
     }
 
-    const auto index   = m_groupList->currentIndex();
-    auto selected      = index.data(Qt::UserRole).value<LibraryTreeGrouping>();
-    const auto* item   = index.isValid() ? static_cast<LibraryTreeGroupItem*>(index.internalPointer()) : nullptr;
-    const bool removed = item && item->status() == LibraryTreeGroupItem::Removed;
-    const int row      = index.row();
-
-    m_model->processQueue();
-
-    if(item && !removed) {
-        selected = item->group();
+    if(const int row = m_model->processQueue(m_groupList->currentIndex().row()); row >= 0) {
+        m_groupList->setCurrentIndex(m_model->index(row, 2));
     }
-    populate(selected, row);
     return true;
 }
 
 void LibraryTreeGroupEditorWidget::reset()
 {
     m_groupsRegistry->reset();
-    populate();
-}
-
-void LibraryTreeGroupEditorWidget::populate(const LibraryTreeGrouping& selected, int row)
-{
     m_model->populate();
-
-    const int count = m_model->rowCount({});
-    if(count == 0) {
-        return;
-    }
-
-    row = std::clamp(row, 0, count - 1);
-    for(int i{0}; i < count; ++i) {
-        const auto group = m_model->index(i, 2, {}).data(Qt::UserRole).value<LibraryTreeGrouping>();
-        if((selected.id >= 0 && group.id == selected.id)
-           || (selected.id < 0 && !selected.name.isEmpty() && group.name == selected.name)) {
-            row = i;
-            break;
-        }
-    }
-
-    m_groupList->setCurrentIndex(m_model->index(row, 2, {}));
 }
 
 void LibraryTreeGroupEditorWidget::loadCurrentGroup()

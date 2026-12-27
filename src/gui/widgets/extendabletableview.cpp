@@ -36,6 +36,8 @@
 #include <QTextDocument>
 #include <QToolButton>
 
+#include <algorithm>
+
 constexpr auto ButtonAreaHeight = 45;
 
 namespace Fooyin {
@@ -304,7 +306,8 @@ void ExtendableTableViewPrivate::handleRemoveRow() const
 
     const QModelIndexList selected = m_self->selectionModel()->selectedIndexes();
 
-    std::set<int> rows;
+    // Removing a draft immediately shifts the rows below it
+    std::set<int, std::greater<>> rows;
     std::ranges::transform(selected, std::inserter(rows, rows.begin()),
                            [](const QModelIndex& index) { return index.row(); });
     std::ranges::for_each(rows, [this](const int row) { m_model->removeRow(row); });
@@ -325,7 +328,7 @@ void ExtendableTableViewPrivate::handleMoveUp() const
     for(const auto& index : uniqueRows) {
         rows.emplace_back(index);
     }
-    std::sort(rows.begin(), rows.end());
+    std::ranges::sort(rows);
 
     const auto ranges = Utils::getIndexRanges(rows);
 
@@ -349,7 +352,7 @@ void ExtendableTableViewPrivate::handleMoveDown() const
     for(const auto& index : uniqueRows) {
         rows.emplace_back(index);
     }
-    std::sort(rows.begin(), rows.end());
+    std::ranges::sort(rows);
 
     const auto ranges = Utils::getIndexRanges(rows);
 

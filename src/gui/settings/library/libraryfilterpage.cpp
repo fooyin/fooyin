@@ -51,21 +51,20 @@ private:
     void updateButtonState();
 
     LibraryFilterRegistry* m_registry;
-    ExtendableTableView* m_filterList;
     LibraryFilterModel* m_model;
+    RegistryTableView* m_filterList;
     QToolButton* m_openEditor;
 };
 } // namespace
 
 LibraryFilterPageWidget::LibraryFilterPageWidget(LibraryFilterRegistry* registry)
     : m_registry{registry}
-    , m_filterList{new ExtendableTableView(ExtendableTableView::Move, this)}
     , m_model{new LibraryFilterModel(this)}
+    , m_filterList{new RegistryTableView(m_model, this)}
     , m_openEditor{new QToolButton(this)}
 {
     setProperty(InlineValidationProperty, true);
 
-    m_filterList->setExtendableModel(m_model);
     m_filterList->setExtendableColumn(1);
     m_filterList->setItemDelegateForColumn(0, new CheckBoxDelegate(this));
     m_filterList->setItemDelegateForColumn(2, new MultiLineEditDelegate(this));
@@ -91,7 +90,7 @@ LibraryFilterPageWidget::LibraryFilterPageWidget(LibraryFilterRegistry* registry
             return;
         }
 
-        const QModelIndex index = selection.front();
+        const QPersistentModelIndex index = selection.front();
         ScriptEditor::openEditor(
             index.data(Qt::EditRole).toString(),
             [this, index](const QString& script) { m_model->setData(index, script, Qt::EditRole); }, {}, this);
@@ -136,13 +135,6 @@ void LibraryFilterPageWidget::updateButtonState()
     const bool hasSelection         = !selection.empty();
     m_filterList->removeRowAction()->setEnabled(hasSelection);
     m_openEditor->setEnabled(selection.size() == 1 && selection.front().column() == 2);
-
-    if(!m_filterList->moveUpAction() || !m_filterList->moveDownAction()) {
-        return;
-    }
-
-    m_filterList->moveUpAction()->setEnabled(hasSelection && selection.front().row() > 0);
-    m_filterList->moveDownAction()->setEnabled(hasSelection && selection.back().row() < m_model->rowCount({}) - 1);
 }
 
 LibraryFilterPage::LibraryFilterPage(LibraryFilterRegistry* registry, SettingsManager* settings, QObject* parent)

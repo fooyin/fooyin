@@ -19,14 +19,14 @@
 
 #pragma once
 
-#include <core/library/libraryfilter.h>
-#include <gui/widgets/extendabletableview.h>
+#include "settings/registrytableview.h"
 
-#include <optional>
+#include <core/library/libraryfilter.h>
+
 #include <vector>
 
 namespace Fooyin::Filters {
-class FYGUI_EXPORT LibraryFilterModel : public ExtendableTableModel
+class FYGUI_EXPORT LibraryFilterModel : public ReorderableTableModel
 {
     Q_OBJECT
 
@@ -48,12 +48,13 @@ public:
 
     void addPendingRow() override;
     void removePendingRow() override;
-    void moveRowsUp(const QModelIndexList& indexes) override;
-    void moveRowsDown(const QModelIndexList& indexes) override;
     bool removeRows(int row, int count, const QModelIndex& parent) override;
+
+protected:
+    void rotateRows(int first, int middle, int last) override;
 
 private:
     std::vector<LibraryFilter> m_presets;
-    std::optional<int> m_pendingRow;
+    QPersistentModelIndex m_pendingRow;
 };
 } // namespace Fooyin::Filters

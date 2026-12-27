@@ -2,6 +2,7 @@ create_fooyin_plugin_internal(
     tageditor
     DEPENDS #
         Fooyin::Gui
+        Fooyin::GuiPrivate
         Fooyin::CorePrivate
     SOURCES
         settings/tageditorfieldregistry.cpp

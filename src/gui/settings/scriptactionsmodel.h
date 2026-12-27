@@ -19,13 +19,13 @@
 
 #pragma once
 
-#include <gui/widgets/extendabletableview.h>
+#include "registrytableview.h"
 
 #include <vector>
 
 namespace Fooyin {
 template <typename Registry>
-class ScriptActionsModel : public ExtendableTableModel
+class ScriptActionsModel : public ReorderableTableModel
 {
     using Item = Registry::ItemList::value_type;
 
@@ -49,8 +49,9 @@ public:
 
     void addPendingRow() override;
     void removePendingRow() override;
-    void moveRowsUp(const QModelIndexList& indexes) override;
-    void moveRowsDown(const QModelIndexList& indexes) override;
+
+protected:
+    void rotateRows(int first, int middle, int last) override;
 
 private:
     static bool isEmptyDraft(const Item& item);

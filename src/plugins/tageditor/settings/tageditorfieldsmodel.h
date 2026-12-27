@@ -21,27 +21,12 @@
 
 #include "tageditorfield.h"
 
-#include <gui/widgets/extendabletableview.h>
-#include <utils/treestatusitem.h>
+#include <gui/settings/registrytablemodel.h>
 
 namespace Fooyin::TagEditor {
 class TagEditorFieldRegistry;
 
-class TagEditorFieldItem : public TreeStatusItem<TagEditorFieldItem>
-{
-public:
-    TagEditorFieldItem();
-    TagEditorFieldItem(TagEditorField field, TagEditorFieldItem* parent);
-
-    [[nodiscard]] TagEditorField field() const;
-    [[nodiscard]] bool isEmptyDraft() const;
-    void changeField(const TagEditorField& field);
-
-private:
-    TagEditorField m_field;
-};
-
-class TagEditorFieldsModel : public ExtendableTableModel
+class TagEditorFieldsModel : public RegistryTableModel<TagEditorField>
 {
     Q_OBJECT
 
@@ -56,20 +41,12 @@ public:
     [[nodiscard]] QVariant headerData(int section, Qt::Orientation orientation, int role) const override;
     [[nodiscard]] QVariant data(const QModelIndex& index, int role) const override;
     bool setData(const QModelIndex& index, const QVariant& value, int role) override;
-    [[nodiscard]] QModelIndex index(int row, int column, const QModelIndex& parent) const override;
-    [[nodiscard]] int rowCount(const QModelIndex& parent) const override;
     [[nodiscard]] int columnCount(const QModelIndex& parent) const override;
 
-    [[nodiscard]] bool removeRows(int row, int count, const QModelIndex& parent) override;
-
-    void addPendingRow() override;
-    void removePendingRow() override;
-    void moveRowsUp(const QModelIndexList& indexes) override;
-    void moveRowsDown(const QModelIndexList& indexes) override;
+protected:
+    [[nodiscard]] bool isEmptyDraft(const Row& row) const override;
 
 private:
     TagEditorFieldRegistry* m_fieldRegistry;
-    TagEditorFieldItem m_root;
-    std::vector<std::unique_ptr<TagEditorFieldItem>> m_nodes;
 };
 } // namespace Fooyin::TagEditor

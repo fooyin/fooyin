@@ -19,30 +19,16 @@
 
 #pragma once
 
+#include "settings/registrytablemodel.h"
+
 #include <core/library/librarysort.h>
-#include <gui/widgets/extendabletableview.h>
-#include <utils/treestatusitem.h>
 
 #include <QObject>
 
 namespace Fooyin {
 class SortingRegistry;
 
-class SortingItem : public TreeStatusItem<SortingItem>
-{
-public:
-    SortingItem();
-    explicit SortingItem(SortScript sortScript, SortingItem* parent);
-
-    [[nodiscard]] SortScript sortScript() const;
-    [[nodiscard]] bool isEmptyDraft() const;
-    void changeSort(SortScript sortScript);
-
-private:
-    SortScript m_sortScript;
-};
-
-class SortingModel : public ExtendableTableModel
+class SortingModel : public RegistryTableModel<SortScript>
 {
     Q_OBJECT
 
@@ -53,22 +39,15 @@ public:
     [[nodiscard]] ValidationError firstError() const;
     void processQueue();
 
-    [[nodiscard]] Qt::ItemFlags flags(const QModelIndex& index) const override;
     [[nodiscard]] QVariant headerData(int section, Qt::Orientation orientation, int role) const override;
     [[nodiscard]] QVariant data(const QModelIndex& index, int role) const override;
     bool setData(const QModelIndex& index, const QVariant& value, int role) override;
-    [[nodiscard]] QModelIndex index(int row, int column, const QModelIndex& parent) const override;
-    [[nodiscard]] int rowCount(const QModelIndex& parent) const override;
     [[nodiscard]] int columnCount(const QModelIndex& parent) const override;
 
-    [[nodiscard]] bool removeRows(int row, int count, const QModelIndex& parent) override;
-
-    void addPendingRow() override;
-    void removePendingRow() override;
+protected:
+    [[nodiscard]] bool isEmptyDraft(const Row& row) const override;
 
 private:
     SortingRegistry* m_sortRegistry;
-    std::map<int, SortingItem> m_nodes;
-    SortingItem m_root;
 };
 } // namespace Fooyin

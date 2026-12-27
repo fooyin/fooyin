@@ -30,11 +30,10 @@
 
 namespace Fooyin {
 ScriptActionsEditor::ScriptActionsEditor(ExtendableTableModel* model, bool scriptedNames, QWidget* parent)
-    : ExtendableTableView{Move, parent}
+    : RegistryTableView{model, parent}
     , m_openEditor{new QToolButton(this)}
     , m_scriptedNames{scriptedNames}
 {
-    setExtendableModel(model);
     setSelectionMode(SingleSelection);
     setExtendableColumn(1);
     setItemDelegateForColumn(0, new CheckBoxDelegate(this));
@@ -71,8 +70,6 @@ void ScriptActionsEditor::updateButtonState()
     const auto indexes = selectionModel()->selectedIndexes();
     const auto index   = indexes.size() == 1 ? indexes.front() : QModelIndex{};
     removeRowAction()->setEnabled(index.isValid() && !index.data(Qt::UserRole).toBool());
-    moveUpAction()->setEnabled(index.row() > 0);
-    moveDownAction()->setEnabled(index.isValid() && index.row() + 1 < model()->rowCount());
     m_openEditor->setEnabled(index.isValid() && (!m_scriptedNames || index.column() != 0));
 }
 } // namespace Fooyin
