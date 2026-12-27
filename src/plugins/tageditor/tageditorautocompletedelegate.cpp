@@ -22,13 +22,15 @@
 #include "tageditoritem.h"
 
 #include <gui/widgets/metadatacompleter.h>
+#include <gui/widgets/reseteditor.h>
 
 #include <QLineEdit>
 #include <QStringListModel>
+#include <QToolButton>
 
 namespace Fooyin::TagEditor {
 TagEditorAutocompleteDelegate::TagEditorAutocompleteDelegate(QObject* parent)
-    : QStyledItemDelegate{parent}
+    : MultiLineEditDelegate{parent}
 {
     for(size_t index{0}; index < TagEditorCompletionDomainCount; ++index) {
         m_models.at(index) = new QStringListModel(this);
@@ -45,28 +47,76 @@ void TagEditorAutocompleteDelegate::setCompletionValues(const TagEditorCompletio
 QWidget* TagEditorAutocompleteDelegate::createEditor(QWidget* parent, const QStyleOptionViewItem& option,
                                                      const QModelIndex& index) const
 {
-    auto* editor = qobject_cast<QLineEdit*>(QStyledItemDelegate::createEditor(parent, option, index));
-    if(!editor) {
-        editor = new QLineEdit(parent);
+    const auto restore = index.data(TagEditorItem::RestoreOriginal);
+    auto* wrapper      = restore.isValid() ? new Gui::ResetEditor(parent) : nullptr;
+    QWidget* container = wrapper ? wrapper : parent;
+
+    QWidget* input{nullptr};
+    if(index.data(TagEditorItem::Multiline).toBool()) {
+        input = MultiLineEditDelegate::createEditor(container, option, index);
+    }
+    else {
+        auto* lineEdit = new QLineEdit(container);
+        if(const auto config = completionConfig(index); config.enabled) {
+            Gui::setMetadataCompleter(lineEdit, modelForDomain(config.domain)->stringList(), config.multivalue);
+        }
+        input = lineEdit;
     }
 
-    const auto config = completionConfig(index);
-    if(!config.enabled) {
-        return editor;
+    if(!wrapper) {
+        return input;
     }
 
-    Gui::setMetadataCompleter(editor, modelForDomain(config.domain)->stringList(), config.multivalue);
-
-    return editor;
+    auto* self = const_cast<TagEditorAutocompleteDelegate*>(this);
+    wrapper->setup(input, self);
+    wrapper->resetButton()->setToolTip(restore.toString());
+    wrapper->commitOnReset(self);
+    return wrapper;
 }
 
 void TagEditorAutocompleteDelegate::setEditorData(QWidget* editor, const QModelIndex& index) const
 {
-    QStyledItemDelegate::setEditorData(editor, index);
+    if(const auto* wrapper = qobject_cast<Gui::ResetEditor*>(editor)) {
+        editor = wrapper->input();
+    }
+
+    MultiLineEditDelegate::setEditorData(editor, index);
 
     if(auto* lineEdit = qobject_cast<QLineEdit*>(editor)) {
         lineEdit->selectAll();
     }
+}
+
+void TagEditorAutocompleteDelegate::setModelData(QWidget* editor, QAbstractItemModel* model,
+                                                 const QModelIndex& index) const
+{
+    if(auto* wrapper = qobject_cast<Gui::ResetEditor*>(editor)) {
+        if(wrapper->takeResetRequest()) {
+            model->setData(index, {}, TagEditorItem::RestoreOriginal);
+            return;
+        }
+        editor = wrapper->input();
+    }
+    MultiLineEditDelegate::setModelData(editor, model, index);
+}
+
+void TagEditorAutocompleteDelegate::updateEditorGeometry(QWidget* editor, const QStyleOptionViewItem& option,
+                                                         const QModelIndex& index) const
+{
+    if(qobject_cast<Gui::ResetEditor*>(editor) && !index.data(TagEditorItem::Multiline).toBool()) {
+        // Let the reset button occupy the space reserved for the database icon
+        editor->setGeometry(option.rect);
+        return;
+    }
+    MultiLineEditDelegate::updateEditorGeometry(editor, option, index);
+}
+
+void TagEditorAutocompleteDelegate::initStyleOption(QStyleOptionViewItem* option, const QModelIndex& index) const
+{
+    option->decorationSize = {16, 16};
+    MultiLineEditDelegate::initStyleOption(option, index);
+    option->decorationPosition  = QStyleOptionViewItem::Right;
+    option->decorationAlignment = Qt::AlignLeft | Qt::AlignVCenter;
 }
 
 TagEditorAutocompleteDelegate::CompletionConfig

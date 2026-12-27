@@ -34,6 +34,16 @@ class RemoteSourceProvider;
 class LibrarySourceRegistry;
 class Track;
 
+enum class MetadataEditDestination : uint8_t
+{
+    Unavailable = 0,
+    AudioFile,
+    CueSheet,
+    EmbeddedCueSheet,
+    LibrarySource,
+    Database,
+};
+
 struct LoadedSource
 {
     //! Non-owning view passed into decoder/reader backends.
@@ -122,6 +132,8 @@ public:
     [[nodiscard]] QStringList supportedTrackExtensions() const;
     //! Extensions that are archive containers.
     [[nodiscard]] QStringList supportedArchiveExtensions() const;
+    //! Where a metadata edit would be saved, including local overrides for read-only tracks.
+    [[nodiscard]] MetadataEditDestination metadataEditDestination(const Track& track) const;
     //! True when `track` has a usable reader backend that supports metadata writes.
     [[nodiscard]] bool canWriteMetadata(const Track& track) const;
 

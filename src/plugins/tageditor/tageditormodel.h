@@ -26,6 +26,8 @@
 #include <gui/widgets/extendabletableview.h>
 #include <utils/tablemodel.h>
 
+#include <set>
+
 namespace Fooyin {
 enum class CueEditDestination : uint8_t;
 class SettingsManager;
@@ -47,10 +49,13 @@ public:
 
     void populate(TagEditorDataPtr data);
 
-    void setEditDestination(CueEditDestination destination);
+    void setEditDestination(CueEditDestination destination, const std::set<int>& localCues);
     void setRatingRow(int row);
     void setStatCapabilities(int ratingSteps, bool loveWritable);
     void setLoveRow(int row);
+
+    [[nodiscard]] bool hasOverrides() const;
+    void restoreOriginalValues(const QModelIndexList& rows);
 
     void capitaliseRows(const QModelIndexList& rows);
     void autoNumberTracks();
@@ -58,6 +63,7 @@ public:
 
     bool haveChanges();
     bool haveOnlyStatChanges();
+    [[nodiscard]] bool hasMetadataChanges(const Track& track) const;
     void applyChanges();
 
     [[nodiscard]] Qt::ItemFlags flags(const QModelIndex& index) const override;

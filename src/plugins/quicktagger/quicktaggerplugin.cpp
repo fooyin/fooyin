@@ -28,6 +28,7 @@
 #include <core/library/musiclibrary.h>
 #include <core/scripting/scripttrackwriter.h>
 #include <gui/guiconstants.h>
+#include <gui/metadatadestinations.h>
 #include <gui/plugins/guiplugincontext.h>
 #include <gui/trackselectioncontroller.h>
 #include <utils/actions/actionmanager.h>
@@ -66,7 +67,7 @@ Id removeActionId(const QuickTag& tag)
 bool canWriteTracks(const TrackList& tracks, const std::shared_ptr<AudioLoader>& audioLoader)
 {
     return !tracks.empty() && std::ranges::all_of(tracks, [&audioLoader](const Track& track) {
-        return track.isMetadataEditable(audioLoader->canWriteMetadata(track));
+        return audioLoader->metadataEditDestination(track) != MetadataEditDestination::Unavailable;
     });
 }
 
@@ -204,10 +205,14 @@ void QuickTaggerPlugin::renderQuickTaggerMenu(QMenu* menu, const TrackList& trac
     const auto tags     = quickTags(*m_settings);
     const bool writable = canWriteTracks(tracks, m_audioLoader);
 
+    const Gui::MetadataDestinations destinations{*m_audioLoader, tracks};
     for(const QuickTag& tag : tags) {
         const QString tagName = quickTagDisplayName(tag);
         //: %1 represents the name or field e.g. Set Rating to
         auto* setMenu = new QMenu(tr("Set %1 to").arg(tagName), menu);
+        if(destinations.hasLocalEdits() && !isRatingField(tag.field)) {
+            setMenu->addSection(destinations.label());
+        }
 
         for(const auto& value : tag.values) {
             if(const auto* command = m_actionManager->command(actionId(tag, value.id))) {
@@ -264,8 +269,7 @@ void QuickTaggerPlugin::runQuickTag(const QuickTag& tag, const QString& value)
 
 void QuickTaggerPlugin::runQuickTag(const QuickTag& tag, const QString& value, const TrackList& tracks)
 {
-    if(!confirmQuickTag(quickTagDisplayName(tag), static_cast<int>(tracks.size()),
-                        quickTaggerConfirmationThreshold(*m_settings))) {
+    if(!confirmQuickTag(tag, tracks, quickTaggerConfirmationThreshold(*m_settings))) {
         return;
     }
     applyQuickTag(tag, value, tracks);
@@ -279,8 +283,7 @@ void QuickTaggerPlugin::runRemoveQuickTag(const QuickTag& tag)
     }
 
     const TrackList tracks = selection->tracks;
-    if(confirmQuickTag(quickTagDisplayName(tag), static_cast<int>(tracks.size()),
-                       quickTaggerConfirmationThreshold(*m_settings))) {
+    if(confirmQuickTag(tag, tracks, quickTaggerConfirmationThreshold(*m_settings))) {
         removeQuickTag(tag, tracks);
     }
 }
@@ -316,16 +319,28 @@ void QuickTaggerPlugin::removeQuickTag(const QuickTag& tag, TrackList tracks)
     }
 }
 
-bool QuickTaggerPlugin::confirmQuickTag(const QString& field, int trackCount, int threshold)
+bool QuickTaggerPlugin::confirmQuickTag(const QuickTag& tag, const TrackList& tracks, int threshold)
 {
-    if(threshold <= 0 || trackCount <= threshold) {
+    const int count = static_cast<int>(tracks.size());
+    if(threshold <= 0 || count <= threshold) {
         return true;
     }
 
-    const auto response = QMessageBox::question(Utils::getMainWindow(), tr("Quick Tagger"),
-                                                //: %1 is the Quick Tagger entry name, for example "Rating".
-                                                tr("Set ‘%1’ on %Ln track(s)?", nullptr, trackCount).arg(field));
-    return response == QMessageBox::Yes;
+    const Gui::MetadataDestinations destinations{*m_audioLoader, tracks};
+    //: %1 is the Quick Tagger entry name, for example "Rating".
+    auto message = tr("Set ‘%1’ on %Ln track(s)?", nullptr, count).arg(quickTagDisplayName(tag));
+    if(!isRatingField(tag.field) && destinations.hasLocalEdits()) {
+        message += u"\n\n"_s + destinations.toolTip();
+    }
+    if(QMessageBox::question(Utils::getMainWindow(), tr("Quick Tagger"), message) != QMessageBox::Yes) {
+        return false;
+    }
+    if(!isRatingField(tag.field) && destinations != Gui::MetadataDestinations{*m_audioLoader, tracks}) {
+        QMessageBox::warning(Utils::getMainWindow(), tr("Quick Tagger"),
+                             tr("The save destination has changed. Try again."));
+        return false;
+    }
+    return true;
 }
 
 QAction* QuickTaggerPlugin::registeredAction(const Id& id) const

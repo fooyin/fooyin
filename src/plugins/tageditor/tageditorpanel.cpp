@@ -125,14 +125,8 @@ bool TagEditorPanel::apply()
         return false;
     }
 
-    const bool statOnly = m_editor->hasOnlyStatChanges();
-    const auto stats    = m_editor->changedStats();
-    const auto tracks   = m_editor->tracks();
-
-    TagEdits edits;
-    for(const auto& track : tracks) {
-        edits.emplace(track.identityKey(), TagEdit{track, !statOnly, stats});
-    }
+    const auto tracks = m_editor->tracks();
+    auto edits        = m_editor->pendingEdits();
     if(!m_editor->confirmChanges(edits) || !std::ranges::equal(tracks, m_editor->tracks(), &Track::sameIdentityAs)) {
         return false;
     }
@@ -143,7 +137,9 @@ bool TagEditorPanel::apply()
     }
 
     for(const auto& track : changed) {
-        edits.at(track.identityKey()).track = track;
+        if(const auto it = edits.find(track.identityKey()); it != edits.end()) {
+            it->second.track = track;
+        }
     }
     m_editor->submit(edits);
     return true;
@@ -161,11 +157,12 @@ void TagEditorPanel::autoFillValues()
         return;
     }
 
-    m_fillDialog = openFillDialog(m_editor->tracks(), m_settings, this, [this](const FillValuesResult& result) {
-        if(!result.tracks.empty()) {
-            m_library->writeTrackMetadata(result.tracks);
-        }
-    });
+    m_fillDialog
+        = openFillDialog(m_editor->tracks(), m_settings, m_audioLoader, this, [this](const FillValuesResult& result) {
+              if(!result.tracks.empty()) {
+                  m_library->writeTrackMetadata(result.tracks);
+              }
+          });
 }
 
 void TagEditorPanel::updateForTracks(const TrackList& tracks)

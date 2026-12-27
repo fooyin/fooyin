@@ -36,6 +36,7 @@
 
 namespace Fooyin {
 struct LibrarySourceItem;
+class AudioLoader;
 class LibrarySourceRegistry;
 class TrackDatabaseManager;
 class SettingsManager;
@@ -46,7 +47,8 @@ class LibraryWriteCoordinator : public QObject
 
 public:
     LibraryWriteCoordinator(MusicLibrary* library, std::unique_ptr<TrackDatabaseManager> database,
-                            std::shared_ptr<LibrarySourceRegistry> registry, SettingsManager* settings);
+                            std::shared_ptr<LibrarySourceRegistry> registry, std::shared_ptr<AudioLoader> loader,
+                            SettingsManager* settings);
     ~LibraryWriteCoordinator() override;
 
     [[nodiscard]] bool isIdle() const;
@@ -133,6 +135,7 @@ private:
     MusicLibrary* m_library;
     SettingsManager* m_settings;
     const std::shared_ptr<LibrarySourceRegistry> m_sourceRegistry;
+    const std::shared_ptr<AudioLoader> m_audioLoader;
 
     QThread m_databaseThread;
     std::unique_ptr<TrackDatabaseManager> m_trackDatabaseManager;

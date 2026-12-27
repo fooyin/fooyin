@@ -141,6 +141,18 @@ void TagEditorView::setupContextActions(QMenu* menu, const QPoint& /*pos*/)
     menu->addSeparator();
     m_capitaliseAction->setEnabled(canCapitaliseSelection());
     menu->addAction(m_capitaliseAction);
+
+    auto* tagModel = qobject_cast<TagEditorModel*>(model());
+    if(m_editTrigger != NoEditTriggers && tagModel && tagModel->hasOverrides()) {
+        menu->addSeparator();
+        const auto rows = selectedRows();
+        auto* restore   = menu->addAction(tr("Restore original value"), this,
+                                          [this, tagModel] { tagModel->restoreOriginalValues(selectedRows()); });
+        restore->setEnabled(std::ranges::any_of(
+            rows, [](const QModelIndex& row) { return row.data(TagEditorItem::RestoreOriginal).isValid(); }));
+        menu->addAction(tr("Restore all original values"), tagModel,
+                        [tagModel] { tagModel->restoreOriginalValues({}); });
+    }
 }
 
 void TagEditorView::mouseMoveEvent(QMouseEvent* event)

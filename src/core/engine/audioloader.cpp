@@ -19,10 +19,11 @@
 
 #include <core/engine/audioloader.h>
 
+#include "core/library/librarysourceutils.h"
+#include "core/metadataoverrides.h"
 #include "input/carrierdecoder.h"
 #include "playlist/cuemetadata.h"
 
-#include "core/library/librarysourceutils.h"
 #include <core/coresettings.h>
 #include <core/internalcoresettings.h>
 #include <core/library/librarysourceregistry.h>
@@ -535,6 +536,34 @@ QStringList AudioLoader::supportedArchiveExtensions() const
 {
     const std::shared_lock lock{p->m_mutex};
     return archiveExtensionsFromReaders(p->m_archiveReaders);
+}
+
+MetadataEditDestination AudioLoader::metadataEditDestination(const Track& track) const
+{
+    using Destination = MetadataEditDestination;
+
+    const auto local = track.isInDatabase() ? Destination::Database : Destination::Unavailable;
+    if(track.isInArchive() || track.isDatabaseOnlyMetadata()) {
+        return local;
+    }
+
+    if(isLibrarySourcePath(track.filepath())) {
+        const auto item = p->m_librarySources ? p->m_librarySources->item(track) : std::nullopt;
+        if(!item) {
+            return Destination::Unavailable;
+        }
+        return !MetadataOverrides::hasOverrides(track) && item->source->canWriteMetadata(item->id)
+                 ? Destination::LibrarySource
+                 : local;
+    }
+    if(MetadataOverrides::hasOverrides(track) || !canWriteMetadata(track)) {
+        return local;
+    }
+    if(track.hasCue() && CueMetadataIO::editDestination(track) == CueEditDestination::CueSheet) {
+        return track.hasEmbeddedCue() ? Destination::EmbeddedCueSheet : Destination::CueSheet;
+    }
+
+    return Destination::AudioFile;
 }
 
 bool AudioLoader::canWriteMetadata(const Track& track) const

@@ -191,7 +191,7 @@ void TrackDatabaseManager::updateTracks(const TrackList& tracks, bool write, std
 
 void TrackDatabaseManager::updateTracks(const TrackList& tracks, bool write, int operationId, std::stop_token stopToken,
                                         std::stop_token workerToken, std::optional<Track::Stats> fileTagStats,
-                                        bool statisticsCommitted)
+                                        bool statisticsCommitted, const std::map<int, Track>& localEdits)
 {
     if(!startWork(workerToken)) {
         Q_EMIT updatedTracks({});
@@ -250,13 +250,18 @@ void TrackDatabaseManager::updateTracks(const TrackList& tracks, bool write, int
             continue;
         }
 
-        if(write && isLibrarySourcePath(updatedTrack.filepath())) {
+        const bool writeSource = write && !localEdits.contains(track.id());
+        if(writeSource && (track.isInArchive() || track.isDatabaseOnlyMetadata())) {
+            ++failedCount;
+            continue;
+        }
+        if(writeSource && isLibrarySourcePath(updatedTrack.filepath())) {
             if(!m_audioLoader->writeTrackMetadata(updatedTrack, AudioReader::Metadata)) {
                 ++failedCount;
                 continue;
             }
         }
-        else if(write && !updatedTrack.isDatabaseOnlyMetadata()) {
+        else if(writeSource) {
             if(m_audioLoader->writeTrackMetadata(updatedTrack, options)) {
                 if(options.testFlag(AudioReader::Rating)) {
                     syncRawRatingTag(updatedTrack, m_audioLoader.get(), options);
@@ -291,7 +296,7 @@ void TrackDatabaseManager::updateTracks(const TrackList& tracks, bool write, int
 
         // The destination override belongs to this write request
         updatedTrack.removeExtraProperty(QString::fromLatin1(CueEditDestinationProperty));
-        if(write && updatedTrack.hasCue()) {
+        if(writeSource && updatedTrack.hasCue()) {
             CueMetadataIO::storeOriginalMetadata(updatedTrack);
         }
         tracksUpdated.push_back(std::move(updatedTrack));
@@ -328,7 +333,7 @@ void TrackDatabaseManager::updateTracks(const TrackList& tracks, bool write, int
         }
     }
 
-    auto committed = m_trackDatabase.updateTrackMetadata(tracksUpdated);
+    auto committed = m_trackDatabase.updateTrackMetadata(tracksUpdated, localEdits);
     failedCount += committed.failed;
     tracksUpdated = std::move(committed.tracks);
 

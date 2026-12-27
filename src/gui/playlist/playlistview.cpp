@@ -34,7 +34,6 @@
 #include <QHeaderView>
 #include <QItemSelectionModel>
 #include <QKeyEvent>
-#include <QLineEdit>
 #include <QMouseEvent>
 #include <QPainter>
 #include <QResizeEvent>
@@ -631,7 +630,7 @@ bool PlaylistView::eventFilter(QObject* watched, QEvent* event)
         }
     }
     else if(event->type() == QEvent::FocusOut && m_bulkEditor && m_bulkEditor->isVisible()
-            && !m_bulkEditor->hasFocus()) {
+            && !m_bulkEditor->isAncestorOf(QApplication::focusWidget())) {
         endBulkEditSession(true);
     }
 
@@ -884,8 +883,6 @@ std::vector<int> PlaylistView::bulkEditableColumns() const
         return {};
     }
 
-    const QModelIndex& anchorRow = rows.front();
-
     std::vector<int> columns;
 
     for(int visualIndex{0}; visualIndex < header()->count(); ++visualIndex) {
@@ -896,8 +893,9 @@ std::vector<int> PlaylistView::bulkEditableColumns() const
             continue;
         }
 
-        const QModelIndex probeIndex = anchorRow.siblingAtColumn(logicalIndex);
-        if(probeIndex.isValid() && (model()->flags(probeIndex) & Qt::ItemIsEditable) != 0) {
+        if(std::ranges::all_of(rows, [logicalIndex](const QModelIndex& row) {
+               return row.siblingAtColumn(logicalIndex).flags().testFlag(Qt::ItemIsEditable);
+           })) {
             columns.push_back(logicalIndex);
         }
     }
@@ -1003,7 +1001,8 @@ bool PlaylistView::startBulkEditSession()
     cancelPendingEditor();
 
     if(!m_bulkEditor) {
-        m_bulkEditor = new QLineEdit(viewport());
+        m_bulkEditor = new PlaylistMetadataEditor(viewport(), this);
+        QObject::connect(m_bulkEditor, &Gui::ResetEditor::resetRequested, this, [this] { endBulkEditSession(true); });
         m_bulkEditor->hide();
         m_bulkEditor->installEventFilter(this);
     }
@@ -1018,8 +1017,13 @@ bool PlaylistView::startBulkEditSession()
 
 bool PlaylistView::commitBulkEdit(int columnIndex)
 {
+    if(!m_bulkEditor) {
+        return false;
+    }
+
     const int resolvedColumnIndex = columnIndex >= 0 ? columnIndex : m_bulkEditColumnIndex;
-    if(!m_bulkEditor || !m_bulkEditor->isModified() || m_bulkEditRows.empty() || resolvedColumnIndex < 0
+    const bool restore            = m_bulkEditor->takeResetRequest();
+    if((!restore && !m_bulkEditor->lineEdit()->isModified()) || m_bulkEditRows.empty() || resolvedColumnIndex < 0
        || std::cmp_greater_equal(resolvedColumnIndex, m_bulkEditColumns.size())) {
         return false;
     }
@@ -1039,7 +1043,12 @@ bool PlaylistView::commitBulkEdit(int columnIndex)
         }
     }
 
-    const auto bulkEdit = playlistModel->setBulkData(indexes, normaliseBulkEditorValue(m_bulkEditor->text()));
+    if(!m_bulkEditor->destinationsMatch(m_bulkEditRows)) {
+        return false;
+    }
+
+    const auto bulkEdit
+        = playlistModel->setBulkData(indexes, normaliseBulkEditorValue(m_bulkEditor->lineEdit()->text()), restore);
     if(!bulkEdit.has_value()) {
         return false;
     }
@@ -1065,7 +1074,7 @@ void PlaylistView::advanceBulkEditColumn(int offset)
     const int count           = static_cast<int>(m_bulkEditColumns.size());
     const int nextColumnIndex = (m_bulkEditColumnIndex + offset + count) % count;
 
-    if(!m_bulkEditor || !m_bulkEditor->isModified()) {
+    if(!m_bulkEditor || !m_bulkEditor->lineEdit()->isModified()) {
         m_bulkEditColumnIndex = nextColumnIndex;
         showBulkEditor();
         return;
@@ -1107,8 +1116,8 @@ void PlaylistView::endBulkEditSession(bool commitChanges)
     }
 
     if(m_bulkEditor) {
-        m_bulkEditor->clear();
-        m_bulkEditor->setModified(false);
+        m_bulkEditor->lineEdit()->clear();
+        m_bulkEditor->lineEdit()->setModified(false);
     }
 
     m_bulkEditRows.clear();
@@ -1123,7 +1132,7 @@ void PlaylistView::hideBulkEditor()
     }
 
     // give focus back to the view if the bulk editor still had it
-    const bool hadFocus = m_bulkEditor->hasFocus();
+    const bool hadFocus = m_bulkEditor->isAncestorOf(QApplication::focusWidget());
     m_bulkEditor->hide();
     if(hadFocus) {
         setFocus(Qt::OtherFocusReason);
@@ -1149,10 +1158,19 @@ void PlaylistView::showBulkEditor()
     bool mixedValues{false};
     const QString value = bulkEditValueForColumn(column, mixedValues);
 
-    m_bulkEditor->blockSignals(true);
-    m_bulkEditor->setText(value);
-    m_bulkEditor->setModified(false);
-    m_bulkEditor->blockSignals(false);
+    QModelIndexList indexes;
+    for(const auto& row : m_bulkEditRows) {
+        indexes.push_back(row.siblingAtColumn(column));
+    }
+    if(!m_bulkEditor->setDestinations(indexes)) {
+        endBulkEditSession(false);
+        return;
+    }
+
+    m_bulkEditor->lineEdit()->blockSignals(true);
+    m_bulkEditor->lineEdit()->setText(value);
+    m_bulkEditor->lineEdit()->setModified(false);
+    m_bulkEditor->lineEdit()->blockSignals(false);
 
     m_bulkEditor->show();
     m_bulkEditor->raise();
@@ -1160,7 +1178,7 @@ void PlaylistView::showBulkEditor()
 
     centreRectInView(m_bulkEditor->geometry());
     m_bulkEditor->setFocus();
-    m_bulkEditor->selectAll();
+    m_bulkEditor->lineEdit()->selectAll();
 }
 
 void PlaylistView::updateBulkEditorGeometry()

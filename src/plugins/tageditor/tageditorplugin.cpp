@@ -50,7 +50,7 @@ namespace {
 bool canWriteTracks(const TrackList& tracks, const std::shared_ptr<AudioLoader>& audioLoader)
 {
     return !tracks.empty() && std::ranges::all_of(tracks, [&audioLoader](const Track& track) {
-        return track.isMetadataEditable(audioLoader->canWriteMetadata(track));
+        return audioLoader->metadataEditDestination(track) != MetadataEditDestination::Unavailable;
     });
 }
 } // namespace
@@ -118,11 +118,12 @@ void TagEditorPlugin::initialise(const GuiPluginContext& context)
             return;
         }
 
-        openFillDialog(selection->tracks, m_settings, Utils::getMainWindow(), [this](const FillValuesResult& result) {
-            if(!result.tracks.empty()) {
-                m_library->writeTrackMetadata(result.tracks);
-            }
-        });
+        openFillDialog(selection->tracks, m_settings, m_audioLoader, Utils::getMainWindow(),
+                       [this](const FillValuesResult& result) {
+                           if(!result.tracks.empty()) {
+                               m_library->writeTrackMetadata(result.tracks);
+                           }
+                       });
     });
 
     m_trackSelection->registerTrackContextAction(

@@ -19,6 +19,8 @@
 
 #include <gui/widgets/multilinedelegate.h>
 
+#include "reseteditor.h"
+
 #include <QPainter>
 #include <QPlainTextEdit>
 
@@ -61,8 +63,10 @@ void MultiLineEditDelegate::setModelData(QWidget* editor, QAbstractItemModel* mo
 void MultiLineEditDelegate::updateEditorGeometry(QWidget* editor, const QStyleOptionViewItem& option,
                                                  const QModelIndex& index) const
 {
-    if(qobject_cast<QPlainTextEdit*>(editor)) {
-        adjustEditorHeight(editor, option, index);
+    const auto* wrapper = qobject_cast<Gui::ResetEditor*>(editor);
+    auto* input         = wrapper ? wrapper->input() : editor;
+    if(qobject_cast<QPlainTextEdit*>(input)) {
+        adjustEditorHeight(input, option, index);
     }
     else {
         QStyledItemDelegate::updateEditorGeometry(editor, option, index);
@@ -95,6 +99,9 @@ void MultiLineEditDelegate::adjustEditorHeight(QWidget* editor, const QStyleOpti
                                                const QModelIndex& index) const
 {
     const QSize size = editorSizeHint(editor, option, index);
+    if(auto* wrapper = qobject_cast<Gui::ResetEditor*>(editor->parentWidget())) {
+        editor = wrapper;
+    }
 
     QRect rect = option.rect;
     rect.setHeight(std::max(rect.height() * 2, size.height()));

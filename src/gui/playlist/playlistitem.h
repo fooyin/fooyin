@@ -63,6 +63,8 @@ public:
         UniformHeightKey,
         UsesStyleBaseHeight,
         EditableWriteField,
+        EditDestination,
+        RestoreOriginal,
         CoverKey,
         InlineEditors,
     };

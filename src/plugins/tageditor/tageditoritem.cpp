@@ -79,6 +79,7 @@ TagEditorItem::TagEditorItem(TagEditorField field, TagEditorItem* parent)
     , m_field{std::move(field)}
     , m_titleChanged{false}
     , m_valueChanged{false}
+    , m_restoring{false}
     , m_trackCount{0}
     , m_multipleValues{false}
     , m_splitTrackValues{false}
@@ -227,6 +228,21 @@ void TagEditorItem::addTrackValue(const QStringList& values)
     }
 }
 
+void TagEditorItem::stageRestore(const TagEditorItem& preview)
+{
+    reset();
+    m_restoring      = true;
+    m_changedValues  = preview.m_values;
+    m_multipleValues = preview.m_multipleValues;
+    m_valueChanged   = true;
+    setStatus(Changed);
+}
+
+bool TagEditorItem::restoring() const
+{
+    return m_restoring && status() == Changed;
+}
+
 bool TagEditorItem::setValue(int newValue)
 {
     return setValue(QString::number(newValue));
@@ -234,6 +250,7 @@ bool TagEditorItem::setValue(int newValue)
 
 bool TagEditorItem::setValue(const QString& newValue, const QStringList& separators)
 {
+    m_restoring = false;
     if(!separators.empty()) {
         setMultiValueSeparators(separators);
     }
@@ -284,6 +301,8 @@ bool TagEditorItem::setValue(const QString& newValue, const QStringList& separat
 
 bool TagEditorItem::setTitle(const QString& title)
 {
+    m_restoring = false;
+
     if(m_field.name == title) {
         if(status() == None) {
             return false;
@@ -336,7 +355,7 @@ void TagEditorItem::sortCustomTags()
 
     auto sortedChildren{m_children};
 
-    auto defaultEnd
+    const auto defaultEnd
         = std::ranges::find_if(sortedChildren, [](const TagEditorItem* item) { return item && !item->isDefault(); });
 
     StringCollator collator;
@@ -368,6 +387,7 @@ void TagEditorItem::applyChanges(const TagEditorField& field)
 
 void TagEditorItem::reset()
 {
+    m_restoring        = false;
     m_titleChanged     = false;
     m_valueChanged     = false;
     m_splitTrackValues = false;

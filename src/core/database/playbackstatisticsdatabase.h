@@ -69,7 +69,7 @@ public:
     [[nodiscard]] QString keyForTrack(const Track& track) const;
     void prepareTrack(Track& track) const;
 
-    [[nodiscard]] std::expected<Track, QSqlError> trackStatistics(int trackId) const;
+    [[nodiscard]] std::expected<Track, QSqlError> trackStatistics(int trackId, bool includeProperties = false) const;
     bool refreshStaleStatistics(Track& track) const;
     bool refreshStatistics(TrackList& tracks) const;
     [[nodiscard]] std::expected<std::optional<Statistics>, QSqlError> existingStats(const QString& key) const;

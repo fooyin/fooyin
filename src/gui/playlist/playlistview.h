@@ -30,7 +30,6 @@
 #include <QRegion>
 
 class QKeyEvent;
-class QLineEdit;
 class QResizeEvent;
 class QEvent;
 class QTimerEvent;
@@ -38,6 +37,7 @@ class QWidget;
 
 namespace Fooyin {
 class HeartDelegate;
+class PlaylistMetadataEditor;
 class StarDelegate;
 class WidgetBackground;
 struct BackgroundConfig;
@@ -170,7 +170,7 @@ private:
 
     QPersistentModelIndex m_pressedSelectedIndex;
     QPersistentModelIndex m_pendingEditIndex;
-    QLineEdit* m_bulkEditor;
+    PlaylistMetadataEditor* m_bulkEditor;
     QBasicTimer m_editTimer;
     int m_inlineEditDelayMs;
     QModelIndexList m_bulkEditRows;

@@ -1,0 +1,7 @@
+<svg fill="none" height="48" viewBox="0 0 48 48" width="48" xmlns="http://www.w3.org/2000/svg">
+    <g stroke="#bebebe" stroke-linecap="round" stroke-linejoin="round" stroke-width="5.2">
+        <ellipse cx="24" cy="12" rx="16" ry="6.5"/>
+        <path d="m8 12v24c0 3.6 7.2 6.5 16 6.5s16-2.9 16-6.5v-24"/>
+        <path d="m8 24c0 3.6 7.2 6.5 16 6.5s16-2.9 16-6.5"/>
+    </g>
+</svg>

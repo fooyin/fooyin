@@ -19,6 +19,8 @@
 
 #include "statisticsutils.h"
 
+#include "core/metadataoverrides.h"
+
 #include <core/scripting/scriptparser.h>
 #include <core/scripting/scriptregistry.h>
 #include <utils/crypto.h>
@@ -165,6 +167,12 @@ QString PlaybackStatistics::validateScript(const QString& script)
 
 QString PlaybackStatistics::evaluateKey(const PlaybackStatisticsConfig& config, const Track& track, bool* fallback)
 {
+    // Local corrections must not move the track to a different statistics group
+    if(MetadataOverrides::hasOverrides(track)) {
+        Track source{track};
+        MetadataOverrides::restoreAll(source);
+        return evaluateKey(config, source, fallback);
+    }
     if(fallback) {
         *fallback = false;
     }

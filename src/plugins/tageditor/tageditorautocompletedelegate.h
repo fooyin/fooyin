@@ -23,15 +23,14 @@
 
 #include <core/stringpool.h>
 #include <core/track.h>
-
-#include <QStyledItemDelegate>
+#include <gui/widgets/multilinedelegate.h>
 
 #include <array>
 
 class QStringListModel;
 
 namespace Fooyin::TagEditor {
-class TagEditorAutocompleteDelegate : public QStyledItemDelegate
+class TagEditorAutocompleteDelegate : public MultiLineEditDelegate
 {
 public:
     explicit TagEditorAutocompleteDelegate(QObject* parent = nullptr);
@@ -41,6 +40,14 @@ public:
     [[nodiscard]] QWidget* createEditor(QWidget* parent, const QStyleOptionViewItem& option,
                                         const QModelIndex& index) const override;
     void setEditorData(QWidget* editor, const QModelIndex& index) const override;
+
+    void setModelData(QWidget* editor, QAbstractItemModel* model, const QModelIndex& index) const override;
+
+    void updateEditorGeometry(QWidget* editor, const QStyleOptionViewItem& option,
+                              const QModelIndex& index) const override;
+
+protected:
+    void initStyleOption(QStyleOptionViewItem* option, const QModelIndex& index) const override;
 
 private:
     struct CompletionConfig

@@ -70,6 +70,7 @@ private:
     void restoreState() const;
 
     SettingsManager* m_settings;
+    std::shared_ptr<AudioLoader> m_audioLoader;
     PropertiesDialogSession* m_session;
     TrackList m_tracks;
     TagEdits m_pending;

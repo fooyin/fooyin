@@ -143,13 +143,15 @@ void PlaybackStatisticsDatabase::Statistics::applyTo(Track& track) const
     track.replaceStatistics(values, Track::Stat::All);
 }
 
-std::expected<Track, QSqlError> PlaybackStatisticsDatabase::trackStatistics(int trackId) const
+std::expected<Track, QSqlError> PlaybackStatisticsDatabase::trackStatistics(int trackId, bool includeProperties) const
 {
-    DbQuery query{db(), u"SELECT Tracks.StatisticsKey, AddedDate, FirstPlayed, LastPlayed, PlayCount, Rating, Loved "
+    DbQuery query{db(), u"SELECT Tracks.StatisticsKey, AddedDate, FirstPlayed, LastPlayed, PlayCount, Rating, Loved, "
+                        u"CASE WHEN :properties THEN Tracks.ExtraProperties END "
                         "FROM Tracks LEFT JOIN TrackStats ON Tracks.StatisticsKey = TrackStats.StatisticsKey "
                         "WHERE TrackID = :id"_s};
 
     query.bindValue(u":id"_s, trackId);
+    query.bindValue(u":properties"_s, includeProperties);
 
     if(!query.exec()) {
         return std::unexpected{query.lastError()};
@@ -166,6 +168,9 @@ std::expected<Track, QSqlError> PlaybackStatisticsDatabase::trackStatistics(int 
     track.setStatisticsKey(query.value(0).toString());
     track.setStatisticsRevision(m_revision);
     readStatistics(query, 1).applyTo(track);
+    if(includeProperties) {
+        track.storeExtraProperties(query.value(7).toByteArray());
+    }
     return track;
 }
 

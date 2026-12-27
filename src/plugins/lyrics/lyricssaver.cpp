@@ -158,16 +158,30 @@ LyricsSaver::LyricsSaver(MusicLibrary* library, AudioLoader* audioLoader, Settin
     , m_hasPendingAutoSave{false}
 { }
 
+QString LyricsSaver::saveFilePath(const Track& track)
+{
+    return saveMethod() == SaveMethod::Directory && canSaveLyrics(track) ? configuredLyricsFilepath(track) : QString{};
+}
+
+bool LyricsSaver::savesToDatabase(const Track& track) const
+{
+    return saveMethod() == SaveMethod::Tag
+        && m_audioLoader->metadataEditDestination(track) == MetadataEditDestination::Database;
+}
+
+bool LyricsSaver::canEditLyrics(const Track& track) const
+{
+    return !track.isInArchive() || savesToDatabase(track);
+}
+
 bool LyricsSaver::canSaveLyrics(const Track& track)
 {
-    if(!track.isRemoteFile()) {
-        return !track.isInArchive();
+    if(saveMethod() == SaveMethod::Tag) {
+        return m_audioLoader->metadataEditDestination(track) != MetadataEditDestination::Unavailable;
     }
 
-    const auto method = static_cast<SaveMethod>(
-        m_settings->fileValue(Settings::SaveMethod, static_cast<int>(SaveMethod::Directory)).toInt());
-    if(method == SaveMethod::Tag) {
-        return track.isMetadataEditable(m_audioLoader->canWriteMetadata(track));
+    if(!track.isRemoteFile()) {
+        return !track.isInArchive();
     }
 
     const QString dir = m_settings->fileValue(Settings::SaveDir, u"%path%"_s).toString();
@@ -229,10 +243,7 @@ Lyrics LyricsSaver::savedLyrics(const Lyrics& lyrics, const Track& track)
     Lyrics savedLyrics{lyrics};
     savedLyrics.isLocal = true;
 
-    const auto saveMethod = static_cast<SaveMethod>(
-        m_settings->fileValue(Settings::SaveMethod, static_cast<int>(SaveMethod::Directory)).toInt());
-
-    switch(saveMethod) {
+    switch(saveMethod()) {
         case SaveMethod::Tag:
             savedLyrics.source   = u"Metadata Tags"_s;
             savedLyrics.tag      = configuredLyricsTag(lyrics);
@@ -316,7 +327,7 @@ std::optional<Track> LyricsSaver::writeLyricsToTag(const Lyrics& lyrics, const T
 
 std::optional<Track> LyricsSaver::updateLyricsTag(const Lyrics& lyrics, const Track& track) const
 {
-    if(track.isInArchive()) {
+    if(track.isInArchive() && !track.isInDatabase()) {
         return {};
     }
 
@@ -403,6 +414,12 @@ void LyricsSaver::clearAutoSaveTimer()
     m_hasPendingAutoSave    = false;
 }
 
+SaveMethod LyricsSaver::saveMethod() const
+{
+    return static_cast<SaveMethod>(
+        m_settings->fileValue(Settings::SaveMethod, static_cast<int>(SaveMethod::Directory)).toInt());
+}
+
 QString LyricsSaver::configuredLyricsFilepath(const Track& track)
 {
     const QString dir      = m_settings->fileValue(Settings::SaveDir, u"%path%"_s).toString();
@@ -425,20 +442,18 @@ QString LyricsSaver::configuredLyricsTag(const Lyrics& lyrics) const
 
 bool LyricsSaver::saveToConfiguredMethod(const Lyrics& lyrics, const Track& track)
 {
-    const auto saveMethod = static_cast<SaveMethod>(
-        m_settings->fileValue(Settings::SaveMethod, static_cast<int>(SaveMethod::Directory)).toInt());
     const auto conflictPolicy = static_cast<SaveConflictPolicy>(
         m_settings->fileValue(Settings::SaveConflict, static_cast<int>(SaveConflictPolicy::KeepOriginal)).toInt());
     const bool removeOriginal = (conflictPolicy == SaveConflictPolicy::RemoveOriginal);
 
-    switch(saveMethod) {
+    switch(saveMethod()) {
         case SaveMethod::Tag: {
             const auto updatedTrack = writeLyricsToTag(lyrics, track);
             if(!updatedTrack.has_value()) {
                 return false;
             }
 
-            if(removeOriginal) {
+            if(removeOriginal && !track.isInArchive()) {
                 QStringList filesToRemove;
                 filesToRemove.append(configuredLyricsFilepath(track));
                 if(!lyrics.filepath.isEmpty()) {

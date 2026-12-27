@@ -23,6 +23,7 @@
 #include "playlistview.h"
 #include "scripting/richtextlayout.h"
 
+#include <gui/guiconstants.h>
 #include <gui/guiutils.h>
 #include <gui/iconloader.h>
 #include <gui/scripting/richtextutils.h>
@@ -32,20 +33,156 @@
 
 #include <QApplication>
 #include <QHeaderView>
+#include <QLabel>
+#include <QLayout>
 #include <QLineEdit>
 #include <QPainter>
 #include <QPixmapCache>
+#include <QToolButton>
+
+#include <optional>
 
 constexpr auto EditorInitialisedProperty = "fy_editor_initialised";
 
 namespace Fooyin {
-QWidget* PlaylistDelegate::createEditor(QWidget* parent, const QStyleOptionViewItem& option,
+namespace {
+std::optional<Gui::MetadataDestinations> destinationsForRows(const QModelIndexList& rows)
+{
+    Gui::MetadataDestinations destinations;
+    for(const auto& index : rows) {
+        const auto destination = index.data(PlaylistItem::EditDestination).value<MetadataEditDestination>();
+        if(destination == MetadataEditDestination::Unavailable) {
+            return std::nullopt;
+        }
+        destinations.add(destination);
+    }
+    return destinations;
+}
+} // namespace
+
+PlaylistMetadataEditor::PlaylistMetadataEditor(QWidget* parent, QObject* filter)
+    : ResetEditor{parent}
+    , m_lineEdit{new QLineEdit(this)}
+    , m_indicator{new QLabel(m_lineEdit)}
+{
+    setup(m_lineEdit, filter);
+
+    const int iconSize = style()->pixelMetric(QStyle::PM_SmallIconSize);
+    resetButton()->setIconSize({iconSize, iconSize});
+    resetButton()->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Preferred);
+
+    layout()->setAlignment(resetButton(), Qt::AlignVCenter);
+
+    m_lineEdit->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Expanding);
+    m_indicator->setAlignment(Qt::AlignCenter);
+    m_indicator->setForegroundRole(QPalette::PlaceholderText);
+    m_indicator->setAttribute(Qt::WA_TransparentForMouseEvents);
+}
+
+QLineEdit* PlaylistMetadataEditor::lineEdit() const
+{
+    return m_lineEdit;
+}
+
+bool PlaylistMetadataEditor::setDestinations(const QModelIndexList& rows)
+{
+    auto destinations = destinationsForRows(rows);
+    if(!destinations) {
+        return false;
+    }
+    m_summary = std::move(*destinations);
+
+    const auto tip = m_summary.hasLocalEdits() || m_summary.mixed() ? m_summary.toolTip() : QString{};
+
+    int count{0};
+    QStringList original;
+    for(const auto& index : rows) {
+        const auto value = index.data(PlaylistItem::RestoreOriginal);
+        if(value.isValid()) {
+            ++count;
+            if(rows.size() == 1) {
+                original = value.toStringList();
+            }
+        }
+    }
+
+    resetButton()->setVisible(count > 0);
+
+    if(count > 0) {
+        auto restoreTip = Gui::MetadataDestinations::restoreToolTip(count, static_cast<int>(rows.size()), original);
+        if(!tip.isEmpty()) {
+            restoreTip += u'\n' + tip;
+        }
+        resetButton()->setToolTip(restoreTip);
+    }
+
+    m_lineEdit->setToolTip(tip);
+    setToolTip(tip);
+    updateIndicator();
+    return true;
+}
+
+bool PlaylistMetadataEditor::destinationsMatch(const QModelIndexList& rows) const
+{
+    return m_summary == destinationsForRows(rows);
+}
+
+bool PlaylistMetadataEditor::eventFilter(QObject* watched, QEvent* event)
+{
+    if(watched == m_lineEdit && event->type() == QEvent::Resize) {
+        auto* reset{resetButton()};
+        const int textWidth = 4 * fontMetrics().horizontalAdvance(u'0');
+        reset->setMaximumWidth(width() < textWidth + reset->sizeHint().width() ? reset->iconSize().width()
+                                                                               : QWIDGETSIZE_MAX);
+        updateIndicator();
+    }
+    return ResetEditor::eventFilter(watched, event);
+}
+
+void PlaylistMetadataEditor::updateIndicator()
+{
+    if((!m_summary.hasLocalEdits() && !m_summary.mixed())
+       || (!resetButton()->isHidden() && m_lineEdit->width() < 6 * fontMetrics().horizontalAdvance(u'0'))) {
+        m_indicator->hide();
+        m_lineEdit->setTextMargins({});
+        return;
+    }
+
+    const auto label = m_summary.label();
+    const auto fm{fontMetrics()};
+
+    const int padding    = fm.horizontalAdvance(u' ');
+    int extent           = fm.horizontalAdvance(label) + (2 * padding);
+    const int digitWidth = fm.horizontalAdvance(u'0');
+    if(m_lineEdit->width() < extent + (6 * digitWidth)) {
+        const auto icon     = m_summary.mixed() ? Gui::iconFromTheme(Constants::Icons::Information, palette())
+                                                : Gui::MetadataDestinations::databaseIcon();
+        const int preferred = std::min(fm.height(), style()->pixelMetric(QStyle::PM_SmallIconSize));
+        const int size = std::clamp(m_lineEdit->width() - (3 * digitWidth) - (2 * padding), preferred / 2, preferred);
+        m_indicator->setPixmap(icon.pixmap(QSize{size, size}, devicePixelRatioF()));
+        extent = size + (padding / 2);
+    }
+    else {
+        m_indicator->setText(label);
+    }
+
+    const auto area = m_lineEdit->contentsRect().adjusted(1, 0, -1, 0);
+    m_indicator->setGeometry(QStyle::alignedRect(layoutDirection(), Qt::AlignTrailing | Qt::AlignVCenter,
+                                                 QSize{extent, area.height()}, area));
+    m_indicator->show();
+    m_lineEdit->setTextMargins(isRightToLeft() ? extent : 0, 0, isRightToLeft() ? 0 : extent, 0);
+}
+
+QWidget* PlaylistDelegate::createEditor(QWidget* parent, const QStyleOptionViewItem& /*option*/,
                                         const QModelIndex& index) const
 {
-    auto* editor = qobject_cast<QLineEdit*>(QStyledItemDelegate::createEditor(parent, option, index));
-    if(!editor) {
-        editor = new QLineEdit(parent);
+    auto* self   = const_cast<PlaylistDelegate*>(this);
+    auto* editor = new PlaylistMetadataEditor(parent, self);
+    if(!editor->setDestinations({index})) {
+        delete editor;
+        return nullptr;
     }
+    editor->commitOnReset(self);
 
     const QString writeField = index.data(PlaylistItem::Role::EditableWriteField).toString();
     if(writeField.isEmpty()) {
@@ -54,7 +191,7 @@ QWidget* PlaylistDelegate::createEditor(QWidget* parent, const QStyleOptionViewI
 
     const auto playlistTrack = index.data(PlaylistItem::Role::ItemData).value<PlaylistTrack>();
     if(playlistTrack.track.metadataStore()) {
-        Gui::setMetadataCompleter(editor, writeField, *playlistTrack.track.metadataStore());
+        Gui::setMetadataCompleter(editor->lineEdit(), writeField, *playlistTrack.track.metadataStore());
     }
 
     return editor;
@@ -187,15 +324,15 @@ void paintTrack(QPainter* painter, const QStyleOptionViewItem& option, const QMo
                 Gui::drawRoundedPixmap(*painter, opt.rect, Qt::AlignHCenter | Qt::AlignTop, scaledImage,
                                        cornerRadiusPercent);
 
-                if(const auto* view = qobject_cast<const ExpandedTreeView*>(opt.widget)) {
-                    if(reflectionOptions.enabled && reflectionOptions.opacity > 0 && view->isSpanning(index.column())
-                       && !scaledImage.isNull()) {
-                        const QRect artworkRect
-                            = QStyle::alignedRect(Qt::LeftToRight, Qt::AlignHCenter | Qt::AlignTop,
-                                                  scaledImage.deviceIndependentSize().toSize(), opt.rect);
-                        Gui::drawArtworkReflection(*painter, image, scaledImage, artworkRect, cornerRadiusPercent,
-                                                   reflectionOptions);
-                    }
+                if(const auto* view = qobject_cast<const ExpandedTreeView*>(opt.widget);
+                   view
+                   && (reflectionOptions.enabled && reflectionOptions.opacity > 0 && view->isSpanning(index.column())
+                       && !scaledImage.isNull())) {
+                    const QRect artworkRect
+                        = QStyle::alignedRect(Qt::LeftToRight, Qt::AlignHCenter | Qt::AlignTop,
+                                              scaledImage.deviceIndependentSize().toSize(), opt.rect);
+                    Gui::drawArtworkReflection(*painter, image, scaledImage, artworkRect, cornerRadiusPercent,
+                                               reflectionOptions);
                 }
             }
         }
@@ -212,19 +349,27 @@ void paintTrack(QPainter* painter, const QStyleOptionViewItem& option, const QMo
 
 void PlaylistDelegate::setEditorData(QWidget* editor, const QModelIndex& index) const
 {
-    if(auto* lineEdit = qobject_cast<QLineEdit*>(editor)) {
-        const bool initialised = lineEdit->property(EditorInitialisedProperty).toBool();
-        if(initialised && lineEdit->hasFocus()) {
-            // Prevent track updates from updating the text in the editor
-            return;
-        }
-
-        QStyledItemDelegate::setEditorData(editor, index);
-        lineEdit->setProperty(EditorInitialisedProperty, true);
+    const auto* metadataEditor = static_cast<PlaylistMetadataEditor*>(editor);
+    auto* lineEdit             = metadataEditor->lineEdit();
+    if(lineEdit->property(EditorInitialisedProperty).toBool() && editor->isAncestorOf(QApplication::focusWidget())) {
+        // Prevent track updates from updating the text in the editor
         return;
     }
+    QStyledItemDelegate::setEditorData(lineEdit, index);
+    lineEdit->setProperty(EditorInitialisedProperty, true);
+}
 
-    QStyledItemDelegate::setEditorData(editor, index);
+void PlaylistDelegate::setModelData(QWidget* editor, QAbstractItemModel* model, const QModelIndex& index) const
+{
+    auto* metadataEditor = static_cast<PlaylistMetadataEditor*>(editor);
+    if(metadataEditor->destinationsMatch({index})) {
+        if(metadataEditor->takeResetRequest()) {
+            model->setData(index, {}, PlaylistItem::RestoreOriginal);
+        }
+        else {
+            model->setData(index, metadataEditor->lineEdit()->text(), Qt::EditRole);
+        }
+    }
 }
 
 void PlaylistDelegate::paint(QPainter* painter, const QStyleOptionViewItem& option, const QModelIndex& index) const

@@ -32,7 +32,9 @@ public:
     {
         IsDefault = Qt::UserRole,
         Title,
-        ScriptField
+        ScriptField,
+        Multiline,
+        RestoreOriginal,
     };
 
     TagEditorItem();
@@ -61,6 +63,9 @@ public:
     void addTrackValue(const QString& value);
     void addTrackValue(const QStringList& values);
 
+    void stageRestore(const TagEditorItem& preview);
+    [[nodiscard]] bool restoring() const;
+
     bool setValue(int newValue);
     bool setValue(const QString& newValue, const QStringList& separators = {});
 
@@ -84,6 +89,7 @@ private:
     mutable QString m_value;
     mutable QString m_changedValue;
     bool m_valueChanged;
+    bool m_restoring;
     int m_trackCount;
     bool m_multipleValues;
     bool m_splitTrackValues;

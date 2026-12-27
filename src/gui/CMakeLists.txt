@@ -376,6 +376,8 @@ set(SOURCES
     menubar/playbackmenu.h
     menubar/viewmenu.cpp
     menubar/viewmenu.h
+    metadatadestinations.cpp
+    metadatadestinations.h
     metadatalookup/lookupresultsmodel.cpp
     metadatalookup/lookupresultsmodel.h
     metadatalookup/metadataapply.cpp
@@ -924,6 +926,8 @@ set(SOURCES
     widgets/pixmapfadecontroller.cpp
     widgets/pixmapfadecontroller.h
     widgets/popuplineedit.cpp
+    widgets/reseteditor.cpp
+    widgets/reseteditor.h
     widgets/scriptlineedit.cpp
     widgets/seekcontainer.cpp
     widgets/singletabbedwidget.cpp

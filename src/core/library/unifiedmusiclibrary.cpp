@@ -330,7 +330,7 @@ UnifiedMusicLibraryPrivate::UnifiedMusicLibraryPrivate(UnifiedMusicLibrary* self
     , m_settings{settings}
     , m_metadataStore{std::make_shared<TrackMetadataStore>()}
     , m_writes{self, std::make_unique<TrackDatabaseManager>(dbPool, audioLoader, settings, m_metadataStore),
-               libraryManager->sourceRegistry(), settings}
+               libraryManager->sourceRegistry(), audioLoader, settings}
     , m_scans{self,
               std::make_unique<LibraryScanner>(std::move(dbPool), std::move(playlistLoader), m_metadataStore,
                                                std::move(audioLoader), std::move(remoteIo)),

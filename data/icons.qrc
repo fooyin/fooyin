@@ -72,6 +72,7 @@
         <file>icons/dark/scalable/actions/script-literal.svg</file>
         <file>icons/dark/scalable/actions/script-variable.svg</file>
         <file>icons/dark/scalable/actions/scrobble.svg</file>
+        <file>icons/dark/scalable/actions/server-database.svg</file>
         <file>icons/dark/scalable/actions/sidebar-right.svg</file>
         <file>icons/dark/scalable/actions/unlove.svg</file>
         <file>icons/dark/scalable/actions/user-bookmarks.svg</file>
@@ -142,6 +143,7 @@
         <file>icons/light/scalable/actions/script-literal.svg</file>
         <file>icons/light/scalable/actions/script-variable.svg</file>
         <file>icons/light/scalable/actions/scrobble.svg</file>
+        <file>icons/light/scalable/actions/server-database.svg</file>
         <file>icons/light/scalable/actions/sidebar-right.svg</file>
         <file>icons/light/scalable/actions/unlove.svg</file>
         <file>icons/light/scalable/actions/user-bookmarks.svg</file>

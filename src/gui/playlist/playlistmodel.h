@@ -43,6 +43,7 @@
 #include <unordered_map>
 
 namespace Fooyin {
+enum class MetadataEditDestination : uint8_t;
 class AudioLoader;
 class CoverProvider;
 class MusicLibrary;
@@ -133,7 +134,7 @@ public:
         bool loveField{false};
     };
     [[nodiscard]] std::expected<BulkEditResult, BulkEditError> setBulkData(const QModelIndexList& indexes,
-                                                                           const QVariant& value);
+                                                                           const QVariant& value, bool restore = false);
 
     MoveOperation moveTracks(const MoveOperation& operation);
 
@@ -220,9 +221,12 @@ private:
     [[nodiscard]] std::optional<EditableTrackContext> editableTrackContextForColumn(int column) const;
     [[nodiscard]] std::expected<EditableTrackContext, BulkEditError>
     editableTrackContext(const QModelIndex& index) const;
+    [[nodiscard]] MetadataEditDestination inlineEditDestination(const Track& track) const;
+    [[nodiscard]] bool metadataEditable(const QModelIndex& index) const;
     [[nodiscard]] bool canEditTrack(const Track& track, const EditableTrackContext& context) const;
-    [[nodiscard]] std::expected<Track, BulkEditError>
-    prepareEditedTrack(const QModelIndex& index, const EditableTrackContext& context, const QVariant& value) const;
+    [[nodiscard]] std::expected<Track, BulkEditError> prepareEditedTrack(const QModelIndex& index,
+                                                                         const EditableTrackContext& context,
+                                                                         const QVariant& value, bool restore) const;
 
     QModelIndex rightIndex(const QModelIndex& index) const;
     [[nodiscard]] bool playingTrackMatchesPlaylistTrack(const PlaylistTrack& track, int index) const;
@@ -344,6 +348,7 @@ private:
     ItemKeyMap m_nodes;
     TrackIdNodeMap m_trackParents;
     std::map<int, UId> m_trackIndexes;
+    mutable std::unordered_map<int, bool> m_metadataEditable;
     std::unordered_map<UId, UId, UId::UIdHash> m_trackEntryIndexes;
 
     PlaylistPreset m_currentPreset;

@@ -19,6 +19,8 @@
 
 #include "libraryscanutils.h"
 
+#include "core/metadataoverrides.h"
+
 #include <QDir>
 
 #include <ranges>
@@ -203,6 +205,7 @@ void readFileProperties(Track& track)
 void mergeReloadedTrack(Track& track, const Track& existingTrack, const TrackReloadOptions& options)
 {
     track.mergePreservedExtraProperties(existingTrack);
+    MetadataOverrides::mergeReloaded(track, existingTrack);
     mergeReloadedTrackStats(track, existingTrack, options);
 }
 

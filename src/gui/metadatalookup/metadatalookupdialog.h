@@ -20,6 +20,7 @@
 #pragma once
 
 #include "metadataapply.h"
+#include <gui/metadatadestinations.h>
 
 #include <QDialog>
 #include <QPointer>
@@ -170,6 +171,7 @@ private:
     QPushButton* m_close;
 
     MetadataApplyResult m_applyResult;
+    Gui::MetadataDestinations m_destinations;
     bool m_releaseLoaded;
     bool m_busy;
     bool m_writeInProgress;
