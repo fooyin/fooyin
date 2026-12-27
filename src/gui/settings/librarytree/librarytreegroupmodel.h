@@ -35,6 +35,7 @@ public:
     explicit LibraryTreeGroupItem(LibraryTreeGrouping group, LibraryTreeGroupItem* parent);
 
     [[nodiscard]] LibraryTreeGrouping group() const;
+    [[nodiscard]] bool isEmptyDraft() const;
     void changeGroup(const LibraryTreeGrouping& group);
 
 private:
@@ -49,6 +50,7 @@ public:
     explicit LibraryTreeGroupModel(LibraryTreeGroupRegistry* groupsRegistry, QObject* parent = nullptr);
 
     void populate();
+    [[nodiscard]] ValidationError firstError() const;
     void processQueue();
 
     [[nodiscard]] Qt::ItemFlags flags(const QModelIndex& index) const override;

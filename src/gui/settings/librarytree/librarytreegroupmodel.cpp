@@ -24,10 +24,9 @@
 #include <utils/treestatusitem.h>
 
 #include <QApplication>
-#include <QLoggingCategory>
 #include <QPalette>
 
-Q_LOGGING_CATEGORY(LIBTREE_MOD, "fy.libtreegroupmodel")
+#include <ranges>
 
 using namespace Qt::StringLiterals;
 
@@ -44,6 +43,13 @@ LibraryTreeGroupItem::LibraryTreeGroupItem(LibraryTreeGrouping group, LibraryTre
 LibraryTreeGrouping LibraryTreeGroupItem::group() const
 {
     return m_group;
+}
+
+bool LibraryTreeGroupItem::isEmptyDraft() const
+{
+    return status() == Added && m_group.isEnabled && m_group.name.trimmed().isEmpty()
+        && m_group.script.trimmed().isEmpty() && m_group.groupingScript.trimmed().isEmpty()
+        && m_group.sortScript.trimmed().isEmpty();
 }
 
 void LibraryTreeGroupItem::changeGroup(const LibraryTreeGrouping& group)
@@ -75,64 +81,49 @@ void LibraryTreeGroupModel::populate()
     endResetModel();
 }
 
+ExtendableTableModel::ValidationError LibraryTreeGroupModel::firstError() const
+{
+    for(const auto& node : m_nodes | std::views::values) {
+        if(node.status() == LibraryTreeGroupItem::Removed || node.status() == LibraryTreeGroupItem::None
+           || node.isEmptyDraft()) {
+            continue;
+        }
+
+        const auto& group = node.group();
+        if(group.name.trimmed().isEmpty()) {
+            return {.index   = index(node.row(), 2, {}),
+                    .message = tr("Enter a name for the group in row %1.").arg(node.row() + 1)};
+        }
+        if(group.script.trimmed().isEmpty()) {
+            return {.index   = index(node.row(), 4, {}),
+                    .message = tr("Enter a display script for ‘%1’.").arg(group.name)};
+        }
+    }
+    return {};
+}
+
 void LibraryTreeGroupModel::processQueue()
 {
-    std::vector<LibraryTreeGroupItem> groupsToRemove;
+    for(auto& node : m_nodes | std::views::values) {
+        auto group = node.group();
 
-    for(auto& [index, node] : m_nodes) {
-        const LibraryTreeGroupItem::ItemStatus status = node.status();
-        const LibraryTreeGrouping group               = node.group();
-
-        switch(status) {
-            case LibraryTreeGroupItem::Added: {
-                if(group.script.isEmpty()) {
-                    break;
-                }
-
-                const auto addedField = m_groupsRegistry->addItem(group);
-                if(addedField.isValid()) {
-                    node.changeGroup(addedField);
-                    node.setStatus(LibraryTreeGroupItem::None);
-                }
-                else {
-                    qCWarning(LIBTREE_MOD) << "Group could not be added:" << group.name;
+        switch(node.status()) {
+            case LibraryTreeGroupItem::Added:
+                if(!node.isEmptyDraft()) {
+                    node.changeGroup(m_groupsRegistry->addItem(group));
                 }
                 break;
-            }
-            case LibraryTreeGroupItem::Removed: {
-                if(m_groupsRegistry->removeById(group.id)) {
-                    beginRemoveRows({}, node.row(), node.row());
-                    m_root.removeChild(node.row());
-                    endRemoveRows();
-                    groupsToRemove.push_back(node);
-                }
-                else {
-                    qCWarning(LIBTREE_MOD) << "Group could not be removed:" << group.name;
-                }
+            case LibraryTreeGroupItem::Removed:
+                m_groupsRegistry->removeById(group.id);
                 break;
-            }
-            case LibraryTreeGroupItem::Changed: {
-                if(m_groupsRegistry->changeItem(group)) {
-                    if(const auto updatedGroup = m_groupsRegistry->itemById(group.id)) {
-                        node.changeGroup(updatedGroup.value());
-                        node.setStatus(LibraryTreeGroupItem::None);
-                    }
-                }
-                else {
-                    qCWarning(LIBTREE_MOD) << "Group could not be changed:" << group.name;
-                }
+            case LibraryTreeGroupItem::Changed:
+                group.index = -1;
+                m_groupsRegistry->changeItem(group);
                 break;
-            }
             case LibraryTreeGroupItem::None:
                 break;
         }
     }
-
-    for(const auto& item : groupsToRemove) {
-        m_nodes.erase(item.group().index);
-    }
-
-    invalidateData();
 }
 
 Qt::ItemFlags LibraryTreeGroupModel::flags(const QModelIndex& index) const
@@ -282,7 +273,7 @@ bool LibraryTreeGroupModel::setData(const QModelIndex& index, const QVariant& va
         switch(index.column()) {
             case 2: {
                 if(value.toString() == u"<enter name here>"_s || group.name == value.toString()) {
-                    if(item->status() == LibraryTreeGroupItem::Added && group.name.isEmpty()) {
+                    if(item->isEmptyDraft()) {
                         Q_EMIT pendingRowCancelled();
                     }
                     return false;
@@ -337,8 +328,7 @@ QModelIndex LibraryTreeGroupModel::index(int row, int column, const QModelIndex&
         return {};
     }
 
-    LibraryTreeGroupItem* item = m_root.child(row);
-
+    const LibraryTreeGroupItem* item = m_root.child(row);
     return createIndex(row, column, item);
 }
 
@@ -361,8 +351,7 @@ bool LibraryTreeGroupModel::removeRows(int row, int count, const QModelIndex& /*
             return false;
         }
 
-        auto* item = static_cast<LibraryTreeGroupItem*>(index.internalPointer());
-        if(item) {
+        if(auto* item = static_cast<LibraryTreeGroupItem*>(index.internalPointer())) {
             if(item->status() == LibraryTreeGroupItem::Added) {
                 beginRemoveRows({}, i, i);
                 m_root.removeChild(i);
@@ -401,7 +390,7 @@ void LibraryTreeGroupModel::addPendingRow()
 void LibraryTreeGroupModel::removePendingRow()
 {
     const int row = rowCount({}) - 1;
-    if(row >= 0) {
+    if(row >= 0 && m_root.child(row)->isEmptyDraft()) {
         removeRow(row);
     }
 }

@@ -27,9 +27,12 @@
 #include <QIODevice>
 #include <QObject>
 
+#include <algorithm>
+#include <optional>
 #include <ranges>
 #include <unordered_map>
 #include <utility>
+#include <vector>
 
 template <typename T>
 concept ValidRegistry = requires(T t) {
@@ -55,6 +58,7 @@ Q_SIGNALS:
 /*!
  * Represents a registry of items ordered by index.
  * Items are saved and loaded to/from a QByteArray which is stored in the passed settingKey.
+ * New items append. Changing an item’s index moves it and keeps the other indices contiguous.
  * @tparam Item A struct or class with public members: int id, int index, QString name,
  * and optionally bool isDefault and bool isEnabled. Items without isDefault are treated as custom items.
  */
@@ -94,7 +98,7 @@ public:
 
     void reset()
     {
-        const ItemList previousItems{m_items};
+        const auto previousItems = std::move(m_items);
 
         m_itemsChanged = false;
         m_settings->fileRemove(m_settingKey);
@@ -107,31 +111,18 @@ public:
         m_items.clear();
         loadDefaults();
 
-        std::unordered_map<int, Item> previousItemsById;
-        previousItemsById.reserve(previousItems.size());
-
         for(const auto& item : previousItems) {
-            previousItemsById.emplace(item.id, item);
-        }
-
-        std::unordered_map<int, Item> currentItemsById;
-        currentItemsById.reserve(m_items.size());
-
-        for(const auto& item : m_items) {
-            currentItemsById.emplace(item.id, item);
-        }
-
-        for(const auto& item : previousItems) {
-            if(!currentItemsById.contains(item.id)) {
+            if(std::ranges::find(m_items, item.id, &Item::id) == m_items.end()) {
                 Q_EMIT itemRemoved(item.id);
             }
         }
 
         for(const auto& item : m_items) {
-            if(!previousItemsById.contains(item.id)) {
+            const auto previous = std::ranges::find(previousItems, item.id, &Item::id);
+            if(previous == previousItems.end()) {
                 Q_EMIT itemAdded(item.id);
             }
-            else if(!(previousItemsById.at(item.id) == item)) {
+            else if(*previous != item) {
                 Q_EMIT itemChanged(item.id);
             }
         }
@@ -142,110 +133,83 @@ public:
         Item newItem{item};
         newItem.name  = findUniqueName(newItem.name);
         newItem.id    = findValidId();
-        newItem.index = static_cast<int>(m_items.size());
+        newItem.index = count();
+        if constexpr(requires { newItem.isDefault = false; }) {
+            newItem.isDefault = false;
+        }
         m_items.push_back(newItem);
-
         m_itemsChanged = true;
 
-        Q_EMIT itemAdded(newItem.id);
-
         saveItems();
+        Q_EMIT itemAdded(newItem.id);
         return newItem;
     }
 
     bool changeItem(const Item& item)
     {
-        const auto itemIt
-            = std::ranges::find_if(m_items, [item](const auto& regItem) { return regItem.id == item.id; });
-        if(itemIt == m_items.end()) {
+        const auto it = std::ranges::find(m_items, item.id, &Item::id);
+        if(it == m_items.end() || (isDefaultItem(*it) && m_defaultOverrideKey.isEmpty())) {
             return false;
         }
 
-        Item changedItem{item};
-        if(isDefaultItem(*itemIt)) {
-            if(m_defaultOverrideKey.isEmpty()) {
-                return false;
-            }
+        Item changed{item};
+        if constexpr(requires { changed.isDefault = true; }) {
+            changed.isDefault = it->isDefault;
+        }
+        if(changed.name != it->name) {
+            changed.name = findUniqueName(changed.name);
+        }
+        const int from = it->index;
+        if(changed.index < 0 || changed.index >= count()
+           || (m_defaultOverrideKey.isEmpty() && isDefaultItem(m_items[changed.index]))) {
+            changed.index = from;
+        }
+        if(*it == changed) {
+            return false;
+        }
 
-            changedItem.id    = itemIt->id;
-            changedItem.index = itemIt->index;
-            if constexpr(requires { changedItem.isDefault = true; }) {
-                changedItem.isDefault = true;
-            }
+        const bool isDefault = isDefaultItem(changed);
+        const bool moved     = from != changed.index;
+        *it                  = changed;
+        if(isDefault) {
+            m_defaultOverrides[changed.id] = changed;
+        }
+        else {
+            m_itemsChanged = true;
+        }
+        if(moved) {
+            Utils::move(m_items, from, changed.index);
+            reindexItems();
+        }
 
-            if(itemIt->name != changedItem.name) {
-                changedItem.name = findUniqueName(changedItem.name);
-            }
-            if(*itemIt == changedItem) {
-                return false;
-            }
-
-            *itemIt                            = changedItem;
-            m_defaultOverrides[changedItem.id] = changedItem;
-
+        if(isDefault || moved) {
             saveDefaultOverrides();
-            Q_EMIT itemChanged(changedItem.id);
-            return true;
         }
-
-        if(*itemIt == changedItem) {
-            return false;
+        if(!isDefault || moved) {
+            saveItems();
         }
-
-        if(itemIt->name != changedItem.name) {
-            changedItem.name = findUniqueName(changedItem.name);
-        }
-        *itemIt = changedItem;
-
-        m_itemsChanged = true;
-
-        std::ranges::sort(m_items, {}, &Item::index);
-        Q_EMIT itemChanged(changedItem.id);
-
-        saveItems();
+        Q_EMIT itemChanged(changed.id);
         return true;
     }
 
     std::optional<Item> itemById(int id) const
     {
-        if(m_items.empty()) {
-            return {};
-        }
-
-        auto it = std::ranges::find_if(m_items, [id](const auto& item) { return item.id == id; });
-        if(it != m_items.end()) {
-            return *it;
-        }
-
-        return {};
+        const auto it = std::ranges::find(m_items, id, &Item::id);
+        return it == m_items.end() ? std::nullopt : std::optional{*it};
     }
 
     std::optional<Item> itemByIndex(int index) const
     {
-        if(m_items.empty()) {
+        if(index < 0 || index >= count()) {
             return {};
         }
-
-        auto it = std::ranges::find_if(m_items, [index](const auto& item) { return item.index == index; });
-        if(it != m_items.end()) {
-            return *it;
-        }
-
-        return {};
+        return m_items.at(index);
     }
 
     std::optional<Item> itemByName(const QString& name) const
     {
-        if(m_items.empty()) {
-            return {};
-        }
-
-        auto it = std::ranges::find_if(m_items, [name](const auto& item) { return item.name == name; });
-        if(it != m_items.end()) {
-            return *it;
-        }
-
-        return {};
+        const auto it = std::ranges::find(m_items, name, &Item::name);
+        return it == m_items.end() ? std::nullopt : std::optional{*it};
     }
 
     bool removeById(int id)
@@ -254,11 +218,36 @@ public:
             return false;
         }
 
+        reindexItems();
         m_itemsChanged = true;
-        Q_EMIT itemRemoved(id);
-
+        saveDefaultOverrides();
         saveItems();
+        Q_EMIT itemRemoved(id);
         return true;
+    }
+
+    // Apply a complete, ordered list from a settings editor. Pending rows have no ID yet.
+    void applyItems(ItemList items)
+    {
+        if(items == m_items) {
+            return;
+        }
+
+        const auto currItems = this->items();
+        for(const auto& item : currItems) {
+            if(!isDefaultItem(item) && std::ranges::find(items, item.id, &Item::id) == items.end()) {
+                removeById(item.id);
+            }
+        }
+
+        int index{0};
+        for(auto& item : items) {
+            if(item.id < 0) {
+                item = addItem(item);
+            }
+            item.index = index++;
+            changeItem(item);
+        }
     }
 
     void saveItems() const
@@ -268,74 +257,49 @@ public:
             return;
         }
 
-        QByteArray byteArray;
-        QDataStream stream(&byteArray, QIODevice::WriteOnly);
-        stream.setVersion(QDataStream::Qt_6_0);
-
-        const int customCount
-            = std::ranges::count_if(m_items, [](const auto& regItem) { return !isDefaultItem(regItem); });
-        stream << customCount;
-
-        for(const auto& item :
-            m_items | std::views::filter([](const auto& regItem) { return !isDefaultItem(regItem); })) {
-            stream << item;
-        }
-
-        byteArray = qCompress(byteArray, 9);
-
-        m_settings->fileSet(m_settingKey, byteArray);
+        writeItems(m_settingKey, m_items | std::views::filter([](const Item& item) { return !isDefaultItem(item); }));
     }
 
     void loadItems()
     {
         m_items.clear();
         loadDefaults();
-        loadDefaultOverrides();
-        applyDefaultOverrides();
 
-        QByteArray byteArray = m_settings->fileValue(m_settingKey).toByteArray();
+        const auto stored = m_settings->fileValue(m_settingKey).toByteArray();
+        m_itemsChanged    = !stored.isEmpty();
+        auto customItems  = readItems(stored);
 
-        ItemList defaultItemsToAdjust;
-
-        if(!byteArray.isEmpty()) {
-            byteArray = qUncompress(byteArray);
-
-            QDataStream stream(&byteArray, QIODevice::ReadOnly);
-            stream.setVersion(QDataStream::Qt_6_0);
-
-            int size;
-            stream >> size;
-
-            while(size > 0) {
-                --size;
-
-                Item item;
-                stream >> item;
-
-                item.name  = findUniqueName(item.name);
-                item.index = static_cast<int>(m_items.size());
-
-                if(const auto existingItem = itemById(item.id)) {
-                    defaultItemsToAdjust.emplace_back(existingItem.value());
+        std::vector<int> reassignedIds;
+        if(!customItems.empty()) {
+            int nextId = findValidId();
+            for(auto& item : m_items) {
+                if(std::ranges::find(customItems, item.id, &Item::id) == customItems.end()) {
+                    continue;
                 }
-
-                m_items.push_back(item);
+                while(std::ranges::find(customItems, nextId, &Item::id) != customItems.end()) {
+                    ++nextId;
+                }
+                item.id = nextId++;
+                reassignedIds.push_back(item.id);
             }
-
-            m_itemsChanged = true;
         }
 
-        // If we add new default items but the user has added custom items, there will be an id conflict.
-        // Adjust for this here.
-        for(const auto& item : defaultItemsToAdjust) {
-            auto itemToAdjust = item;
-            const auto itemIt
-                = std::ranges::find_if(m_items, [item](const auto& regItem) { return regItem.id == item.id; });
-            if(itemIt != m_items.end()) {
-                itemToAdjust.id = findValidId();
-                *itemIt         = itemToAdjust;
-                Q_EMIT itemChanged(itemToAdjust.id);
-            }
+        loadDefaultOverrides();
+
+        for(auto& item : customItems) {
+            item.name = findUniqueName(item.name);
+            m_items.push_back(std::move(item));
+        }
+
+        std::ranges::stable_sort(m_items, {}, &Item::index);
+        if(m_defaultOverrideKey.isEmpty()) {
+            // Registries without overrides can't persist a move across a fixed default
+            std::ranges::stable_partition(m_items, isDefaultItem);
+        }
+        reindexItems();
+
+        for(const int id : reassignedIds) {
+            Q_EMIT itemChanged(id);
         }
     }
 
@@ -363,9 +327,25 @@ protected:
         }
 
         m_items.insert(m_items.begin() + defaultItem.index, defaultItem);
+        for(int i{defaultItem.index + 1}; i < count(); ++i) {
+            m_items[i].index = i;
+        }
     }
 
 private:
+    void reindexItems()
+    {
+        for(int index{0}; auto& item : m_items) {
+            if(item.index != index) {
+                item.index = index;
+                if(isDefaultItem(item)) {
+                    m_defaultOverrides[item.id] = item;
+                }
+            }
+            ++index;
+        }
+    }
+
     static bool isDefaultItem(const Item& item)
     {
         if constexpr(requires { item.isDefault; }) {
@@ -376,6 +356,44 @@ private:
         }
     }
 
+    static ItemList readItems(const QByteArray& stored)
+    {
+        if(stored.isEmpty()) {
+            return {};
+        }
+
+        QDataStream stream{qUncompress(stored)};
+        stream.setVersion(QDataStream::Qt_6_0);
+
+        int size{0};
+        stream >> size;
+
+        ItemList items;
+        for(int i{0}; i < size; ++i) {
+            Item item;
+            stream >> item;
+            if(stream.status() != QDataStream::Ok) {
+                break;
+            }
+            items.push_back(std::move(item));
+        }
+        return items;
+    }
+
+    void writeItems(const QString& key, auto items) const
+    {
+        QByteArray bytes;
+        QDataStream stream{&bytes, QIODevice::WriteOnly};
+        stream.setVersion(QDataStream::Qt_6_0);
+
+        stream << static_cast<int>(std::ranges::distance(items));
+        for(const auto& item : items) {
+            stream << item;
+        }
+
+        m_settings->fileSet(key, qCompress(bytes, 9));
+    }
+
     void loadDefaultOverrides()
     {
         m_defaultOverrides.clear();
@@ -384,76 +402,28 @@ private:
             return;
         }
 
-        QByteArray byteArray = m_settings->fileValue(m_defaultOverrideKey).toByteArray();
-        if(byteArray.isEmpty()) {
-            return;
-        }
-
-        byteArray = qUncompress(byteArray);
-        QDataStream stream{&byteArray, QIODevice::ReadOnly};
-        stream.setVersion(QDataStream::Qt_6_0);
-
-        int size;
-        stream >> size;
-
-        while(size > 0) {
-            --size;
-
-            Item item;
-            stream >> item;
-
-            if(item.id >= 0) {
-                m_defaultOverrides[item.id] = std::move(item);
-            }
-        }
-    }
-
-    void applyDefaultOverrides()
-    {
-        for(const auto& [id, item] : m_defaultOverrides) {
-            const auto itemIt = std::ranges::find_if(
-                m_items, [id](const auto& regItem) { return isDefaultItem(regItem) && regItem.id == id; });
-            if(itemIt == m_items.end()) {
+        auto items = readItems(m_settings->fileValue(m_defaultOverrideKey).toByteArray());
+        for(auto& item : items) {
+            const auto it = std::ranges::find(m_items, item.id, &Item::id);
+            if(it == m_items.end() || !isDefaultItem(*it)) {
                 continue;
             }
-
-            Item updatedItem{item};
-            updatedItem.id    = itemIt->id;
-            updatedItem.index = itemIt->index;
-            if constexpr(requires { updatedItem.isDefault = true; }) {
-                updatedItem.isDefault = true;
+            if constexpr(requires { item.isDefault = true; }) {
+                item.isDefault = true;
             }
-
-            if(itemIt->name != updatedItem.name) {
-                updatedItem.name = findUniqueName(updatedItem.name);
+            if(it->name != item.name) {
+                item.name = findUniqueName(item.name);
             }
-            *itemIt = updatedItem;
+            *it                         = item;
+            m_defaultOverrides[item.id] = std::move(item);
         }
     }
 
     void saveDefaultOverrides() const
     {
-        if(m_defaultOverrideKey.isEmpty()) {
-            return;
+        if(!m_defaultOverrideKey.isEmpty() && !m_defaultOverrides.empty()) {
+            writeItems(m_defaultOverrideKey, m_defaultOverrides | std::views::values);
         }
-
-        if(m_defaultOverrides.empty()) {
-            m_settings->fileRemove(m_defaultOverrideKey);
-            return;
-        }
-
-        QByteArray byteArray;
-        QDataStream stream{&byteArray, QIODevice::WriteOnly};
-        stream.setVersion(QDataStream::Qt_6_0);
-
-        stream << static_cast<int>(m_defaultOverrides.size());
-
-        for(const auto& item : m_defaultOverrides | std::views::values) {
-            stream << item;
-        }
-
-        byteArray = qCompress(byteArray, 9);
-        m_settings->fileSet(m_defaultOverrideKey, byteArray);
     }
 
     [[nodiscard]] QString findUniqueName(const QString& name) const
@@ -468,9 +438,7 @@ private:
             return 0;
         }
 
-        auto ids         = m_items | std::views::transform([](const auto& regItem) { return regItem.id; });
-        const int nextId = *std::ranges::max_element(ids) + 1;
-        return nextId;
+        return std::ranges::max_element(m_items, {}, &Item::id)->id + 1;
     }
 
     SettingsManager* m_settings;

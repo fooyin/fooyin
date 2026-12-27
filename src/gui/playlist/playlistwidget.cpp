@@ -1603,7 +1603,6 @@ void PlaylistWidget::savePreset()
 
     auto preset         = layoutState().currentPreset;
     preset.name         = name->text().trimmed();
-    preset.isDefault    = false;
     preset.columnLayout = includeColumns->isChecked() ? std::optional{captureColumnLayout()} : std::nullopt;
 
     const auto added = m_presetRegistry->addItem(preset);

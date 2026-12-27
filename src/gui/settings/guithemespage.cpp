@@ -124,7 +124,6 @@ FyTheme mergeTheme(const FyTheme& base, const FyTheme& external, const FyTheme& 
         .appearance = mergeThemeValue(base.appearance, external.appearance, draft.appearance),
     };
 }
-} // namespace
 
 class ThemePresetSelector : public QWidget
 {
@@ -168,6 +167,7 @@ private:
     FyTheme m_current;
     FyTheme m_custom;
 };
+} // namespace
 
 ThemePresetSelector::ThemePresetSelector(ThemePart part, ThemeRegistry* themes, SettingsManager* settings,
                                          QWidget* parent)
@@ -324,10 +324,9 @@ void ThemePresetSelector::savePreset()
     }
 
     auto preset{m_current};
-    preset.id        = selected->id;
-    preset.index     = selected->index;
-    preset.name      = selected->name;
-    preset.isDefault = false;
+    preset.id    = selected->id;
+    preset.index = selected->index;
+    preset.name  = selected->name;
     m_registry.changeItem(preset);
     setCurrentTheme(m_current);
 }
@@ -344,9 +343,8 @@ void ThemePresetSelector::newPreset()
     }
 
     auto preset{m_current};
-    preset.name      = name;
-    preset.isDefault = false;
-    preset           = m_registry.addItem(preset);
+    preset.name = name;
+    preset      = m_registry.addItem(preset);
     setCurrentTheme(preset);
 
     {
@@ -1058,11 +1056,10 @@ void GuiColoursPageWidget::saveTheme()
         return;
     }
 
-    FyTheme theme   = currentTheme();
-    theme.id        = existingTheme->id;
-    theme.index     = existingTheme->index;
-    theme.name      = existingTheme->name;
-    theme.isDefault = existingTheme->isDefault;
+    FyTheme theme = currentTheme();
+    theme.id      = existingTheme->id;
+    theme.index   = existingTheme->index;
+    theme.name    = existingTheme->name;
 
     if(m_themeRegistry->changeItem(theme)) {
         m_loadedTheme = m_themeRegistry->itemById(theme.id).value_or(theme);
@@ -1080,12 +1077,9 @@ void GuiColoursPageWidget::newTheme()
         return;
     }
 
-    FyTheme theme   = currentTheme();
-    theme.name      = name;
-    theme.id        = 0;
-    theme.index     = 0;
-    theme.isDefault = false;
-    theme           = m_themeRegistry->addItem(theme);
+    FyTheme theme = currentTheme();
+    theme.name    = name;
+    theme         = m_themeRegistry->addItem(theme);
 
     m_themes->addItem(theme.name, theme.id);
     m_themes->setCurrentIndex(m_themes->count() - 1);
@@ -1106,10 +1100,7 @@ void GuiColoursPageWidget::importTheme()
     }
 
     FyTheme theme{*imported};
-    theme.id        = 0;
-    theme.index     = 0;
-    theme.isDefault = false;
-    theme           = m_themeRegistry->addItem(theme);
+    theme = m_themeRegistry->addItem(theme);
 
     m_themes->addItem(theme.name, theme.id);
     m_themes->setCurrentIndex(m_themes->count() - 1);

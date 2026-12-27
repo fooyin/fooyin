@@ -38,6 +38,7 @@ public:
     explicit ColumnItem(FilterColumn column, ColumnItem* parent);
 
     [[nodiscard]] FilterColumn column() const;
+    [[nodiscard]] bool isEmptyDraft() const;
     void changeColumn(const FilterColumn& column);
 
 private:
@@ -52,6 +53,7 @@ public:
     explicit FiltersColumnModel(FilterColumnRegistry* columnsRegistry, QObject* parent = nullptr);
 
     void populate();
+    [[nodiscard]] ValidationError firstError() const;
     void processQueue();
 
     [[nodiscard]] Qt::ItemFlags flags(const QModelIndex& index) const override;

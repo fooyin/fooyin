@@ -35,6 +35,7 @@ public:
     explicit ColumnItem(PlaylistColumn column, ColumnItem* parent);
 
     [[nodiscard]] const PlaylistColumn& column() const;
+    [[nodiscard]] bool isEmptyDraft() const;
     void changeColumn(const PlaylistColumn& column);
 
 private:
@@ -49,6 +50,7 @@ public:
     explicit PlaylistColumnModel(PlaylistColumnRegistry* columnsRegistry, QObject* parent = nullptr);
 
     void populate();
+    [[nodiscard]] ValidationError firstError() const;
     void processQueue();
 
     [[nodiscard]] Qt::ItemFlags flags(const QModelIndex& index) const override;

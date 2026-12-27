@@ -50,6 +50,8 @@ public:
     void apply() override;
     void reset() override;
 
+    [[nodiscard]] QString validationError() const override;
+
 private:
     void updateButtonState();
     void updateHint();
@@ -70,6 +72,8 @@ TagEditorFieldsPageWidget::TagEditorFieldsPageWidget(TagEditorFieldRegistry* reg
     , m_editValuesOnSingleClick{new QCheckBox(tr("Edit values on single click"), this)}
     , m_hintLabel{new HintLabel(this)}
 {
+    setProperty(InlineValidationProperty, true);
+
     m_fieldList->setExtendableModel(m_model);
     m_fieldList->setTools(ExtendableTableView::Move);
 
@@ -121,6 +125,11 @@ void TagEditorFieldsPageWidget::reset()
     m_settings->reset(SettingsKeys::EditValuesOnSingleClick);
     m_editValuesOnSingleClick->setChecked(m_settings->value(SettingsKeys::EditValuesOnSingleClick).toBool());
     updateHint();
+}
+
+QString TagEditorFieldsPageWidget::validationError() const
+{
+    return m_fieldList->validate([this] { return m_model->firstError(); }).message;
 }
 
 void TagEditorFieldsPageWidget::updateButtonState()

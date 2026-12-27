@@ -50,6 +50,8 @@ public:
     void apply() override;
     void reset() override;
 
+    [[nodiscard]] QString validationError() const override;
+
 private:
     void updateButtonState();
 
@@ -73,6 +75,8 @@ LibrarySortingPageWidget::LibrarySortingPageWidget(SortingRegistry* sortingRegis
     , m_libraryViewPlaylistSortScript{new ScriptLineEdit(this)}
     , m_openEditor{new QToolButton(this)}
 {
+    setProperty(InlineValidationProperty, true);
+
     m_sortList->setExtendableModel(m_model);
     m_sortList->setItemDelegateForColumn(0, new CheckBoxDelegate(this));
     m_sortList->setItemDelegateForColumn(3, new MultiLineEditDelegate(this));
@@ -135,6 +139,11 @@ void LibrarySortingPageWidget::reset()
     m_sortRegistry->reset();
     m_settings->reset<Settings::Core::LibrarySortScript>();
     m_settings->reset<Settings::Core::LibraryViewPlaylistSortScript>();
+}
+
+QString LibrarySortingPageWidget::validationError() const
+{
+    return m_sortList->validate([this] { return m_model->firstError(); }).message;
 }
 
 void LibrarySortingPageWidget::updateButtonState()

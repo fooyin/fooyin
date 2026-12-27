@@ -25,9 +25,9 @@
 #include <QFont>
 #include <QPalette>
 
-using namespace Qt::StringLiterals;
+#include <ranges>
 
-Q_LOGGING_CATEGORY(FILTERS, "fy.filters")
+using namespace Qt::StringLiterals;
 
 namespace Fooyin::Filters {
 ColumnItem::ColumnItem()
@@ -42,6 +42,13 @@ ColumnItem::ColumnItem(FilterColumn column, ColumnItem* parent)
 FilterColumn ColumnItem::column() const
 {
     return m_column;
+}
+
+bool ColumnItem::isEmptyDraft() const
+{
+    return status() == Added && m_column.isEnabled && m_column.name.trimmed().isEmpty()
+        && m_column.field.trimmed().isEmpty() && m_column.groupingField.trimmed().isEmpty()
+        && m_column.sortField.trimmed().isEmpty();
 }
 
 void ColumnItem::changeColumn(const FilterColumn& column)
@@ -67,70 +74,56 @@ void FiltersColumnModel::populate()
             continue;
         }
         ColumnItem* child = &m_nodes.emplace(column.index, ColumnItem{column, &m_root}).first->second;
-        m_root.insertChild(column.index, child);
+        m_root.appendChild(child);
     }
 
     endResetModel();
 }
 
+ExtendableTableModel::ValidationError FiltersColumnModel::firstError() const
+{
+    for(const auto& node : m_nodes | std::views::values) {
+        if(node.status() == ColumnItem::Removed || node.status() == ColumnItem::None || node.isEmptyDraft()) {
+            continue;
+        }
+
+        const auto& column = node.column();
+        if(column.name.trimmed().isEmpty()) {
+            return {.index   = index(node.row(), 2, {}),
+                    .message = tr("Enter a name for the column in row %1.").arg(node.row() + 1)};
+        }
+        if(column.field.trimmed().isEmpty()) {
+            return {.index   = index(node.row(), 4, {}),
+                    .message = tr("Enter a display script for ‘%1’.").arg(column.name)};
+        }
+    }
+    return {};
+}
+
 void FiltersColumnModel::processQueue()
 {
-    std::vector<int> columnsToRemove;
+    for(const auto& node : m_nodes | std::views::values) {
+        auto column = node.column();
 
-    for(auto& [index, node] : m_nodes) {
-        const ColumnItem::ItemStatus status = node.status();
-        const FilterColumn column           = node.column();
-
-        switch(status) {
-            case ColumnItem::Added: {
-                if(column.field.isEmpty()) {
-                    break;
-                }
-
-                const FilterColumn addedField = m_columnsRegistry->addItem(column);
-                if(addedField.isValid()) {
-                    node.changeColumn(addedField);
-                    node.setStatus(ColumnItem::None);
-                }
-                else {
-                    qCWarning(FILTERS) << "Column could not be added:" << column.name;
+        switch(node.status()) {
+            case ColumnItem::Added:
+                if(!node.isEmptyDraft()) {
+                    m_columnsRegistry->addItem(column);
                 }
                 break;
-            }
-            case ColumnItem::Removed: {
-                if(m_columnsRegistry->removeById(column.id)) {
-                    beginRemoveRows({}, node.row(), node.row());
-                    m_root.removeChild(node.row());
-                    endRemoveRows();
-                    columnsToRemove.push_back(index);
-                }
-                else {
-                    qCWarning(FILTERS) << "Column could not be removed:" << column.name;
-                }
+            case ColumnItem::Removed:
+                m_columnsRegistry->removeById(column.id);
                 break;
-            }
-            case ColumnItem::Changed: {
-                if(m_columnsRegistry->changeItem(column)) {
-                    if(const auto item = m_columnsRegistry->itemById(column.id)) {
-                        node.changeColumn(item.value());
-                        node.setStatus(ColumnItem::None);
-                    }
-                }
-                else {
-                    qCWarning(FILTERS) << "Column ould not be changed:" << column.name;
-                }
+            case ColumnItem::Changed:
+                column.index = -1;
+                m_columnsRegistry->changeItem(column);
                 break;
-            }
             case ColumnItem::None:
                 break;
         }
     }
 
-    for(const auto& index : columnsToRemove) {
-        m_nodes.erase(index);
-    }
-
-    invalidateData();
+    populate();
 }
 
 Qt::ItemFlags FiltersColumnModel::flags(const QModelIndex& index) const
@@ -281,7 +274,7 @@ bool FiltersColumnModel::setData(const QModelIndex& index, const QVariant& value
         switch(index.column()) {
             case 2: {
                 if(value.toString() == u"<enter name here>"_s || column.name == value.toString()) {
-                    if(item->status() == ColumnItem::Added) {
+                    if(item->isEmptyDraft()) {
                         Q_EMIT pendingRowCancelled();
                     }
                     return false;
@@ -380,7 +373,7 @@ bool FiltersColumnModel::removeRows(int row, int count, const QModelIndex& /*par
 
 void FiltersColumnModel::addPendingRow()
 {
-    const int index = static_cast<int>(m_nodes.size());
+    const int index = m_nodes.empty() ? 0 : m_nodes.rbegin()->first + 1;
 
     FilterColumn column;
     column.index = index;
@@ -398,8 +391,8 @@ void FiltersColumnModel::addPendingRow()
 void FiltersColumnModel::removePendingRow()
 {
     const int row = rowCount({}) - 1;
-    beginRemoveRows({}, row, row);
-    m_root.removeChild(row);
-    endRemoveRows();
+    if(row >= 0 && m_root.child(row)->isEmptyDraft()) {
+        removeRow(row);
+    }
 }
 } // namespace Fooyin::Filters

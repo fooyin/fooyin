@@ -33,6 +33,8 @@ public:
     SelectionInfoFieldItem();
     SelectionInfoFieldItem(SelectionInfoField field, SelectionInfoFieldItem* parent);
 
+    [[nodiscard]] bool isEmptyDraft() const;
+
     SelectionInfoField m_field;
 };
 
@@ -44,6 +46,7 @@ public:
     explicit SelectionInfoFieldsModel(SelectionInfoFieldRegistry* registry, QObject* parent = nullptr);
 
     void populate();
+    [[nodiscard]] ValidationError firstError() const;
     void processQueue();
 
     [[nodiscard]] Qt::ItemFlags flags(const QModelIndex& index) const override;
@@ -61,9 +64,6 @@ public:
     void moveRowsDown(const QModelIndexList& indexes) override;
 
 private:
-    [[nodiscard]] bool hasField(const QString& field, int id) const;
-    void adjustIndices();
-
     SelectionInfoFieldRegistry* m_registry;
     SelectionInfoFieldItem m_root;
     std::vector<std::unique_ptr<SelectionInfoFieldItem>> m_nodes;

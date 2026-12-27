@@ -19,7 +19,7 @@
 
 #include "libraryfilterpage.h"
 
-#include "../../filters/filterconstants.h"
+#include "filters/filterconstants.h"
 #include "libraryfiltermodel.h"
 
 #include <core/library/libraryfilterregistry.h>
@@ -32,9 +32,8 @@
 #include <QToolButton>
 #include <QVBoxLayout>
 
-#include <unordered_set>
-
 namespace Fooyin::Filters {
+namespace {
 class LibraryFilterPageWidget : public SettingsPageWidget
 {
     Q_OBJECT
@@ -56,6 +55,7 @@ private:
     LibraryFilterModel* m_model;
     QToolButton* m_openEditor;
 };
+} // namespace
 
 LibraryFilterPageWidget::LibraryFilterPageWidget(LibraryFilterRegistry* registry)
     : m_registry{registry}
@@ -63,6 +63,8 @@ LibraryFilterPageWidget::LibraryFilterPageWidget(LibraryFilterRegistry* registry
     , m_model{new LibraryFilterModel(this)}
     , m_openEditor{new QToolButton(this)}
 {
+    setProperty(InlineValidationProperty, true);
+
     m_filterList->setExtendableModel(m_model);
     m_filterList->setExtendableColumn(1);
     m_filterList->setItemDelegateForColumn(0, new CheckBoxDelegate(this));
@@ -106,35 +108,13 @@ void LibraryFilterPageWidget::apply()
 {
     auto presets = m_model->presets();
 
-    std::unordered_set<int> retainedIds;
-    retainedIds.reserve(presets.size());
-    for(const LibraryFilter& preset : presets) {
-        if(preset.id >= 0) {
-            retainedIds.insert(preset.id);
-        }
-    }
-
-    const auto filters = m_registry->items();
-    for(const LibraryFilter& filter : filters) {
-        if(!retainedIds.contains(filter.id)) {
-            m_registry->removeById(filter.id);
-        }
-    }
-
-    for(LibraryFilter& filter : presets) {
+    std::erase_if(presets, LibraryFilterModel::isEmptyDraft);
+    for(auto& filter : presets) {
         filter.name       = filter.name.trimmed();
         filter.expression = filter.expression.trimmed();
-        if(filter.id < 0) {
-            filter = m_registry->addItem(filter);
-        }
     }
 
-    for(int index{0}; std::cmp_less(index, presets.size()); ++index) {
-        LibraryFilter& preset = presets.at(index);
-        preset.index          = index;
-        m_registry->changeItem(preset);
-    }
-
+    m_registry->applyItems(std::move(presets));
     m_model->setPresets(m_registry->items());
     updateButtonState();
 }
@@ -147,7 +127,7 @@ void LibraryFilterPageWidget::reset()
 
 QString LibraryFilterPageWidget::validationError() const
 {
-    return m_model->validationError();
+    return m_filterList->validate([this] { return m_model->firstError(); }).message;
 }
 
 void LibraryFilterPageWidget::updateButtonState()

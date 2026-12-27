@@ -34,6 +34,7 @@ public:
     TagEditorFieldItem(TagEditorField field, TagEditorFieldItem* parent);
 
     [[nodiscard]] TagEditorField field() const;
+    [[nodiscard]] bool isEmptyDraft() const;
     void changeField(const TagEditorField& field);
 
 private:
@@ -48,6 +49,7 @@ public:
     explicit TagEditorFieldsModel(TagEditorFieldRegistry* registry, QObject* parent = nullptr);
 
     void populate();
+    [[nodiscard]] ValidationError firstError() const;
     void processQueue();
 
     [[nodiscard]] Qt::ItemFlags flags(const QModelIndex& index) const override;
@@ -66,9 +68,6 @@ public:
     void moveRowsDown(const QModelIndexList& indexes) override;
 
 private:
-    bool hasField(const QString& field, int id) const;
-    void adjustIndicies();
-
     TagEditorFieldRegistry* m_fieldRegistry;
     TagEditorFieldItem m_root;
     std::vector<std::unique_ptr<TagEditorFieldItem>> m_nodes;

@@ -47,7 +47,7 @@ class LibraryTreeGroupEditorWidget : public QWidget
 public:
     explicit LibraryTreeGroupEditorWidget(LibraryTreeGroupRegistry* groupsRegistry, QWidget* parent = nullptr);
 
-    void apply();
+    bool apply();
     void reset();
 
 private:
@@ -163,11 +163,22 @@ LibraryTreeGroupEditorWidget::LibraryTreeGroupEditorWidget(LibraryTreeGroupRegis
     populate();
 }
 
-void LibraryTreeGroupEditorWidget::apply()
+bool LibraryTreeGroupEditorWidget::apply()
 {
+    if(const auto error = m_groupList->validate([this] { return m_model->firstError(); }); error.index.isValid()) {
+        m_groupList->setCurrentIndex(error.index.siblingAtColumn(2));
+        if(error.index.column() == 2) {
+            m_name->setFocus();
+        }
+        else {
+            m_display->setFocus();
+        }
+        return false;
+    }
+
     const auto index   = m_groupList->currentIndex();
     auto selected      = index.data(Qt::UserRole).value<LibraryTreeGrouping>();
-    auto* item         = index.isValid() ? static_cast<LibraryTreeGroupItem*>(index.internalPointer()) : nullptr;
+    const auto* item   = index.isValid() ? static_cast<LibraryTreeGroupItem*>(index.internalPointer()) : nullptr;
     const bool removed = item && item->status() == LibraryTreeGroupItem::Removed;
     const int row      = index.row();
 
@@ -177,6 +188,7 @@ void LibraryTreeGroupEditorWidget::apply()
         selected = item->group();
     }
     populate(selected, row);
+    return true;
 }
 
 void LibraryTreeGroupEditorWidget::reset()
@@ -273,8 +285,9 @@ LibraryTreeGroupEditorDialog::LibraryTreeGroupEditorDialog(LibraryTreeGroupRegis
     QObject::connect(buttons->button(QDialogButtonBox::StandardButton::Reset), &QPushButton::clicked, editor,
                      &LibraryTreeGroupEditorWidget::reset);
     QObject::connect(buttons, &QDialogButtonBox::accepted, this, [this, editor] {
-        editor->apply();
-        accept();
+        if(editor->apply()) {
+            accept();
+        }
     });
     QObject::connect(buttons, &QDialogButtonBox::rejected, this, &QDialog::reject);
 }

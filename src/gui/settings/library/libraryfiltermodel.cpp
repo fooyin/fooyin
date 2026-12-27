@@ -46,18 +46,40 @@ const std::vector<LibraryFilter>& LibraryFilterModel::presets() const
 
 QString LibraryFilterModel::validationError() const
 {
+    return firstError().message;
+}
+
+ExtendableTableModel::ValidationError LibraryFilterModel::firstError() const
+{
     ScriptParser parser;
-    for(const LibraryFilter& preset : m_presets) {
+    for(int row{0}; row < rowCount({}); ++row) {
+        const auto& preset = m_presets.at(row);
+        if(isEmptyDraft(preset)) {
+            continue;
+        }
+
         if(preset.name.trimmed().isEmpty()) {
-            return tr("Every library filter needs a name.");
+            return {.index   = index(row, 1),
+                    .message = tr("Enter a name for the library filter in row %1.").arg(row + 1)};
         }
 
         const QString expression = preset.expression.trimmed();
-        if(expression.isEmpty() || !ScriptParser::canEvaluateAsQuery(parser.parseQuery(expression))) {
-            return tr("The expression for library filter ‘%1’ is invalid.").arg(preset.name);
+        if(expression.isEmpty()) {
+            return {.index   = index(row, 2),
+                    .message = tr("Enter an expression for library filter ‘%1’.").arg(preset.name)};
+        }
+        if(!ScriptParser::canEvaluateAsQuery(parser.parseQuery(expression))) {
+            return {.index   = index(row, 2),
+                    .message = tr("The expression for library filter ‘%1’ is invalid.").arg(preset.name)};
         }
     }
     return {};
+}
+
+bool LibraryFilterModel::isEmptyDraft(const LibraryFilter& preset)
+{
+    return preset.id < 0 && preset.isEnabled && preset.name.trimmed().isEmpty()
+        && preset.expression.trimmed().isEmpty();
 }
 
 int LibraryFilterModel::rowCount(const QModelIndex& parent) const
@@ -221,9 +243,7 @@ void LibraryFilterModel::addPendingRow()
     const int row = rowCount({});
     beginInsertRows({}, row, row);
 
-    LibraryFilter preset;
-    preset.index = row;
-    m_presets.push_back(std::move(preset));
+    m_presets.emplace_back();
     m_pendingRow = row;
 
     endInsertRows();
@@ -231,7 +251,7 @@ void LibraryFilterModel::addPendingRow()
 
 void LibraryFilterModel::removePendingRow()
 {
-    if(m_pendingRow) {
+    if(m_pendingRow && isEmptyDraft(m_presets.at(*m_pendingRow))) {
         removeRow(*m_pendingRow);
     }
 }

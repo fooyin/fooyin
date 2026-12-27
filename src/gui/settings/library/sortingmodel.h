@@ -35,6 +35,7 @@ public:
     explicit SortingItem(SortScript sortScript, SortingItem* parent);
 
     [[nodiscard]] SortScript sortScript() const;
+    [[nodiscard]] bool isEmptyDraft() const;
     void changeSort(SortScript sortScript);
 
 private:
@@ -49,6 +50,7 @@ public:
     explicit SortingModel(SortingRegistry* sortRegistry, QObject* parent = nullptr);
 
     void populate();
+    [[nodiscard]] ValidationError firstError() const;
     void processQueue();
 
     [[nodiscard]] Qt::ItemFlags flags(const QModelIndex& index) const override;

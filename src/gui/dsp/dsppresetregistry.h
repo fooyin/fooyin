@@ -35,8 +35,5 @@ public:
 
 Q_SIGNALS:
     void presetChanged(const Fooyin::DspChainPreset& preset);
-
-protected:
-    void loadDefaults() override;
 };
 } // namespace Fooyin

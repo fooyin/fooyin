@@ -464,7 +464,9 @@ bool SettingsDialog::apply()
     for(const auto& page : m_visitedPages) {
         if(const QString error = page->validationError(); !error.isEmpty()) {
             openPage(page->id());
-            QMessageBox::warning(this, tr("Settings"), error);
+            if(!page->widget()->property(SettingsPageWidget::InlineValidationProperty).toBool()) {
+                QMessageBox::warning(this, tr("Settings"), error);
+            }
             return false;
         }
     }

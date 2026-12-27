@@ -42,7 +42,7 @@ class FilterColumnEditorWidget : public QWidget
 public:
     explicit FilterColumnEditorWidget(FilterColumnRegistry* columnRegistry, QWidget* parent = nullptr);
 
-    void apply();
+    bool apply();
     void reset();
 
 private:
@@ -98,11 +98,15 @@ FilterColumnEditorWidget::FilterColumnEditorWidget(FilterColumnRegistry* columnR
     updateButtonState();
 }
 
-void FilterColumnEditorWidget::apply()
+bool FilterColumnEditorWidget::apply()
 {
+    if(m_columnList->validate([this] { return m_model->firstError(); }).index.isValid()) {
+        return false;
+    }
+
     m_model->processQueue();
-    m_model->populate();
     updateButtonState();
+    return true;
 }
 
 void FilterColumnEditorWidget::reset()
@@ -158,8 +162,9 @@ FilterColumnEditorDialog::FilterColumnEditorDialog(FilterColumnRegistry* columnR
     QObject::connect(buttons->button(QDialogButtonBox::StandardButton::Reset), &QPushButton::clicked, editor,
                      &FilterColumnEditorWidget::reset);
     QObject::connect(buttons, &QDialogButtonBox::accepted, this, [this, editor] {
-        editor->apply();
-        accept();
+        if(editor->apply()) {
+            accept();
+        }
     });
     QObject::connect(buttons, &QDialogButtonBox::rejected, this, &QDialog::reject);
 }

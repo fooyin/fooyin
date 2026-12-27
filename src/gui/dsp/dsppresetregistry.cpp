@@ -45,8 +45,6 @@ DspPresetRegistry::ItemList DspPresetRegistry::presetsByName() const
     });
     return presets;
 }
-
-void DspPresetRegistry::loadDefaults() { }
 } // namespace Fooyin
 
 #include "moc_dsppresetregistry.cpp"

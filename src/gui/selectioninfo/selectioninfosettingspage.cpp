@@ -47,6 +47,8 @@ public:
     void apply() override;
     void reset() override;
 
+    [[nodiscard]] QString validationError() const override;
+
 private:
     void updateButtonState();
 
@@ -60,6 +62,8 @@ SelectionInfoSettingsPageWidget::SelectionInfoSettingsPageWidget(SelectionInfoFi
     , m_fieldList{new ExtendableTableView(this)}
     , m_model{new SelectionInfoFieldsModel(registry, this)}
 {
+    setProperty(InlineValidationProperty, true);
+
     m_fieldList->setExtendableModel(m_model);
     m_fieldList->setTools(ExtendableTableView::Move);
     m_fieldList->setItemDelegateForColumn(1, new CheckBoxDelegate(this));
@@ -106,6 +110,11 @@ void SelectionInfoSettingsPageWidget::reset()
     m_registry->resetToDefaults();
     m_model->populate();
     updateButtonState();
+}
+
+QString SelectionInfoSettingsPageWidget::validationError() const
+{
+    return m_fieldList->validate([this] { return m_model->firstError(); }).message;
 }
 
 void SelectionInfoSettingsPageWidget::updateButtonState()

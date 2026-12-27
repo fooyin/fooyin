@@ -57,6 +57,8 @@ class FYUTILS_EXPORT SettingsPageWidget : public QWidget
     Q_OBJECT
 
 public:
+    static constexpr auto InlineValidationProperty = "fooyin.inlineValidation";
+
     virtual void load()  = 0;
     virtual void apply() = 0;
     virtual void finish() { }

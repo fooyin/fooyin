@@ -36,6 +36,8 @@ public:
     void setPresets(std::vector<LibraryFilter> presets);
     [[nodiscard]] const std::vector<LibraryFilter>& presets() const;
     [[nodiscard]] QString validationError() const;
+    [[nodiscard]] ValidationError firstError() const;
+    static bool isEmptyDraft(const LibraryFilter& preset);
 
     [[nodiscard]] int rowCount(const QModelIndex& parent) const override;
     [[nodiscard]] int columnCount(const QModelIndex& parent) const override;

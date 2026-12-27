@@ -45,6 +45,8 @@ public:
     void apply() override;
     void reset() override;
 
+    [[nodiscard]] QString validationError() const override;
+
 private:
     void updateButtonState();
 
@@ -61,6 +63,8 @@ PlaylistColumnPageWidget::PlaylistColumnPageWidget(PlaylistColumnRegistry* colum
     , m_model{new PlaylistColumnModel(m_columnsRegistry, this)}
     , m_openEditor{new QToolButton(this)}
 {
+    setProperty(InlineValidationProperty, true);
+
     m_columnList->setExtendableModel(m_model);
     m_columnList->setItemDelegateForColumn(0, new CheckBoxDelegate(this));
 
@@ -111,6 +115,11 @@ void PlaylistColumnPageWidget::apply()
 void PlaylistColumnPageWidget::reset()
 {
     m_columnsRegistry->reset();
+}
+
+QString PlaylistColumnPageWidget::validationError() const
+{
+    return m_columnList->validate([this] { return m_model->firstError(); }).message;
 }
 
 void PlaylistColumnPageWidget::updateButtonState()

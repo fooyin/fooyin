@@ -23,6 +23,8 @@
 
 #include <QTableView>
 
+#include <functional>
+
 class QToolButton;
 
 namespace Fooyin {
@@ -35,6 +37,12 @@ class FYGUI_EXPORT ExtendableTableModel : public QAbstractTableModel
     Q_OBJECT
 
 public:
+    struct ValidationError
+    {
+        QModelIndex index;
+        QString message;
+    };
+
     explicit ExtendableTableModel(QObject* parent = nullptr)
         : QAbstractTableModel{parent}
     { }
@@ -76,6 +84,9 @@ public:
     void setExtendableModel(ExtendableTableModel* model);
     void setExtendableColumn(int column);
     void setEditOnAdd(bool enabled);
+
+    ExtendableTableModel::ValidationError validate(std::function<ExtendableTableModel::ValidationError()> validator);
+    ExtendableTableModel::ValidationError refreshValidation();
 
     [[nodiscard]] QToolButton* addRowButton() const;
     [[nodiscard]] QToolButton* removeRowButton() const;

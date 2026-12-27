@@ -421,9 +421,10 @@ void LibraryFilterTabs::activateCurrent()
     }
 }
 
-void LibraryFilterTabs::tabMoved(int /*from*/, int to)
+void LibraryFilterTabs::tabMoved(int from, int to)
 {
-    const int movedId = m_tabs->tabBar()->tabData(to).toInt();
+    const int oldPosition = from > m_allLibraryIndex ? from - 1 : from;
+    const int movedId     = m_tabs->tabBar()->tabData(to).toInt();
 
     std::vector<int> visibleFilterIds;
     for(int index{0}; index < m_tabs->count(); ++index) {
@@ -436,50 +437,22 @@ void LibraryFilterTabs::tabMoved(int /*from*/, int to)
         }
     }
 
-    std::vector<int> currentVisibleFilterIds;
-    auto filters = m_registry->items();
-    for(const LibraryFilter& filter : filters) {
-        if(filter.isEnabled) {
-            currentVisibleFilterIds.push_back(filter.id);
-        }
-    }
-    if(visibleFilterIds == currentVisibleFilterIds) {
+    // Crossing only the All Library tab leaves the filter order unchanged
+    const int position = to > m_allLibraryIndex ? to - 1 : to;
+    auto moved         = m_registry->itemById(movedId);
+    if(!moved || position == oldPosition) {
         return;
     }
 
-    const auto movedPosition = std::ranges::find(visibleFilterIds, movedId);
-    if(movedId < 0 || movedPosition == visibleFilterIds.end()) {
-        return;
-    }
-
-    const auto moved = std::ranges::find(filters, movedId, &LibraryFilter::id);
-    if(moved == filters.end()) {
-        return;
-    }
-
-    LibraryFilter movedFilter{*moved};
-    filters.erase(moved);
-
-    auto insertion = filters.end();
-    if(movedPosition + 1 != visibleFilterIds.end()) {
-        const int nextId = *(movedPosition + 1);
-        insertion        = std::ranges::find(filters, nextId, &LibraryFilter::id);
-    }
-    else if(movedPosition != visibleFilterIds.begin()) {
-        const int previousId = *(movedPosition - 1);
-        const auto previous  = std::ranges::find(filters, previousId, &LibraryFilter::id);
-        if(previous != filters.end()) {
-            insertion = previous + 1;
+    const bool last       = std::cmp_equal(position + 1, visibleFilterIds.size());
+    const int neighbourId = visibleFilterIds.at(last ? position - 1 : position + 1);
+    if(const auto neighbour = m_registry->itemById(neighbourId)) {
+        int index = neighbour->index + (last ? 1 : 0);
+        if(moved->index < index) {
+            --index;
         }
-    }
-    filters.insert(insertion, std::move(movedFilter));
-
-    for(int index{0}; std::cmp_less(index, filters.size()); ++index) {
-        LibraryFilter& filter = filters.at(index);
-        if(filter.index != index) {
-            filter.index = index;
-            m_registry->changeItem(filter);
-        }
+        moved->index = index;
+        m_registry->changeItem(*moved);
     }
 }
 

@@ -491,7 +491,7 @@ void PlaylistPresetsPageWidget::load()
 
     const auto presets = m_presetRegistry->items();
     for(const auto& preset : presets) {
-        m_presetBox->insertItem(preset.index, preset.name, preset.id);
+        m_presetBox->addItem(preset.name, preset.id);
     }
 
     const auto* playlist      = currentPlaylistWidget();
@@ -587,7 +587,6 @@ void PlaylistPresetsPageWidget::clonePreset()
     PlaylistPreset clonedPreset{regPreset.value()};
     //: %1 refers to the name of a playlist preset.
     clonedPreset.name                = tr("Copy of %1").arg(clonedPreset.name);
-    clonedPreset.isDefault           = false;
     const PlaylistPreset addedPreset = m_presetRegistry->addItem(clonedPreset);
     if(addedPreset.isValid()) {
         m_presetBox->addItem(addedPreset.name, addedPreset.id);

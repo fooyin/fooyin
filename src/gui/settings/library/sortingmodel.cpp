@@ -21,9 +21,7 @@
 
 #include "core/library/sortingregistry.h"
 
-#include <QLoggingCategory>
-
-Q_LOGGING_CATEGORY(SORT_MOD, "fy.sortingmodel")
+#include <ranges>
 
 using namespace Qt::StringLiterals;
 
@@ -40,6 +38,12 @@ SortingItem::SortingItem(SortScript sortScript, SortingItem* parent)
 SortScript SortingItem::sortScript() const
 {
     return m_sortScript;
+}
+
+bool SortingItem::isEmptyDraft() const
+{
+    return status() == Added && m_sortScript.isEnabled && m_sortScript.name.trimmed().isEmpty()
+        && m_sortScript.script.trimmed().isEmpty();
 }
 
 void SortingItem::changeSort(SortScript sortScript)
@@ -71,64 +75,49 @@ void SortingModel::populate()
     endResetModel();
 }
 
+ExtendableTableModel::ValidationError SortingModel::firstError() const
+{
+    for(const auto& node : m_nodes | std::views::values) {
+        if(node.status() == SortingItem::Removed || node.status() == SortingItem::None || node.isEmptyDraft()) {
+            continue;
+        }
+
+        const auto& sortScript = node.sortScript();
+        if(sortScript.name.trimmed().isEmpty()) {
+            return {.index   = index(node.row(), 2, {}),
+                    .message = tr("Enter a name for the sort order in row %1.").arg(node.row() + 1)};
+        }
+        if(sortScript.script.trimmed().isEmpty()) {
+            return {.index   = index(node.row(), 3, {}),
+                    .message = tr("Enter a sort script for ‘%1’.").arg(sortScript.name)};
+        }
+    }
+    return {};
+}
+
 void SortingModel::processQueue()
 {
-    std::vector<SortingItem> sortScriptsToRemove;
-
-    for(auto& [index, node] : m_nodes) {
-        const SortingItem::ItemStatus status = node.status();
-        const SortScript sortScript          = node.sortScript();
-
-        switch(status) {
-            case SortingItem::Added: {
-                if(sortScript.script.isEmpty()) {
-                    break;
-                }
-
-                const auto addedSort = m_sortRegistry->addItem(sortScript);
-                if(addedSort.isValid()) {
-                    node.changeSort(addedSort);
-                    node.setStatus(SortingItem::None);
-                }
-                else {
-                    qCWarning(SORT_MOD) << "Sorting could not be added:" << sortScript.name;
+    for(const auto& node : m_nodes | std::views::values) {
+        auto sortScript = node.sortScript();
+        switch(node.status()) {
+            case SortingItem::Added:
+                if(!node.isEmptyDraft()) {
+                    m_sortRegistry->addItem(sortScript);
                 }
                 break;
-            }
-            case SortingItem::Removed: {
-                if(m_sortRegistry->removeById(sortScript.id)) {
-                    beginRemoveRows({}, node.row(), node.row());
-                    m_root.removeChild(node.row());
-                    endRemoveRows();
-                    sortScriptsToRemove.push_back(node);
-                }
-                else {
-                    qCWarning(SORT_MOD) << "Sorting could not be removed:" << sortScript.name;
-                }
+            case SortingItem::Removed:
+                m_sortRegistry->removeById(sortScript.id);
                 break;
-            }
-            case SortingItem::Changed: {
-                if(m_sortRegistry->changeItem(sortScript)) {
-                    if(const auto changedItem = m_sortRegistry->itemById(sortScript.id)) {
-                        node.changeSort(changedItem.value());
-                        node.setStatus(SortingItem::None);
-                    }
-                }
-                else {
-                    qCWarning(SORT_MOD) << "Sorting could not be changed:" << sortScript.name;
-                }
+            case SortingItem::Changed:
+                sortScript.index = -1;
+                m_sortRegistry->changeItem(sortScript);
                 break;
-            }
             case SortingItem::None:
                 break;
         }
     }
 
-    for(const auto& item : sortScriptsToRemove) {
-        m_nodes.erase(item.sortScript().index);
-    }
-
-    invalidateData();
+    populate();
 }
 
 Qt::ItemFlags SortingModel::flags(const QModelIndex& index) const
@@ -204,11 +193,11 @@ QVariant SortingModel::data(const QModelIndex& index, int role) const
                 return item->sortScript().index;
             case 2: {
                 const QString& name = item->sortScript().name;
-                return !name.isEmpty() ? name : u"<enter name here>"_s;
+                return role == Qt::EditRole || !name.isEmpty() ? name : u"<enter name here>"_s;
             }
             case 3: {
                 const QString& field = item->sortScript().script;
-                return !field.isEmpty() ? field : u"<enter sort script here>"_s;
+                return role == Qt::EditRole || !field.isEmpty() ? field : u"<enter sort script here>"_s;
             }
             default:
                 break;
@@ -242,7 +231,7 @@ bool SortingModel::setData(const QModelIndex& index, const QVariant& value, int 
         switch(index.column()) {
             case 2: {
                 if(value.toString() == u"<enter name here>"_s || sortScript.name == value.toString()) {
-                    if(item->status() == SortingItem::Added) {
+                    if(item->isEmptyDraft()) {
                         Q_EMIT pendingRowCancelled();
                     }
                     return false;
@@ -327,7 +316,7 @@ bool SortingModel::removeRows(int row, int count, const QModelIndex& /*parent*/)
 
 void SortingModel::addPendingRow()
 {
-    const int index = static_cast<int>(m_nodes.size());
+    const int index = m_nodes.empty() ? 0 : m_nodes.rbegin()->first + 1;
 
     SortScript sortScript;
     sortScript.index = index;
@@ -345,8 +334,8 @@ void SortingModel::addPendingRow()
 void SortingModel::removePendingRow()
 {
     const int row = rowCount({}) - 1;
-    beginRemoveRows({}, row, row);
-    m_root.removeChild(row);
-    endRemoveRows();
+    if(row >= 0 && m_root.child(row)->isEmptyDraft()) {
+        removeRow(row);
+    }
 }
 } // namespace Fooyin
