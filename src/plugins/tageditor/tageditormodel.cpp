@@ -709,7 +709,7 @@ QVariant TagEditorModel::data(const QModelIndex& index, int role) const
     }
 
     if(role == TagEditorItem::RestoreOriginal
-       || (index.column() == 0 && (role == Qt::DecorationRole || role == Qt::ToolTipRole))) {
+       || (index.column() == 1 && (role == Qt::DecorationRole || role == Qt::ToolTipRole))) {
         const auto it = p->m_overrides.find(item->field().scriptField.toUpper());
         if(it != p->m_overrides.end() && !item->restoring()) {
             if(role == TagEditorItem::RestoreOriginal) {

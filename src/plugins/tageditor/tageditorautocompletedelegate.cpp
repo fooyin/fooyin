@@ -100,6 +100,25 @@ void TagEditorAutocompleteDelegate::setModelData(QWidget* editor, QAbstractItemM
     MultiLineEditDelegate::setModelData(editor, model, index);
 }
 
+void TagEditorAutocompleteDelegate::updateEditorGeometry(QWidget* editor, const QStyleOptionViewItem& option,
+                                                         const QModelIndex& index) const
+{
+    if(qobject_cast<Gui::ResetEditor*>(editor) && !index.data(TagEditorItem::Multiline).toBool()) {
+        // Let the reset button occupy the space reserved for the database icon
+        editor->setGeometry(option.rect);
+        return;
+    }
+    MultiLineEditDelegate::updateEditorGeometry(editor, option, index);
+}
+
+void TagEditorAutocompleteDelegate::initStyleOption(QStyleOptionViewItem* option, const QModelIndex& index) const
+{
+    option->decorationSize = {16, 16};
+    MultiLineEditDelegate::initStyleOption(option, index);
+    option->decorationPosition  = QStyleOptionViewItem::Right;
+    option->decorationAlignment = Qt::AlignLeft | Qt::AlignVCenter;
+}
+
 TagEditorAutocompleteDelegate::CompletionConfig
 TagEditorAutocompleteDelegate::completionConfig(const QModelIndex& index)
 {
