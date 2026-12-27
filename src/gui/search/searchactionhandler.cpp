@@ -100,9 +100,7 @@ SearchActionHandler::SearchActionHandler(ActionManager* actionManager, TrackSele
         tr("Search for same"), [this](QMenu* menu, const TrackSelection&) { populateMenu(menu); },
         Constants::Actions::OpenFolder);
 
-    QObject::connect(&m_registry, &RegistryBase::itemAdded, this, &SearchActionHandler::refreshActions);
-    QObject::connect(&m_registry, &RegistryBase::itemChanged, this, &SearchActionHandler::refreshActions);
-    QObject::connect(&m_registry, &RegistryBase::itemRemoved, this, &SearchActionHandler::refreshActions);
+    QObject::connect(&m_registry, &SearchActionRegistry::actionsChanged, this, &SearchActionHandler::refreshActions);
     // Includes the temporary selection used while a track context menu is open.
     QObject::connect(m_selectionController, &TrackSelectionController::actionDestinationsChanged, this,
                      &SearchActionHandler::updateActions);
@@ -148,11 +146,7 @@ void SearchActionHandler::refreshActions()
                                                            });
 
         QObject::connect(action, &QAction::triggered, this, [this, action, itemId = item.id] {
-            const auto* invocation = ScriptCommandHandler::currentInvocation(action);
-            const auto* selection  = invocation && invocation->selectionTarget
-                                       ? &invocation->selectionTarget->selection
-                                       : m_selectionController->selectedSelection();
-            if(selection) {
+            if(const auto* selection = ScriptCommandHandler::selectionForAction(action, m_selectionController)) {
                 requestSearch(searchForItem(itemId, *selection));
             }
         });

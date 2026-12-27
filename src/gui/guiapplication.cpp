@@ -27,6 +27,7 @@
 #include "contextmenuids.h"
 #include "conversion/conversioncontroller.h"
 #include "conversion/convertersettingsstore.h"
+#include "copy/copyactionhandler.h"
 #include "dialog/libraryexclusionsdialog.h"
 #include "dialog/saveplaylistsdialog.h"
 #include "dialog/searchdialog.h"
@@ -284,6 +285,7 @@ GuiApplication::GuiApplication(Application* core)
                                                                        m_settings, m_playlistController.get())}
     , m_searchController{new SearchController(m_editableLayout.get(), this)}
     , m_searchActions{std::make_unique<SearchActionHandler>(m_actionManager, m_selectionController.get(), m_settings)}
+    , m_copyActions{std::make_unique<CopyActionHandler>(m_actionManager, m_selectionController.get(), m_settings)}
     , m_fileMenu{new FileMenu(m_actionManager, this)}
     , m_editMenu{new EditMenu(m_actionManager, m_core->sortingRegistry(), m_settings, this)}
     , m_viewMenu{new ViewMenu(m_actionManager, m_settings, this)}
@@ -386,6 +388,7 @@ void GuiApplication::shutdown()
 
     m_actionManager->saveSettings();
     m_searchActions.reset();
+    m_copyActions.reset();
 
     const auto selection = m_core->library()->activeLibrarySelection();
     if(m_settings->fileValue(Settings::Gui::Internal::RememberLastLibrary, false).toBool() && selection.size() == 1) {
@@ -832,7 +835,7 @@ void GuiApplication::initialise()
     WidgetMigration::migrateSettings(m_settings);
 
     m_widgets->registerWidgets();
-    m_widgets->registerPages(*m_searchActions);
+    m_widgets->registerPages(*m_searchActions, *m_copyActions);
     m_widgets->registerAdvancedSettings();
     m_widgets->registerDspSettings();
     m_widgets->registerPropertiesTabs();

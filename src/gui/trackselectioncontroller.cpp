@@ -43,7 +43,6 @@
 
 #include <QAction>
 #include <QApplication>
-#include <QClipboard>
 #include <QComboBox>
 #include <QCoreApplication>
 #include <QFileDialog>
@@ -127,8 +126,6 @@ public:
         bool sendToQueue{false};
         bool removeFromQueue{false};
         bool openFolder{false};
-        bool copyLocation{false};
-        bool copyDirectoryPath{false};
         bool searchArtwork{false};
         bool extractArtwork{false};
         bool attachArtwork{false};
@@ -187,8 +184,6 @@ public:
     void addToQueue() const;
     void queueNext(PlaylistAction::ActionOptions options = {}) const;
     void openFolder(const TrackSelection& selection) const;
-    void copyLocation(const TrackSelection& selection) const;
-    void copyDirectoryPath(const TrackSelection& selection) const;
     void searchArtwork(const TrackSelection& selection, bool quick) const;
     void extractArtwork(const TrackSelection& selection) const;
     void attachArtwork(const TrackSelection& selection, Track::Cover coverType, QWidget* parent) const;
@@ -245,8 +240,6 @@ public:
     QAction* m_sendToQueue;
     QAction* m_removeFromQueue;
     QAction* m_openFolder;
-    QAction* m_copyLocation;
-    QAction* m_copyDirectoryPath;
     QAction* m_searchArtwork;
     QAction* m_extractArtwork;
     QAction* m_attachFrontArtwork;
@@ -300,8 +293,6 @@ TrackSelectionControllerPrivate::TrackSelectionControllerPrivate(TrackSelectionC
     , m_sendToQueue{new QAction(tr("Replace playback queue"), self)}
     , m_removeFromQueue{new QAction(tr("Remove from playback queue"), self)}
     , m_openFolder{new QAction(tr("Open containing folder"), self)}
-    , m_copyLocation{new QAction(tr("Copy file path"), self)}
-    , m_copyDirectoryPath{new QAction(tr("Copy directory path"), self)}
     , m_searchArtwork{new QAction(tr("Search for artwork…"), self)}
     , m_extractArtwork{new QAction(tr("Auto-extract artwork to files"), self)}
     , m_attachFrontArtwork{new QAction(tr("Front cover…"), self)}
@@ -448,33 +439,6 @@ void TrackSelectionControllerPrivate::setupBuiltInMenus()
     });
     registerAction(m_self, TrackContextMenuArea::Track, m_trackRoot.id, Constants::Actions::OpenFolder,
                    m_openFolder->text(), [this](QMenu* menu, const TrackSelection&) { menu->addAction(m_openFolder); });
-
-    m_copyLocation->setStatusTip(tr("Copy the file paths of the selected tracks"));
-    auto* copyLocationCmd = m_actionManager->registerAction(m_copyLocation, Constants::Actions::CopyLocation);
-    copyLocationCmd->setCategories(tracksCategory);
-    copyLocationCmd->setSupportsShortcutTarget(ShortcutTarget::NowPlaying, true);
-    QObject::connect(m_copyLocation, &QAction::triggered, m_self, [this] {
-        if(const auto* selection = m_self->selectedSelection()) {
-            copyLocation(*selection);
-        }
-    });
-    registerAction(m_self, TrackContextMenuArea::Track, m_trackRoot.id, Constants::Actions::CopyLocation,
-                   m_copyLocation->text(),
-                   [this](QMenu* menu, const TrackSelection&) { menu->addAction(m_copyLocation); });
-
-    m_copyDirectoryPath->setStatusTip(tr("Copy the containing directories of the selected tracks"));
-    auto* copyDirectoryPathCmd
-        = m_actionManager->registerAction(m_copyDirectoryPath, Constants::Actions::CopyDirectoryPath);
-    copyDirectoryPathCmd->setCategories(tracksCategory);
-    copyDirectoryPathCmd->setSupportsShortcutTarget(ShortcutTarget::NowPlaying, true);
-    QObject::connect(m_copyDirectoryPath, &QAction::triggered, m_self, [this] {
-        if(const auto* selection = m_self->selectedSelection()) {
-            copyDirectoryPath(*selection);
-        }
-    });
-    registerAction(m_self, TrackContextMenuArea::Track, m_trackRoot.id, Constants::Actions::CopyDirectoryPath,
-                   m_copyDirectoryPath->text(),
-                   [this](QMenu* menu, const TrackSelection&) { menu->addAction(m_copyDirectoryPath); });
 
     registerSeparator(m_self, TrackContextMenuArea::Track, m_trackRoot.id,
                       ContextMenuIds::TrackSelection::TrackToolsSeparator);
@@ -1295,36 +1259,6 @@ void TrackSelectionControllerPrivate::openFolder(const TrackSelection& selection
     }
 }
 
-void TrackSelectionControllerPrivate::copyLocation(const TrackSelection& selection) const
-{
-    if(selection.tracks.empty()) {
-        return;
-    }
-
-    QStringList paths;
-    for(const auto& track : selection.tracks) {
-        paths.append(track.prettyFilepath());
-    }
-    QApplication::clipboard()->setText(paths.join("\n"_L1));
-}
-
-void TrackSelectionControllerPrivate::copyDirectoryPath(const TrackSelection& selection) const
-{
-    if(selection.tracks.empty()) {
-        return;
-    }
-
-    QStringList paths;
-    for(const auto& track : selection.tracks) {
-        const QString path = track.isInArchive() ? QFileInfo{track.archivePath()}.absolutePath() : track.path();
-        if(!path.isEmpty() && !paths.contains(path)) {
-            paths.emplace_back(path);
-        }
-    }
-
-    QApplication::clipboard()->setText(paths.join("\n"_L1));
-}
-
 void TrackSelectionControllerPrivate::searchArtwork(const TrackSelection& selection, bool quick) const
 {
     if(selection.tracks.empty()) {
@@ -1546,22 +1480,20 @@ TrackSelectionControllerPrivate::actionState(const TrackSelection* selection) co
     const bool canRemoveFromQueue = haveTracks && canDequeue(*selection);
 
     return {
-        .addCurrent        = haveTracks && canEditCurrent,
-        .addActive         = haveTracks && canEditActive,
-        .sendCurrent       = haveTracks && canEditCurrent,
-        .sendNew           = haveTracks,
-        .addToQueue        = haveTracks,
-        .queueNext         = haveTracks,
-        .sendToQueue       = haveTracks,
-        .removeFromQueue   = canRemoveFromQueue,
-        .openFolder        = sameFolder,
-        .copyLocation      = haveTracks,
-        .copyDirectoryPath = haveTracks,
-        .searchArtwork     = writableCover,
-        .extractArtwork    = haveTracks,
-        .attachArtwork     = writable,
-        .removeArtwork     = haveTracks,
-        .openProperties    = haveTracks,
+        .addCurrent      = haveTracks && canEditCurrent,
+        .addActive       = haveTracks && canEditActive,
+        .sendCurrent     = haveTracks && canEditCurrent,
+        .sendNew         = haveTracks,
+        .addToQueue      = haveTracks,
+        .queueNext       = haveTracks,
+        .sendToQueue     = haveTracks,
+        .removeFromQueue = canRemoveFromQueue,
+        .openFolder      = sameFolder,
+        .searchArtwork   = writableCover,
+        .extractArtwork  = haveTracks,
+        .attachArtwork   = writable,
+        .removeArtwork   = haveTracks,
+        .openProperties  = haveTracks,
     };
 }
 
@@ -1594,12 +1526,6 @@ std::optional<bool> TrackSelectionControllerPrivate::actionEnabled(const QAction
     }
     if(action == m_openFolder) {
         return state.openFolder;
-    }
-    if(action == m_copyLocation) {
-        return state.copyLocation;
-    }
-    if(action == m_copyDirectoryPath) {
-        return state.copyDirectoryPath;
     }
     if(action == m_searchArtwork) {
         return state.searchArtwork;
@@ -1635,8 +1561,6 @@ void TrackSelectionControllerPrivate::applyActionState(const SelectionActionStat
     m_sendToQueue->setEnabled(state.sendToQueue);
     m_removeFromQueue->setEnabled(state.removeFromQueue);
     m_openFolder->setEnabled(state.openFolder);
-    m_copyLocation->setEnabled(state.copyLocation);
-    m_copyDirectoryPath->setEnabled(state.copyDirectoryPath);
     m_searchArtwork->setEnabled(state.searchArtwork);
     m_extractArtwork->setEnabled(state.extractArtwork);
     m_attachFrontArtwork->setEnabled(state.attachArtwork);

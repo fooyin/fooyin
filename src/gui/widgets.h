@@ -32,6 +32,7 @@ class QWidget;
 namespace Fooyin {
 class Application;
 class ArtworkFinder;
+class CopyActionHandler;
 class CoverRepository;
 class CoverProvider;
 class CoverWidget;
@@ -71,7 +72,7 @@ public:
     ~Widgets() override;
 
     void registerWidgets();
-    void registerPages(SearchActionHandler& searchActions);
+    void registerPages(SearchActionHandler& searchActions, CopyActionHandler& copyActions);
     void registerAdvancedSettings();
     void registerDspSettings();
     void registerDspWidgets();

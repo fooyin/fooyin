@@ -150,6 +150,8 @@ ScriptResult evalLiteral(const BoundExpression& exp)
 bool isPathVariable(VariableKind kind)
 {
     switch(kind) {
+        case VariableKind::PrettyPath:
+        case VariableKind::DirectoryPath:
         case VariableKind::FilePath:
         case VariableKind::Directory:
         case VariableKind::Path:

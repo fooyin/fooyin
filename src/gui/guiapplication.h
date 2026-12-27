@@ -75,6 +75,7 @@ class PlaybackMenu;
 class PropertiesDialog;
 class QueueViewer;
 class SearchActionHandler;
+class CopyActionHandler;
 class SearchController;
 class ScriptCommandHandler;
 class ScriptSubscription;
@@ -249,6 +250,7 @@ private:
     std::unique_ptr<TrackSelectionController> m_selectionController;
     SearchController* m_searchController;
     std::unique_ptr<SearchActionHandler> m_searchActions;
+    std::unique_ptr<CopyActionHandler> m_copyActions;
 
     FileMenu* m_fileMenu;
     EditMenu* m_editMenu;

@@ -496,6 +496,10 @@ void ScriptRegistryPrivate::addDefaultVariables()
                 QT_TRANSLATE_NOOP("Fooyin", "Metadata"), QT_TRANSLATE_NOOP("Fooyin", "Last modified timestamp"));
     addVariable(VariableKind::FilePath, QString::fromLatin1(MetaData::FilePath),
                 QT_TRANSLATE_NOOP("Fooyin", "Metadata"), QT_TRANSLATE_NOOP("Fooyin", "Full file path"));
+    addVariable(VariableKind::PrettyPath, u"PRETTY_PATH"_s, QT_TRANSLATE_NOOP("Fooyin", "Metadata"),
+                QT_TRANSLATE_NOOP("Fooyin", "Display path including the path inside an archive"));
+    addVariable(VariableKind::DirectoryPath, u"DIRECTORY_PATH"_s, QT_TRANSLATE_NOOP("Fooyin", "Metadata"),
+                QT_TRANSLATE_NOOP("Fooyin", "Directory containing the file or its archive"));
     addVariable(VariableKind::IsRemote, u"ISREMOTE"_s, QT_TRANSLATE_NOOP("Fooyin", "Metadata"),
                 QT_TRANSLATE_NOOP("Fooyin", "Returns 1 for an HTTP(S) source"));
     addVariable(VariableKind::IsVirtual, u"ISVIRTUAL"_s, QT_TRANSLATE_NOOP("Fooyin", "Metadata"),

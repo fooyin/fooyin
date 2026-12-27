@@ -255,10 +255,8 @@ GuiSettings::GuiSettings(SettingsManager* settingsManager)
     m_settings->createSetting<Internal::PlaylistInlineEditDelayMs>(600, u"PlaylistWidget/InlineEditDelayMs"_s);
     m_settings->createSetting<Internal::ContextMenuTrackDisabledSections>(
         QStringList{
-            QString::fromLatin1(Constants::Actions::SendToQueue), QString::fromLatin1(Constants::Actions::CopyLocation),
-            QString::fromLatin1(Constants::Actions::CopyDirectoryPath),
-            QString::fromLatin1(Constants::Actions::ToggleLove), QString::fromLatin1(Constants::Actions::LoveTracks),
-            QString::fromLatin1(Constants::Actions::UnloveTracks),
+            QString::fromLatin1(Constants::Actions::SendToQueue), QString::fromLatin1(Constants::Actions::ToggleLove),
+            QString::fromLatin1(Constants::Actions::LoveTracks), QString::fromLatin1(Constants::Actions::UnloveTracks),
             QString::fromLatin1(ContextMenuIds::TrackSelection::Library)},
         u"Interface/ContextMenuTrackDisabledSections"_s);
     m_settings->createSetting<Internal::ContextMenuPlaylistDisabledSections>(

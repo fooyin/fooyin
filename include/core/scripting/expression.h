@@ -250,6 +250,8 @@ enum class VariableKind : uint8_t
     IsLiveStream,
     LibraryProvider,
     LibraryConnection,
+    PrettyPath,
+    DirectoryPath,
 };
 
 struct Expression;

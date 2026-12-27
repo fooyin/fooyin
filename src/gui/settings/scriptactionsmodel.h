@@ -19,24 +19,25 @@
 
 #pragma once
 
-#include "search/searchaction.h"
-
 #include <gui/widgets/extendabletableview.h>
 
 #include <vector>
 
 namespace Fooyin {
-class SearchActionRegistry;
-
-class SearchActionsModel : public ExtendableTableModel
+template <typename Registry>
+class ScriptActionsModel : public ExtendableTableModel
 {
-    Q_OBJECT
+    using Item = Registry::ItemList::value_type;
 
 public:
-    explicit SearchActionsModel(SearchActionRegistry* registry, QObject* parent);
+    explicit ScriptActionsModel(Registry* registry, QObject* parent);
 
     void populate();
+    [[nodiscard]] ValidationError firstError() const;
     void apply();
+    void reset();
+
+    Item& item(int row);
 
     [[nodiscard]] int rowCount(const QModelIndex& parent) const override;
     [[nodiscard]] int columnCount(const QModelIndex& parent) const override;
@@ -48,9 +49,13 @@ public:
 
     void addPendingRow() override;
     void removePendingRow() override;
+    void moveRowsUp(const QModelIndexList& indexes) override;
+    void moveRowsDown(const QModelIndexList& indexes) override;
 
 private:
-    SearchActionRegistry* m_registry;
-    std::vector<SearchAction> m_items;
+    static bool isEmptyDraft(const Item& item);
+
+    Registry* m_registry;
+    std::vector<Item> m_items;
 };
 } // namespace Fooyin

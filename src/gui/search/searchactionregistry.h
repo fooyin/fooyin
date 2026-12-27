@@ -31,6 +31,9 @@ class SearchActionRegistry : public ItemRegistry<SearchAction>
 public:
     explicit SearchActionRegistry(SettingsManager* settings, QObject* parent = nullptr);
 
+Q_SIGNALS:
+    void actionsChanged();
+
 protected:
     void loadDefaults() override;
 };

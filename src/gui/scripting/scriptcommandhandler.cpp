@@ -509,6 +509,15 @@ const CommandInvocation* ScriptCommandHandler::currentInvocation(const QAction* 
     return currentCmdInvocation();
 }
 
+const TrackSelection* ScriptCommandHandler::selectionForAction(const QAction* action,
+                                                               const TrackSelectionController* controller)
+{
+    // An explicit shortcut target takes precedence over a temporary context menu selection
+    const auto* invocation = currentInvocation(action);
+    return invocation && invocation->selectionTarget ? &invocation->selectionTarget->selection
+                                                     : controller->selectedSelection();
+}
+
 bool ScriptCommandHandler::canExecute(const QString& commandId, ScriptCommandTarget target) const
 {
     const auto resolved = resolveCommandId(commandId);

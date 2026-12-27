@@ -97,6 +97,7 @@ public:
     static const ScriptCommandAliasList& scriptCommandAliases();
     static std::optional<ResolvedScriptCommand> resolveCommand(const QString& commandId);
     static const CommandInvocation* currentInvocation(const QAction* action = nullptr);
+    static const TrackSelection* selectionForAction(const QAction* action, const TrackSelectionController* controller);
 
     [[nodiscard]] bool canExecute(const QString& commandId,
                                   ScriptCommandTarget target = ScriptCommandTarget::FollowActiveContext) const;

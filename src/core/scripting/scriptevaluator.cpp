@@ -39,6 +39,7 @@
 
 #include <QDateTime>
 #include <QDir>
+#include <QFileInfo>
 #include <QRegularExpression>
 
 using namespace Qt::StringLiterals;
@@ -143,6 +144,8 @@ void applyOutputPolicy(const ScriptEvaluationOptions& options, ScriptResult& res
 bool preservesPathSeparators(const VariableKind kind)
 {
     switch(kind) {
+        case VariableKind::PrettyPath:
+        case VariableKind::DirectoryPath:
         case VariableKind::FilePath:
         case VariableKind::Directory:
         case VariableKind::Path:
@@ -294,6 +297,10 @@ std::optional<ScriptEvaluator::FuncRet> trackMetadataValue(const VariableKind ki
             return formatDateTime(track.lastModified());
         case VariableKind::FilePath:
             return track.filepath();
+        case VariableKind::PrettyPath:
+            return track.prettyFilepath();
+        case VariableKind::DirectoryPath:
+            return track.isInArchive() ? QFileInfo{track.archivePath()}.absolutePath() : track.path();
         case VariableKind::IsRemote:
             return track.isRemote() ? u"1"_s : QString{};
         case VariableKind::IsVirtual:

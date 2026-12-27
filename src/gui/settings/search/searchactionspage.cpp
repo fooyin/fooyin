@@ -21,29 +21,20 @@
 
 #include "internalguisettings.h"
 #include "search/searchactionregistry.h"
-#include "searchactionsmodel.h"
+#include "settings/scriptactionseditor.h"
+#include "settings/scriptactionsmodel.h"
 
 #include <gui/guiconstants.h>
-#include <gui/scripting/scripteditor.h>
-#include <gui/widgets/checkboxdelegate.h>
-#include <gui/widgets/extendabletableview.h>
 #include <gui/widgets/hintlabel.h>
-#include <gui/widgets/multilinedelegate.h>
 #include <utils/settings/settingsmanager.h>
 
-#include <QAction>
 #include <QButtonGroup>
 #include <QCheckBox>
 #include <QGridLayout>
 #include <QGroupBox>
-#include <QHeaderView>
 #include <QLineEdit>
-#include <QPersistentModelIndex>
 #include <QRadioButton>
-#include <QToolButton>
 #include <QVBoxLayout>
-
-#include <algorithm>
 
 namespace Fooyin {
 using namespace Settings::Gui::Internal;
@@ -60,15 +51,13 @@ public:
     void apply() override;
     void reset() override;
 
-private:
-    void updateButtonState();
+    [[nodiscard]] QString validationError() const override;
 
-    SearchActionRegistry* m_registry;
+private:
     SettingsManager* m_settings;
 
-    ExtendableTableView* m_table;
-    SearchActionsModel* m_model;
-    QToolButton* m_openEditor;
+    ScriptActionsModel<SearchActionRegistry>* m_model;
+    ScriptActionsEditor* m_table;
     QCheckBox* m_caseSensitive;
     QRadioButton* m_searchDialog;
     QRadioButton* m_newPlaylist;
@@ -77,27 +66,16 @@ private:
 };
 
 SearchActionsPageWidget::SearchActionsPageWidget(SearchActionRegistry* registry, SettingsManager* settings)
-    : m_registry{registry}
-    , m_settings{settings}
-    , m_table{new ExtendableTableView(this)}
-    , m_model{new SearchActionsModel(registry, this)}
-    , m_openEditor{new QToolButton(this)}
+    : m_settings{settings}
+    , m_model{new ScriptActionsModel(registry, this)}
+    , m_table{new ScriptActionsEditor(m_model, true, this)}
     , m_caseSensitive{new QCheckBox(tr("Case-sensitive matching"), this)}
     , m_searchDialog{new QRadioButton(tr("Open results in the library search window"), this)}
     , m_newPlaylist{new QRadioButton(tr("Open results in a new playlist"), this)}
     , m_playlistNames{new QButtonGroup(this)}
     , m_customName{new QLineEdit(this)}
 {
-    m_table->setExtendableModel(m_model);
-    m_table->setExtendableColumn(1);
-    m_table->setItemDelegateForColumn(0, new CheckBoxDelegate(this));
-    m_table->setItemDelegateForColumn(2, new MultiLineEditDelegate(this));
-    m_table->verticalHeader()->hide();
-    m_table->horizontalHeader()->setSectionResizeMode(QHeaderView::ResizeToContents);
-    m_table->horizontalHeader()->setStretchLastSection(true);
-
-    m_openEditor->setText(tr("Script Editor"));
-    m_table->addCustomTool(m_openEditor);
+    setProperty(InlineValidationProperty, true);
 
     auto* destinationGroup  = new QGroupBox(tr("Search Results"), this);
     auto* destinationLayout = new QVBoxLayout(destinationGroup);
@@ -138,26 +116,6 @@ SearchActionsPageWidget::SearchActionsPageWidget(SearchActionRegistry* registry,
 
     QObject::connect(m_newPlaylist, &QRadioButton::toggled, resultsGroup, &QWidget::setEnabled);
     QObject::connect(customName, &QRadioButton::toggled, m_customName, &QWidget::setEnabled);
-
-    QObject::connect(m_table->selectionModel(), &QItemSelectionModel::selectionChanged, this,
-                     &SearchActionsPageWidget::updateButtonState);
-    QObject::connect(m_model, &QAbstractItemModel::modelReset, this, &SearchActionsPageWidget::updateButtonState);
-    QObject::connect(m_openEditor, &QToolButton::clicked, this, [this] {
-        const auto indexes = m_table->selectionModel()->selectedIndexes();
-        if(indexes.size() != 1 || indexes.front().column() == 0) {
-            return;
-        }
-
-        const QPersistentModelIndex index{indexes.front()};
-        ScriptEditor::openEditor(
-            index.data().toString(),
-            [this, index](const QString& script) {
-                if(index.isValid()) {
-                    m_model->setData(index, script, Qt::EditRole);
-                }
-            },
-            {}, this);
-    });
 }
 
 void SearchActionsPageWidget::load()
@@ -176,7 +134,6 @@ void SearchActionsPageWidget::load()
     m_customName->setText(m_settings->value<SearchActionCustomPlaylistName>());
 
     m_model->populate();
-    updateButtonState();
 }
 
 void SearchActionsPageWidget::apply()
@@ -196,17 +153,13 @@ void SearchActionsPageWidget::reset()
     m_settings->reset<SearchActionPlaylistNaming>();
     m_settings->reset<SearchActionCustomPlaylistName>();
 
-    m_registry->reset();
+    m_model->reset();
     load();
 }
 
-void SearchActionsPageWidget::updateButtonState()
+QString SearchActionsPageWidget::validationError() const
 {
-    const auto indexes = m_table->selectionModel()->selectedIndexes();
-    m_table->removeRowAction()->setEnabled(!indexes.empty() && std::ranges::all_of(indexes, [](const auto& index) {
-        return !index.data(Qt::UserRole).toBool();
-    }));
-    m_openEditor->setEnabled(indexes.size() == 1 && indexes.front().column() != 0);
+    return m_table->validate([this] { return m_model->firstError(); }).message;
 }
 } // namespace
 
