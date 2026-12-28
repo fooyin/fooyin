@@ -38,6 +38,7 @@
 #include <QUrl>
 
 #include <algorithm>
+#include <atomic>
 #include <chrono>
 #include <condition_variable>
 #include <functional>
@@ -372,6 +373,7 @@ public:
 
     const std::shared_ptr<RemoteSourceProvider> m_remoteSourceProvider;
     const std::shared_ptr<LibrarySourceRegistry> m_librarySources;
+    std::atomic_bool m_databaseOnlyMetadataEdits{false};
     mutable std::shared_mutex m_mutex;
 };
 
@@ -538,12 +540,24 @@ QStringList AudioLoader::supportedArchiveExtensions() const
     return archiveExtensionsFromReaders(p->m_archiveReaders);
 }
 
+void AudioLoader::setDatabaseOnlyMetadataEdits(bool enabled)
+{
+    p->m_databaseOnlyMetadataEdits = enabled;
+}
+
 MetadataEditDestination AudioLoader::metadataEditDestination(const Track& track) const
+{
+    return metadataEditDestination(track, p->m_databaseOnlyMetadataEdits.load() ? MetadataEditDestination::Database
+                                                                                : MetadataEditDestination::Automatic);
+}
+
+MetadataEditDestination AudioLoader::metadataEditDestination(const Track& track,
+                                                             MetadataEditDestination preferred) const
 {
     using Destination = MetadataEditDestination;
 
     const auto local = track.isInDatabase() ? Destination::Database : Destination::Unavailable;
-    if(track.isInArchive() || track.isDatabaseOnlyMetadata()) {
+    if(preferred == Destination::Database || track.isInArchive() || track.isDatabaseOnlyMetadata()) {
         return local;
     }
 
@@ -556,14 +570,20 @@ MetadataEditDestination AudioLoader::metadataEditDestination(const Track& track)
                  ? Destination::LibrarySource
                  : local;
     }
-    if(MetadataOverrides::hasOverrides(track) || !canWriteMetadata(track)) {
+    if(MetadataOverrides::hasOverrides(track)) {
         return local;
     }
-    if(track.hasCue() && CueMetadataIO::editDestination(track) == CueEditDestination::CueSheet) {
-        return track.hasEmbeddedCue() ? Destination::EmbeddedCueSheet : Destination::CueSheet;
+    if(track.hasCue()) {
+        const auto target = CueMetadataIO::editDestination(track, preferred);
+        if(!CueMetadataIO::canWrite(*this, track, target)) {
+            return local;
+        }
+        if(target == CueEditDestination::CueSheet) {
+            return track.hasEmbeddedCue() ? Destination::EmbeddedCueSheet : Destination::CueSheet;
+        }
+        return Destination::AudioFile;
     }
-
-    return Destination::AudioFile;
+    return canWriteMetadata(track) ? Destination::AudioFile : local;
 }
 
 bool AudioLoader::canWriteMetadata(const Track& track) const
@@ -575,7 +595,7 @@ bool AudioLoader::canWriteMetadata(const Track& track) const
         return false;
     }
     if(track.hasCue()) {
-        return CueMetadataIO::canWrite(*this, track);
+        return CueMetadataIO::canWrite(*this, track, CueMetadataIO::editDestination(track));
     }
     if(track.isRemote() || !sourceScheme(track.filepath()).isEmpty()) {
         return false;
@@ -1080,7 +1100,7 @@ bool AudioLoader::writeTrackMetadata(const Track& track, AudioReader::WriteOptio
         return false;
     }
     if(track.hasCue()) {
-        return CueMetadataIO::write(*this, track, options);
+        return CueMetadataIO::write(*this, track, options, CueMetadataIO::editDestination(track));
     }
     if(track.isInArchive() || track.isRemote() || !sourceScheme(track.filepath()).isEmpty()) {
         return false;

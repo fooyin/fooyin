@@ -21,7 +21,7 @@
 
 #include "cuedocument.h"
 
-#include <core/engine/audioinput.h>
+#include <core/engine/audioloader.h>
 #include <core/track.h>
 
 namespace Fooyin {
@@ -32,10 +32,10 @@ CueMetadata fromTrack(const Track& track);
 void storeOriginalMetadata(Track& track);
 void apply(Track& track, const CueMetadata& metadata, bool onlyMissing = false);
 
-FYCORE_EXPORT CueEditDestination editDestination(const Track& track);
-FYCORE_EXPORT void setEditDestination(Track& track, CueEditDestination destination);
-
-bool canWrite(const AudioLoader& loader, const Track& track);
-bool write(const AudioLoader& loader, const Track& track, AudioReader::WriteOptions options);
+FYCORE_EXPORT CueEditDestination editDestination(const Track& track, MetadataEditDestination preferred
+                                                                     = MetadataEditDestination::Automatic);
+FYCORE_EXPORT bool canWrite(const AudioLoader& loader, const Track& track, CueEditDestination destination);
+FYCORE_EXPORT bool write(const AudioLoader& loader, const Track& track, AudioReader::WriteOptions options,
+                         CueEditDestination destination);
 } // namespace CueMetadataIO
 } // namespace Fooyin

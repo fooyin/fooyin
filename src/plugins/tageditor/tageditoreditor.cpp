@@ -30,7 +30,7 @@
 #include <core/coresettings.h>
 #include <core/engine/audioloader.h>
 #include <core/library/librarysource.h>
-#include <core/playlist/cuemetadata.h>
+#include <core/metadataoverrides.h>
 #include <core/scripting/scripttrackwriter.h>
 #include <gui/metadatadestinations.h>
 #include <gui/widgets/autoheaderview.h>
@@ -49,7 +49,6 @@
 #include <QMenu>
 #include <QMessageBox>
 #include <QSignalBlocker>
-#include <QStandardItemModel>
 #include <QTimer>
 #include <QTimerEvent>
 #include <QVBoxLayout>
@@ -74,7 +73,7 @@ TagEditorEditor::TagEditorEditor(ActionManager* actionManager, TagEditorFieldReg
     , m_model{new TagEditorModel(settings, this)}
     , m_header{new AutoHeaderView(Qt::Horizontal, this)}
     , m_destinationTools{new QWidget(this)}
-    , m_cueDestination{new QComboBox(m_destinationTools)}
+    , m_destinationCombo{new QComboBox(m_destinationTools)}
     , m_destinationLabel{new QLabel(m_destinationTools)}
     , m_destinationWritable{false}
     , m_populationRequest{0}
@@ -95,15 +94,13 @@ TagEditorEditor::TagEditorEditor(ActionManager* actionManager, TagEditorFieldReg
     layout->setContentsMargins({});
     layout->addWidget(m_view);
 
-    m_cueDestination->addItem(tr("Automatic"), static_cast<int>(CueEditDestination::Automatic));
-    m_cueDestination->addItem(tr("Audio files"), static_cast<int>(CueEditDestination::AudioFiles));
-    m_cueDestination->addItem(tr("CUE sheet"), static_cast<int>(CueEditDestination::CueSheet));
+    m_destinationCombo->setPlaceholderText(tr("Unavailable"));
     m_destinationTools->hide();
 
     auto* destinationLayout = new QHBoxLayout(m_destinationTools);
     destinationLayout->setContentsMargins({});
     destinationLayout->addWidget(new QLabel(tr("Save changes to") + u":"_s, m_destinationTools));
-    destinationLayout->addWidget(m_cueDestination);
+    destinationLayout->addWidget(m_destinationCombo);
     destinationLayout->addWidget(m_destinationLabel);
 
     m_header->setStretchEnabled(true);
@@ -149,8 +146,13 @@ TagEditorEditor::TagEditorEditor(ActionManager* actionManager, TagEditorFieldReg
     QObject::connect(m_changeFields, &QAction::triggered, this,
                      [this] { m_settings->settingsDialog()->openAtPage(Constants::Page::TagEditorFields); });
     QObject::connect(&m_populator, &TagEditorPopulator::populated, this, &TagEditorEditor::populationFinished);
-    QObject::connect(m_cueDestination, &QComboBox::currentIndexChanged, this, &TagEditorEditor::updateDestination);
+    QObject::connect(m_destinationCombo, &QComboBox::currentIndexChanged, this, &TagEditorEditor::updateDestination);
 
+    m_settings->subscribe(MetadataOverrides::DatabaseOnlyKey, this, [this] {
+        if(!hasChanges()) {
+            populateDestinations(false);
+        }
+    });
     m_settings->subscribe(SettingsKeys::EditValuesOnSingleClick, this, &TagEditorEditor::updateEditState);
 }
 
@@ -171,19 +173,11 @@ void TagEditorEditor::setTracks(const TrackList& tracks)
         = m_tracks.size() == tracks.size()
        && std::equal(m_tracks.begin(), m_tracks.end(), tracks.begin(),
                      [](const Track& left, const Track& right) { return left.sameIdentityAs(right); });
-    if(!sameSelection) {
-        const QSignalBlocker blocker{m_cueDestination};
-        m_cueDestination->setCurrentIndex(0);
-    }
-
     const bool loveWritable = std::ranges::all_of(
         tracks, [this](const Track& track) { return m_library->writableStats(track).testFlag(Track::Stat::Loved); });
     m_model->setStatCapabilities(m_library->ratingSteps(tracks), loveWritable);
     m_tracks = tracks;
-    for(auto& track : m_tracks) {
-        CueMetadataIO::setEditDestination(track, CueEditDestination::Automatic);
-    }
-    updateDestination();
+    populateDestinations(sameSelection);
     scheduleRefresh();
 
     const auto refreshEditor = [this] {
@@ -220,6 +214,11 @@ bool TagEditorEditor::hasOnlyStatChanges() const
     return !m_loading && m_model->haveOnlyStatChanges();
 }
 
+MetadataEditDestination TagEditorEditor::preferredDestination() const
+{
+    return static_cast<MetadataEditDestination>(m_destinationCombo->currentData().toInt());
+}
+
 TagEdits TagEditorEditor::pendingEdits() const
 {
     TagEdits edits;
@@ -228,9 +227,25 @@ TagEdits TagEditorEditor::pendingEdits() const
     for(const auto& track : tracks) {
         const bool metadata = m_model->hasMetadataChanges(track);
         if(metadata || stats) {
-            edits.emplace(
-                track.identityKey(),
-                TagEdit{.track = track, .metadata = metadata, .stats = stats, .destination = destinationFor(track)});
+            edits.emplace(track.identityKey(), TagEdit{.track       = track,
+                                                       .original    = metadata ? std::optional{track} : std::nullopt,
+                                                       .stats       = stats,
+                                                       .destination = destinationFor(track)});
+        }
+    }
+    return edits;
+}
+
+TagEdits TagEditorEditor::filledEdits(const TrackList& tracks) const
+{
+    TagEdits edits;
+    for(const auto& track : tracks) {
+        edits.emplace(track.identityKey(),
+                      TagEdit{.track = track, .original = {}, .stats = {}, .destination = destinationFor(track)});
+    }
+    for(const auto& original : m_model->tracks()) {
+        if(const auto it = edits.find(original.identityKey()); it != edits.end()) {
+            it->second.original = original;
         }
     }
     return edits;
@@ -263,7 +278,7 @@ bool TagEditorEditor::confirmChanges(const TagEdits& edits)
     static constexpr auto DontAskAgain = "TagEditor/DontAskAgain";
 
     const bool overwrite = std::ranges::any_of(edits, [](const auto& entry) {
-        return entry.second.metadata && entry.second.destination != MetadataEditDestination::Database;
+        return entry.second.original && entry.second.destination != MetadataEditDestination::Database;
     });
     if(overwrite && !m_settings->fileValue(DontAskAgain).toBool()) {
         QMessageBox message;
@@ -272,7 +287,7 @@ bool TagEditorEditor::confirmChanges(const TagEdits& edits)
 
         Gui::MetadataDestinations destinations;
         for(const auto& edit : edits | std::views::values) {
-            if(edit.metadata) {
+            if(edit.original) {
                 destinations.add(edit.destination);
             }
         }
@@ -295,13 +310,13 @@ bool TagEditorEditor::confirmChanges(const TagEdits& edits)
 
     // The source may have changed while the dialog was open
     for(const auto& edit : edits | std::views::values) {
-        const auto& track = edit.track;
-        const auto current
-            = edit.destination == MetadataEditDestination::Database ? m_library->trackForId(track.id()) : track;
+        const auto& track  = edit.track;
+        const bool local   = edit.destination == MetadataEditDestination::Database;
+        const auto current = local ? m_library->trackForId(track.id()) : track;
         if((edit.stats & m_library->writableStats(track)) != edit.stats
-           || (edit.metadata
+           || (edit.original
                && (edit.destination == MetadataEditDestination::Unavailable
-                   || m_audioLoader->metadataEditDestination(current) != edit.destination))) {
+                   || m_audioLoader->metadataEditDestination(current, edit.destination) != edit.destination))) {
             QMessageBox::warning(this, tr("Tag Editor"),
                                  tr("The save destination has changed or some fields are no longer writable. Reopen "
                                     "the editor and try again."));
@@ -313,26 +328,28 @@ bool TagEditorEditor::confirmChanges(const TagEdits& edits)
 
 void TagEditorEditor::submit(const TagEdits& edits)
 {
-    TrackList metadata;
+    std::vector<MetadataWrite> metadata;
     std::map<Track::Stats, TrackList> statistics;
     for(const auto& edit : edits | std::views::values) {
         const auto& track = edit.track;
         const bool separateStats
             = isLibrarySourcePath(track.filepath()) || edit.destination == MetadataEditDestination::Database;
-        if(edit.metadata) {
-            auto& updated = metadata.emplace_back(track);
-            // Source statistics are written independently of the metadata request
+        if(edit.original) {
+            auto& write = metadata.emplace_back(
+                MetadataWrite{.track         = track,
+                              .destination   = edit.destination,
+                              .changedFields = MetadataOverrides::changedFields(*edit.original, track)});
             if(separateStats && track.isInDatabase()) {
-                updated.replaceStatistics(m_library->trackForId(track.id()), Track::Stat::All);
+                write.track.replaceStatistics(m_library->trackForId(track.id()), Track::Stat::All);
             }
         }
-        if(edit.stats && (separateStats || !edit.metadata)) {
+        if(edit.stats && (separateStats || !edit.original)) {
             statistics[edit.stats].push_back(track);
         }
     }
 
     if(!metadata.empty()) {
-        Q_EMIT writeRequestStarted(m_library->writeTrackMetadata(metadata));
+        Q_EMIT writeRequestStarted(m_library->writeMetadata(std::move(metadata)));
     }
     for(const auto& [stats, tracks] : statistics) {
         m_library->updateTrackStats(tracks, stats);
@@ -456,89 +473,115 @@ void TagEditorEditor::updateEditState()
 
     m_view->addRowAction()->setDisabled(readOnly);
     m_view->removeRowAction()->setDisabled(readOnly || m_view->selectionModel()->selectedIndexes().empty());
-    m_autoTrackNum->setDisabled(readOnly || std::ranges::any_of(m_tracks, [this](const Track& track) {
-                                    return track.hasCue() && destinationFor(track) != MetadataEditDestination::Database
-                                        && CueMetadataIO::editDestination(track) == CueEditDestination::CueSheet;
-                                }));
+    m_autoTrackNum->setDisabled(readOnly || !m_model->trackNumberWritable());
     m_autoFillValuesAction->setDisabled(readOnly);
 
     Q_EMIT saveAvailabilityChanged(canSave());
 }
 
-void TagEditorEditor::updateDestination()
+void TagEditorEditor::populateDestinations(bool keepSelection)
 {
-    const bool hasCue = std::ranges::any_of(m_tracks, &Track::hasCue);
+    const QSignalBlocker blocker{m_destinationCombo};
+    const auto previous = m_destinationCombo->currentData();
+    m_destinationCombo->clear();
 
-    const auto writable = [this](const Track& original, CueEditDestination destination) {
-        if(!original.hasCue() && destination == CueEditDestination::CueSheet) {
-            return false;
-        }
-        Track track{original};
-        CueMetadataIO::setEditDestination(track, destination);
-        const auto resolved = m_audioLoader->metadataEditDestination(track);
-        return resolved != MetadataEditDestination::Unavailable
-            && (destination == CueEditDestination::Automatic || !track.hasCue()
-                || resolved != MetadataEditDestination::Database);
-    };
-
-    bool writableChoice{false};
-    const auto* items = qobject_cast<QStandardItemModel*>(m_cueDestination->model());
-    for(int row{0}; hasCue && row < m_cueDestination->count(); ++row) {
-        const auto destination = static_cast<CueEditDestination>(m_cueDestination->itemData(row).toInt());
-        const bool available   = !m_tracks.empty() && std::ranges::all_of(m_tracks, [&](const Track& track) {
-            return writable(track, destination);
-        });
-        writableChoice |= available && destination != CueEditDestination::Automatic;
-        if(items) {
-            items->item(row)->setEnabled(available);
-        }
-    }
-
-    const auto destination = static_cast<CueEditDestination>(m_cueDestination->currentData().toInt());
-    m_destinationWritable  = !m_tracks.empty() && std::ranges::all_of(m_tracks, [&](const Track& track) {
-        return writable(track, destination);
-    });
-
-    m_destinations.clear();
+    const bool hasCue  = std::ranges::any_of(m_tracks, &Track::hasCue);
+    const bool indexed = !m_tracks.empty() && std::ranges::all_of(m_tracks, &Track::isInDatabase);
 
     Gui::MetadataDestinations automatic;
+    bool available = !m_tracks.empty();
+    for(const auto& track : m_tracks) {
+        const auto target = m_audioLoader->metadataEditDestination(track, MetadataEditDestination::Automatic);
+        automatic.add(target);
+        available &= target != MetadataEditDestination::Unavailable;
+    }
+
+    if(available && (automatic.mixed() || !automatic.hasLocalEdits())) {
+        const auto label = hasCue            ? tr("Automatic (%1)").arg(automatic.label())
+                         : automatic.mixed() ? tr("Files where possible")
+                                             : automatic.label();
+        m_destinationCombo->addItem(label, static_cast<int>(MetadataEditDestination::Automatic));
+    }
+
+    if(hasCue) {
+        const auto addChoice = [this](MetadataEditDestination destination, const QString& label) {
+            for(const auto& track : m_tracks) {
+                if(!track.hasCue() && destination == MetadataEditDestination::CueSheet) {
+                    return;
+                }
+
+                const auto target = m_audioLoader->metadataEditDestination(track, destination);
+                if(target == MetadataEditDestination::Unavailable
+                   || (track.hasCue() && target == MetadataEditDestination::Database)) {
+                    return;
+                }
+            }
+            m_destinationCombo->addItem(label, static_cast<int>(destination));
+        };
+
+        addChoice(MetadataEditDestination::AudioFile, tr("Audio files"));
+
+        const bool embedded = std::ranges::any_of(m_tracks, &Track::hasEmbeddedCue);
+        const bool external = std::ranges::any_of(
+            m_tracks, [](const Track& track) { return track.hasCue() && !track.hasEmbeddedCue(); });
+        addChoice(MetadataEditDestination::CueSheet,
+                  embedded ? (external ? tr("CUE sheet (external & embedded)") : tr("CUE sheet (embedded)"))
+                           : tr("CUE sheet"));
+    }
+    if(indexed) {
+        m_destinationCombo->addItem(tr("fooyin only"), static_cast<int>(MetadataEditDestination::Database));
+    }
+
+    int selected = keepSelection ? m_destinationCombo->findData(previous) : -1;
+    if(selected < 0) {
+        const bool local = m_settings->value(MetadataOverrides::DatabaseOnlyKey).toBool()
+                        || (automatic.hasLocalEdits() && !automatic.mixed());
+        selected         = m_destinationCombo->findData(
+            static_cast<int>(local ? MetadataEditDestination::Database : MetadataEditDestination::Automatic));
+    }
+    m_destinationCombo->setCurrentIndex(selected);
+    updateDestination();
+}
+
+void TagEditorEditor::updateDestination()
+{
+    const auto destination = preferredDestination();
+    m_destinationWritable  = m_destinationCombo->currentIndex() >= 0;
+    m_destinations.clear();
+
     Gui::MetadataDestinations resolved;
-    std::set<int> localCues;
-    for(auto& track : m_tracks) {
-        CueMetadataIO::setEditDestination(track, CueEditDestination::Automatic);
-        const auto defaultDestination = m_audioLoader->metadataEditDestination(track);
-        automatic.add(defaultDestination);
-        CueMetadataIO::setEditDestination(track, destination);
-        const auto target = destination == CueEditDestination::Automatic
-                              ? defaultDestination
-                              : m_audioLoader->metadataEditDestination(track);
+    bool trackNumberWritable = true;
+    for(const auto& track : m_tracks) {
+        const auto target = destination == MetadataEditDestination::Unavailable
+                              ? MetadataEditDestination::Unavailable
+                              : m_audioLoader->metadataEditDestination(track, destination);
+        m_destinationWritable &= target != MetadataEditDestination::Unavailable;
         resolved.add(target);
         m_destinations.emplace(track.identityKey(), target);
-        if(track.hasCue() && target == MetadataEditDestination::Database) {
-            localCues.insert(track.id());
+        if(target == MetadataEditDestination::CueSheet || target == MetadataEditDestination::EmbeddedCueSheet) {
+            trackNumberWritable = false;
         }
     }
 
-    m_cueDestination->setItemText(m_cueDestination->findData(static_cast<int>(CueEditDestination::Automatic)),
-                                  tr("Automatic (%1)").arg(automatic.label()));
-
-    const bool hasEmbeddedCue = std::ranges::any_of(m_tracks, &Track::hasEmbeddedCue);
-    const bool hasExternalCue
-        = std::ranges::any_of(m_tracks, [](const Track& track) { return track.hasCue() && !track.hasEmbeddedCue(); });
-    m_cueDestination->setItemText(
-        m_cueDestination->findData(static_cast<int>(CueEditDestination::CueSheet)),
-        hasEmbeddedCue ? (hasExternalCue ? tr("CUE sheet (external & embedded)") : tr("CUE sheet (embedded)"))
-                       : tr("CUE sheet"));
-
-    const bool showChoice = hasCue && (writableChoice || destination != CueEditDestination::Automatic);
+    const bool hasCue = std::ranges::any_of(m_tracks, &Track::hasCue);
+    const bool showChoice
+        = m_destinationCombo->count() > 1 || (!m_destinationWritable && m_destinationCombo->count() > 0);
     m_destinationLabel->setText(resolved.label());
     m_destinationLabel->setVisible(!showChoice);
-    m_cueDestination->setVisible(showChoice);
-    m_destinationTools->setToolTip(
-        resolved.toolTip()
-        + (showChoice ? tr("\nValues from a higher-priority metadata source can override saved edits.") : QString{}));
-    m_destinationTools->setVisible(hasCue || resolved.hasLocalEdits() || resolved.mixed());
-    m_model->setEditDestination(destination, localCues);
+    m_destinationCombo->setVisible(showChoice);
+
+    QString tooltip = resolved.toolTip();
+    if(resolved.hasLocalEdits()) {
+        tooltip
+            += tr("\nTracks with local overrides keep their changes in fooyin until the original values are restored.");
+    }
+    if(hasCue && destination != MetadataEditDestination::Database) {
+        tooltip += tr("\nValues from a higher-priority metadata source can override saved edits.");
+    }
+    m_destinationTools->setToolTip(tooltip);
+
+    m_destinationTools->setVisible(!m_tracks.empty());
+    m_model->setTrackNumberWritable(trackNumberWritable);
     updateEditState();
 }
 

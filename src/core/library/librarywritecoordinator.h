@@ -56,7 +56,7 @@ public:
     void getAllTracks();
     void saveUpdatedTracks(const TrackList& tracks);
 
-    WriteRequest writeUpdatedTracks(const TrackList& tracks);
+    WriteRequest writeUpdatedTracks(std::vector<MetadataWrite> writes);
     WriteRequest writeTrackCovers(const TrackCoverData& tracks);
 
     [[nodiscard]] PendingTrackCoverProvider* pendingTrackCoverProvider();
@@ -112,6 +112,7 @@ private:
         std::stop_source stopSource;
         std::shared_ptr<QPromise<WriteResult>> promise;
         int accepted{0};
+        int rejected{0};
     };
 
     struct WriteOperationToken
@@ -121,7 +122,7 @@ private:
         WriteRequest request;
     };
 
-    WriteOperationToken addWriteOperation(int accepted = 0);
+    WriteOperationToken addWriteOperation(int accepted = 0, int rejected = 0);
     void finishWriteOperation(int operationId, int succeeded, int failed, bool cancelled);
     void cancelWriteOperations();
 

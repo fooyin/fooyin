@@ -1143,7 +1143,9 @@ void Widgets::registerPropertiesTabs()
     });
     m_gui->propertiesDialog()->addTab(tr("ReplayGain"), [this](const TrackList& tracks) {
         const bool canWrite = std::ranges::all_of(tracks, [this](const Track& track) {
-            return track.isMetadataEditable(m_core->audioLoader()->canWriteMetadata(track));
+            const auto destination = m_core->audioLoader()->metadataEditDestination(track);
+            return destination != MetadataEditDestination::Unavailable
+                && (destination != MetadataEditDestination::Database || track.isDatabaseOnlyMetadata());
         });
         return new ReplayGainWidget(m_core->library(), tracks, !canWrite, m_settings, m_window);
     });

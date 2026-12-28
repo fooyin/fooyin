@@ -31,6 +31,7 @@
 #include <QWidget>
 
 #include <map>
+#include <optional>
 
 class QComboBox;
 class QLabel;
@@ -55,7 +56,7 @@ struct FillValuesResult;
 struct TagEdit
 {
     Track track;
-    bool metadata{false};
+    std::optional<Track> original;
     Track::Stats stats;
     MetadataEditDestination destination{};
 };
@@ -76,7 +77,9 @@ public:
     [[nodiscard]] bool hasChanges() const;
     [[nodiscard]] bool canSave() const;
     [[nodiscard]] bool hasOnlyStatChanges() const;
+    [[nodiscard]] MetadataEditDestination preferredDestination() const;
     [[nodiscard]] TagEdits pendingEdits() const;
+    [[nodiscard]] TagEdits filledEdits(const TrackList& tracks) const;
     [[nodiscard]] TrackList tracks() const;
     [[nodiscard]] MetadataEditDestination destinationFor(const Track& track) const;
     TrackList applyChanges();
@@ -102,6 +105,7 @@ private:
     void refreshModel();
     void populationFinished(TagEditorDataPtr result);
     void updateEditState();
+    void populateDestinations(bool keepSelection);
     void updateDestination();
     void updatePendingScopeState();
 
@@ -117,7 +121,7 @@ private:
     TagEditorModel* m_model;
     AutoHeaderView* m_header;
     QWidget* m_destinationTools;
-    QComboBox* m_cueDestination;
+    QComboBox* m_destinationCombo;
     QLabel* m_destinationLabel;
     std::map<QString, MetadataEditDestination> m_destinations;
     bool m_destinationWritable;

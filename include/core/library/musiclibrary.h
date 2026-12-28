@@ -29,7 +29,12 @@
 #include <QFuture>
 #include <QObject>
 
+#include <optional>
+#include <set>
+#include <vector>
+
 namespace Fooyin {
+enum class MetadataEditDestination : uint8_t;
 class LibrarySourceRegistry;
 class MusicLibraryPrivate;
 class PendingTrackCoverProvider;
@@ -114,6 +119,15 @@ struct WriteResult
     WriteState state{WriteState::Completed};
     int succeeded{0};
     int failed{0};
+};
+
+struct MetadataWrite
+{
+    Track track;
+    //! An unset destination uses the library preference.
+    std::optional<MetadataEditDestination> destination{};
+    //! Canonical tag names, including removals. Unset for whole-track edits.
+    std::optional<std::set<QString>> changedFields{};
 };
 
 struct WriteRequest
@@ -235,6 +249,8 @@ public:
     virtual void updateTrackMetadata(const TrackList& tracks) = 0;
     /** Updates the metadata in the database for @p tracks and writes metadata to files.  */
     virtual WriteRequest writeTrackMetadata(const TrackList& tracks) = 0;
+    //! Submits per-track metadata edits. Libraries without MetadataWriteProvider reject explicit requests.
+    WriteRequest writeMetadata(std::vector<MetadataWrite> writes);
     /*!
      * Writes the covers specified in @p coverData to all files in @p tracks.
      * @note if a cover's data is empty/null, it will be removed from the file.
@@ -306,6 +322,13 @@ protected:
 
 private:
     std::unique_ptr<MusicLibraryPrivate> p;
+};
+
+class FYCORE_EXPORT MetadataWriteProvider
+{
+public:
+    virtual ~MetadataWriteProvider()                                             = default;
+    virtual WriteRequest handleMetadataWrites(std::vector<MetadataWrite> writes) = 0;
 };
 } // namespace Fooyin
 

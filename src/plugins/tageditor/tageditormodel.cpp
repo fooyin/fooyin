@@ -26,7 +26,6 @@
 #include <core/constants.h>
 #include <core/library/libraryutils.h>
 #include <core/metadataoverrides.h>
-#include <core/playlist/cuemetadata.h>
 #include <core/scripting/scripttrackwriter.h>
 #include <gui/guisettings.h>
 #include <gui/guiutils.h>
@@ -37,6 +36,8 @@
 #include <utils/stardelegate.h>
 #include <utils/starrating.h>
 #include <utils/stringutils.h>
+
+#include <set>
 
 using namespace Qt::StringLiterals;
 
@@ -163,8 +164,7 @@ public:
     SettingsManager* m_settings;
 
     TrackList m_tracks;
-    std::set<int> m_localCues;
-    CueEditDestination m_destination{CueEditDestination::Automatic};
+    bool m_trackNumberWritable{true};
 
     QString m_defaultFieldtext{u"<input field name>"_s};
     std::vector<TagEditorField> m_fields;
@@ -237,8 +237,7 @@ bool TagEditorModelPrivate::updateTrackMetadata(const TagEditorField& field, con
     }
 
     for(int i{0}; Track& track : m_tracks) {
-        if(track.hasCue() && !m_localCues.contains(track.id()) && checkTag(Constants::MetaData::TrackNumber)
-           && CueMetadataIO::editDestination(track) == CueEditDestination::CueSheet) {
+        if(!m_trackNumberWritable && checkTag(Constants::MetaData::TrackNumber)) {
             ++i;
             continue;
         }
@@ -281,13 +280,14 @@ TrackList TagEditorModel::tracks() const
     return p->m_tracks;
 }
 
-void TagEditorModel::setEditDestination(CueEditDestination destination, const std::set<int>& localCues)
+bool TagEditorModel::trackNumberWritable() const
 {
-    p->m_localCues   = localCues;
-    p->m_destination = destination;
-    for(auto& track : p->m_tracks) {
-        CueMetadataIO::setEditDestination(track, destination);
-    }
+    return p->m_trackNumberWritable;
+}
+
+void TagEditorModel::setTrackNumberWritable(bool writable)
+{
+    p->m_trackNumberWritable = writable;
     if(rowCount({}) > 0) {
         Q_EMIT dataChanged(index(0, 0, {}), index(rowCount({}) - 1, 1, {}));
     }
@@ -305,10 +305,7 @@ void TagEditorModel::populate(TagEditorDataPtr data)
         return;
     }
 
-    p->m_tracks = std::move(data->tracks);
-    for(auto& track : p->m_tracks) {
-        CueMetadataIO::setEditDestination(track, p->m_destination);
-    }
+    p->m_tracks    = std::move(data->tracks);
     p->m_fields    = std::move(data->fields);
     p->m_tags      = std::move(data->tags);
     p->m_overrides = std::move(data->overrides);
@@ -683,10 +680,7 @@ Qt::ItemFlags TagEditorModel::flags(const QModelIndex& index) const
 
     const QString field = index.data(TagEditorItem::ScriptField).toString();
     if(field.compare(QLatin1StringView{Constants::MetaData::TrackNumber}, Qt::CaseInsensitive) == 0
-       && std::ranges::any_of(p->m_tracks, [this](const Track& track) {
-              return track.hasCue() && !p->m_localCues.contains(track.id())
-                  && CueMetadataIO::editDestination(track) == CueEditDestination::CueSheet;
-          })) {
+       && !p->m_trackNumberWritable) {
         return flags & ~Qt::ItemIsEditable;
     }
     if((index.column() != 0 || !index.data(TagEditorItem::IsDefault).toBool())) {

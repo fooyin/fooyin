@@ -24,6 +24,7 @@
 
 #include <core/internalcoresettings.h>
 #include <core/library/musiclibrary.h>
+#include <core/metadataoverrides.h>
 #include <utils/settings/settingsmanager.h>
 #include <utils/stringutils.h>
 
@@ -105,6 +106,11 @@ RGScanResults::RGScanResults(MusicLibrary* library, SettingsManager* settings, T
 
     auto* applyButton = m_buttonBox->button(QDialogButtonBox::Ok);
     applyButton->setText(tr("&Update File Tags"));
+    if(settings->value(MetadataOverrides::DatabaseOnlyKey).toBool()) {
+        applyButton->setDisabled(true);
+        applyButton->setToolTip(
+            tr("ReplayGain requires writing to file tags. Metadata changes are set to fooyin only."));
+    }
     QObject::connect(m_buttonBox, &QDialogButtonBox::accepted, this, &QDialog::accept);
     QObject::connect(m_buttonBox, &QDialogButtonBox::rejected, this, &QDialog::reject);
 

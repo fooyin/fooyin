@@ -245,6 +245,19 @@ Track::Stats MusicLibrary::writableStats(const Track& track) const
     return Track::Stat::All;
 }
 
+WriteRequest MusicLibrary::writeMetadata(std::vector<MetadataWrite> writes)
+{
+    if(auto* provider = dynamic_cast<MetadataWriteProvider*>(this)) {
+        return provider->handleMetadataWrites(std::move(writes));
+    }
+
+    QPromise<WriteResult> promise;
+    promise.start();
+    promise.addResult(WriteResult{.failed = static_cast<int>(writes.size())});
+    promise.finish();
+    return {.cancel = [] { }, .finished = promise.future()};
+}
+
 QFuture<PlaybackStatisticsResult> MusicLibrary::managePlaybackStatistics(const PlaybackStatisticsRequest& request)
 {
     if(auto* provider = dynamic_cast<PlaybackStatisticsProvider*>(this)) {

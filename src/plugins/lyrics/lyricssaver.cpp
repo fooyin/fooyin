@@ -453,7 +453,7 @@ bool LyricsSaver::saveToConfiguredMethod(const Lyrics& lyrics, const Track& trac
                 return false;
             }
 
-            if(removeOriginal && !track.isInArchive()) {
+            if(removeOriginal && !savesToDatabase(track)) {
                 QStringList filesToRemove;
                 filesToRemove.append(configuredLyricsFilepath(track));
                 if(!lyrics.filepath.isEmpty()) {

@@ -26,10 +26,7 @@
 #include <gui/widgets/extendabletableview.h>
 #include <utils/tablemodel.h>
 
-#include <set>
-
 namespace Fooyin {
-enum class CueEditDestination : uint8_t;
 class SettingsManager;
 
 namespace TagEditor {
@@ -49,7 +46,10 @@ public:
 
     void populate(TagEditorDataPtr data);
 
-    void setEditDestination(CueEditDestination destination, const std::set<int>& localCues);
+    // Mainly used for CUE sheets, where reordering tracks isn't supported.
+    [[nodiscard]] bool trackNumberWritable() const;
+    void setTrackNumberWritable(bool writable);
+
     void setRatingRow(int row);
     void setStatCapabilities(int ratingSteps, bool loveWritable);
     void setLoveRow(int row);

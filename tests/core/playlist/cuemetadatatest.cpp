@@ -410,24 +410,20 @@ TEST_F(CueMetadataTest, PerEditDestinationOverridesPreferenceWithoutChangingIt)
     auto tracks      = read(cue);
     ASSERT_EQ(tracks.size(), 1);
     setDestination(CueEditDestination::AudioFiles);
-    CueMetadataIO::setEditDestination(tracks[0], CueEditDestination::CueSheet);
     tracks[0].setTitle(u"Saved to sheet"_s);
-    EXPECT_TRUE(loader.canWriteMetadata(tracks[0]));
-    ASSERT_TRUE(loader.writeTrackMetadata(tracks[0], AudioReader::Metadata));
+    EXPECT_TRUE(CueMetadataIO::canWrite(loader, tracks[0], CueEditDestination::CueSheet));
+    ASSERT_TRUE(CueMetadataIO::write(loader, tracks[0], AudioReader::Metadata, CueEditDestination::CueSheet));
     EXPECT_TRUE(contents(cue).contains("TITLE \"Saved to sheet\""));
     Track parent{audio};
     ASSERT_TRUE(loader.readTrackMetadata(parent));
     EXPECT_EQ(parent.title(), u"File title"_s);
     EXPECT_EQ(FySettings{}.value(QString::fromLatin1(CueEditDestinationKey)).toInt(),
               static_cast<int>(CueEditDestination::AudioFiles));
-    CueMetadataIO::setEditDestination(tracks[0], CueEditDestination::Automatic);
     EXPECT_EQ(CueMetadataIO::editDestination(tracks[0]), CueEditDestination::AudioFiles);
-    EXPECT_FALSE(tracks[0].hasExtraProperty(QString::fromLatin1(CueEditDestinationProperty)));
 
     setDestination(CueEditDestination::CueSheet);
-    CueMetadataIO::setEditDestination(tracks[0], CueEditDestination::AudioFiles);
     tracks[0].setTitle(u"Saved to audio"_s);
-    ASSERT_TRUE(loader.writeTrackMetadata(tracks[0], AudioReader::Metadata));
+    ASSERT_TRUE(CueMetadataIO::write(loader, tracks[0], AudioReader::Metadata, CueEditDestination::AudioFiles));
     ASSERT_TRUE(loader.readTrackMetadata(parent));
     EXPECT_EQ(parent.title(), u"Saved to audio"_s);
     EXPECT_TRUE(contents(cue).contains("TITLE \"Saved to sheet\""));
@@ -439,11 +435,9 @@ TEST_F(CueMetadataTest, PerEditOverrideCannotForceOrdinaryTagsForSharedAudio)
     const auto cue = sheet(sharedSheet());
     auto tracks    = read(cue);
     ASSERT_EQ(tracks.size(), 2);
-    CueMetadataIO::setEditDestination(tracks[0], CueEditDestination::AudioFiles);
-    EXPECT_FALSE(loader.canWriteMetadata(tracks[0]));
-    EXPECT_FALSE(loader.writeTrackMetadata(tracks[0], AudioReader::Metadata));
-    CueMetadataIO::setEditDestination(tracks[0], CueEditDestination::CueSheet);
-    EXPECT_TRUE(loader.canWriteMetadata(tracks[0]));
+    EXPECT_FALSE(CueMetadataIO::canWrite(loader, tracks[0], CueEditDestination::AudioFiles));
+    EXPECT_FALSE(CueMetadataIO::write(loader, tracks[0], AudioReader::Metadata, CueEditDestination::AudioFiles));
+    EXPECT_TRUE(CueMetadataIO::canWrite(loader, tracks[0], CueEditDestination::CueSheet));
 }
 
 TEST_F(CueMetadataTest, ExplicitFilePriorityKeepsSharedCueTrackIdentity)

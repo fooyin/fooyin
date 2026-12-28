@@ -22,16 +22,27 @@
 #include <core/track.h>
 
 #include <map>
+#include <optional>
+#include <set>
 
 namespace Fooyin::MetadataOverrides {
+constexpr auto DatabaseOnlyKey = "Library/MetadataDatabaseOnly";
+
 using Values = std::map<QString, QStringList>;
 
+struct LocalEdit
+{
+    Track previous;
+    std::optional<std::set<QString>> changedFields;
+};
+
+FYCORE_EXPORT std::set<QString> changedFields(const Track& previous, const Track& edited);
 bool hasOverrides(const Track& track);
 FYCORE_EXPORT Values originalValues(const Track& track);
 
 void restoreAll(Track& track);
 FYCORE_EXPORT bool restore(Track& track, const QString& field);
 
-bool save(Track& track, const Track& previous, const Track& current);
+bool save(Track& track, const LocalEdit& edit, const Track& current);
 void mergeReloaded(Track& track, const Track& previous);
 } // namespace Fooyin::MetadataOverrides

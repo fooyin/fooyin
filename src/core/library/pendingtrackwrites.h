@@ -19,6 +19,7 @@
 
 #pragma once
 
+#include <core/library/musiclibrary.h>
 #include <core/library/pendingtrackcoverprovider.h>
 
 #include <map>
@@ -35,8 +36,7 @@ public:
     struct Write
     {
         QString sourceKey;
-        Track track;
-        bool metadata{false};
+        MetadataWrite edit;
         Track::Stats stats;
         std::optional<Track::Stats> fileTagStats;
         TrackCovers covers;
@@ -48,7 +48,7 @@ public:
     [[nodiscard]] bool isActiveSource(const Track& track) const;
 
     void queueStats(const Track& track, Track::Stats stats, std::optional<Track::Stats> fileTagStats = {});
-    void queueMetadata(const Track& track);
+    void queueMetadata(MetadataWrite edit);
     void queueCovers(const Track& track, const TrackCovers& covers);
 
     std::vector<Write> takeInactive(Track::Stats defaults);
@@ -61,8 +61,7 @@ public:
 private:
     struct Entry
     {
-        Track track;
-        bool metadata{false};
+        MetadataWrite edit;
         Track::Stats stats;
         Track::Stats fileTagOverrides;
         Track::Stats fileTagStats;

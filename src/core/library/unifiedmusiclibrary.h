@@ -32,7 +32,8 @@ class SettingsManager;
 class UnifiedMusicLibraryPrivate;
 
 class FYCORE_EXPORT UnifiedMusicLibrary : public MusicLibrary,
-                                          public PlaybackStatisticsProvider
+                                          public PlaybackStatisticsProvider,
+                                          public MetadataWriteProvider
 {
     Q_OBJECT
 
@@ -75,6 +76,7 @@ public:
 
     void updateTrackMetadata(const TrackList& tracks) override;
     WriteRequest writeTrackMetadata(const TrackList& tracks) override;
+    WriteRequest handleMetadataWrites(std::vector<MetadataWrite> writes) override;
     WriteRequest writeTrackCovers(const TrackCoverData& tracks) override;
     [[nodiscard]] PendingTrackCoverProvider* pendingTrackCoverProvider() const override;
 

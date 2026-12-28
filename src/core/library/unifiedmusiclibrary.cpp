@@ -1336,7 +1336,17 @@ void UnifiedMusicLibrary::updateTrackMetadata(const TrackList& tracks)
 
 WriteRequest UnifiedMusicLibrary::writeTrackMetadata(const TrackList& tracks)
 {
-    return p->m_writes.writeUpdatedTracks(tracks);
+    std::vector<MetadataWrite> writes;
+    writes.reserve(tracks.size());
+    for(const auto& track : tracks) {
+        writes.push_back({.track = track});
+    }
+    return handleMetadataWrites(std::move(writes));
+}
+
+WriteRequest UnifiedMusicLibrary::handleMetadataWrites(std::vector<MetadataWrite> writes)
+{
+    return p->m_writes.writeUpdatedTracks(std::move(writes));
 }
 
 WriteRequest UnifiedMusicLibrary::writeTrackCovers(const TrackCoverData& tracks)

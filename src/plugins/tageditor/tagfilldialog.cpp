@@ -396,20 +396,29 @@ QStringList FillValuesDialog::comboItems(const QComboBox* combo)
 } // namespace
 
 QDialog* openFillDialog(const TrackList& tracks, SettingsManager* settings, std::shared_ptr<AudioLoader> loader,
-                        QWidget* parent, std::function<void(const FillValuesResult&)> onAccepted)
+                        QWidget* parent, std::function<void(const FillValuesResult&)> onAccepted,
+                        std::optional<MetadataEditDestination> preferred)
 {
     if(tracks.empty()) {
         return nullptr;
     }
 
-    const Gui::MetadataDestinations destinations{*loader, tracks};
+    const auto resolve = [loader = std::move(loader), tracks, preferred] {
+        Gui::MetadataDestinations result;
+        for(const auto& track : tracks) {
+            result.add(preferred ? loader->metadataEditDestination(track, *preferred)
+                                 : loader->metadataEditDestination(track));
+        }
+        return result;
+    };
+    const auto destinations = resolve();
+
     auto* dialog = new FillValuesDialog(tracks, settings, destinations, parent);
     dialog->setAttribute(Qt::WA_DeleteOnClose);
 
     QObject::connect(
-        dialog, &QDialog::accepted, dialog,
-        [dialog, tracks, destinations, loader = std::move(loader), onAccepted = std::move(onAccepted)] {
-            if(destinations != Gui::MetadataDestinations{*loader, tracks}) {
+        dialog, &QDialog::accepted, dialog, [dialog, resolve, destinations, onAccepted = std::move(onAccepted)] {
+            if(destinations != resolve()) {
                 QMessageBox::warning(
                     dialog, FillValuesDialog::tr("Automatically Fill Values"),
                     FillValuesDialog::tr("The save destination has changed. Reopen the editor and try again."));

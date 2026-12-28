@@ -52,9 +52,8 @@ enum class CueEditDestination : uint8_t
     CueSheet,
 };
 
-constexpr auto CueSourceKindProperty      = "_CUE_SOURCE_KIND";
-constexpr auto CueTrackNumberProperty     = "_CUE_TRACK_NUMBER";
-constexpr auto CueEditDestinationProperty = "_CUE_EDIT_DESTINATION";
+constexpr auto CueSourceKindProperty  = "_CUE_SOURCE_KIND";
+constexpr auto CueTrackNumberProperty = "_CUE_TRACK_NUMBER";
 
 constexpr auto CueMetadataPriorityKey = "Library/CueMetadataPriority";
 constexpr auto CueEditDestinationKey  = "Library/CueEditDestination";

@@ -315,8 +315,9 @@ std::expected<QString, QSqlError> TrackDatabase::rawRatingTag(int trackId, const
     return stored.rawRatingTag(tag);
 }
 
-TrackDatabase::MetadataUpdateResult TrackDatabase::updateTrackMetadata(const TrackList& tracks,
-                                                                       const std::map<int, Track>& localEdits)
+TrackDatabase::MetadataUpdateResult
+TrackDatabase::updateTrackMetadata(const TrackList& tracks,
+                                   const std::map<int, MetadataOverrides::LocalEdit>& localEdits)
 {
     MetadataUpdateResult result;
     if(tracks.empty()) {
@@ -328,8 +329,8 @@ TrackDatabase::MetadataUpdateResult TrackDatabase::updateTrackMetadata(const Tra
     result.tracks.reserve(tracks.size());
 
     for(const Track& track : tracks) {
-        const auto local      = localEdits.find(track.id());
-        const Track* previous = local == localEdits.end() || track.isDatabaseOnlyMetadata() ? nullptr : &local->second;
+        const auto local     = localEdits.find(track.id());
+        const auto* previous = local == localEdits.end() || track.isDatabaseOnlyMetadata() ? nullptr : &local->second;
         if(auto updated = updateTrack(track, statistics, migratedGroups, false, false, previous)) {
             result.tracks.push_back(std::move(*updated));
         }
@@ -731,7 +732,7 @@ int TrackDatabase::trackCount() const
 std::expected<Track, QSqlError> TrackDatabase::updateTrack(Track track, PlaybackStatisticsDatabase& statistics,
                                                            std::set<std::pair<QString, QString>>& migratedGroups,
                                                            bool importStatistics, bool overwritePlaycount,
-                                                           const Track* localEdit)
+                                                           const MetadataOverrides::LocalEdit* localEdit)
 {
     DbTransaction transaction{db(), localEdit ? DbTransaction::Mode::Immediate : DbTransaction::Mode::Deferred};
     if(!transaction) {
@@ -741,7 +742,7 @@ std::expected<Track, QSqlError> TrackDatabase::updateTrack(Track track, Playback
     if(localEdit) {
         Track current;
         current.setId(track.id());
-        if(!localEdit->isValid() || !reloadTrack(current) || !current.isValid()
+        if(!localEdit->previous.isValid() || !reloadTrack(current) || !current.isValid()
            || current.uniqueFilepath() != track.uniqueFilepath()
            || !MetadataOverrides::save(track, *localEdit, current)) {
             return std::unexpected{QSqlError{u"Could not save local metadata"_s, {}, QSqlError::StatementError}};

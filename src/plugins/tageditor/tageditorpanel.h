@@ -61,7 +61,6 @@ private:
     void selectionChanged();
     void updateForTracks(const TrackList& tracks);
 
-    MusicLibrary* m_library;
     std::shared_ptr<AudioLoader> m_audioLoader;
     TrackSelectionController* m_selectionController;
     SettingsManager* m_settings;

@@ -2432,8 +2432,9 @@ TEST_F(UnifiedMusicLibraryTest, CueAlbumEditRefreshesUnselectedTracksWithoutCoun
 
     Track edited{tracks.front()};
     edited.setAlbum(u"New album"_s);
-    CueMetadataIO::setEditDestination(edited, CueEditDestination::CueSheet);
-    const auto written = context().library.writeTrackMetadata({edited});
+    const auto written = context().library.writeMetadata({{.track         = edited,
+                                                           .destination   = MetadataEditDestination::CueSheet,
+                                                           .changedFields = std::set<QString>{u"ALBUM"_s}}});
     ASSERT_TRUE(waitForCondition([&] { return written.finished.isFinished(); }));
     EXPECT_EQ(written.finished.result().failed, 0);
     EXPECT_EQ(written.finished.result().succeeded, 1);
@@ -2442,9 +2443,6 @@ TEST_F(UnifiedMusicLibraryTest, CueAlbumEditRefreshesUnselectedTracksWithoutCoun
                                    [](const Track& track) { return track.album() == u"New album"_s; });
     }));
     EXPECT_EQ(activeTrackTitles(context().library.tracks()), (QStringList{u"Cue One"_s, u"Cue Two"_s}));
-    for(const auto& track : context().library.tracks()) {
-        EXPECT_FALSE(track.hasExtraProperty(QString::fromLatin1(CueEditDestinationProperty)));
-    }
 }
 
 TEST_F(UnifiedMusicLibraryTest, ShutdownDrainsSuccessiveArtworkWrites)

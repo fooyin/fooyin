@@ -23,6 +23,7 @@
 
 #include <core/coresettings.h>
 #include <core/engine/input/ratingtagpolicy.h>
+#include <core/metadataoverrides.h>
 #include <core/playlist/cuedocument.h>
 #include <gui/guiconstants.h>
 #include <utils/settings/settingsmanager.h>
@@ -51,6 +52,7 @@ public:
 private:
     SettingsManager* m_settings;
 
+    QComboBox* m_metadataDestination;
     QComboBox* m_cuePriority;
     QComboBox* m_cueEditDestination;
     QCheckBox* m_useVariousCompilations;
@@ -62,6 +64,7 @@ private:
 
 LibraryMetadataPageWidget::LibraryMetadataPageWidget(MusicLibrary* library, SettingsManager* settings)
     : m_settings{settings}
+    , m_metadataDestination{new QComboBox(this)}
     , m_cuePriority{new QComboBox(this)}
     , m_cueEditDestination{new QComboBox(this)}
     , m_useVariousCompilations{new QCheckBox(tr("Use ‘Various Artists’ for compilations"), this)}
@@ -73,8 +76,17 @@ LibraryMetadataPageWidget::LibraryMetadataPageWidget(MusicLibrary* library, Sett
     auto* metadataGroup  = new QGroupBox(tr("Metadata"), this);
     auto* metadataLayout = new QGridLayout(metadataGroup);
 
+    m_metadataDestination->addItem(tr("Files when possible, otherwise fooyin"), false);
+    m_metadataDestination->addItem(tr("fooyin only"), true);
+    m_metadataDestination->setToolTip(
+        tr("Tracks with local overrides keep their changes in fooyin until the original values are restored.\n"
+           "This setting does not affect track statistics or artwork."));
+
     int row{0};
-    metadataLayout->addWidget(m_useVariousCompilations, row++, 0);
+    metadataLayout->addWidget(new QLabel(tr("Save metadata changes to") + u":"_s, metadataGroup), row, 0);
+    metadataLayout->addWidget(m_metadataDestination, row++, 1);
+    metadataLayout->addWidget(m_useVariousCompilations, row++, 0, 1, 3);
+    metadataLayout->setColumnStretch(2, 1);
 
     auto* playbackStatsGroup  = new QGroupBox(tr("Track Statistics"), this);
     auto* playbackStatsLayout = new QGridLayout(playbackStatsGroup);
@@ -128,12 +140,16 @@ LibraryMetadataPageWidget::LibraryMetadataPageWidget(MusicLibrary* library, Sett
     mainLayout->addWidget(playbackStatsGroup, row++, 0);
     mainLayout->setRowStretch(row, 1);
 
+    QObject::connect(m_metadataDestination, &QComboBox::currentIndexChanged, this,
+                     [this] { m_cueEditDestination->setDisabled(m_metadataDestination->currentData().toBool()); });
     QObject::connect(rebuild, &QPushButton::clicked, this,
                      [library, this] { TrackStatisticsDialog::openRebuild(library, m_settings, this); });
 }
 
 void LibraryMetadataPageWidget::load()
 {
+    m_metadataDestination->setCurrentIndex(
+        m_metadataDestination->findData(m_settings->value(MetadataOverrides::DatabaseOnlyKey).toBool()));
     m_useVariousCompilations->setChecked(m_settings->value<Settings::Core::UseVariousForCompilations>());
     m_cuePriority->setCurrentIndex(
         m_cuePriority->findData(m_settings->value(QString::fromLatin1(CueMetadataPriorityKey)).toInt()));
@@ -149,6 +165,7 @@ void LibraryMetadataPageWidget::load()
 
 void LibraryMetadataPageWidget::apply()
 {
+    m_settings->set(MetadataOverrides::DatabaseOnlyKey, m_metadataDestination->currentData());
     m_settings->set<Settings::Core::UseVariousForCompilations>(m_useVariousCompilations->isChecked());
     m_settings->set(QString::fromLatin1(CueMetadataPriorityKey), m_cuePriority->currentData());
     m_settings->set(QString::fromLatin1(CueEditDestinationKey), m_cueEditDestination->currentData());
@@ -160,6 +177,7 @@ void LibraryMetadataPageWidget::apply()
 
 void LibraryMetadataPageWidget::reset()
 {
+    m_settings->reset(MetadataOverrides::DatabaseOnlyKey);
     m_settings->reset<Settings::Core::UseVariousForCompilations>();
     m_settings->reset(QString::fromLatin1(CueMetadataPriorityKey));
     m_settings->reset(QString::fromLatin1(CueEditDestinationKey));

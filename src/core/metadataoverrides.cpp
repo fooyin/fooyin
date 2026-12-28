@@ -85,6 +85,31 @@ Values editableValues(const Track& track)
 }
 } // namespace
 
+std::set<QString> changedFields(const Track& previous, const Track& edited)
+{
+    auto before = editableValues(previous);
+    auto after  = editableValues(edited);
+    for(const auto& field : after | std::views::keys) {
+        before.try_emplace(field);
+    }
+
+    std::set<QString> fields;
+    for(const auto& [field, values] : before) {
+        if(after[field] != values) {
+            fields.insert(field);
+        }
+    }
+
+    const auto retained = originalValues(edited);
+    for(const auto& [field, values] : originalValues(previous)) {
+        if(!retained.contains(field)) {
+            fields.insert(field);
+        }
+    }
+
+    return fields;
+}
+
 bool hasOverrides(const Track& track)
 {
     return track.hasExtraProperty(Property);
@@ -130,32 +155,22 @@ bool restore(Track& track, const QString& field)
     return false;
 }
 
-bool save(Track& track, const Track& previous, const Track& current)
+bool save(Track& track, const LocalEdit& edit, const Track& current)
 {
-    // Apply only the requested fields to the latest db row
-    // Another edit or scan may have completed meanwhile
-    auto originals      = originalValues(current);
-    auto before         = editableValues(previous);
-    auto after          = editableValues(track);
-    const auto retained = originalValues(track);
-    const auto prior    = originalValues(previous);
-    for(const auto& field : after | std::views::keys) {
-        before.try_emplace(field);
-    }
-    for(const auto& field : prior | std::views::keys) {
-        before.try_emplace(field);
-    }
-
+    const auto& previous = edit.previous;
+    auto originals       = originalValues(current);
+    const auto prior     = originalValues(previous);
+    const auto retained  = originalValues(track);
     Values changes;
-
-    for(const auto& [field, values] : before) {
-        const auto& edited = after[field];
+    const auto fields = edit.changedFields ? *edit.changedFields : changedFields(previous, track);
+    for(const auto& field : fields) {
+        const auto edited = track.metaValues(field);
         if(prior.contains(field) && !retained.contains(field) && prior.at(field) == edited) {
             if(const auto entry = originals.extract(field); !entry.empty()) {
                 changes.emplace(field, entry.mapped());
             }
         }
-        else if(edited != values) {
+        else if(edited != previous.metaValues(field)) {
             const auto it = originals.try_emplace(field, current.metaValues(field)).first;
             if(it->second == edited) {
                 originals.erase(it);

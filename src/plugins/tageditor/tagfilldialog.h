@@ -23,6 +23,7 @@
 
 #include <functional>
 #include <memory>
+#include <optional>
 
 class QDialog;
 class QWidget;
@@ -30,9 +31,11 @@ class QWidget;
 namespace Fooyin {
 class SettingsManager;
 class AudioLoader;
+enum class MetadataEditDestination : uint8_t;
 
 namespace TagEditor {
 QDialog* openFillDialog(const TrackList& tracks, SettingsManager* settings, std::shared_ptr<AudioLoader> loader,
-                        QWidget* parent, std::function<void(const FillValuesResult&)> onAccepted = {});
+                        QWidget* parent, std::function<void(const FillValuesResult&)> onAccepted = {},
+                        std::optional<MetadataEditDestination> preferred = {});
 } // namespace TagEditor
 } // namespace Fooyin

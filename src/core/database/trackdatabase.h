@@ -24,6 +24,7 @@
 #include "playbackstatisticsdatabase.h"
 
 #include <core/library/playbackstatistics.h>
+#include <core/metadataoverrides.h>
 #include <core/track.h>
 #include <utils/database/dbmodule.h>
 
@@ -73,7 +74,8 @@ public:
         TrackList tracks;
         int failed{0};
     };
-    MetadataUpdateResult updateTrackMetadata(const TrackList& tracks, const std::map<int, Track>& localEdits = {});
+    MetadataUpdateResult updateTrackMetadata(const TrackList& tracks,
+                                             const std::map<int, MetadataOverrides::LocalEdit>& localEdits = {});
     [[nodiscard]] bool updateTrackModifiedTime(const Track& track) const;
     [[nodiscard]] bool updateTrackFileProperties(const Track& track) const;
     bool updateTrackStats(const Track& track);
@@ -105,7 +107,7 @@ private:
     std::expected<Track, QSqlError> updateTrack(Track track, PlaybackStatisticsDatabase& statistics,
                                                 std::set<std::pair<QString, QString>>& migratedGroups,
                                                 bool importStatistics, bool overwritePlaycount = false,
-                                                const Track* localEdit = nullptr);
+                                                const MetadataOverrides::LocalEdit* localEdit = nullptr);
     void removeUnmanagedTracks() const;
 
     std::shared_ptr<TrackMetadataStore> m_metadataStore;

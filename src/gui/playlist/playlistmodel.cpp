@@ -650,6 +650,7 @@ PlaylistModel::PlaylistModel(PlaylistInteractor* playlistInteractor, AudioLoader
     m_populator.moveToThread(&m_populatorThread);
     m_populatorThread.start();
 
+    m_settings->subscribe(MetadataOverrides::DatabaseOnlyKey, this, [this] { m_metadataEditable.clear(); });
     m_settings->subscribe<Settings::Gui::TrackEditorAppearance>(this, [this](const QVariant& value) {
         m_editorAppearance = value.value<TrackEditorAppearance>();
         invalidateData();

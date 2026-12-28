@@ -41,7 +41,6 @@ TagEditorPanel::TagEditorPanel(ActionManager* actionManager, TagEditorFieldRegis
                                std::shared_ptr<AudioLoader> audioLoader, TrackSelectionController* selectionController,
                                SettingsManager* settings, QWidget* parent)
     : FyWidget{parent}
-    , m_library{library}
     , m_audioLoader{std::move(audioLoader)}
     , m_selectionController{selectionController}
     , m_settings{settings}
@@ -157,12 +156,10 @@ void TagEditorPanel::autoFillValues()
         return;
     }
 
-    m_fillDialog
-        = openFillDialog(m_editor->tracks(), m_settings, m_audioLoader, this, [this](const FillValuesResult& result) {
-              if(!result.tracks.empty()) {
-                  m_library->writeTrackMetadata(result.tracks);
-              }
-          });
+    m_fillDialog = openFillDialog(
+        m_editor->tracks(), m_settings, m_audioLoader, this,
+        [this](const FillValuesResult& result) { m_editor->submit(m_editor->filledEdits(result.tracks)); },
+        m_editor->preferredDestination());
 }
 
 void TagEditorPanel::updateForTracks(const TrackList& tracks)

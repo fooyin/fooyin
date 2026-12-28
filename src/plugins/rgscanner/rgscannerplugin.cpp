@@ -27,6 +27,7 @@
 
 #include <core/internalcoresettings.h>
 #include <core/library/musiclibrary.h>
+#include <core/metadataoverrides.h>
 #include <gui/guiconstants.h>
 #include <gui/trackselectioncontroller.h>
 #include <gui/widgets/elapsedprogressdialog.h>
@@ -337,11 +338,13 @@ void RGScannerPlugin::setupReplayGainMenu()
     registerReplayGainAction(
         opusHeaderGainAction, "ReplayGain.OpusHeaderGain",
         [hasWritableOpus](const TrackSelection& selection) { return hasWritableOpus(selection); }, true);
-    registerReplayGainAction(rgRemoveAction, "ReplayGain.RemoveInfo", [canWriteInfo](const TrackSelection& selection) {
-        return canWriteInfo(selection) && std::ranges::any_of(selection.tracks, [](const Track& track) {
-                   return track.hasRGInfo() || track.hasOpusHeaderGain();
-               });
-    });
+    registerReplayGainAction(
+        rgRemoveAction, "ReplayGain.RemoveInfo", [this, canWriteInfo](const TrackSelection& selection) {
+            return !m_settings->value(MetadataOverrides::DatabaseOnlyKey).toBool() && canWriteInfo(selection)
+                && std::ranges::any_of(selection.tracks, [](const Track& track) {
+                       return track.hasRGInfo() || track.hasOpusHeaderGain();
+                   });
+        });
 }
 
 QDialog* RGScannerPlugin::createRemoveDialog()

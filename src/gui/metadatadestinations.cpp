@@ -77,6 +77,8 @@ QString MetadataDestinations::label() const
             return tr("Embedded CUE sheet");
         case Destination::LibrarySource:
             return tr("Library source");
+        case Destination::Automatic:
+            return tr("Automatic");
         case Destination::Unavailable:
             return tr("Unavailable");
     }
@@ -111,6 +113,8 @@ QString MetadataDestinations::toolTip() const
                 break;
             case Destination::LibrarySource:
                 lines << tr("Changes to %Ln track(s) will be sent to the library source.", nullptr, count);
+                break;
+            case Destination::Automatic:
                 break;
             case Destination::Unavailable:
                 lines << tr("%Ln track(s) cannot be edited.", nullptr, count);

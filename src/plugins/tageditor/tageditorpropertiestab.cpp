@@ -150,8 +150,9 @@ void TagEditorPropertiesTab::autoFillValues()
         return;
     }
 
-    m_fillDialog = openFillDialog(tracks, m_settings, m_audioLoader, this,
-                                  [this](const FillValuesResult& result) { handleFillDialogAccepted(result); });
+    m_fillDialog = openFillDialog(
+        tracks, m_settings, m_audioLoader, this,
+        [this](const FillValuesResult& result) { handleFillDialogAccepted(result); }, m_editor->preferredDestination());
 }
 
 void TagEditorPropertiesTab::handleFillDialogAccepted(const FillValuesResult& result)
@@ -180,9 +181,11 @@ TrackList TagEditorPropertiesTab::commitCurrentScopeEdits()
         if(const auto it = edits.find(key); it != edits.end()) {
             auto& edit = m_pending[key];
             edit.track = track;
-            if(it->second.metadata) {
+            if(it->second.original) {
                 edit.destination = it->second.destination;
-                edit.metadata    = true;
+                if(!edit.original) {
+                    edit.original = it->second.original;
+                }
             }
             edit.stats |= it->second.stats;
             changedTracks.push_back(track);
@@ -201,11 +204,13 @@ void TagEditorPropertiesTab::stageTrackChanges(const TrackList& tracks)
     }
 
     mergeTracks(m_tracks, tracks);
-    for(const auto& track : tracks) {
-        auto& edit       = m_pending[track.identityKey()];
-        edit.track       = track;
-        edit.metadata    = true;
-        edit.destination = m_editor->destinationFor(track);
+    for(auto& [key, filled] : m_editor->filledEdits(tracks)) {
+        auto& edit       = m_pending[key];
+        edit.track       = filled.track;
+        edit.destination = filled.destination;
+        if(!edit.original) {
+            edit.original = filled.original;
+        }
     }
     Q_EMIT tracksChanged(tracks);
 }

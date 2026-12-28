@@ -51,13 +51,13 @@ void PendingTrackWrites::queueStats(const Track& track, Track::Stats stats, std:
     }
 
     auto& pending = m_pending[*sourceKey];
-    if(pending.metadata) {
-        mergeTrackStats(pending.track, track, stats);
+    if(pending.edit.destination) {
+        mergeTrackStats(pending.edit.track, track, stats);
     }
     else {
         Track merged{track};
-        mergeTrackStats(merged, pending.track, pending.stats & ~stats);
-        pending.track = merged;
+        mergeTrackStats(merged, pending.edit.track, pending.stats & ~stats);
+        pending.edit.track = merged;
     }
     pending.stats |= stats;
     // A later ordinary update restores the configured write policy for its fields
@@ -65,18 +65,24 @@ void PendingTrackWrites::queueStats(const Track& track, Track::Stats stats, std:
     pending.fileTagStats     = (pending.fileTagStats & ~stats) | (fileTagStats.value_or(Track::Stats{}) & stats);
 }
 
-void PendingTrackWrites::queueMetadata(const Track& track)
+void PendingTrackWrites::queueMetadata(MetadataWrite edit)
 {
-    const auto sourceKey = Utils::physicalSourceKey(track);
-    if(!sourceKey.has_value()) {
+    const auto sourceKey = Utils::physicalSourceKey(edit.track);
+    if(!sourceKey) {
         return;
     }
 
     auto& pending = m_pending[*sourceKey];
-    Track updated{track};
-    mergeTrackStats(updated, pending.track, pending.stats);
-    pending.track    = updated;
-    pending.metadata = true;
+    mergeTrackStats(edit.track, pending.edit.track, pending.stats);
+    if(pending.edit.destination && edit.changedFields) {
+        if(pending.edit.changedFields) {
+            edit.changedFields->merge(*pending.edit.changedFields);
+        }
+        else {
+            edit.changedFields.reset();
+        }
+    }
+    pending.edit = std::move(edit);
 }
 
 void PendingTrackWrites::queueCovers(const Track& track, const TrackCovers& covers)
@@ -87,8 +93,8 @@ void PendingTrackWrites::queueCovers(const Track& track, const TrackCovers& cove
     }
 
     auto& pending = m_pending[*sourceKey];
-    if(!pending.metadata && pending.stats == Track::Stat::None) {
-        pending.track = track;
+    if(!pending.edit.destination && pending.stats == Track::Stat::None) {
+        pending.edit.track = track;
     }
     for(const auto& [type, cover] : covers) {
         pending.covers[type] = cover;
@@ -116,8 +122,7 @@ std::vector<PendingTrackWrites::Write> PendingTrackWrites::takeInactive(Track::S
             fileTagStats = (defaults & ~entry.fileTagOverrides) | entry.fileTagStats;
         }
         writes.push_back({.sourceKey     = key,
-                          .track         = entry.track,
-                          .metadata      = entry.metadata,
+                          .edit          = std::move(entry.edit),
                           .stats         = entry.stats,
                           .fileTagStats  = fileTagStats,
                           .covers        = std::move(entry.covers),
@@ -162,10 +167,10 @@ std::optional<PendingTrackCover> PendingTrackWrites::pendingTrackCover(const Tra
 void PendingTrackWrites::refreshStatistics(const MusicLibrary& library)
 {
     for(auto& entry : m_pending | std::views::values) {
-        if(const auto current = library.trackForId(entry.track.id()); current.isValid()) {
-            entry.track.replaceStatistics(current, Track::Stat::All);
-            entry.track.setStatisticsKey(current.statisticsKey());
-            entry.track.setStatisticsRevision(current.statisticsRevision());
+        if(const auto current = library.trackForId(entry.edit.track.id()); current.isValid()) {
+            entry.edit.track.replaceStatistics(current, Track::Stat::All);
+            entry.edit.track.setStatisticsKey(current.statisticsKey());
+            entry.edit.track.setStatisticsRevision(current.statisticsRevision());
         }
     }
 }

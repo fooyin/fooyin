@@ -224,14 +224,17 @@ void apply(Track& track, const CueMetadata& metadata, bool onlyMissing)
     }
 }
 
-CueEditDestination editDestination(const Track& track)
+CueEditDestination editDestination(const Track& track, MetadataEditDestination preferred)
 {
-    const auto properties     = track.extraProperties();
-    const auto* overrideValue = properties.find(QString::fromLatin1(CueEditDestinationProperty));
+    if(preferred == MetadataEditDestination::AudioFile) {
+        return CueEditDestination::AudioFiles;
+    }
+    if(preferred == MetadataEditDestination::CueSheet || preferred == MetadataEditDestination::EmbeddedCueSheet) {
+        return CueEditDestination::CueSheet;
+    }
 
     const FySettings settings;
-    const int choice = overrideValue ? overrideValue->toInt()
-                                     : settings.value(QString::fromLatin1(CueEditDestinationKey), 0).toInt();
+    const int choice = settings.value(QString::fromLatin1(CueEditDestinationKey), 0).toInt();
     if(choice == static_cast<int>(CueEditDestination::AudioFiles)) {
         return CueEditDestination::AudioFiles;
     }
@@ -239,30 +242,20 @@ CueEditDestination editDestination(const Track& track)
         return CueEditDestination::CueSheet;
     }
 
-    const auto* kind = properties.find(QString::fromLatin1(CueSourceKindProperty));
+    const auto properties = track.extraProperties();
+    const auto* kind      = properties.find(QString::fromLatin1(CueSourceKindProperty));
     return kind && *kind == QString::number(static_cast<int>(CueSourceKind::IndividualFile))
              ? CueEditDestination::AudioFiles
              : CueEditDestination::CueSheet;
 }
 
-void setEditDestination(Track& track, CueEditDestination destination)
-{
-    const QString key = QString::fromLatin1(CueEditDestinationProperty);
-    if(!track.hasCue() || destination == CueEditDestination::Automatic) {
-        track.removeExtraProperty(key);
-    }
-    else {
-        track.setExtraProperty(key, QString::number(static_cast<int>(destination)));
-    }
-}
-
-bool canWrite(const AudioLoader& loader, const Track& track)
+bool canWrite(const AudioLoader& loader, const Track& track, CueEditDestination destination)
 {
     if(track.isInArchive() || track.isRemote()) {
         return false;
     }
 
-    if(editDestination(track) == CueEditDestination::AudioFiles) {
+    if(destination == CueEditDestination::AudioFiles) {
         const auto properties = track.extraProperties();
         const auto* kind      = properties.find(QString::fromLatin1(CueSourceKindProperty));
         if(!kind || *kind != QString::number(static_cast<int>(CueSourceKind::IndividualFile))) {
@@ -283,13 +276,14 @@ bool canWrite(const AudioLoader& loader, const Track& track)
     return file.isFile() && file.isWritable() && QFileInfo{file.absolutePath()}.isWritable();
 }
 
-bool write(const AudioLoader& loader, const Track& track, AudioReader::WriteOptions options)
+bool write(const AudioLoader& loader, const Track& track, AudioReader::WriteOptions options,
+           CueEditDestination destination)
 {
-    if(!canWrite(loader, track)) {
+    if(!canWrite(loader, track, destination)) {
         return false;
     }
 
-    if(editDestination(track) == CueEditDestination::AudioFiles) {
+    if(destination == CueEditDestination::AudioFiles) {
         QFile cue{track.cuePath()};
         if(!cue.open(QIODevice::ReadOnly)) {
             return false;

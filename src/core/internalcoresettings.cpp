@@ -18,6 +18,7 @@
  */
 
 #include "internalcoresettings.h"
+#include "metadataoverrides.h"
 #include "playlist/cuedocument.h"
 
 #include "corepaths.h"
@@ -139,6 +140,7 @@ CoreSettings::CoreSettings(SettingsManager* settingsManager, DbConnectionPoolPtr
     m_settings->createSetting<OpenFilesPlaylist>(u"Default"_s, u"Playlist/OpenFilesPlaylist"_s);
     m_settings->createSetting<Internal::OpenFilesStartPlayback>(true, u"Playlist/OpenFilesStartPlayback"_s);
     m_settings->createSetting<OpenFilesSendTo>(true, u"Playlist/OpenFilesSendToPlaylist"_s);
+    m_settings->createSetting(QString::fromLatin1(MetadataOverrides::DatabaseOnlyKey), false);
     m_settings->createSetting(QString::fromLatin1(CueMetadataPriorityKey), 0);
     m_settings->createSetting(QString::fromLatin1(CueEditDestinationKey), 0);
     m_settings->createSetting<SaveRatingToMetadata>(false, u"Library/SaveRatingToFile"_s);
