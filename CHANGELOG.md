@@ -5,10 +5,12 @@
 ### New Features
 
 - **Interface & Libraries**
-  - Add Subsonic and Navidrome library support ([#96](https://github.com/fooyin/fooyin/issues/96), [#2026](https://github.com/fooyin/fooyin/pull/2026))
+  - Add Subsonic/Navidrome and Jellyfin library support ([#96](https://github.com/fooyin/fooyin/issues/96), [#2026](https://github.com/fooyin/fooyin/pull/2026)) ([#2037](https://github.com/fooyin/fooyin/pull/2037))
+  - Add options to save metadata edits locally without modifying the original files, including for read-only tracks ([#2049](https://github.com/fooyin/fooyin/pull/2049))
   - Add a Library Switcher layout widget to filter by library
   - Switch libraries from the Library menu
-  - Add configurable Search for Same actions ([#1704](https://github.com/fooyin/fooyin/issues/1704))
+  - Add scriptable Search for Same actions ([#1704](https://github.com/fooyin/fooyin/issues/1704))
+  - Add scriptable copy actions for selected tracks ([#1614](https://github.com/fooyin/fooyin/issues/1614))
 
 ### Improvements
 
@@ -28,17 +30,25 @@
   - Support multi-row playlist tabs ([#1262](https://github.com/fooyin/fooyin/issues/1262))
   - Support searching for and displaying lyrics for read-only remote library tracks
   - Support drag-and-drop and file associations for `.fyplugin` and `.fyl` files
+  - Support reordering sorting presets, playlist and filter columns, and Library Tree groupings by dragging
+  - Show validation errors inline before applying editor changes
+  - Add a password visibility toggle for proxy credentials
+  - Add `%pretty_path%` and `%directory_path%` scripting variables
 - **Audio Conversion**
   - Add a separate ReplayGain metadata transfer option
   - Add configurable post-conversion actions, including conditional ReplayGain scanning ([#2020](https://github.com/fooyin/fooyin/issues/2020))
   - Discard ReplayGain metadata when conversion alters the audio ([#2020](https://github.com/fooyin/fooyin/issues/2020))
 - **Playback & Playlists**
+  - Enable audio CD support on Windows
+  - Show playback progress in Windows system media controls ([#2035](https://github.com/fooyin/fooyin/issues/2035))
   - Add playback actions to Playlist Organiser and improve context menu behaviour ([#2002](https://github.com/fooyin/fooyin/issues/2002))
   - Improve scrobbler statistics synchronisation, rate limit handling and API error reporting; limit Libre.fm synchronisation to Loved status
 
 ### Fixes
 
 - **Interface**
+  - Prevent duplicate playlist tracks after file operations ([#2003](https://github.com/fooyin/fooyin/issues/2003))
+  - Avoid rebuilding saved filter tabs during drag-and-drop
   - Fix incorrect row selection in Quick Setup after style change
   - Prevent status icons from increasing item view row heights
   - Fix selected row icon colour in Playlist Organiser
@@ -54,6 +64,7 @@
   - Distinguish shortcut categories by their full path
   - Use configured search parameters when manually searching for lyrics ([#2030](https://github.com/fooyin/fooyin/issues/2030))
 - **Playback**
+  - Correctly apply Opus header gain in the native Opus decoder
   - Honour the prebuffer target before starting playback
   - Fix pipeline thread command wake synchronisation
   - Preserve radio station metadata and refresh live stream tags ([#2011](https://github.com/fooyin/fooyin/issues/2011))
