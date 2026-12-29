@@ -21,6 +21,7 @@
 
 #include "playback/playbackorder.h"
 #include "playback/trackplaybacksettings.h"
+#include "playlistentryid.h"
 
 #include <core/coresettings.h>
 #include <core/library/libraryutils.h>
@@ -118,8 +119,9 @@ PlaylistTrackList PlaylistTrack::fromTracks(const TrackList& tracks, const UId& 
     PlaylistTrackList playlistTracks;
     playlistTracks.reserve(tracks.size());
 
+    auto nextId = PlaylistEntryIds::reserve(tracks.size());
     for(int i{0}; const Track& track : tracks) {
-        playlistTracks.emplace_back(track, playlistId, UId::create(), i++);
+        playlistTracks.emplace_back(track, playlistId, PlaylistEntryIds::fromCounter(nextId++), i++);
     }
 
     return playlistTracks;
@@ -139,7 +141,7 @@ PlaylistTrackList PlaylistTrack::updateIndexes(const PlaylistTrackList& playlist
 
     for(int i{0}; PlaylistTrack& track : tracks) {
         if(!track.entryId.isValid()) {
-            track.entryId = UId::create();
+            track.entryId = PlaylistEntryIds::create();
         }
         track.indexInPlaylist = i++;
     }
@@ -853,7 +855,8 @@ void PlaylistPrivate::replacePlaylistTracks(const PlaylistTrackList& tracks)
 
     for(const PlaylistTrack& playlistTrack : tracks) {
         m_tracks.emplace_back(playlistTrack.track);
-        m_trackEntryIds.emplace_back(playlistTrack.entryId.isValid() ? playlistTrack.entryId : UId::create());
+        m_trackEntryIds.emplace_back(playlistTrack.entryId.isValid() ? playlistTrack.entryId
+                                                                     : PlaylistEntryIds::create());
     }
 }
 

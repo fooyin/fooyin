@@ -34,6 +34,7 @@ public:
     ~SignalThrottler() override;
 
     [[nodiscard]] bool isActive() const;
+    [[nodiscard]] bool isPending() const;
 
     [[nodiscard]] int timeout() const;
     void setTimeout(int timeout);
@@ -41,6 +42,9 @@ public:
 
     [[nodiscard]] Qt::TimerType timerType() const;
     void setTimerType(Qt::TimerType timerType);
+
+    //! Queue the first trigger for the next event loop turn, then throttle subsequent requests.
+    void throttleLeading();
 
 Q_SIGNALS:
     void triggered();

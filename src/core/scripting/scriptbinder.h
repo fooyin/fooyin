@@ -24,6 +24,7 @@
 
 namespace Fooyin {
 class ScriptRegistry;
+struct ScriptVariableDescriptor;
 
 struct BoundScript;
 struct BoundExpression;
@@ -44,6 +45,8 @@ struct BoundExpression
 {
     Expr::Type type{Expr::Null};
     VariableKind variableKind{VariableKind::Generic};
+    bool resolveVariableByName{false};
+    const ScriptVariableDescriptor* variableDescriptor{nullptr};
     BoundExpressionValue value{QString{}};
     const BoundScript* customScript{nullptr};
 };

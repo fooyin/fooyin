@@ -25,6 +25,7 @@
 #include "libraryplaylistsync.h"
 #include "playback/playbackstatestore.h"
 #include "playback/playlistnavigator.h"
+#include "playlistentryid.h"
 
 #include <core/coresettings.h>
 #include <core/library/libraryutils.h>
@@ -117,7 +118,7 @@ PlaylistTrackList preservePlaylistEntries(const UId& playlistId, const PlaylistT
         const auto preservedIt = preservedEntries.find(key);
         const UId entryId      = preservedIt != preservedEntries.cend() && !preservedIt->second.empty()
                                    ? preservedIt->second.front()
-                                   : UId::create();
+                                   : PlaylistEntryIds::create();
         if(preservedIt != preservedEntries.cend() && !preservedIt->second.empty()) {
             preservedIt->second.pop_front();
         }
@@ -230,7 +231,8 @@ public:
         });
     }
 
-    PlaylistTrackList ensureDatabaseTracks(Playlist* playlist, const PlaylistTrackList& tracks);
+    PlaylistTrackList ensureDatabaseTracks(Playlist* playlist, PlaylistTrackList tracks);
+    void replaceWithNewEntries(Playlist* playlist, const TrackList& tracks);
     void replacePlaylistTracks(Playlist* playlist, const PlaylistTrackList& tracks,
                                PlaylistTrackChangeSource source           = PlaylistTrackChangeSource::External,
                                const TrackEntryIdSet& updatedTrackEntries = {});
@@ -816,7 +818,7 @@ bool PlaylistHandlerPrivate::removePlaylist(int id)
                .result();
 }
 
-PlaylistTrackList PlaylistHandlerPrivate::ensureDatabaseTracks(Playlist* playlist, const PlaylistTrackList& tracks)
+PlaylistTrackList PlaylistHandlerPrivate::ensureDatabaseTracks(Playlist* playlist, PlaylistTrackList tracks)
 {
     if(!playlist || playlist->isTemporary() || !m_databaseReady || std::ranges::all_of(tracks, [](const auto& track) {
            return !track.track.isValid() || track.track.id() >= 0;
@@ -843,6 +845,25 @@ PlaylistTrackList PlaylistHandlerPrivate::ensureDatabaseTracks(Playlist* playlis
             return tracks;
         })
         .result();
+}
+
+void PlaylistHandlerPrivate::replaceWithNewEntries(Playlist* playlist, const TrackList& tracks)
+{
+    if(tracks.empty()) {
+        replacePlaylistTracks(playlist, {});
+        return;
+    }
+
+    m_initialTracks.erase(playlist->dbId());
+
+    const auto entries = ensureDatabaseTracks(playlist, PlaylistTrack::fromTracks(tracks, playlist->id()));
+
+    PlaylistChangeset changeSet;
+    changeSet.replacesAllEntries = playlist->trackCount() > 0;
+    changeSet.requiresReset      = true;
+
+    playlist->applyTrackChanges(entries, changeSet);
+    Q_EMIT m_self->tracksPatched(playlist, changeSet, PlaylistTrackChangeSource::External);
 }
 
 void PlaylistHandlerPrivate::replacePlaylistTracks(Playlist* playlist, const PlaylistTrackList& tracks,
@@ -1260,7 +1281,7 @@ Playlist* PlaylistHandler::createPlaylist(const QString& name, const TrackList& 
         if(!isNew && playlist->isLocked()) {
             return playlist;
         }
-        p->replacePlaylistTracks(playlist, rebuildPlaylistTracks(playlist, tracks));
+        p->replaceWithNewEntries(playlist, tracks);
         if(isNew) {
             Q_EMIT playlistAdded(playlist);
         }
@@ -1273,7 +1294,7 @@ Playlist* PlaylistHandler::createTempPlaylist(const QString& name, const TrackLi
 {
     auto* playlist = p->addNewPlaylist(name, true);
     if(playlist) {
-        p->replacePlaylistTracks(playlist, rebuildPlaylistTracks(playlist, tracks));
+        p->replaceWithNewEntries(playlist, tracks);
     }
 
     return playlist;
@@ -1303,7 +1324,7 @@ Playlist* PlaylistHandler::createNewPlaylist(const QString& name, const TrackLis
     auto* playlist        = p->addNewPlaylist(newName);
 
     if(playlist) {
-        p->replacePlaylistTracks(playlist, rebuildPlaylistTracks(playlist, tracks));
+        p->replaceWithNewEntries(playlist, tracks);
         Q_EMIT playlistAdded(playlist);
     }
 
@@ -1315,7 +1336,7 @@ Playlist* PlaylistHandler::createNewTempPlaylist(const QString& name, const Trac
     const QString newName = p->findUniqueName(name);
     auto* playlist        = p->addNewPlaylist(newName, true);
     if(playlist) {
-        p->replacePlaylistTracks(playlist, rebuildPlaylistTracks(playlist, tracks));
+        p->replaceWithNewEntries(playlist, tracks);
     }
 
     return playlist;

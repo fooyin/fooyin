@@ -32,6 +32,7 @@
 #include <utils/worker.h>
 
 #include <memory>
+#include <optional>
 #include <ranges>
 #include <stop_token>
 
@@ -72,6 +73,12 @@ using HeaderUpdateList = std::vector<HeaderUpdateRequest>;
 
 struct PendingData
 {
+    struct ResetIndexes
+    {
+        std::map<int, UId> byIndex;
+        std::unordered_map<UId, UId, UId::UIdHash> byEntry;
+    };
+
     uint64_t generation{0};
     UId playlistId;
     ItemKeyMap items;
@@ -79,6 +86,7 @@ struct PendingData
     NodeKeyMap nodes;
     std::vector<UId> containerOrder;
     TrackIdNodeMap trackParents;
+    std::optional<ResetIndexes> resetIndexes;
 
     QString parent;
     int row{-1};
@@ -113,6 +121,7 @@ struct PendingData
         nodes.clear();
         containerOrder.clear();
         trackParents.clear();
+        resetIndexes.reset();
         row = -1;
         indexNodes.clear();
     }

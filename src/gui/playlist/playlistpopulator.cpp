@@ -25,8 +25,19 @@
 
 #include <core/scripting/scripttypes.h>
 #include <gui/scripting/richtextutils.h>
+#include <utils/async.h>
+#include <utils/scopeguard.h>
 
-#include <QThread>
+#include <QThreadPool>
+#include <QtConcurrentMap>
+
+#include <algorithm>
+#include <atomic>
+#include <deque>
+#include <optional>
+#include <span>
+
+constexpr auto ChunkSize = 1024;
 
 namespace Fooyin {
 class PlaylistPopulatorPrivate
@@ -36,29 +47,56 @@ public:
         : m_self{self}
     { }
 
+    struct ContainerState
+    {
+        PlaylistItem* item;
+        TrackList tracks;
+        bool emitted{false};
+        bool dirty{false};
+    };
+
+    struct ActiveGroup
+    {
+        QString value;
+        ContainerState* state{nullptr};
+    };
+
+    struct Chunk;
+
+    struct EvaluatedTrack
+    {
+        QString header;
+        std::vector<std::optional<QString>> subheaders;
+        std::optional<PlaylistTrackItem> item;
+        UId key;
+    };
+
     [[nodiscard]] bool mayRun() const;
 
     void resetState();
 
-    void prepareScripts();
+    void prepareScripts(const PlaylistPopulationRequest& request);
     bool prepareRequest(const PlaylistPopulationRequest& request);
 
-    PlaylistItem* getOrInsertItem(const UId& key, PlaylistItem::ItemType type, const Data& item, PlaylistItem* parent,
+    PlaylistItem* getOrInsertItem(const UId& key, PlaylistItem::ItemType type, Data item, PlaylistItem* parent,
                                   const Md5Hash& baseKey);
 
-    RichText evaluateTrackScript(const ParsedScript& parsedScript, const Track& track, const ScriptContext& context);
+    RichText evaluateTrackScript(const Track& track, const ScriptContext& context);
     RichText evaluateGroupScript(const ParsedScript& parsedScript, const TrackList& tracks,
                                  const ScriptContext& context);
     ScriptContext makeContext(int index = -1, int depth = 0, const Track* track = nullptr);
-    PendingData takeBatchData();
-    void clearBatchData();
+    PendingData takeBatchData(bool moreTracks);
     void updateContainerText(PlaylistContainerItem& container, PlaylistItem::ItemType type, int scriptIndex,
                              const TrackList& tracks);
-    void updateContainers();
 
-    void iterateHeader(const Track& track, PlaylistItem*& parent, int index);
-    void iterateSubheaders(const Track& track, PlaylistItem*& parent, int index);
-    PlaylistItem* iterateTrack(const PlaylistTrack& track, int index);
+    void evaluateContainer(ContainerState& state);
+    void updateContainers(std::deque<Chunk>& chunks);
+
+    void addToGroup(ActiveGroup& group, const QString& value, const Track& track, PlaylistItem*& parent, int index,
+                    int scriptIndex);
+    EvaluatedTrack evaluateTrack(const PlaylistTrack& track, int index);
+    PlaylistItem* appendTrack(const PlaylistTrack& track, int index, EvaluatedTrack&& row);
+    void evaluateChunks(std::span<const PlaylistTrack> tracks, int index, std::deque<Chunk>& chunks);
 
     void runBatch(int size, int index);
     void runTracksGroup(const std::map<int, PlaylistTrackList>& tracks);
@@ -70,6 +108,7 @@ public:
     {
         ParsedScript grouping;
         ParsedScript text;
+        ActiveGroup group;
     };
     ParsedHeaderRow m_parsedHeader;
 
@@ -77,6 +116,9 @@ public:
     {
         ParsedScript grouping;
         ParsedScript text;
+        ActiveGroup group{};
+        QString lastText{};
+        bool hasText{false};
     };
     std::vector<ParsedSubheaderRow> m_parsedSubheaders;
 
@@ -84,35 +126,35 @@ public:
     {
         std::vector<ParsedScript> columns;
         ParsedScript text;
+        bool hasEditors{false};
     };
     ParsedTrackRow m_parsedTrack;
 
     ScriptParser m_parser;
     ScriptFormatter m_formatter;
 
-    int m_trackDepth{0};
-    Md5Hash m_prevBaseHeaderKey;
-    UId m_prevHeaderKey;
     int m_prevIndex{0};
-    std::vector<Md5Hash> m_prevBaseSubheaderKey;
-    std::vector<UId> m_prevSubheaderKey;
-
     PlaylistItem m_root;
     PendingData m_data;
+    ItemKeyMap m_preloadItems;
 
-    struct ContainerState
-    {
-        UId itemKey;
-        TrackList tracks;
-        int scriptIndex{-1};
-        bool emitted{false};
-        bool dirty{false};
-    };
-    using ContainerKeyMap = std::unordered_map<UId, ContainerState, UId::UIdHash>;
-
-    ContainerKeyMap m_headers;
+    // Active groups keep pointers to these states across insertions and preload batches
+    std::deque<ContainerState> m_headers;
     PlaylistTrackList m_tracks;
     qsizetype m_nextTrack{0};
+};
+
+// Keep the parser, mutable script context and scratch space private to each task
+// Only the playlist worker attaches rows, so groups can span chunks and preload batches
+struct PlaylistPopulatorPrivate::Chunk
+{
+    explicit Chunk(PlaylistPopulator* self)
+        : evaluator{self}
+    { }
+
+    PlaylistPopulatorPrivate evaluator;
+    QFuture<void> pending;
+    std::vector<EvaluatedTrack> rows;
 };
 
 bool PlaylistPopulatorPrivate::mayRun() const
@@ -123,12 +165,8 @@ bool PlaylistPopulatorPrivate::mayRun() const
 void PlaylistPopulatorPrivate::resetState()
 {
     m_data.clear();
+    m_preloadItems.clear();
     m_headers.clear();
-    m_trackDepth = 0;
-    m_prevBaseSubheaderKey.clear();
-    m_prevSubheaderKey.clear();
-    m_prevBaseHeaderKey = nullptr;
-    m_prevHeaderKey     = {};
     m_tracks.clear();
     m_nextTrack    = 0;
     m_parsedHeader = {};
@@ -136,8 +174,11 @@ void PlaylistPopulatorPrivate::resetState()
     m_parsedTrack = {};
 }
 
-void PlaylistPopulatorPrivate::prepareScripts()
+void PlaylistPopulatorPrivate::prepareScripts(const PlaylistPopulationRequest& request)
 {
+    m_request = request;
+    m_formatter.setBaseFont(request.font);
+
     m_parsedHeader.grouping = m_parser.parse(m_request.preset.header.grouping);
     m_parsedHeader.text     = m_parser.parse(m_request.preset.header.text.script);
 
@@ -155,7 +196,8 @@ void PlaylistPopulatorPrivate::prepareScripts()
         }
     }
     else {
-        m_parsedTrack.text = m_parser.parse(m_request.preset.track.text.script);
+        m_parsedTrack.text       = m_parser.parse(m_request.preset.track.text.script);
+        m_parsedTrack.hasEditors = hasInlineTrackEditors(m_parsedTrack.text);
     }
 }
 
@@ -165,25 +207,26 @@ bool PlaylistPopulatorPrivate::prepareRequest(const PlaylistPopulationRequest& r
         return false;
     }
 
-    m_request = request;
-    m_formatter.setBaseFont(request.font);
-    prepareScripts();
+    prepareScripts(request);
     return true;
 }
 
-PlaylistItem* PlaylistPopulatorPrivate::getOrInsertItem(const UId& key, PlaylistItem::ItemType type, const Data& item,
+PlaylistItem* PlaylistPopulatorPrivate::getOrInsertItem(const UId& key, PlaylistItem::ItemType type, Data item,
                                                         PlaylistItem* parent, const Md5Hash& baseKey)
 {
-    auto [node, inserted] = m_data.items.try_emplace(key, PlaylistItem{type, item, parent});
+    auto [node, inserted] = m_data.items.try_emplace(key, type, std::move(item), parent);
+    auto* child           = &node->second;
     if(inserted) {
-        node->second.setBaseKey(baseKey);
-        node->second.setKey(key);
-    }
-    PlaylistItem* child = &node->second;
-
-    if(!child->pending()) {
-        child->setPending(true);
-        m_data.nodes[parent->key()].push_back(key);
+        child->setBaseKey(baseKey);
+        child->setKey(key);
+        if(m_data.resetIndexes && parent != &m_root) {
+            parent->appendChild(child);
+            parent->setState(PlaylistItem::State::None);
+        }
+        else {
+            child->setPending(true);
+            m_data.nodes[parent->key()].push_back(key);
+        }
         if(type != PlaylistItem::Track) {
             m_data.containerOrder.push_back(key);
         }
@@ -191,10 +234,10 @@ PlaylistItem* PlaylistPopulatorPrivate::getOrInsertItem(const UId& key, Playlist
     return child;
 }
 
-RichText PlaylistPopulatorPrivate::evaluateTrackScript(const ParsedScript& parsedScript, const Track& track,
-                                                       const ScriptContext& context)
+RichText PlaylistPopulatorPrivate::evaluateTrackScript(const Track& track, const ScriptContext& context)
 {
-    return evaluateInlineTrackScript(m_parser, m_formatter, parsedScript, track, context, m_request.scriptOptions);
+    return evaluateInlineTrackScript(m_parser, m_formatter, m_parsedTrack.text, track, context, m_request.scriptOptions,
+                                     m_parsedTrack.hasEditors);
 }
 
 RichText PlaylistPopulatorPrivate::evaluateGroupScript(const ParsedScript& parsedScript, const TrackList& tracks,
@@ -257,50 +300,36 @@ ScriptContext PlaylistPopulatorPrivate::makeContext(int index, int depth, const 
     return m_request.scriptSnapshot.context();
 }
 
-PendingData PlaylistPopulatorPrivate::takeBatchData()
+PendingData PlaylistPopulatorPrivate::takeBatchData(bool moreTracks)
 {
-    PendingData batchData;
-    batchData.generation     = m_request.generation;
-    batchData.playlistId     = m_request.playlistId;
-    batchData.updatedItems   = std::move(m_data.updatedItems);
-    batchData.nodes          = std::move(m_data.nodes);
-    batchData.containerOrder = std::move(m_data.containerOrder);
-    batchData.trackParents   = std::move(m_data.trackParents);
-    batchData.parent         = std::move(m_data.parent);
-    batchData.row            = m_data.row;
-    batchData.indexNodes     = std::move(m_data.indexNodes);
+    auto batch       = std::exchange(m_data, {});
+    batch.generation = m_request.generation;
+    batch.playlistId = m_request.playlistId;
 
-    for(const auto& childKeys : batchData.nodes | std::views::values) {
-        for(const auto& childKey : childKeys) {
-            if(const auto it = m_data.items.find(childKey); it != m_data.items.cend()) {
-                if(it->second.type() == PlaylistItem::Track) {
-                    batchData.items.insert(m_data.items.extract(it));
-                }
-                else {
-                    // Containers remain available for grouping and text updates in subsequent batches
-                    batchData.items.emplace(childKey, it->second);
+    if(moreTracks) {
+        // Active groups point into the original nodes
+        // Keep those stable and send copies with the preload
+        m_preloadItems.reserve(batch.containerOrder.size());
+        for(const auto& key : batch.containerOrder) {
+            m_preloadItems.insert(batch.items.extract(key));
+            batch.items.emplace(key, m_preloadItems.at(key));
+        }
+        batch.rebindParents();
+    }
+    else {
+        for(const auto& [parent, children] : batch.nodes) {
+            if(parent.isNull() || m_preloadItems.contains(parent)) {
+                for(const auto& key : children) {
+                    batch.items.at(key).setParent(nullptr);
                 }
             }
         }
+        for(auto& item : batch.updatedItems | std::views::values) {
+            item.setParent(nullptr);
+        }
     }
 
-    batchData.rebindParents();
-    return batchData;
-}
-
-void PlaylistPopulatorPrivate::clearBatchData()
-{
-    m_data.updatedItems.clear();
-    m_data.nodes.clear();
-    m_data.containerOrder.clear();
-    m_data.trackParents.clear();
-    m_data.parent.clear();
-    m_data.row = -1;
-    m_data.indexNodes.clear();
-
-    for(auto& state : m_headers | std::views::values) {
-        state.emitted = true;
-    }
+    return batch;
 }
 
 void PlaylistPopulatorPrivate::updateContainerText(PlaylistContainerItem& container, PlaylistItem::ItemType type,
@@ -336,139 +365,124 @@ void PlaylistPopulatorPrivate::updateContainerText(PlaylistContainerItem& contai
     container.calculateSize();
 }
 
-void PlaylistPopulatorPrivate::updateContainers()
+void PlaylistPopulatorPrivate::evaluateContainer(ContainerState& state)
 {
-    for(auto& state : m_headers | std::views::values) {
+    const auto& item = *state.item;
+    auto& container  = std::get<PlaylistContainerItem>(item.data());
+    updateContainerText(container, item.type(), container.scriptIndex(), state.tracks);
+}
+
+void PlaylistPopulatorPrivate::updateContainers(std::deque<Chunk>& chunks)
+{
+    static constexpr size_t BlockSize = 64;
+
+    const bool parallel = !chunks.empty() && m_headers.size() >= chunks.size() * BlockSize;
+    if(parallel) {
+        std::atomic_size_t next{0};
+        QtConcurrent::blockingMap(chunks, [&](Chunk& chunk) {
+            auto& local{chunk.evaluator};
+            local.m_request.scriptSnapshot.data.playlistData.playlistId
+                = m_request.scriptSnapshot.data.playlistData.playlistId;
+
+            while(!m_request.stopToken.stop_requested()) {
+                const auto begin = next.fetch_add(BlockSize, std::memory_order_relaxed);
+                if(begin >= m_headers.size()) {
+                    return;
+                }
+                const auto end = std::min(begin + BlockSize, m_headers.size());
+                for(auto i{begin}; i < end; ++i) {
+                    if(m_headers[i].dirty) {
+                        local.evaluateContainer(m_headers[i]);
+                    }
+                }
+            }
+        });
+    }
+
+    for(auto& state : m_headers) {
+        if(!mayRun()) {
+            return;
+        }
         if(!state.dirty) {
             continue;
         }
-        if(auto itemIt = m_data.items.find(state.itemKey); itemIt != m_data.items.end()) {
-            auto& item      = itemIt->second;
-            auto& container = std::get<PlaylistContainerItem>(item.data());
-            updateContainerText(container, itemIt->second.type(), state.scriptIndex, state.tracks);
-            if(state.emitted) {
-                m_data.updatedItems.insert_or_assign(state.itemKey, item);
-            }
-            state.dirty = false;
+        if(!parallel) {
+            evaluateContainer(state);
         }
+        auto& item = *state.item;
+        if(state.emitted) {
+            m_data.updatedItems.insert_or_assign(item.key(), item);
+        }
+        state.emitted = true;
+        state.dirty   = false;
     }
 }
 
-void PlaylistPopulatorPrivate::iterateHeader(const Track& track, PlaylistItem*& parent, int index)
+void PlaylistPopulatorPrivate::addToGroup(ActiveGroup& group, const QString& value, const Track& track,
+                                          PlaylistItem*& parent, int index, int scriptIndex)
 {
-    if(!m_request.preset.header.isValid()) {
-        return;
+    if(!group.state || index != m_prevIndex + 1 || group.state->item->parent() != parent || group.value != value) {
+        const bool header  = scriptIndex < 0;
+        const auto baseKey = header ? Utils::generateMd5Hash(value) : Utils::generateMd5Hash(parent->baseKey(), value);
+
+        PlaylistContainerItem container{header ? PlaylistContainerItem::LayoutKind::Header
+                                               : PlaylistContainerItem::LayoutKind::Subheader};
+        container.setRowHeight(header ? m_request.preset.header.rowHeight
+                                      : m_request.preset.subHeaders.at(scriptIndex).rowHeight);
+        container.setScriptIndex(scriptIndex);
+
+        auto* item  = getOrInsertItem(UId::create(), header ? PlaylistItem::Header : PlaylistItem::Subheader, container,
+                                      parent, baseKey);
+        group.value = value;
+        group.state = &m_headers.emplace_back(item);
     }
 
-    const auto& context = makeContext(index, m_trackDepth);
-    const auto& groupingScript
-        = m_request.preset.header.grouping.isEmpty() ? m_parsedHeader.text : m_parsedHeader.grouping;
-    const auto baseKey
-        = Utils::generateMd5Hash(m_parser.evaluate(groupingScript, track, context, m_request.scriptOptions));
-
-    UId key;
-    if(m_prevHeaderKey.isValid() && m_prevBaseHeaderKey == baseKey && index == m_prevIndex + 1) {
-        key = m_prevHeaderKey;
-    }
-    else {
-        key = UId::create();
-    }
-
-    m_prevBaseHeaderKey = baseKey;
-    m_prevHeaderKey     = key;
-
-    if(!m_headers.contains(key)) {
-        PlaylistContainerItem headerData{PlaylistContainerItem::LayoutKind::Header};
-        headerData.setRowHeight(m_request.preset.header.rowHeight);
-        headerData.setScriptIndex(-1);
-
-        getOrInsertItem(key, PlaylistItem::Header, headerData, parent, baseKey);
-        ContainerState state;
-        state.itemKey = key;
-        m_headers.emplace(key, std::move(state));
-    }
-
-    auto& headerState = m_headers.at(key);
-    headerState.tracks.emplace_back(track);
-    headerState.dirty = true;
-
-    auto* headerItem = &m_data.items.at(key);
-    parent           = headerItem;
-    ++m_trackDepth;
+    group.state->tracks.emplace_back(track);
+    group.state->dirty = true;
+    parent             = group.state->item;
 }
 
-void PlaylistPopulatorPrivate::iterateSubheaders(const Track& track, PlaylistItem*& parent, int index)
+PlaylistPopulatorPrivate::EvaluatedTrack PlaylistPopulatorPrivate::evaluateTrack(const PlaylistTrack& track, int index)
 {
-    const auto subheaderCount = static_cast<int>(m_request.preset.subHeaders.size());
-    m_prevSubheaderKey.resize(subheaderCount);
-    m_prevBaseSubheaderKey.resize(subheaderCount);
+    auto& playlist      = m_request.scriptSnapshot.data.playlistData;
+    playlist.playlistId = track.playlistId.isValid() ? track.playlistId : m_request.playlistId;
+    playlist.entryId    = track.entryId;
 
-    for(int i{0}; i < subheaderCount; ++i) {
-        auto subheader              = m_request.preset.subHeaders.at(i);
-        const auto& parsedSubheader = m_parsedSubheaders.at(i);
-        const auto& context         = makeContext(index, m_trackDepth);
-        const auto subheaderScript  = m_parser.evaluate(parsedSubheader.text, track, context, m_request.scriptOptions);
-        const auto subheaderText    = m_formatter.evaluate(subheaderScript);
+    EvaluatedTrack row;
+    int depth{0};
 
-        if(subheaderText.joinedText().isEmpty()) {
-            m_prevBaseSubheaderKey[i] = {};
-            m_prevSubheaderKey[i]     = {};
-            continue;
-        }
-
-        const auto groupingKey = !subheader.grouping.isEmpty() ? m_parser.evaluate(parsedSubheader.grouping, track,
-                                                                                   context, m_request.scriptOptions)
-                                                               : subheaderScript;
-        const auto baseKey     = Utils::generateMd5Hash(parent->baseKey(), groupingKey);
-
-        UId key;
-        if(std::cmp_greater(m_prevSubheaderKey.size(), i) && m_prevBaseSubheaderKey.at(i) == baseKey
-           && index == m_prevIndex + 1) {
-            key = m_prevSubheaderKey.at(i);
-        }
-        else {
-            key = UId::create();
-        }
-
-        m_prevBaseSubheaderKey[i] = baseKey;
-        m_prevSubheaderKey[i]     = key;
-
-        if(!m_headers.contains(key)) {
-            PlaylistContainerItem subheaderData{PlaylistContainerItem::LayoutKind::Subheader};
-            subheaderData.setRowHeight(subheader.rowHeight);
-            subheaderData.setScriptIndex(i);
-
-            getOrInsertItem(key, PlaylistItem::Subheader, subheaderData, parent, baseKey);
-            ContainerState state;
-            state.itemKey     = key;
-            state.scriptIndex = i;
-            m_headers.emplace(key, std::move(state));
-        }
-        auto& subheaderState = m_headers.at(key);
-        subheaderState.tracks.emplace_back(track);
-        subheaderState.dirty = true;
-
-        auto* subheaderItem = &m_data.items.at(key);
-        parent              = subheaderItem;
-        ++m_trackDepth;
+    if(m_request.preset.header.isValid()) {
+        const auto& grouping
+            = m_request.preset.header.grouping.isEmpty() ? m_parsedHeader.text : m_parsedHeader.grouping;
+        row.header = m_parser.evaluate(grouping, track.track, makeContext(index, depth), m_request.scriptOptions);
+        ++depth;
     }
-}
 
-PlaylistItem* PlaylistPopulatorPrivate::iterateTrack(const PlaylistTrack& track, int index)
-{
-    PlaylistItem* parent = &m_root;
-    m_request.scriptSnapshot.data.playlistData.playlistId
-        = track.playlistId.isValid() ? track.playlistId : m_request.playlistId;
-    m_request.scriptSnapshot.data.playlistData.entryId = track.entryId;
+    row.subheaders.resize(m_parsedSubheaders.size());
+    for(int i{0}; std::cmp_less(i, m_parsedSubheaders.size()); ++i) {
+        auto& parsed       = m_parsedSubheaders[i];
+        const auto context = makeContext(index, depth);
+        const auto text    = m_parser.evaluate(parsed.text, track.track, context, m_request.scriptOptions);
+        if(text != parsed.lastText) {
+            parsed.lastText      = text;
+            const auto formatted = m_formatter.evaluate(text);
+            parsed.hasText
+                = std::ranges::any_of(formatted.blocks, [](const auto& block) { return !block.text.isEmpty(); });
+        }
 
-    iterateHeader(track.track, parent, index);
-    iterateSubheaders(track.track, parent, index);
+        if(parsed.hasText) {
+            row.subheaders[i] = m_request.preset.subHeaders.at(i).grouping.isEmpty()
+                                  ? text
+                                  : m_parser.evaluate(parsed.grouping, track.track, context, m_request.scriptOptions);
+            ++depth;
+        }
+    }
 
     if(!m_request.preset.track.isValid()) {
-        return nullptr;
+        return row;
     }
 
-    const auto& context = makeContext(index, m_trackDepth, &track.track);
+    const auto& context = makeContext(index, depth, &track.track);
 
     PlaylistTrackItem playlistTrack = [&] {
         if(!m_request.columns.empty()) {
@@ -482,26 +496,116 @@ PlaylistItem* PlaylistPopulatorPrivate::iterateTrack(const PlaylistTrack& track,
             return PlaylistTrackItem{std::move(trackColumns), track};
         }
 
-        const auto text = evaluateTrackScript(m_parsedTrack.text, track.track, context);
+        const auto text = evaluateTrackScript(track.track, context);
         return PlaylistTrackItem{richTextForAlignment(text, RichAlignment::Left),
                                  richTextForAlignment(text, RichAlignment::Right), track};
     }();
 
     playlistTrack.setPlayingIcon(context.playlistData->playingIcon);
     playlistTrack.setRowHeight(m_request.preset.track.rowHeight);
-    playlistTrack.setDepth(m_trackDepth);
+    playlistTrack.setDepth(depth);
     playlistTrack.calculateHeight();
 
-    const auto baseKey
-        = Utils::generateMd5Hash(parent->key().toString(UId::Id128), track.track.hash(), QString::number(index));
-    const UId key{UId::create()};
+    row.item.emplace(std::move(playlistTrack));
+    row.key = UId::create();
+    return row;
+}
 
-    auto* trackItem = getOrInsertItem(key, PlaylistItem::Track, playlistTrack, parent, baseKey);
-    m_data.trackParents[track.track.id()].push_back(key);
+PlaylistItem* PlaylistPopulatorPrivate::appendTrack(const PlaylistTrack& track, int index, EvaluatedTrack&& row)
+{
+    PlaylistItem* parent{&m_root};
 
-    m_trackDepth = 0;
-    m_prevIndex  = index;
+    if(m_request.preset.header.isValid()) {
+        addToGroup(m_parsedHeader.group, row.header, track.track, parent, index, -1);
+    }
+
+    for(int i{0}; std::cmp_less(i, row.subheaders.size()); ++i) {
+        auto& group = m_parsedSubheaders[i].group;
+        if(row.subheaders[i]) {
+            addToGroup(group, *row.subheaders[i], track.track, parent, index, i);
+        }
+        else {
+            group = {};
+        }
+    }
+
+    if(!row.item) {
+        return nullptr;
+    }
+
+    auto* trackItem = getOrInsertItem(row.key, PlaylistItem::Track, std::move(*row.item), parent, row.key.toRfc4122());
+    m_data.trackParents[track.track.id()].push_back(row.key);
+    if(auto& indexes = m_data.resetIndexes) {
+        if(trackItem->index() < 0) {
+            trackItem->setIndex(index);
+        }
+        indexes->byIndex.emplace_hint(indexes->byIndex.end(), trackItem->index(), row.key);
+        if(track.entryId.isValid()) {
+            indexes->byEntry.insert_or_assign(track.entryId, row.key);
+        }
+    }
+    m_prevIndex = index;
     return trackItem;
+}
+
+void PlaylistPopulatorPrivate::evaluateChunks(std::span<const PlaylistTrack> tracks, int index,
+                                              std::deque<Chunk>& chunks)
+{
+    const int count = static_cast<int>(tracks.size());
+    // Join outstanding tasks before their input goes out of scope on cancellation
+    const auto finish = scopeGuard([&] {
+        for(auto& chunk : chunks) {
+            chunk.pending.waitForFinished();
+        }
+    });
+
+    int next{0};
+    const auto dispatch = [&](Chunk& chunk) {
+        const int begin{next};
+        next += std::min(count - begin, ChunkSize);
+        chunk.pending = Utils::asyncExec([&chunk, tracks, index, begin, end = next] {
+            chunk.rows.clear();
+            for(int i{begin}; i < end; ++i) {
+                if(chunk.evaluator.m_request.stopToken.stop_requested()) {
+                    return;
+                }
+                chunk.rows.push_back(chunk.evaluator.evaluateTrack(tracks[i], index + i));
+            }
+        });
+    };
+
+    for(auto& chunk : chunks) {
+        dispatch(chunk);
+    }
+
+    // Consume in playlist order
+    std::vector<EvaluatedTrack> ready;
+    ready.reserve(ChunkSize);
+    int consumed{0};
+    for(size_t slot{0}; consumed < count; slot = (slot + 1) % chunks.size()) {
+        auto& chunk = chunks[slot];
+        chunk.pending.waitForFinished();
+        if(!mayRun()) {
+            return;
+        }
+
+        ready.swap(chunk.rows);
+        if(next < count) {
+            dispatch(chunk);
+        }
+
+        for(auto& row : ready) {
+            if(!mayRun()) {
+                return;
+            }
+            appendTrack(tracks[consumed], index + consumed, std::move(row));
+            ++consumed;
+        }
+    }
+
+    const auto& last = tracks.back();
+    m_request.scriptSnapshot.data.playlistData.playlistId
+        = last.playlistId.isValid() ? last.playlistId : m_request.playlistId;
 }
 
 void PlaylistPopulatorPrivate::runBatch(int size, int index)
@@ -512,28 +616,63 @@ void PlaylistPopulatorPrivate::runBatch(int size, int index)
 
     const auto remainingTracks = static_cast<qsizetype>(m_tracks.size()) - m_nextTrack;
     const int batchSize        = std::min(size, static_cast<int>(remainingTracks));
-    auto tracksBatch           = m_tracks | std::views::drop(m_nextTrack) | std::views::take(batchSize);
+    const auto tracksBatch     = std::span<const PlaylistTrack>{m_tracks}.subspan(m_nextTrack, batchSize);
 
-    for(const PlaylistTrack& track : tracksBatch) {
+    // Leave room for group nodes so they don't force a rehash near the end of the batch
+    const auto count   = tracksBatch.size();
+    const bool grouped = m_request.preset.header.isValid() || !m_parsedSubheaders.empty();
+    m_data.items.reserve(grouped ? count + (count / 4) : count);
+    m_data.trackParents.reserve(count);
+    // A complete reset owns the entire tree except the root
+    // Incremental batches need the model's existing parents and row insertion signals
+    if(count == m_tracks.size()) {
+        m_data.resetIndexes.emplace().byEntry.reserve(count);
+    }
+    if(!grouped && m_request.preset.track.isValid()) {
+        m_data.nodes[m_root.key()].reserve(count);
+    }
+
+    const int poolSize = QThreadPool::globalInstance()->maxThreadCount();
+    const int workers  = std::min({std::clamp(poolSize / 2, 4, 8), batchSize / ChunkSize, poolSize});
+
+    std::deque<Chunk> chunks;
+    if(workers > 1) {
+        for(int i{0}; i < workers; ++i) {
+            auto& chunk = chunks.emplace_back(m_self);
+            chunk.evaluator.prepareScripts(m_request);
+            chunk.rows.reserve(ChunkSize);
+        }
+
+        evaluateChunks(tracksBatch, index, chunks);
+
         if(!mayRun()) {
             return;
         }
-        iterateTrack(track, index++);
+    }
+    else {
+        int i{index};
+        for(const PlaylistTrack& track : tracksBatch) {
+            if(!mayRun()) {
+                return;
+            }
+            appendTrack(track, i, evaluateTrack(track, i));
+            ++i;
+        }
     }
 
-    updateContainers();
+    updateContainers(chunks);
 
     if(!mayRun()) {
         return;
     }
 
-    Q_EMIT m_self->populated(std::make_shared<PendingData>(takeBatchData()));
+    auto data = std::make_shared<PendingData>(takeBatchData(batchSize < remainingTracks));
+    Q_EMIT m_self->populated(std::move(data));
 
     m_nextTrack += batchSize;
-    clearBatchData();
 
     const auto remaining = static_cast<int>(m_tracks.size() - m_nextTrack);
-    runBatch(remaining, index);
+    runBatch(remaining, index + batchSize);
 }
 
 void PlaylistPopulatorPrivate::runTracksGroup(const std::map<int, PlaylistTrackList>& tracks)
@@ -549,23 +688,24 @@ void PlaylistPopulatorPrivate::runTracksGroup(const std::map<int, PlaylistTrackL
             if(!mayRun()) {
                 return;
             }
-            if(const auto* trackItem = iterateTrack(track, trackIndex++)) {
+            if(const auto* trackItem = appendTrack(track, trackIndex, evaluateTrack(track, trackIndex))) {
                 trackKeys.push_back(trackItem->key());
             }
+            ++trackIndex;
         }
 
         nextIndex = trackIndex;
         m_data.indexNodes.emplace(index, trackKeys);
     }
 
-    updateContainers();
+    std::deque<Chunk> chunks;
+    updateContainers(chunks);
 
     if(!mayRun()) {
         return;
     }
 
-    Q_EMIT m_self->populatedTrackGroup(std::make_shared<PendingData>(takeBatchData()));
-    clearBatchData();
+    Q_EMIT m_self->populatedTrackGroup(std::make_shared<PendingData>(takeBatchData(false)));
 }
 
 PlaylistPopulator::PlaylistPopulator(QObject* parent)
@@ -663,7 +803,7 @@ void PlaylistPopulator::updateTracks(const PlaylistPopulationRequest& request, c
             trackData.setColumns(trackColumns);
         }
         else {
-            const auto text = p->evaluateTrackScript(p->m_parsedTrack.text, track.track, context);
+            const auto text = p->evaluateTrackScript(track.track, context);
             trackData.setLeftRight(richTextForAlignment(text, RichAlignment::Left),
                                    richTextForAlignment(text, RichAlignment::Right));
         }

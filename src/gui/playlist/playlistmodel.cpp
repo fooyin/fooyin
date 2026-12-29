@@ -2049,13 +2049,17 @@ bool PlaylistModel::playingTrackMatchesPlaylistTrack(const PlaylistTrack& track,
 
 PlaylistTrackList PlaylistModel::tracksWithPlayingTrackOverlay(const PlaylistTrackList& tracks) const
 {
+    if(!m_playingTrack.track.isRemote()) {
+        return tracks;
+    }
+
     PlaylistTrackList displayTracks{tracks};
 
     for(size_t i{0}; i < displayTracks.size(); ++i) {
         auto& track = displayTracks.at(i);
 
         const int index = track.indexInPlaylist >= 0 ? track.indexInPlaylist : static_cast<int>(i);
-        if(m_playingTrack.track.isRemote() && playingTrackMatchesPlaylistTrack(track, index)) {
+        if(playingTrackMatchesPlaylistTrack(track, index)) {
             PlaylistTrack playingTrack{m_playingTrack};
             playingTrack.playlistId      = track.playlistId;
             playingTrack.entryId         = track.entryId;
@@ -2115,10 +2119,13 @@ void PlaylistModel::populateModel(PendingData data)
         resetRoot();
         m_nodes.clear();
         m_trackParents.clear();
+        m_nodes.swap(data.items);
+        m_trackParents.swap(data.trackParents);
     }
-
-    m_nodes.merge(data.items);
-    mergeTrackParents(data.trackParents);
+    else {
+        m_nodes.merge(data.items);
+        mergeTrackParents(data.trackParents);
+    }
 
     for(const auto& [parentKey, children] : data.nodes) {
         auto* parent = parentKey.isNull() ? itemForIndex({}) : &m_nodes.at(parentKey);
@@ -2152,7 +2159,13 @@ void PlaylistModel::populateModel(PendingData data)
         }
     }
 
-    updateTrackIndexes(false);
+    if(data.resetIndexes) {
+        m_trackIndexes      = std::move(data.resetIndexes->byIndex);
+        m_trackEntryIndexes = std::move(data.resetIndexes->byEntry);
+    }
+    else {
+        updateTrackIndexes(false);
+    }
 
     const int clearTrackCount
         = loadingTextClearTrackCount(*m_settings, m_currentPlaylist ? m_currentPlaylist->trackCount() : 0);

@@ -37,8 +37,8 @@
 #include <QSize>
 
 #include <algorithm>
+#include <ranges>
 #include <set>
-#include <utility>
 
 namespace {
 QByteArray saveTracks(Fooyin::MusicLibrary* library, Fooyin::SettingsManager* settings, const QModelIndexList& indexes)
@@ -641,7 +641,7 @@ bool FilterModel::removeColumn(int column)
     p->m_columns.erase(p->m_columns.cbegin() + column);
     resetColumnAlignment(column);
 
-    for(auto& [_, node] : p->m_nodes) {
+    for(auto& node : p->m_nodes | std::views::values) {
         node.removeColumn(column);
     }
 
@@ -714,7 +714,7 @@ bool FilterModel::setRows(const FilterColumnList& columns, const FilterRowList& 
     auto* parent = rootItem();
 
     for(int dataRow = parent->childCount() - rowOffset - 1; dataRow >= 0; --dataRow) {
-        auto* item = parent->child(rowOffset + dataRow);
+        const auto* item = parent->child(rowOffset + dataRow);
         if(!item || item->isSummary() || desiredKeys.contains(item->key())) {
             continue;
         }
@@ -725,30 +725,47 @@ bool FilterModel::setRows(const FilterColumnList& columns, const FilterRowList& 
         endRemoveRows();
     }
 
-    for(int rowIndex{0}; std::cmp_less(rowIndex, rows.size()); ++rowIndex) {
-        const FilterRow& row = rows.at(rowIndex);
-        auto* item           = parent->child(rowOffset + rowIndex);
-
-        if(item && !item->isSummary() && item->key() == row.key) {
+    // Move retained rows while we still have the old rows to sort
+    int destination{rowOffset};
+    for(const auto& row : rows) {
+        const auto existing = p->m_nodes.find(row.key);
+        if(existing == p->m_nodes.cend()) {
             continue;
         }
 
-        if(const auto existing = p->m_nodes.find(row.key); existing != p->m_nodes.cend()) {
-            const int sourceRow = existing->second.row();
-            beginMoveRows({}, sourceRow, sourceRow, {}, rowOffset + rowIndex);
-            parent->moveChild(sourceRow, rowOffset + rowIndex);
+        const int sourceRow = existing->second.row();
+        if(sourceRow != destination) {
+            beginMoveRows({}, sourceRow, sourceRow, {}, destination);
+            parent->moveChild(sourceRow, destination);
             endMoveRows();
+        }
+        ++destination;
+    }
+
+    for(int rowIndex{0}; std::cmp_less(rowIndex, rows.size()); ++rowIndex) {
+        const auto* item = parent->child(rowOffset + rowIndex);
+        if(item && item->key() == rows[rowIndex].key) {
             continue;
         }
 
-        beginInsertRows({}, rowOffset + rowIndex, rowOffset + rowIndex);
-        auto [it, _]  = p->m_nodes.emplace(row.key, FilterItem{row.key, row.columns, parent});
-        auto& newItem = it->second;
-        newItem.setSortColumns(row.sortColumns);
-        newItem.setRichColumns(row.richColumns);
-        newItem.setTrackIds(Track::trackIdsForTracks(row.tracks));
-        parent->insertChild(rowOffset + rowIndex, &newItem);
+        // Sort each run of the new rows together
+        // Existing rows keep their persistent indexes and are moved separately above
+        int last{rowIndex};
+        while(std::cmp_less(last + 1, rows.size()) && !p->m_nodes.contains(rows[last + 1].key)) {
+            ++last;
+        }
+        beginInsertRows({}, rowOffset + rowIndex, rowOffset + last);
+        for(int i{rowIndex}; i <= last; ++i) {
+            const auto& added = rows[i];
+            auto [it, _]      = p->m_nodes.emplace(added.key, FilterItem{added.key, added.columns, parent});
+            auto& newItem     = it->second;
+            newItem.setSortColumns(added.sortColumns);
+            newItem.setRichColumns(added.richColumns);
+            newItem.setTrackIds(Track::trackIdsForTracks(added.tracks));
+            parent->insertChild(rowOffset + i, &newItem);
+        }
         endInsertRows();
+        rowIndex = last;
     }
 
     parent->resetChildren();

@@ -36,6 +36,8 @@ class FilterView : public ExpandedTreeView
 public:
     explicit FilterView(QWidget* parent);
 
+    using QAbstractItemView::scheduleDelayedItemsLayout;
+
     void cancelPendingCollapse();
 
     void setCollapseDelayEnabled(bool enabled);
