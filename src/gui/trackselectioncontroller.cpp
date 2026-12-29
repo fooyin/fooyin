@@ -1286,9 +1286,11 @@ void TrackSelectionControllerPrivate::attachArtwork(const TrackSelection& select
         return;
     }
 
+    // The file dialog can process the menu’s deferred deletion and clear its selection
+    const TrackList tracks{selection.tracks};
     const QString filepath = promptForArtworkPath(parent);
     if(!filepath.isEmpty()) {
-        Q_EMIT m_self->requestArtworkAttach(selection.tracks, coverType, filepath);
+        Q_EMIT m_self->requestArtworkAttach(tracks, coverType, filepath);
     }
 }
 
