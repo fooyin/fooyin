@@ -359,6 +359,7 @@ set(SOURCES
     playlist/parsers/plsparser.h
     playlist/playlist.cpp
     playlist/playlistchangeset.cpp
+    playlist/playlistentryid.h
     playlist/playlisthandler.cpp
     playlist/playlistloader.cpp
     playlist/playlistparser.cpp

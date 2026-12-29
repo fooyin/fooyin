@@ -115,6 +115,13 @@ class TrackSelectionControllerPrivate : public QObject
     Q_OBJECT
 
 public:
+    struct SelectionFiles
+    {
+        bool allLocal{false};
+        bool sameFolder{false};
+        bool writable{false};
+    };
+
     struct SelectionActionState
     {
         bool addCurrent{false};
@@ -192,8 +199,7 @@ public:
     void sendToQueue(PlaylistAction::ActionOptions options) const;
     [[nodiscard]] QueueTracks queueTracksForSelection(const TrackSelection& selection) const;
     [[nodiscard]] bool canDequeue(const TrackSelection& selection) const;
-    [[nodiscard]] bool allTracksInSameFolder(const TrackSelection& selection) const;
-    [[nodiscard]] bool canWrite(const TrackSelection& selection) const;
+    [[nodiscard]] SelectionFiles inspectFiles(const TrackList& tracks) const;
 
     const TrackSelection* ambientSelection() const;
     const TrackSelection* currentSelection() const;
@@ -1377,50 +1383,56 @@ bool TrackSelectionControllerPrivate::canDequeue(const TrackSelection& selection
     });
 }
 
-bool TrackSelectionControllerPrivate::allTracksInSameFolder(const TrackSelection& selection) const
+TrackSelectionControllerPrivate::SelectionFiles
+TrackSelectionControllerPrivate::inspectFiles(const TrackList& tracks) const
 {
-    if(selection.tracks.empty()) {
-        return false;
-    }
-
-    const Track& firstTrack = selection.tracks.front();
-    if(std::ranges::any_of(selection.tracks,
-                           [](const Track& track) { return track.isRemote() || track.isVirtual(); })) {
-        return false;
-    }
-    const QString firstPath = firstTrack.isInArchive() ? firstTrack.archivePath() : firstTrack.path();
-    return std::ranges::all_of(selection.tracks | std::ranges::views::transform([](const Track& track) {
-                                   return track.isInArchive() ? track.archivePath() : track.path();
-                               }),
-                               [&firstPath](const QString& folderPath) { return folderPath == firstPath; });
-}
-
-bool TrackSelectionControllerPrivate::canWrite(const TrackSelection& selection) const
-{
-    if(selection.tracks.empty()) {
-        return false;
-    }
-
-    std::unordered_map<QString, bool> writableByExtension;
-    writableByExtension.reserve(8);
-
-    return std::ranges::all_of(selection.tracks, [this, &writableByExtension](const Track& track) {
+    std::vector<QString> writableSuffixes;
+    const auto canWrite = [&](const Track& track, const QString& path, bool local) {
         if(track.isInArchive()) {
             return false;
         }
-        if(track.hasCue()) {
+        // Source and cue metadata destinations can vary between tracks of the same format
+        if(!local || track.hasCue()) {
             return m_audioLoader->canWriteMetadata(track);
         }
 
-        const QString extension = track.extension().toLower();
-        if(const auto it = writableByExtension.find(extension); it != writableByExtension.cend()) {
-            return it->second;
+        // Check the last match first for consecutive album tracks
+        for(auto& suffix : writableSuffixes) {
+            if(path.endsWith(suffix)) {
+                suffix.swap(writableSuffixes.front());
+                return true;
+            }
         }
 
-        const bool canWrite = m_audioLoader->canWriteMetadata(track);
-        writableByExtension.emplace(extension, canWrite);
-        return canWrite;
-    });
+        if(!m_audioLoader->canWriteMetadata(track)) {
+            return false;
+        }
+
+        if(const auto extension = QFileInfo{path}.suffix(); !extension.isEmpty()) {
+            writableSuffixes.push_back(u'.' + extension);
+        }
+        return true;
+    };
+
+    SelectionFiles files{.allLocal = true, .sameFolder = true, .writable = true};
+    std::optional<QString> firstDir;
+    for(const auto& track : tracks) {
+        const auto path  = track.filepath();
+        const bool local = path.startsWith(u'/') || (!Track::isRemotePath(path) && !Track::isVirtualPath(path));
+        files.allLocal   = files.allLocal && local;
+        if(files.allLocal && files.sameFolder) {
+            const auto dir = track.isInArchive() ? track.archivePath() : track.path();
+            if(!firstDir) {
+                firstDir = dir;
+            }
+            files.sameFolder = dir == *firstDir;
+        }
+        files.writable = files.writable && canWrite(track, path, local);
+        if(!files.allLocal && !files.writable) {
+            break;
+        }
+    }
+    return files;
 }
 
 const TrackSelection* TrackSelectionControllerPrivate::ambientSelection() const
@@ -1463,22 +1475,18 @@ bool TrackSelectionControllerPrivate::setDisplaySelection(WidgetContext* context
 TrackSelectionControllerPrivate::SelectionActionState
 TrackSelectionControllerPrivate::actionState(const TrackSelection* selection) const
 {
-    const bool haveTracks       = selection && !selection->tracks.empty();
-    const auto* currentPlaylist = m_playlistController->currentPlaylist();
-    const bool canEditCurrent   = canEditPlaylist(currentPlaylist);
-    const bool canEditActive    = canEditPlaylist(m_playlistHandler->activePlaylist());
-    const bool sameFolder       = haveTracks && allTracksInSameFolder(*selection);
-    const bool writable         = haveTracks && canWrite(*selection);
-    const bool writableCover
-        = haveTracks
-       && std::ranges::all_of(selection->tracks,
-                              [](const Track& track) { return !track.isRemote() && !track.isVirtual(); })
-       && (writable
-           || m_settings->value<Settings::Gui::Internal::ArtworkSaveMethods>()
-                      .value<ArtworkSaveMethods>()
-                      .value(Track::Cover::Front)
-                      .method
-                  == ArtworkSaveMethod::Directory);
+    const bool haveTracks         = selection && !selection->tracks.empty();
+    const auto* currentPlaylist   = m_playlistController->currentPlaylist();
+    const bool canEditCurrent     = canEditPlaylist(currentPlaylist);
+    const bool canEditActive      = canEditPlaylist(m_playlistHandler->activePlaylist());
+    const auto files              = haveTracks ? inspectFiles(selection->tracks) : SelectionFiles{};
+    const bool writableCover      = files.allLocal
+                                 && (files.writable
+                                     || m_settings->value<Settings::Gui::Internal::ArtworkSaveMethods>()
+                                                .value<ArtworkSaveMethods>()
+                                                .value(Track::Cover::Front)
+                                                .method
+                                            == ArtworkSaveMethod::Directory);
     const bool canRemoveFromQueue = haveTracks && canDequeue(*selection);
 
     return {
@@ -1490,10 +1498,10 @@ TrackSelectionControllerPrivate::actionState(const TrackSelection* selection) co
         .queueNext       = haveTracks,
         .sendToQueue     = haveTracks,
         .removeFromQueue = canRemoveFromQueue,
-        .openFolder      = sameFolder,
+        .openFolder      = files.allLocal && files.sameFolder,
         .searchArtwork   = writableCover,
         .extractArtwork  = haveTracks,
-        .attachArtwork   = writable,
+        .attachArtwork   = files.writable,
         .removeArtwork   = haveTracks,
         .openProperties  = haveTracks,
     };

@@ -102,9 +102,10 @@ struct DrawTrackTextResult
 InlineTrackEditors inlineTrackEditors(const SettingsManager& settings, const Track& track = {});
 InlineTrackEditor inlineTrackEditorType(const RichTextBlock& block);
 bool hasInlineTrackEditors(const RichText& text);
+bool hasInlineTrackEditors(const ParsedScript& script);
 RichText evaluateInlineTrackScript(ScriptParser& parser, ScriptFormatter& formatter, const ParsedScript& script,
                                    const Track& track, const ScriptContext& context,
-                                   const ScriptEvaluationOptions& options);
+                                   const ScriptEvaluationOptions& options, bool hasEditors);
 int inlineTrackEditorTextHeight(const RichText& text, int loveSize, int ratingSize);
 QString inlineTrackEditorPlainText(const RichText& text);
 InlineTrackEditorHit inlineTrackEditorAt(const std::vector<InlineTrackEditorHit>& editors, const QPoint& pos);

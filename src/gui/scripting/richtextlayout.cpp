@@ -104,12 +104,18 @@ void drawText(QPainter* painter, const QStyleOptionViewItem& option, const RichT
 RichTextLayout prepareRichTextLayout(const RichText& text, const QFont& baseFont, bool measureWidth,
                                      const InlineTrackEditors* editors)
 {
+    const auto lines = splitRichTextLines(text);
+    if(lines.empty()) {
+        return {};
+    }
+
     RichTextLayout layout;
 
-    const auto lines = splitRichTextLines(text);
+    const auto baseMetrics = textBaselineMetrics(baseFont);
+    layout.lines.reserve(lines.size());
     for(const auto& richLine : lines) {
         RichTextLine line;
-        line.baseline      = textBaselineMetrics(baseFont);
+        line.baseline      = baseMetrics;
         line.leftBaseline  = line.baseline;
         line.rightBaseline = line.baseline;
 
@@ -128,24 +134,21 @@ RichTextLayout prepareRichTextLayout(const RichText& text, const QFont& baseFont
             const auto editor      = editors ? inlineTrackEditorType(block) : InlineTrackEditor::None;
             const bool hasEditor   = editor != InlineTrackEditor::None;
             const QSize editorSize = hasEditor ? editors->size(editor) : QSize{};
-            const int width        = hasEditor                                      ? editorSize.width()
+            const int width        = !measureWidth                                  ? 0
+                                   : hasEditor                                      ? editorSize.width()
                                    : block.type == RichTextBlock::Type::PlayingIcon ? fm.height()
                                                                                     : fm.horizontalAdvance(block.text);
 
             if(block.format.alignment == RichAlignment::Right) {
                 line.rightBaseline.expand(fm);
                 line.right.blocks.push_back(block);
-                if(measureWidth) {
-                    line.rightWidth += width;
-                }
+                line.rightWidth += width;
                 rightEditorHeight = std::max(rightEditorHeight, editorSize.height());
             }
             else {
                 line.leftBaseline.expand(fm);
                 line.left.blocks.push_back(block);
-                if(measureWidth) {
-                    line.leftWidth += width;
-                }
+                line.leftWidth += width;
                 leftEditorHeight = std::max(leftEditorHeight, editorSize.height());
             }
         }

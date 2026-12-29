@@ -361,6 +361,7 @@ void ExpandedTreeViewPrivate::doItemsLayout(bool reuseIconMeasurements)
         return;
     }
 
+    interruptDelayedItemsLayout();
     stopBranchAnimation();
 
     auto* iconView        = m_viewMode == ViewMode::Icon ? static_cast<IconView*>(m_view.get()) : nullptr;

@@ -155,12 +155,17 @@ bool hasInlineTrackEditors(const RichText& text)
     });
 }
 
+bool hasInlineTrackEditors(const ParsedScript& script)
+{
+    return script.input.contains("%love_editor%"_L1, Qt::CaseInsensitive)
+        || script.input.contains("%rating_editor%"_L1, Qt::CaseInsensitive);
+}
+
 RichText evaluateInlineTrackScript(ScriptParser& parser, ScriptFormatter& formatter, const ParsedScript& script,
                                    const Track& track, const ScriptContext& context,
-                                   const ScriptEvaluationOptions& options)
+                                   const ScriptEvaluationOptions& options, bool hasEditors)
 {
-    if(!script.input.contains(u"%love_editor%"_s, Qt::CaseInsensitive)
-       && !script.input.contains(u"%rating_editor%"_s, Qt::CaseInsensitive)) {
+    if(!hasEditors) {
         return formatter.evaluate(parser.evaluate(script, track, context, options));
     }
 

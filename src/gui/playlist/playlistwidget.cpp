@@ -669,7 +669,7 @@ void PlaylistWidget::resetModelThrottled() const
         return;
     }
 
-    m_resetThrottler->throttle();
+    m_resetThrottler->throttleLeading();
 }
 
 void PlaylistWidget::changePreset(const PlaylistPreset& preset)

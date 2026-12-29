@@ -43,7 +43,14 @@ public:
     explicit ScriptEvaluator(ScriptRegistry* registry);
     ~ScriptEvaluator();
 
-    [[nodiscard]] ScriptResult value(VariableKind kind, const QString& var, const ScriptSubject& subject) const;
+    struct Variable
+    {
+        VariableKind kind;
+        QString name;
+        const ScriptVariableDescriptor* descriptor;
+    };
+
+    [[nodiscard]] ScriptResult value(const Variable& variable, const ScriptSubject& subject) const;
     [[nodiscard]] ScriptResult function(ScriptFunctionId functionId, const QString& func, const ScriptValueList& args,
                                         const ScriptSubject& subject) const;
 
@@ -81,10 +88,10 @@ public:
 
     [[nodiscard]] const ScriptContext& currentContext() const;
 
-    [[nodiscard]] ScriptResult valueForTrack(VariableKind kind, const QString& var, const Track& track,
+    [[nodiscard]] ScriptResult valueForTrack(const Variable& variable, const Track& track,
                                              const Playlist* playlist) const;
-    [[nodiscard]] ScriptResult valueForTrackList(VariableKind kind, const QString& var, const TrackList& tracks) const;
-    [[nodiscard]] ScriptResult valueForPlaylist(VariableKind kind, const QString& var, const Playlist& playlist) const;
+    [[nodiscard]] ScriptResult valueForTrackList(const Variable& variable, const TrackList& tracks) const;
+    [[nodiscard]] ScriptResult valueForPlaylist(const Variable& variable, const Playlist& playlist) const;
 
     [[nodiscard]] ScriptResult calculateResult(const FuncRet& funcRet) const;
 

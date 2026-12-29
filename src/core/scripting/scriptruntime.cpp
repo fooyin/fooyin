@@ -1061,7 +1061,11 @@ ScriptResult ScriptRuntime::variableValue(const BoundExpression& exp, const auto
         result.cond = !result.value.isEmpty();
         return result;
     }
-    return m_evaluator.value(exp.variableKind, std::get<QString>(exp.value), makeScriptSubject(tracks));
+
+    const auto& name       = std::get<QString>(exp.value);
+    const auto* descriptor = exp.resolveVariableByName ? m_registry->variableDescriptor(name) : exp.variableDescriptor;
+    return m_evaluator.value({.kind = exp.variableKind, .name = name, .descriptor = descriptor},
+                             makeScriptSubject(tracks));
 }
 
 ScriptResult ScriptRuntime::evalVariable(const BoundExpression& exp, const auto& tracks)

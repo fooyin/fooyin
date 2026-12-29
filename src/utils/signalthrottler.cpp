@@ -40,6 +40,11 @@ bool SignalThrottler::isActive() const
     return m_pendingEmit || m_timer.isActive();
 }
 
+bool SignalThrottler::isPending() const
+{
+    return m_pendingEmit;
+}
+
 int SignalThrottler::timeout() const
 {
     return m_timeout;
@@ -73,13 +78,26 @@ void SignalThrottler::setTimerType(Qt::TimerType timerType)
     Q_EMIT timerTypeChanged(timerType);
 }
 
+void SignalThrottler::throttleLeading()
+{
+    if(!isActive()) {
+        QMetaObject::invokeMethod(
+            this,
+            [this] {
+                m_timer.start(m_timeout, m_timerType, this);
+                emitTriggered();
+            },
+            Qt::QueuedConnection);
+    }
+    m_pendingEmit = true;
+}
+
 void SignalThrottler::throttle()
 {
-    m_pendingEmit = true;
-
-    if(!m_timer.isActive()) {
+    if(!isActive()) {
         m_timer.start(m_timeout, m_timerType, this);
     }
+    m_pendingEmit = true;
 }
 
 void SignalThrottler::timerEvent(QTimerEvent* event)

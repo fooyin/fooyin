@@ -345,8 +345,8 @@ void EditablePlaylistSession::setupConnections(PlaylistWidgetSessionHost& sessio
 void EditablePlaylistSession::setupActions(PlaylistWidgetSessionHost& sessionHost, ActionContainer* editMenu,
                                            const QStringList& editCategory)
 {
-    auto* widget = sessionHost.sessionWidget();
-    auto& host   = editableHost(widget);
+    auto* widget     = sessionHost.sessionWidget();
+    const auto& host = editableHost(widget);
     ensureActions(widget);
 
     m_cropAction->setStatusTip(
@@ -478,8 +478,8 @@ void EditablePlaylistSession::setupActions(PlaylistWidgetSessionHost& sessionHos
 
 void EditablePlaylistSession::requestPlaylistFocus(PlaylistWidgetSessionHost& sessionHost)
 {
-    auto& host = editableHost(sessionHost.sessionWidget());
-    if(host.playlistView()->playlistLoaded() && !host.resetThrottler()->isActive()) {
+    const auto& host = editableHost(sessionHost.sessionWidget());
+    if(host.playlistView()->playlistLoaded() && !host.resetThrottler()->isPending()) {
         host.playlistView()->setFocus(Qt::ActiveWindowFocusReason);
         host.playlistView()->setCurrentIndex(host.playlistModel()->indexAtPlaylistIndex(0, false));
     }
@@ -521,7 +521,7 @@ void EditablePlaylistSession::changePlaylist(PlaylistWidgetSessionHost& sessionH
 
 void EditablePlaylistSession::destroy(PlaylistWidgetSessionHost& sessionHost)
 {
-    auto& host = editableHost(sessionHost.sessionWidget());
+    const auto& host = editableHost(sessionHost.sessionWidget());
     if(host.playlistController()->currentPlaylist()) {
         savePlaylistViewState(host, host.playlistController()->currentPlaylist(), false);
     }
@@ -530,8 +530,8 @@ void EditablePlaylistSession::destroy(PlaylistWidgetSessionHost& sessionHost)
 
 void EditablePlaylistSession::refreshActionState(PlaylistWidget* widget)
 {
-    auto& host                  = editableHost(widget);
-    auto* currentPlaylist       = host.playlistController()->currentPlaylist();
+    const auto& host            = editableHost(widget);
+    const auto* currentPlaylist = host.playlistController()->currentPlaylist();
     const bool canEditTracks    = canEditPlaylistTracks(currentPlaylist);
     const bool canReorderTracks = canReorderPlaylist(currentPlaylist);
     const bool hasSelection
@@ -555,7 +555,7 @@ void EditablePlaylistSession::refreshActionState(PlaylistWidget* widget)
 void EditablePlaylistSession::applyPlaylistChangeSet(PlaylistWidgetSessionHost& sessionHost,
                                                      const PlaylistChangeset& changeSet)
 {
-    auto& host            = editableHost(sessionHost.sessionWidget());
+    const auto& host      = editableHost(sessionHost.sessionWidget());
     auto* currentPlaylist = host.playlistController()->currentPlaylist();
     if(!currentPlaylist) {
         return;
@@ -637,14 +637,14 @@ void EditablePlaylistSession::applyPlaylistChangeSet(PlaylistWidgetSessionHost& 
                   QObject::connect(
                       model, &PlaylistModel::trackGroupApplied, widget,
                       [widget, this] {
-                          auto& hostRef = editableHost(widget);
+                          const auto& hostRef = editableHost(widget);
                           handleTrackIndexesChanged(widget, hostRef.playlistModel()->playingTrack().indexInPlaylist);
                       },
                       Qt::SingleShotConnection);
                   model->updateTracks(updatedIndexes);
               }
               else {
-                  auto& hostRef = editableHost(widget);
+                  const auto& hostRef = editableHost(widget);
                   handleTrackIndexesChanged(widget, hostRef.playlistModel()->playingTrack().indexInPlaylist);
               }
 
@@ -673,7 +673,7 @@ void EditablePlaylistSession::applyPlaylistChangeSet(PlaylistWidgetSessionHost& 
 void EditablePlaylistSession::handlePlaylistTracksRemoved(PlaylistWidgetSessionHost& sessionHost,
                                                           const std::vector<int>& indexes)
 {
-    auto& host            = editableHost(sessionHost.sessionWidget());
+    const auto& host      = editableHost(sessionHost.sessionWidget());
     auto* currentPlaylist = host.playlistController()->currentPlaylist();
     if(!currentPlaylist || indexes.empty()) {
         return;
@@ -703,7 +703,7 @@ void EditablePlaylistSession::handlePlaylistTracksRemoved(PlaylistWidgetSessionH
 
 void EditablePlaylistSession::handleAboutToBeReset(PlaylistWidgetSessionHost& sessionHost)
 {
-    auto& host = editableHost(sessionHost.sessionWidget());
+    const auto& host = editableHost(sessionHost.sessionWidget());
     if(host.playlistModel()->isDirty()) {
         const QModelIndex currentIndex = host.playlistView()->currentIndex();
         if(currentIndex.isValid()) {
@@ -796,7 +796,7 @@ void EditablePlaylistSession::handleTracksChanged(PlaylistWidgetSessionHost& ses
     clearSearch();
     Q_EMIT widget->changeSearch({});
 
-    auto restoreViewState = [&host, currentPlaylist, viewState, allNew](const EntrySelection& selection) {
+    const auto restoreViewState = [&host, currentPlaylist, viewState, allNew](const EntrySelection& selection) {
         if(host.playlistView()->hasActiveInlineEditor() || !currentPlaylist) {
             return;
         }
@@ -834,7 +834,7 @@ void EditablePlaylistSession::handleTracksChanged(PlaylistWidgetSessionHost& ses
     // since setupConnections deals with it in the trackGroupApplied case
     const EntrySelection selection = reload ? selectedPlaylistEntries(host) : EntrySelection{};
 
-    auto finishTrackChange = [hostPtr = &host, this, currentPlaylist, selection, restoreViewState] {
+    const auto finishTrackChange = [hostPtr = &host, this, currentPlaylist, selection, restoreViewState] {
         if(hostPtr->playlistController()->currentPlaylist() != currentPlaylist) {
             return;
         }
@@ -858,9 +858,9 @@ void EditablePlaylistSession::handleTracksChanged(PlaylistWidgetSessionHost& ses
 
 void EditablePlaylistSession::applyReadOnlyState(PlaylistWidgetSessionHost& sessionHost, bool readOnly)
 {
-    auto& host            = editableHost(sessionHost.sessionWidget());
-    auto* currentPlaylist = host.playlistController()->currentPlaylist();
-    const bool canReorder = canReorderPlaylist(currentPlaylist) && !readOnly;
+    const auto& host            = editableHost(sessionHost.sessionWidget());
+    const auto* currentPlaylist = host.playlistController()->currentPlaylist();
+    const bool canReorder       = canReorderPlaylist(currentPlaylist) && !readOnly;
 
     if(canEditPlaylistTracks(currentPlaylist)) {
         host.playlistView()->setDragDropMode(QAbstractItemView::DragDrop);
@@ -882,10 +882,10 @@ void EditablePlaylistSession::updateContextMenuState(PlaylistWidgetSessionHost& 
                                                      const PlaylistWidget::ContextMenuRequest& request,
                                                      PlaylistWidget::ContextMenuState& state)
 {
-    const auto& host   = editableHost(sessionHost.sessionWidget());
-    auto* playlist     = host.playlistController()->currentPlaylist();
-    const bool canEdit = canEditPlaylistTracks(playlist);
-    const bool canSort = canReorderPlaylist(playlist);
+    const auto& host     = editableHost(sessionHost.sessionWidget());
+    const auto* playlist = host.playlistController()->currentPlaylist();
+    const bool canEdit   = canEditPlaylistTracks(playlist);
+    const bool canSort   = canReorderPlaylist(playlist);
 
     state.showStopAfter = host.playlistController()->currentIsActive() && host.playlistView()->currentIndex().isValid()
                        && host.playlistView()->currentIndex().data(PlaylistItem::Type).toInt() == PlaylistItem::Track;
@@ -903,7 +903,7 @@ void EditablePlaylistSession::updateSelectionState(PlaylistWidgetSessionHost& se
 {
     PlaylistWidgetSession::updateSelectionState(sessionHost, trackIndexes, selectedTracks, firstTrack);
 
-    auto& host = editableHost(sessionHost.sessionWidget());
+    const auto& host = editableHost(sessionHost.sessionWidget());
     if(host.settingsManager()->value<Settings::Gui::PlaybackFollowsCursor>()
        && host.playlistController()->currentPlaylist()
        && host.playlistController()->currentPlaylist()->currentTrackIndex() != firstTrack.indexInPlaylist) {
@@ -953,7 +953,7 @@ void EditablePlaylistSession::queueSelectedTracks(PlaylistWidgetSessionHost& ses
 
 void EditablePlaylistSession::dequeueSelectedTracks(PlaylistWidgetSessionHost& sessionHost)
 {
-    auto& host          = editableHost(sessionHost.sessionWidget());
+    const auto& host    = editableHost(sessionHost.sessionWidget());
     const auto selected = filterSelectedIndexes(host.playlistView());
     if(selected.empty() || !host.playlistController()->currentPlaylist()) {
         return;
@@ -974,16 +974,16 @@ void EditablePlaylistSession::dequeueSelectedTracks(PlaylistWidgetSessionHost& s
 
 void EditablePlaylistSession::removeDuplicates(PlaylistWidgetSessionHost& sessionHost)
 {
-    auto& host = editableHost(sessionHost.sessionWidget());
-    if(auto* playlist = host.playlistController()->currentPlaylist(); canEditPlaylistTracks(playlist)) {
+    const auto& host = editableHost(sessionHost.sessionWidget());
+    if(const auto* playlist = host.playlistController()->currentPlaylist(); canEditPlaylistTracks(playlist)) {
         tracksRemoved(sessionHost, host.playlistController()->playlistHandler()->duplicateTrackIndexes(playlist->id()));
     }
 }
 
 void EditablePlaylistSession::removeDeadTracks(PlaylistWidgetSessionHost& sessionHost)
 {
-    auto& host = editableHost(sessionHost.sessionWidget());
-    if(auto* playlist = host.playlistController()->currentPlaylist(); canEditPlaylistTracks(playlist)) {
+    const auto& host = editableHost(sessionHost.sessionWidget());
+    if(const auto* playlist = host.playlistController()->currentPlaylist(); canEditPlaylistTracks(playlist)) {
         tracksRemoved(sessionHost, host.playlistController()->playlistHandler()->deadTrackIndexes(playlist->id()));
     }
 }
@@ -991,7 +991,7 @@ void EditablePlaylistSession::removeDeadTracks(PlaylistWidgetSessionHost& sessio
 void EditablePlaylistSession::scanDroppedTracks(PlaylistWidgetSessionHost& sessionHost, const QList<QUrl>& urls,
                                                 int index)
 {
-    auto& host = editableHost(sessionHost.sessionWidget());
+    const auto& host = editableHost(sessionHost.sessionWidget());
     if(!host.playlistController()->currentPlaylist()) {
         return;
     }
@@ -1001,7 +1001,7 @@ void EditablePlaylistSession::scanDroppedTracks(PlaylistWidgetSessionHost& sessi
 
     host.playlistInteractor()->filesToTracks(
         urls, [this, widget = sessionHost.sessionWidget()](const TrackList& tracks) {
-            auto& editableHostRef = editableHost(widget);
+            const auto& editableHostRef = editableHost(widget);
             if(!editableHostRef.playlistController()->currentPlaylist()) {
                 return;
             }
@@ -1020,9 +1020,9 @@ void EditablePlaylistSession::scanDroppedTracks(PlaylistWidgetSessionHost& sessi
 
 void EditablePlaylistSession::tracksInserted(PlaylistWidgetSessionHost& sessionHost, const TrackGroups& tracks)
 {
-    auto& host    = editableHost(sessionHost.sessionWidget());
-    auto* command = new InsertTracks(host.playlistController()->playlistHandler(),
-                                     host.playlistController()->currentPlaylistId(), tracks);
+    const auto& host = editableHost(sessionHost.sessionWidget());
+    auto* command    = new InsertTracks(host.playlistController()->playlistHandler(),
+                                        host.playlistController()->currentPlaylistId(), tracks);
     host.playlistController()->addToHistory(command);
     refreshActionState(sessionHost.sessionWidget());
     if(host.playlistController()->currentPlaylist()) {
@@ -1033,7 +1033,7 @@ void EditablePlaylistSession::tracksInserted(PlaylistWidgetSessionHost& sessionH
 
 void EditablePlaylistSession::tracksRemoved(PlaylistWidgetSessionHost& sessionHost, const std::vector<int>& indexes)
 {
-    auto& host = editableHost(sessionHost.sessionWidget());
+    const auto& host = editableHost(sessionHost.sessionWidget());
     if(!host.playlistController()->currentPlaylist() || indexes.empty()) {
         return;
     }
@@ -1048,9 +1048,9 @@ void EditablePlaylistSession::tracksRemoved(PlaylistWidgetSessionHost& sessionHo
 
 void EditablePlaylistSession::tracksMoved(PlaylistWidgetSessionHost& sessionHost, const MoveOperation& operation)
 {
-    auto& host    = editableHost(sessionHost.sessionWidget());
-    auto* moveCmd = new MoveTracks(host.playlistController()->playlistHandler(),
-                                   host.playlistController()->currentPlaylistId(), operation);
+    const auto& host = editableHost(sessionHost.sessionWidget());
+    auto* moveCmd    = new MoveTracks(host.playlistController()->playlistHandler(),
+                                      host.playlistController()->currentPlaylistId(), operation);
     host.playlistController()->addToHistory(moveCmd);
     host.playlistModel()->updateHeader(host.playlistController()->currentPlaylist());
     host.playlistView()->setFocus(Qt::ActiveWindowFocusReason);
@@ -1058,7 +1058,7 @@ void EditablePlaylistSession::tracksMoved(PlaylistWidgetSessionHost& sessionHost
 
 void EditablePlaylistSession::clearTracks(PlaylistWidgetSessionHost& sessionHost)
 {
-    auto& host = editableHost(sessionHost.sessionWidget());
+    const auto& host = editableHost(sessionHost.sessionWidget());
     if(!host.playlistController()->currentPlaylist()) {
         return;
     }
@@ -1079,7 +1079,7 @@ void EditablePlaylistSession::cutTracks(PlaylistWidgetSessionHost& sessionHost)
 
 void EditablePlaylistSession::copyTracks(PlaylistWidgetSessionHost& sessionHost)
 {
-    auto& host             = editableHost(sessionHost.sessionWidget());
+    const auto& host       = editableHost(sessionHost.sessionWidget());
     const auto selected    = filterSelectedIndexes(host.playlistView());
     const TrackList tracks = getTracks(selected);
     if(!tracks.empty()) {
@@ -1089,7 +1089,7 @@ void EditablePlaylistSession::copyTracks(PlaylistWidgetSessionHost& sessionHost)
 
 void EditablePlaylistSession::pasteTracks(PlaylistWidgetSessionHost& sessionHost)
 {
-    auto& host = editableHost(sessionHost.sessionWidget());
+    const auto& host = editableHost(sessionHost.sessionWidget());
     if(!host.playlistController()->currentPlaylist() || host.playlistController()->clipboardEmpty()) {
         return;
     }
@@ -1114,7 +1114,7 @@ void EditablePlaylistSession::pasteTracks(PlaylistWidgetSessionHost& sessionHost
 
 void EditablePlaylistSession::cropSelection(PlaylistWidgetSessionHost& sessionHost)
 {
-    auto& host            = editableHost(sessionHost.sessionWidget());
+    const auto& host      = editableHost(sessionHost.sessionWidget());
     auto* currentPlaylist = host.playlistController()->currentPlaylist();
     if(!currentPlaylist) {
         return;
@@ -1166,24 +1166,25 @@ void EditablePlaylistSession::sortTracks(PlaylistWidgetSessionHost& sessionHost,
         return;
     }
 
-    auto* currentPlaylist    = host.playlistController()->currentPlaylist();
-    const auto currentTracks = currentPlaylist->playlistTracks();
-    const auto playlistId    = currentPlaylist->id();
-    const auto sortToken     = beginSortRequest();
+    const auto* currentPlaylist = host.playlistController()->currentPlaylist();
+    const auto currentTracks    = currentPlaylist->playlistTracks();
+    const auto playlistId       = currentPlaylist->id();
+    const auto sortToken        = beginSortRequest();
 
-    auto handleSortedTracks = [hostPtr = &host, this, playlistId, currentTracks, trackCount = currentTracks.size(),
-                               sortToken](const PlaylistTrackList& sortedTracks) {
-        auto* activePlaylist = hostPtr->playlistController()->currentPlaylist();
-        if(sortToken != m_sortRequestToken || !activePlaylist || activePlaylist->id() != playlistId
-           || std::cmp_not_equal(activePlaylist->trackCount(), trackCount)) {
-            finishSortRequest(sortToken, false);
-            return;
-        }
+    const auto handleSortedTracks
+        = [hostPtr = &host, this, playlistId, currentTracks, trackCount = currentTracks.size(),
+           sortToken](const PlaylistTrackList& sortedTracks) {
+              const auto* activePlaylist = hostPtr->playlistController()->currentPlaylist();
+              if(sortToken != m_sortRequestToken || !activePlaylist || activePlaylist->id() != playlistId
+                 || std::cmp_not_equal(activePlaylist->trackCount(), trackCount)) {
+                  finishSortRequest(sortToken, false);
+                  return;
+              }
 
-        auto* sortCmd = new ResetTracks(hostPtr->playlistController()->playlistHandler(), playlistId, currentTracks,
-                                        sortedTracks);
-        hostPtr->playlistController()->addToHistory(sortCmd);
-    };
+              auto* sortCmd = new ResetTracks(hostPtr->playlistController()->playlistHandler(), playlistId,
+                                              currentTracks, sortedTracks);
+              hostPtr->playlistController()->addToHistory(sortCmd);
+          };
 
     if(scope == SortScope::SelectedOrAll && host.playlistView()->selectionModel()->hasSelection()) {
         const auto selected = filterSelectedIndexes(host.playlistView());
@@ -1200,14 +1201,14 @@ void EditablePlaylistSession::sortTracks(PlaylistWidgetSessionHost& sessionHost,
 
         Utils::asyncExec([libraries = host.libraryManager()->allLibraries(), currentTracks, script, indexesToSort] {
             TrackSorter sorter{libraries};
-            auto tracks = sorter.calcSortTracks(script, currentTracks, indexesToSort, PlaylistTrack::extractor);
+            const auto tracks = sorter.calcSortTracks(script, currentTracks, indexesToSort, PlaylistTrack::extractor);
             return PlaylistTrack::updateIndexes(tracks);
         }).then(widget, handleSortedTracks);
     }
     else {
         Utils::asyncExec([libraries = host.libraryManager()->allLibraries(), currentTracks, script] {
             TrackSorter sorter{libraries};
-            auto tracks = sorter.calcSortTracks(script, currentTracks, PlaylistTrack::extractor);
+            const auto tracks = sorter.calcSortTracks(script, currentTracks, PlaylistTrack::extractor);
             return PlaylistTrack::updateIndexes(tracks);
         }).then(widget, handleSortedTracks);
     }
@@ -1226,15 +1227,15 @@ void EditablePlaylistSession::reverseTracks(PlaylistWidgetSessionHost& sessionHo
 void EditablePlaylistSession::reorderTracks(PlaylistWidgetSessionHost& sessionHost, SelectedTrackOrder order,
                                             SortScope scope)
 {
-    auto& host = editableHost(sessionHost.sessionWidget());
+    const auto& host = editableHost(sessionHost.sessionWidget());
     if(!canReorderPlaylist(host.playlistController()->currentPlaylist())) {
         return;
     }
 
-    auto* currentPlaylist = host.playlistController()->currentPlaylist();
-    auto currentTracks    = currentPlaylist->playlistTracks();
-    auto reorderedTracks  = currentTracks;
+    const auto* currentPlaylist = host.playlistController()->currentPlaylist();
+    const auto currentTracks    = currentPlaylist->playlistTracks();
 
+    auto reorderedTracks{currentTracks};
     std::vector<int> indexes;
 
     if(scope == SortScope::SelectedOrAll) {
@@ -1299,7 +1300,7 @@ void EditablePlaylistSession::sortColumn(PlaylistWidgetSessionHost& sessionHost,
     setSorting(true);
     setSortingColumn(true);
 
-    auto* currentPlaylist            = host.playlistController()->currentPlaylist();
+    const auto* currentPlaylist      = host.playlistController()->currentPlaylist();
     const auto currentTracks         = currentPlaylist->playlistTracks();
     const auto playlistId            = currentPlaylist->id();
     const PlaylistColumn& sortColumn = host.layoutState().columns.at(column);
@@ -1308,12 +1309,12 @@ void EditablePlaylistSession::sortColumn(PlaylistWidgetSessionHost& sessionHost,
 
     Utils::asyncExec([libraries = host.libraryManager()->allLibraries(), sortField, currentTracks, order] {
         TrackSorter sorter{libraries};
-        auto tracks = sorter.calcSortTracks(sortField, currentTracks, PlaylistTrack::extractor, order);
+        const auto tracks = sorter.calcSortTracks(sortField, currentTracks, PlaylistTrack::extractor, order);
         return PlaylistTrack::updateIndexes(tracks);
     })
         .then(widget, [hostPtr = &host, this, playlistId, currentTracks, trackCount = currentTracks.size(),
                        sortToken](const PlaylistTrackList& sortedTracks) {
-            auto* activePlaylist = hostPtr->playlistController()->currentPlaylist();
+            const auto* activePlaylist = hostPtr->playlistController()->currentPlaylist();
             if(sortToken != m_sortRequestToken || !activePlaylist || activePlaylist->id() != playlistId
                || std::cmp_not_equal(activePlaylist->trackCount(), trackCount)) {
                 finishSortRequest(sortToken, true);
@@ -1329,8 +1330,8 @@ void EditablePlaylistSession::sortColumn(PlaylistWidgetSessionHost& sessionHost,
 void EditablePlaylistSession::selectTrackAfterRemoval(PlaylistWidgetSessionHost& sessionHost,
                                                       const std::vector<int>& removedIndexes)
 {
-    auto& host            = editableHost(sessionHost.sessionWidget());
-    auto* currentPlaylist = host.playlistController()->currentPlaylist();
+    const auto& host            = editableHost(sessionHost.sessionWidget());
+    const auto* currentPlaylist = host.playlistController()->currentPlaylist();
     if(!currentPlaylist || removedIndexes.empty() || currentPlaylist->trackCount() <= 0) {
         return;
     }
@@ -1467,13 +1468,13 @@ void EditablePlaylistSession::handleTrackIndexesChanged(PlaylistWidget* widget, 
 
 void EditablePlaylistSession::stopAfterTrack(PlaylistWidget* widget) const
 {
-    auto& host = editableHost(widget);
+    const auto& host = editableHost(widget);
     host.playlistModel()->stopAfterTrack(host.playlistView()->currentIndex());
 }
 
 void EditablePlaylistSession::selectTrackIds(PlaylistWidget* widget, const std::vector<int>& ids) const
 {
-    auto& host = editableHost(widget);
+    const auto& host = editableHost(widget);
     QItemSelection selection;
 
     for(const int id : ids) {
@@ -1497,7 +1498,7 @@ void EditablePlaylistSession::selectTrackIds(PlaylistWidget* widget, const std::
 
 void EditablePlaylistSession::selectTracks(PlaylistWidget* widget, const TrackList& tracks) const
 {
-    auto& host = editableHost(widget);
+    const auto& host = editableHost(widget);
     QItemSelection selection;
 
     const std::set<Track> matchingTracks{tracks.cbegin(), tracks.cend()};

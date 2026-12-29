@@ -440,6 +440,13 @@ void FilterWidget::setViewState(const FilterViewState& state)
         blocker.unblock();
     }
 
+    // A pending Qt layout prevents dataChanged() from asking for icon geometry
+    // while the proxy is still inserting and sorting the new rows
+    const bool icons = m_view->viewMode() == ExpandedTreeView::ViewMode::Icon;
+    if(icons) {
+        m_view->scheduleDelayedItemsLayout();
+    }
+
     const bool rowsChanged = m_model->setRows(m_columns, state.rows);
     traceSortState("Rows applied", true);
 
@@ -492,7 +499,9 @@ void FilterWidget::setViewState(const FilterViewState& state)
 
     // Restored layouts can publish rows before the widget has gone through a resize,
     // so nudge the view to recalculate delegate-driven row heights immediately.
-    QMetaObject::invokeMethod(m_delegate, "sizeHintChanged", Q_ARG(QModelIndex, {}));
+    if(!icons) {
+        QMetaObject::invokeMethod(m_delegate, "sizeHintChanged", Q_ARG(QModelIndex, {}));
+    }
 }
 
 ExpansionRequest FilterWidget::expansionPreviewRequest(const ExpansionScripts& scripts,

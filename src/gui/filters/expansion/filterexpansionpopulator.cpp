@@ -361,6 +361,7 @@ bool FilterExpansionPopulator::evaluateSubheaders(std::stop_token stop)
 void FilterExpansionPopulator::evaluateTracks(std::stop_token stop)
 {
     if(m_request.sections & ExpansionTracks) {
+        const bool hasEditors  = hasInlineTrackEditors(m_track);
         const auto evaluateRow = [&](int row) {
             const Track& track = m_request.tracks->at(row);
             setRowContext(row);
@@ -370,8 +371,8 @@ void FilterExpansionPopulator::evaluateTracks(std::stop_token stop)
             const auto& font   = playing && m_request.playingRowFont ? *m_request.playingRowFont : m_request.font;
             m_formatter.setBaseFont(font);
 
-            const auto rich
-                = evaluateInlineTrackScript(m_parser, m_formatter, m_track, track, groupContext(), m_request.options);
+            const auto rich = evaluateInlineTrackScript(m_parser, m_formatter, m_track, track, groupContext(),
+                                                        m_request.options, hasEditors);
             addErrors(tr("Track"), m_formatter.errors(), ExpansionTracks);
 
             ExpansionRow resultRow;

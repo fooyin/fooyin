@@ -38,8 +38,11 @@ BoundExpression bindExpression(const Expression& expr, const ScriptRegistry* reg
         bound.value = *value;
 
         if(expr.type == Expr::Variable || expr.type == Expr::VariableList) {
-            bound.variableKind     = registry ? registry->resolveVariable(*value) : VariableKind::Generic;
             const auto* descriptor = registry ? registry->variableDescriptor(*value) : nullptr;
+            bound.variableKind     = descriptor ? descriptor->kind : VariableKind::Generic;
+            // Custom scripts can bind before registration finishes and the descriptor vector stops growing
+            bound.resolveVariableByName = registry && !registry->isFinalised();
+            bound.variableDescriptor    = bound.resolveVariableByName ? nullptr : descriptor;
             if(descriptor && bound.variableKind == VariableKind::Generic) {
                 bound.customScript = CustomScripts::find(*registry, *value);
             }

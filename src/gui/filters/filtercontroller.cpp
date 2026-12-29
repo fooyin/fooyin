@@ -273,7 +273,7 @@ public:
 
     void updateFilterPlaylistActions(FilterWidget* filterWidget) const;
     void updateAllPlaylistActions();
-    void updateWidgetSelection(FilterStageState& stage) const;
+    TrackList updateWidgetSelection(FilterStageState& stage) const;
     static const FilterRowList& rowsForSelection(const FilterStageState& stage);
     static void markStagesCurrent(FilterGroupState& group, int lastStageIndex);
     static void requestScrollReset(FilterGroupState& group, int firstStageIndex);
@@ -621,10 +621,10 @@ void FilterControllerPrivate::updateAllPlaylistActions()
     }
 }
 
-void FilterControllerPrivate::updateWidgetSelection(FilterStageState& stage) const
+TrackList FilterControllerPrivate::updateWidgetSelection(FilterStageState& stage) const
 {
     if(!stage.widget || !m_trackSelection) {
-        return;
+        return {};
     }
 
     TrackSelection selection;
@@ -652,6 +652,7 @@ void FilterControllerPrivate::updateWidgetSelection(FilterStageState& stage) con
     }
 
     m_trackSelection->changeSelectedTracks(stage.widget->widgetContext(), selection);
+    return std::move(selection.tracks);
 }
 
 const FilterRowList& FilterControllerPrivate::rowsForSelection(const FilterStageState& stage)
@@ -688,13 +689,12 @@ void FilterControllerPrivate::handleSelectionChanged(FilterWidget* filter, const
         return;
     }
 
-    const FilterSelectionResolution selection
-        = resolveFilterSelection(rowsForSelection(*stage), stage->inputTracks, keys, stage->rowLookup);
-    stage->selectedKeys            = selection.selectedKeys;
-    stage->selectedTracks          = selection.selectedTracks;
+    auto selection      = resolveFilterSelection(rowsForSelection(*stage), stage->inputTracks, keys, stage->rowLookup);
+    stage->selectedKeys = std::move(selection.selectedKeys);
+    stage->selectedTracks          = std::move(selection.selectedTracks);
     stage->isActive                = selection.isActive;
     stage->selectionRestorePending = false;
-    updateWidgetSelection(*stage);
+    const auto sortedTracks        = updateWidgetSelection(*stage);
 
     qCDebug(FILTER_CONTROLLER_TRACE) << "Filter selection changed:" << "group=" << group->id.name()
                                      << "filter=" << stage->widgetId.name() << "stage=" << location->stageIndex
@@ -703,11 +703,9 @@ void FilterControllerPrivate::handleSelectionChanged(FilterWidget* filter, const
                                      << "selectedTracks=" << stage->selectedTracks.size();
 
     if(filter->source() == FilterSource::Library && filter->playlistEnabled() && m_trackSelection) {
-        m_trackSelection->updateResultsPlaylist(
-            Gui::sortTracksForLibraryViewerPlaylist(m_settings, stage->selectedTracks),
-            {.name             = filter->playlistName(),
-             .show             = filter->autoSwitch(),
-             .preservePlayback = filter->preservePlaybackPlaylist()});
+        m_trackSelection->updateResultsPlaylist(sortedTracks, {.name             = filter->playlistName(),
+                                                               .show             = filter->autoSwitch(),
+                                                               .preservePlayback = filter->preservePlaybackPlaylist()});
     }
 
     const int stageIndex      = location->stageIndex;
@@ -732,11 +730,11 @@ void FilterControllerPrivate::handleSelectionChanged(FilterWidget* filter, const
         return;
     }
 
-    const TrackList nextTracks = stage->isActive ? stage->selectedTracks : stage->inputTracks;
+    TrackList nextTracks       = stage->isActive ? stage->selectedTracks : stage->inputTracks;
     const bool nextConstrained = hasPriorActive || stage->isActive;
 
     requestScrollReset(*group, stageIndex + 1);
-    recomputeStage(group->id, stageIndex + 1, group->revision, nextTracks, nextConstrained);
+    recomputeStage(group->id, stageIndex + 1, group->revision, std::move(nextTracks), nextConstrained);
 }
 
 void FilterControllerPrivate::handleSearchChanged(FilterWidget* filter, const QString& search)
