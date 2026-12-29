@@ -29,6 +29,8 @@ struct BoundScript;
 class FYCORE_EXPORT CustomScripts
 {
 public:
+    static constexpr QLatin1StringView Prefix{"cs_"};
+
     struct Definition
     {
         QString name;

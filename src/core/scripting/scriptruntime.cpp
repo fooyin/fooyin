@@ -440,7 +440,7 @@ Expression ScriptRuntime::function()
         }
     }
 
-    if(resolve && funcExpr.name.startsWith("cf_"_L1)) {
+    if(resolve && funcExpr.name.startsWith(CustomScripts::Prefix)) {
         if(const auto* script = CustomScripts::find(*m_registry, funcExpr.name);
            script && !std::cmp_equal(script->argumentCount, funcExpr.args.size())) {
             errorAt(nameToken, QObject::tr("Wrong number of arguments for ‘%1’.").arg(funcExpr.name));

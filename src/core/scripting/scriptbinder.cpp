@@ -70,7 +70,7 @@ BoundExpression bindExpression(const Expression& expr, const ScriptRegistry* reg
             bound.value             = std::move(boundFunc);
             return bound;
         }
-        if(descriptor && func->name.startsWith("cf_"_L1)) {
+        if(descriptor && func->name.startsWith(CustomScripts::Prefix)) {
             bound.customScript = CustomScripts::find(*registry, func->name);
         }
 

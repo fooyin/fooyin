@@ -25,16 +25,12 @@
 
 #include <algorithm>
 
-using namespace Qt::StringLiterals;
-
-constexpr auto ScriptPrefix = "cf_"_L1;
-
 namespace Fooyin {
 namespace {
 template <typename Registry>
 constexpr bool IsFunction = std::same_as<Registry, CustomScriptRegistry::Functions>;
 template <typename Registry>
-constexpr bool IsCustomScript = std::same_as<Registry, CustomScriptRegistry::Fields> || IsFunction<Registry>;
+constexpr bool IsCustomScript = std::same_as<Registry, CustomScriptRegistry::Variables> || IsFunction<Registry>;
 template <typename Registry>
 constexpr int PatternColumn = IsFunction<Registry> ? 3 : 2;
 } // namespace
@@ -73,8 +69,8 @@ ExtendableTableModel::ValidationError ScriptActionsModel<Registry>::firstError()
             if constexpr(IsFunction<Registry>) {
                 return {.index = index(row, 1), .message = tr("Enter a name for the function in row %1.").arg(row + 1)};
             }
-            if constexpr(std::same_as<Registry, CustomScriptRegistry::Fields>) {
-                return {.index = index(row, 1), .message = tr("Enter a name for the field in row %1.").arg(row + 1)};
+            if constexpr(std::same_as<Registry, CustomScriptRegistry::Variables>) {
+                return {.index = index(row, 1), .message = tr("Enter a name for the variable in row %1.").arg(row + 1)};
             }
             return {.index = index(row, 1), .message = tr("Enter a name for the action in row %1.").arg(row + 1)};
         }
@@ -202,7 +198,7 @@ QVariant ScriptActionsModel<Registry>::data(const QModelIndex& index, int role) 
             if(index.column() == 1) {
                 if constexpr(IsCustomScript<Registry>) {
                     if(role == Qt::DisplayRole && !item.name.isEmpty()) {
-                        return QString{ScriptPrefix + item.name};
+                        return QString{CustomScripts::Prefix + item.name};
                     }
                 }
                 return item.name;
@@ -239,8 +235,8 @@ bool ScriptActionsModel<Registry>::setData(const QModelIndex& index, const QVari
         if(index.column() == 1) {
             item.name = value.toString();
             if constexpr(IsCustomScript<Registry>) {
-                if(item.name.startsWith(ScriptPrefix, Qt::CaseInsensitive)) {
-                    item.name.remove(0, ScriptPrefix.size());
+                if(item.name.startsWith(CustomScripts::Prefix, Qt::CaseInsensitive)) {
+                    item.name.remove(0, CustomScripts::Prefix.size());
                 }
             }
             if(isEmptyDraft(item)) {
@@ -324,7 +320,7 @@ bool ScriptActionsModel<Registry>::isEmptyDraft(const Item& item)
     return item.id < 0 && item.isEnabled && item.name.trimmed().isEmpty() && item.pattern.trimmed().isEmpty();
 }
 
-template class ScriptActionsModel<CustomScriptRegistry::Fields>;
+template class ScriptActionsModel<CustomScriptRegistry::Variables>;
 template class ScriptActionsModel<CustomScriptRegistry::Functions>;
 template class ScriptActionsModel<SearchActionRegistry>;
 template class ScriptActionsModel<CopyActionRegistry>;

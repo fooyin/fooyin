@@ -533,7 +533,7 @@ void Widgets::registerPages(SearchActionHandler& searchActions, CopyActionHandle
                             CustomScriptRegistry& customScripts)
 {
     new GeneralPage(m_settings, this);
-    new CustomScriptsPage(&customScripts, m_settings, this);
+    registerCustomScriptPages(&customScripts, m_settings, this);
     new GuiGeneralPage(m_gui->layoutProvider(), m_gui->editableLayout(), m_gui->themeRegistry(),
                        m_gui->playlistController()->presetRegistry(), m_settings, this);
     new GuiTrackDisplayPage(m_settings, this);

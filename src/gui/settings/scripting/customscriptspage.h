@@ -19,17 +19,11 @@
 
 #pragma once
 
-#include <utils/settings/settingspage.h>
+class QObject;
 
 namespace Fooyin {
 class CustomScriptRegistry;
 class SettingsManager;
 
-class CustomScriptsPage : public SettingsPage
-{
-    Q_OBJECT
-
-public:
-    CustomScriptsPage(CustomScriptRegistry* registry, SettingsManager* settings, QObject* parent = nullptr);
-};
+void registerCustomScriptPages(CustomScriptRegistry* registry, SettingsManager* settings, QObject* parent);
 } // namespace Fooyin

@@ -27,20 +27,44 @@
 #include <gui/guiconstants.h>
 #include <gui/widgets/hintlabel.h>
 #include <utils/settings/settingsmanager.h>
+#include <utils/settings/settingspage.h>
 
-#include <QTabWidget>
+#include <QCoreApplication>
+#include <QMessageBox>
 #include <QVBoxLayout>
+
+#include <algorithm>
+#include <concepts>
 
 namespace Fooyin {
 namespace {
 using ValidationError = ExtendableTableModel::ValidationError;
+using Variables       = CustomScriptRegistry::Variables;
+using Functions       = CustomScriptRegistry::Functions;
 
+struct ScriptModels
+{
+    CustomScriptRegistry* registry;
+    SettingsManager* settings;
+    ScriptActionsModel<Variables>* variables;
+    ScriptActionsModel<Functions>* functions;
+
+    [[nodiscard]] CustomScripts::Definitions pendingDefinitions() const
+    {
+        return CustomScriptRegistry::definitions(variables->pendingItems(), functions->pendingItems());
+    }
+};
+
+template <typename Registry>
 class CustomScriptsPageWidget : public SettingsPageWidget
 {
-    Q_OBJECT
+    Q_DECLARE_TR_FUNCTIONS(Fooyin::CustomScriptsPageWidget)
+
+    static constexpr bool IsFunction = std::same_as<Registry, Functions>;
 
 public:
-    CustomScriptsPageWidget(CustomScriptRegistry* registry, SettingsManager* settings);
+    CustomScriptsPageWidget(const ScriptModels& models, ScriptActionsModel<Registry>* model,
+                            ExtendableTableModel* other);
 
     void load() override;
     void apply() override;
@@ -51,157 +75,160 @@ public:
 private:
     [[nodiscard]] ValidationError firstError() const;
 
-    CustomScriptRegistry* m_registry;
-    SettingsManager* m_settings;
-    QTabWidget* m_tabs;
-    ScriptActionsModel<CustomScriptRegistry::Fields>* m_fields;
-    ScriptActionsModel<CustomScriptRegistry::Functions>* m_functions;
-    ScriptActionsEditor* m_fieldTable;
-    ScriptActionsEditor* m_functionTable;
+    ScriptModels m_models;
+    ScriptActionsModel<Registry>* m_model;
+    ScriptActionsEditor* m_table;
+    bool m_resetBlocked{false};
 };
 
-CustomScriptsPageWidget::CustomScriptsPageWidget(CustomScriptRegistry* registry, SettingsManager* settings)
-    : m_registry{registry}
-    , m_settings{settings}
-    , m_tabs{new QTabWidget(this)}
-    , m_fields{new ScriptActionsModel(&registry->fields, this)}
-    , m_functions{new ScriptActionsModel(&registry->functions, this)}
-    , m_fieldTable{new ScriptActionsEditor(m_fields, false, this)}
-    , m_functionTable{new ScriptActionsEditor(m_functions, false, this)}
+template <typename Registry>
+CustomScriptsPageWidget<Registry>::CustomScriptsPageWidget(const ScriptModels& models,
+                                                           ScriptActionsModel<Registry>* model,
+                                                           ExtendableTableModel* other)
+    : m_models{models}
+    , m_model{model}
+    , m_table{new ScriptActionsEditor(model, false, this)}
 {
     setProperty(InlineValidationProperty, true);
 
+    const auto hint
+        = IsFunction
+            ? tr("Enter argument names separated by commas. Use $arg(text) in the script to read the argument ‘text’. "
+                 "Call the function with $cs_name(%title%).")
+            : tr("Use %cs_name% in scripts. Variable names can contain letters A–Z, digits and underscores.");
+
     auto* layout = new QVBoxLayout(this);
-    layout->addWidget(m_tabs, 1);
-
-    const auto addTab = [this, layout](const QString& title, const QString& hint, ScriptActionsEditor* table) {
-        auto* tab       = new QWidget(m_tabs);
-        auto* tabLayout = new QVBoxLayout(tab);
-        tabLayout->addWidget(table);
-
-        const int index = m_tabs->addTab(tab, title);
-
-        auto* label = new HintLabel(hint, this);
-        layout->addWidget(label);
-        label->setVisible(m_tabs->currentIndex() == index);
-        QObject::connect(m_tabs, &QTabWidget::currentChanged, label,
-                         [label, index](int current) { label->setVisible(current == index); });
-    };
-
-    addTab(tr("Custom Fields"),
-           tr("Use %cf_name% in scripts. Field names can contain letters A–Z, digits and underscores."), m_fieldTable);
-    addTab(tr("Custom Functions"),
-           tr("Enter argument names separated by commas. Use $arg(text) in the script to read the argument ‘text’. "
-              "Call the function with $cf_name(%title%)."),
-           m_functionTable);
-
+    layout->addWidget(m_table, 1);
+    layout->addWidget(new HintLabel(hint, this));
     layout->addWidget(new HintLabel(tr("Changes take effect after restarting fooyin."), this));
 
-    // An edit in either table can resolve a reference in the other
-    for(const auto* table : {m_fieldTable, m_functionTable}) {
-        auto* other        = table == m_fieldTable ? m_functionTable : m_fieldTable;
-        const auto refresh = [other] {
-            other->refreshValidation();
-        };
-        QObject::connect(table->model(), &QAbstractItemModel::dataChanged, other, refresh);
-        QObject::connect(table->model(), &QAbstractItemModel::rowsRemoved, other, refresh);
+    // An edit on the other page can resolve a reference on this one
+    QObject::connect(other, &QAbstractItemModel::dataChanged, m_table, &ScriptActionsEditor::refreshValidation);
+    QObject::connect(other, &QAbstractItemModel::rowsRemoved, m_table, &ScriptActionsEditor::refreshValidation);
+    QObject::connect(other, &QAbstractItemModel::modelReset, m_table, &ScriptActionsEditor::refreshValidation);
+}
+
+template <typename Registry>
+void CustomScriptsPageWidget<Registry>::load()
+{
+    // SettingsDialog reloads the page after every reset
+    if(std::exchange(m_resetBlocked, false)) {
+        return;
+    }
+
+    m_model->populate();
+    m_table->resizeColumnToContents(IsFunction ? 2 : 1);
+    m_table->setCurrentIndex(m_model->index(0, 1));
+}
+
+template <typename Registry>
+void CustomScriptsPageWidget<Registry>::apply()
+{
+    const auto before = m_models.registry->definitions();
+    const int row     = m_table->currentIndex().row();
+
+    m_model->apply();
+    m_table->setCurrentIndex(m_model->index(row, 1));
+
+    // Either page may be applied first
+    // Prompt once both sets of definitions are saved
+    const auto after = m_models.registry->definitions();
+    if(!std::ranges::is_permutation(before, after)
+       && std::ranges::is_permutation(after, m_models.pendingDefinitions())) {
+        GuiApplication::promptForRestart(this, tr("Custom scripts changed"), m_models.settings);
     }
 }
 
-void CustomScriptsPageWidget::load()
+template <typename Registry>
+void CustomScriptsPageWidget<Registry>::reset()
 {
-    m_fields->populate();
-    m_functions->populate();
-    m_fieldTable->resizeColumnToContents(1);
-    m_functionTable->resizeColumnToContents(2);
-    m_fieldTable->setCurrentIndex(m_fields->index(0, 1));
-    m_functionTable->setCurrentIndex(m_functions->index(0, 1));
-}
+    // Reset is immediate, so check references from the other page's saved scripts
+    const auto* registry = m_models.registry;
+    const auto defaults
+        = CustomScriptRegistry::definitions(IsFunction ? registry->variables.items() : Variables::defaults(),
+                                            IsFunction ? Functions::defaults() : registry->functions.items());
+    if(const auto error = CustomScripts::validate(defaults); !error.message.isEmpty()) {
+        m_resetBlocked = true;
+        QMessageBox::warning(this, tr("Cannot reset custom scripts"),
+                             tr("Resetting this page would break a saved script.\n\n%1").arg(error.message));
+        return;
+    }
 
-void CustomScriptsPageWidget::apply()
-{
-    const auto before     = m_registry->definitions();
-    const int fieldRow    = m_fieldTable->currentIndex().row();
-    const int functionRow = m_functionTable->currentIndex().row();
-
-    m_fields->apply();
-    m_functions->apply();
-    m_fieldTable->setCurrentIndex(m_fields->index(fieldRow, 1));
-    m_functionTable->setCurrentIndex(m_functions->index(functionRow, 1));
-
-    if(!std::ranges::is_permutation(before, m_registry->definitions())) {
-        GuiApplication::promptForRestart(this, tr("Custom scripts changed"), m_settings);
+    const auto before = registry->definitions();
+    m_model->reset();
+    if(!std::ranges::is_permutation(before, registry->definitions())) {
+        GuiApplication::promptForRestart(this, tr("Custom scripts changed"), m_models.settings);
     }
 }
 
-void CustomScriptsPageWidget::reset()
+template <typename Registry>
+QString CustomScriptsPageWidget<Registry>::validationError() const
 {
-    const auto before = m_registry->definitions();
-
-    m_fields->reset();
-    m_functions->reset();
-
-    load();
-
-    if(!std::ranges::is_permutation(before, m_registry->definitions())) {
-        GuiApplication::promptForRestart(this, tr("Custom scripts changed"), m_settings);
-    }
+    return m_table->validate([this] { return firstError(); }).message;
 }
 
-QString CustomScriptsPageWidget::validationError() const
+template <typename Registry>
+ValidationError CustomScriptsPageWidget<Registry>::firstError() const
 {
-    const auto error = firstError();
+    auto local = m_model->firstError();
+    if(local.index.isValid()) {
+        return local;
+    }
+
+    const auto error = CustomScripts::validate(m_models.pendingDefinitions());
     if(error.message.isEmpty()) {
         return {};
     }
-
-    const bool function = error.index.model() == m_functions;
-    auto* table         = function ? m_functionTable : m_fieldTable;
-    m_tabs->setCurrentIndex(function ? 1 : 0);
-    table->validate([this, table] {
-        const auto current = firstError();
-        return current.index.model() == table->model() ? current : ValidationError{};
-    });
-
-    return error.message;
-}
-
-ValidationError CustomScriptsPageWidget::firstError() const
-{
-    if(auto error = m_fields->firstError(); error.index.isValid()) {
-        return error;
-    }
-    if(auto error = m_functions->firstError(); error.index.isValid()) {
-        return error;
-    }
-
-    const auto scripts = CustomScriptRegistry::definitions(m_fields->pendingItems(), m_functions->pendingItems());
-    if(const auto error = CustomScripts::validate(scripts); !error.message.isEmpty()) {
-        const auto* model = error.function ? m_functionTable->model() : m_fieldTable->model();
-        const int column  = error.invalidName ? 1 : error.invalidArguments ? 2 : model->columnCount() - 1;
-
-        for(int row{0}; row < model->rowCount(); ++row) {
-            const auto name = model->index(row, 1).data(Qt::EditRole).toString();
-            if(name.compare(error.name, Qt::CaseInsensitive) == 0) {
-                return {.index = model->index(row, column), .message = error.message};
-            }
+    if(error.function != IsFunction) {
+        const auto* registry = m_models.registry;
+        const bool changed   = error.function ? m_models.functions->pendingItems() != registry->functions.items()
+                                              : m_models.variables->pendingItems() != registry->variables.items();
+        if(changed) {
+            return {};
         }
-        return {.index = {}, .message = error.message};
+        return {.index = m_table->currentIndex(), .message = error.message};
     }
-    return {};
+
+    const int column = error.invalidName ? 1 : error.invalidArguments ? 2 : m_model->columnCount({}) - 1;
+    for(int row{0}; row < m_model->rowCount({}); ++row) {
+        const auto name = m_model->index(row, 1).data(Qt::EditRole).toString();
+        if(name.compare(error.name, Qt::CaseInsensitive) == 0) {
+            return {.index = m_model->index(row, column), .message = error.message};
+        }
+    }
+    return {.index = {}, .message = error.message};
 }
+
+class CustomScriptsPage : public SettingsPage
+{
+    Q_OBJECT
+
+public:
+    template <typename Registry>
+    CustomScriptsPage(const ScriptModels& models, ScriptActionsModel<Registry>* model, ExtendableTableModel* other,
+                      QObject* parent)
+        : SettingsPage{models.settings->settingsDialog(), parent}
+    {
+        static constexpr bool functions = std::same_as<Registry, Functions>;
+
+        setId(functions ? Constants::Page::ScriptingFunctions : Constants::Page::ScriptingVariables);
+        setName(functions ? tr("Custom Functions") : tr("Custom Variables"));
+        setCategory({tr("Scripting")});
+        setRelativePosition(SettingsPageRelativePosition::Before, Constants::Page::Advanced);
+        setWidgetCreator([models, model, other] { return new CustomScriptsPageWidget(models, model, other); });
+    }
+};
 } // namespace
 
-CustomScriptsPage::CustomScriptsPage(CustomScriptRegistry* registry, SettingsManager* settings, QObject* parent)
-    : SettingsPage{settings->settingsDialog(), parent}
+void registerCustomScriptPages(CustomScriptRegistry* registry, SettingsManager* settings, QObject* parent)
 {
-    setId(Constants::Page::CustomScripts);
-    setName(tr("Custom Fields & Functions"));
-    setCategory({tr("Scripting")});
-    setRelativePosition(SettingsPageRelativePosition::Before, Constants::Page::Advanced);
-    setWidgetCreator([registry, settings] { return new CustomScriptsPageWidget(registry, settings); });
+    const ScriptModels models{.registry  = registry,
+                              .settings  = settings,
+                              .variables = new ScriptActionsModel(&registry->variables, parent),
+                              .functions = new ScriptActionsModel(&registry->functions, parent)};
+    new CustomScriptsPage(models, models.variables, models.functions, parent);
+    new CustomScriptsPage(models, models.functions, models.variables, parent);
 }
 } // namespace Fooyin
 
 #include "customscriptspage.moc"
-#include "moc_customscriptspage.cpp"

@@ -45,10 +45,12 @@ struct CustomFunction : ScriptAction
 class CustomScriptRegistry
 {
 public:
-    class Fields : public ItemRegistry<ScriptAction>
+    class Variables : public ItemRegistry<ScriptAction>
     {
     public:
-        explicit Fields(SettingsManager* settings);
+        explicit Variables(SettingsManager* settings);
+
+        static ItemList defaults();
 
     protected:
         void loadDefaults() override;
@@ -59,17 +61,20 @@ public:
     public:
         explicit Functions(SettingsManager* settings);
 
+        static ItemList defaults();
+
     protected:
         void loadDefaults() override;
     };
 
     explicit CustomScriptRegistry(SettingsManager* settings);
 
-    static CustomScripts::Definitions definitions(const Fields::ItemList& fields, const Functions::ItemList& functions);
+    static CustomScripts::Definitions definitions(const Variables::ItemList& variables,
+                                                  const Functions::ItemList& functions);
     [[nodiscard]] CustomScripts::Definitions definitions() const;
     void registerScripts() const;
 
-    Fields fields;
+    Variables variables;
     Functions functions;
 };
 } // namespace Fooyin

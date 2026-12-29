@@ -29,8 +29,8 @@
 
 using namespace Qt::StringLiterals;
 
-constexpr auto FieldPrefix    = "CF_"_L1;
-constexpr auto FunctionPrefix = "cf_"_L1;
+constexpr auto VariablePrefix = "CS_"_L1;
+constexpr auto FunctionPrefix = Fooyin::CustomScripts::Prefix;
 
 namespace Fooyin {
 namespace {
@@ -43,13 +43,13 @@ struct ScriptDefinition
 
 using Scripts = std::unordered_map<QString, ScriptDefinition>;
 
-// Use the parser's canonical spelling so a function and field can share a name
+// Use the parser's canonical spelling so a function and variable can share a name
 QString scriptKey(const CustomScripts::Definition& definition)
 {
     if(definition.arguments) {
         return FunctionPrefix + definition.name.toLower();
     }
-    return FieldPrefix + definition.name.toUpper();
+    return VariablePrefix + definition.name.toUpper();
 }
 
 QString displayName(const QString& key)
@@ -93,9 +93,9 @@ QString collectReferences(const ScriptRegistry& registry, const Scripts& scripts
     for(const auto& expr : expressions) {
         if(expr.type == Expr::Variable || expr.type == Expr::VariableList) {
             const auto& name = std::get<QString>(expr.value);
-            if(name.startsWith(FieldPrefix) && !reserved(registry, name)) {
+            if(name.startsWith(VariablePrefix) && !reserved(registry, name)) {
                 if(!scripts.contains(name)) {
-                    return QObject::tr("Unknown field ‘%1’.").arg(displayName(name));
+                    return QObject::tr("Unknown variable ‘%1’.").arg(displayName(name));
                 }
                 current.references.push_back(name);
             }
@@ -217,7 +217,7 @@ CustomScripts::Error parseScripts(ScriptRegistry& registry, const CustomScripts:
         if(const auto error = visit(visit, scriptKey(definition)); !error.isEmpty()) {
             const auto& failed = path.back();
             return {.message  = error,
-                    .name     = failed.sliced(FieldPrefix.size()),
+                    .name     = failed.sliced(VariablePrefix.size()),
                     .function = failed.startsWith(FunctionPrefix)};
         }
     }
@@ -257,10 +257,11 @@ CustomScripts::Error CustomScripts::install(ScriptRegistry& registry, const Defi
                  .dependencies = bound.dependencies});
         }
         else {
-            registry.p->registerVariable({.name     = key,
-                                          .category = QString::fromUtf8(QT_TRANSLATE_NOOP("Fooyin", "Custom fields")),
-                                          .description  = bound.input,
-                                          .dependencies = bound.dependencies});
+            registry.p->registerVariable(
+                {.name         = key,
+                 .category     = QString::fromUtf8(QT_TRANSLATE_NOOP("Fooyin", "Custom variables")),
+                 .description  = bound.input,
+                 .dependencies = bound.dependencies});
         }
         registry.p->customScripts.emplace(key, std::move(bound));
     }

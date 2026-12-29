@@ -22,19 +22,26 @@
 using namespace Qt::StringLiterals;
 
 namespace Fooyin {
-CustomScriptRegistry::Fields::Fields(SettingsManager* settings)
-    : ItemRegistry{u"Scripting/CustomFields"_s, settings, u"Scripting/CustomFieldOverrides"_s}
+CustomScriptRegistry::Variables::Variables(SettingsManager* settings)
+    : ItemRegistry{u"Scripting/CustomVariables"_s, settings, u"Scripting/CustomVariableOverrides"_s}
 {
     loadItems();
 }
 
-void CustomScriptRegistry::Fields::loadDefaults()
+auto CustomScriptRegistry::Variables::defaults() -> ItemList
 {
-    addDefaultItem({.id = 0, .name = u"album_label"_s, .pattern = u"[%albumartist% — ]%album%[ \"(\"%year%\")\"]"_s});
-    addDefaultItem({.id = 1, .name = u"decade"_s, .pattern = u"[$left(%year%,3)0s]"_s});
-    addDefaultItem({.id      = 2,
-                    .name    = u"track_number"_s,
-                    .pattern = u"$if(%track%,$ifgreater(%totaldiscs%,1,[%disc%.],)$num(%track%,2))"_s});
+    return {{.id = 0, .name = u"album_label"_s, .pattern = u"[%albumartist% — ]%album%[ \"(\"%year%\")\"]"_s},
+            {.id = 1, .name = u"decade"_s, .pattern = u"[$left(%year%,3)0s]"_s},
+            {.id      = 2,
+             .name    = u"track_number"_s,
+             .pattern = u"$if(%track%,$ifgreater(%totaldiscs%,1,[%disc%.],)$num(%track%,2))"_s}};
+}
+
+void CustomScriptRegistry::Variables::loadDefaults()
+{
+    for(const auto& item : defaults()) {
+        addDefaultItem(item);
+    }
 }
 
 CustomScriptRegistry::Functions::Functions(SettingsManager* settings)
@@ -43,28 +50,34 @@ CustomScriptRegistry::Functions::Functions(SettingsManager* settings)
     loadItems();
 }
 
+auto CustomScriptRegistry::Functions::defaults() -> ItemList
+{
+    return {{{.id = 0, .name = u"initial"_s, .pattern = u"$upper($left($stripprefix($arg(text)),1))"_s}, u"text"_s},
+            {{.id      = 1,
+              .name    = u"plural"_s,
+              .pattern = u"$arg(count) $ifequal($arg(count),1,$arg(singular),$arg(plural))"_s},
+             u"count, singular, plural"_s},
+            {{.id = 2, .name = u"clamp"_s, .pattern = u"$min($max($arg(value),$arg(min)),$arg(max))"_s},
+             u"value, min, max"_s}};
+}
+
 void CustomScriptRegistry::Functions::loadDefaults()
 {
-    addDefaultItem(
-        {{.id = 0, .name = u"initial"_s, .pattern = u"$upper($left($stripprefix($arg(text)),1))"_s}, u"text"_s});
-    addDefaultItem({{.id      = 1,
-                     .name    = u"plural"_s,
-                     .pattern = u"$arg(count) $ifequal($arg(count),1,$arg(singular),$arg(plural))"_s},
-                    u"count, singular, plural"_s});
-    addDefaultItem({{.id = 2, .name = u"clamp"_s, .pattern = u"$min($max($arg(value),$arg(min)),$arg(max))"_s},
-                    u"value, min, max"_s});
+    for(const auto& item : defaults()) {
+        addDefaultItem(item);
+    }
 }
 
 CustomScriptRegistry::CustomScriptRegistry(SettingsManager* settings)
-    : fields{settings}
+    : variables{settings}
     , functions{settings}
 { }
 
-CustomScripts::Definitions CustomScriptRegistry::definitions(const Fields::ItemList& fieldItems,
+CustomScripts::Definitions CustomScriptRegistry::definitions(const Variables::ItemList& variableItems,
                                                              const Functions::ItemList& functionItems)
 {
     CustomScripts::Definitions scripts;
-    for(const auto& item : fieldItems) {
+    for(const auto& item : variableItems) {
         if(item.isEnabled) {
             scripts.push_back({.name = item.name, .script = item.pattern});
         }
@@ -79,7 +92,7 @@ CustomScripts::Definitions CustomScriptRegistry::definitions(const Fields::ItemL
 
 CustomScripts::Definitions CustomScriptRegistry::definitions() const
 {
-    return definitions(fields.items(), functions.items());
+    return definitions(variables.items(), functions.items());
 }
 
 void CustomScriptRegistry::registerScripts() const
