@@ -19,20 +19,17 @@
 
 #pragma once
 
-#include "registrytableview.h"
+#include <utils/settings/settingspage.h>
 
 namespace Fooyin {
-class ScriptActionsEditor : public RegistryTableView
+class CustomScriptRegistry;
+class SettingsManager;
+
+class CustomScriptsPage : public SettingsPage
 {
     Q_OBJECT
 
 public:
-    ScriptActionsEditor(ExtendableTableModel* model, bool scriptedNames, QWidget* parent);
-
-private:
-    void updateButtonState();
-
-    QToolButton* m_openEditor;
-    bool m_scriptedNames;
+    CustomScriptsPage(CustomScriptRegistry* registry, SettingsManager* settings, QObject* parent = nullptr);
 };
 } // namespace Fooyin

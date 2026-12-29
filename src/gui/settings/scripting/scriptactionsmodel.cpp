@@ -20,11 +20,25 @@
 #include "scriptactionsmodel.h"
 
 #include "copy/copyactionregistry.h"
+#include "scripting/customscriptregistry.h"
 #include "search/searchactionregistry.h"
 
 #include <algorithm>
 
+using namespace Qt::StringLiterals;
+
+constexpr auto ScriptPrefix = "cf_"_L1;
+
 namespace Fooyin {
+namespace {
+template <typename Registry>
+constexpr bool IsFunction = std::same_as<Registry, CustomScriptRegistry::Functions>;
+template <typename Registry>
+constexpr bool IsCustomScript = std::same_as<Registry, CustomScriptRegistry::Fields> || IsFunction<Registry>;
+template <typename Registry>
+constexpr int PatternColumn = IsFunction<Registry> ? 3 : 2;
+} // namespace
+
 template <typename Registry>
 ScriptActionsModel<Registry>::ScriptActionsModel(Registry* registry, QObject* parent)
     : ReorderableTableModel{parent}
@@ -40,6 +54,14 @@ void ScriptActionsModel<Registry>::populate()
 }
 
 template <typename Registry>
+auto ScriptActionsModel<Registry>::pendingItems() const -> std::vector<Item>
+{
+    auto items{m_items};
+    std::erase_if(items, isEmptyDraft);
+    return items;
+}
+
+template <typename Registry>
 ExtendableTableModel::ValidationError ScriptActionsModel<Registry>::firstError() const
 {
     for(int row{0}; row < rowCount({}); ++row) {
@@ -48,10 +70,24 @@ ExtendableTableModel::ValidationError ScriptActionsModel<Registry>::firstError()
             continue;
         }
         if(item.name.trimmed().isEmpty()) {
+            if constexpr(IsFunction<Registry>) {
+                return {.index = index(row, 1), .message = tr("Enter a name for the function in row %1.").arg(row + 1)};
+            }
+            if constexpr(std::same_as<Registry, CustomScriptRegistry::Fields>) {
+                return {.index = index(row, 1), .message = tr("Enter a name for the field in row %1.").arg(row + 1)};
+            }
             return {.index = index(row, 1), .message = tr("Enter a name for the action in row %1.").arg(row + 1)};
         }
+        if constexpr(IsCustomScript<Registry>) {
+            for(int previous{0}; previous < row; ++previous) {
+                if(m_items.at(previous).name.compare(item.name, Qt::CaseInsensitive) == 0) {
+                    return {.index = index(row, 1), .message = tr("The name ‘%1’ is already in use.").arg(item.name)};
+                }
+            }
+        }
         if(item.pattern.trimmed().isEmpty()) {
-            return {.index = index(row, 2), .message = tr("Enter a pattern for ‘%1’.").arg(item.name)};
+            return {.index   = index(row, PatternColumn<Registry>),
+                    .message = tr("Enter a script for ‘%1’.").arg(item.name)};
         }
     }
     return {};
@@ -64,10 +100,10 @@ void ScriptActionsModel<Registry>::apply()
         return;
     }
 
-    auto actions{m_items};
-    std::erase_if(actions, isEmptyDraft);
-    m_registry->applyItems(std::move(actions));
-    Q_EMIT m_registry->actionsChanged();
+    m_registry->applyItems(pendingItems());
+    if constexpr(requires { m_registry->actionsChanged(); }) {
+        Q_EMIT m_registry->actionsChanged();
+    }
     populate();
 }
 
@@ -75,7 +111,9 @@ template <typename Registry>
 void ScriptActionsModel<Registry>::reset()
 {
     m_registry->reset();
-    Q_EMIT m_registry->actionsChanged();
+    if constexpr(requires { m_registry->actionsChanged(); }) {
+        Q_EMIT m_registry->actionsChanged();
+    }
 }
 
 template <typename Registry>
@@ -93,7 +131,7 @@ int ScriptActionsModel<Registry>::rowCount(const QModelIndex& parent) const
 template <typename Registry>
 int ScriptActionsModel<Registry>::columnCount(const QModelIndex& /*parent*/) const
 {
-    return 3;
+    return PatternColumn<Registry> + 1;
 }
 
 template <typename Registry>
@@ -122,13 +160,17 @@ QVariant ScriptActionsModel<Registry>::headerData(int section, Qt::Orientation o
         return {};
     }
 
+    if(section == PatternColumn<Registry>) {
+        return tr("Script");
+    }
+
     switch(section) {
         case 0:
             return tr("Enabled");
         case 1:
             return tr("Name");
         case 2:
-            return tr("Pattern");
+            return tr("Arguments");
         default:
             return {};
     }
@@ -158,11 +200,22 @@ QVariant ScriptActionsModel<Registry>::data(const QModelIndex& index, int role) 
         case Qt::DisplayRole:
         case Qt::EditRole:
             if(index.column() == 1) {
+                if constexpr(IsCustomScript<Registry>) {
+                    if(role == Qt::DisplayRole && !item.name.isEmpty()) {
+                        return QString{ScriptPrefix + item.name};
+                    }
+                }
                 return item.name;
             }
-            if(index.column() == 2) {
+            if(index.column() == PatternColumn<Registry>) {
                 return item.pattern;
             }
+            if constexpr(IsFunction<Registry>) {
+                if(index.column() == 2) {
+                    return item.arguments;
+                }
+            }
+            break;
         default:
             break;
     }
@@ -185,13 +238,23 @@ bool ScriptActionsModel<Registry>::setData(const QModelIndex& index, const QVari
     else if(role == Qt::EditRole) {
         if(index.column() == 1) {
             item.name = value.toString();
+            if constexpr(IsCustomScript<Registry>) {
+                if(item.name.startsWith(ScriptPrefix, Qt::CaseInsensitive)) {
+                    item.name.remove(0, ScriptPrefix.size());
+                }
+            }
             if(isEmptyDraft(item)) {
                 Q_EMIT pendingRowCancelled();
                 return false;
             }
         }
-        else if(index.column() == 2) {
+        else if(index.column() == PatternColumn<Registry>) {
             item.pattern = value.toString();
+        }
+        else if constexpr(IsFunction<Registry>) {
+            if(index.column() == 2) {
+                item.arguments = value.toString();
+            }
         }
     }
     else {
@@ -248,6 +311,11 @@ void ScriptActionsModel<Registry>::rotateRows(int first, int middle, int last)
 template <typename Registry>
 bool ScriptActionsModel<Registry>::isEmptyDraft(const Item& item)
 {
+    if constexpr(IsFunction<Registry>) {
+        if(!item.arguments.trimmed().isEmpty()) {
+            return false;
+        }
+    }
     if constexpr(std::same_as<Registry, CopyActionRegistry>) {
         if(item.removeDuplicates || item.separator != CopyAction{}.separator) {
             return false;
@@ -256,6 +324,8 @@ bool ScriptActionsModel<Registry>::isEmptyDraft(const Item& item)
     return item.id < 0 && item.isEnabled && item.name.trimmed().isEmpty() && item.pattern.trimmed().isEmpty();
 }
 
+template class ScriptActionsModel<CustomScriptRegistry::Fields>;
+template class ScriptActionsModel<CustomScriptRegistry::Functions>;
 template class ScriptActionsModel<SearchActionRegistry>;
 template class ScriptActionsModel<CopyActionRegistry>;
 } // namespace Fooyin

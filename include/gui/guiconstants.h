@@ -347,6 +347,7 @@ constexpr auto ShellIntegration                   = "Fooyin.Page.Integrations.Sy
 constexpr auto Shortcuts                          = "Fooyin.Page.Shortcuts";
 constexpr auto DirBrowser                         = "Fooyin.Page.Widgets.DirBrowser";
 constexpr auto Network                            = "Fooyin.Page.Network";
+constexpr auto CustomScripts                      = "Fooyin.Page.Scripting.CustomFields";
 constexpr auto Advanced                           = "Fooyin.Page.Advanced";
 } // namespace Page
 } // namespace Fooyin::Constants

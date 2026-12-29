@@ -102,6 +102,7 @@
 #include "settings/playlist/playlistpresetspage.h"
 #include "settings/playlist/playlistsavingpage.h"
 #include "settings/plugins/pluginspage.h"
+#include "settings/scripting/customscriptspage.h"
 #include "settings/searchpage.h"
 #include "settings/shellintegrationpage.h"
 #include "settings/shortcuts/shortcutspage.h"
@@ -528,9 +529,11 @@ void Widgets::registerWidgets()
     provider->setSubMenus(u"LibrarySwitcher"_s, {tr("Filters")});
 }
 
-void Widgets::registerPages(SearchActionHandler& searchActions, CopyActionHandler& copyActions)
+void Widgets::registerPages(SearchActionHandler& searchActions, CopyActionHandler& copyActions,
+                            CustomScriptRegistry& customScripts)
 {
     new GeneralPage(m_settings, this);
+    new CustomScriptsPage(&customScripts, m_settings, this);
     new GuiGeneralPage(m_gui->layoutProvider(), m_gui->editableLayout(), m_gui->themeRegistry(),
                        m_gui->playlistController()->presetRegistry(), m_settings, this);
     new GuiTrackDisplayPage(m_settings, this);

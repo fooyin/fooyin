@@ -46,6 +46,9 @@ public:
 
     static void openEditor(const QString& script, const std::function<void(const QString&)>& callback,
                            const Track& track = {}, QWidget* parent = nullptr);
+    static void openEditorWithArguments(const QString& script, const QStringList& arguments,
+                                        const std::function<void(const QString&)>& callback, const Track& track = {},
+                                        QWidget* parent = nullptr);
 
     [[nodiscard]] QSize sizeHint() const override;
 

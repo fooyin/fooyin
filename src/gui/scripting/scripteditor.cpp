@@ -831,7 +831,15 @@ ScriptEditor::~ScriptEditor()
 void ScriptEditor::openEditor(const QString& script, const std::function<void(const QString&)>& callback,
                               const Track& track, QWidget* parent)
 {
+    openEditorWithArguments(script, {}, callback, track, parent);
+}
+
+void ScriptEditor::openEditorWithArguments(const QString& script, const QStringList& arguments,
+                                           const std::function<void(const QString&)>& callback, const Track& track,
+                                           QWidget* parent)
+{
     auto* editor = new ScriptEditor(script, track, parent);
+    editor->p->m_editor->addArgumentCompletions(arguments);
     editor->setAttribute(Qt::WA_DeleteOnClose);
     editor->setModal(true);
 

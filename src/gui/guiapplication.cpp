@@ -50,6 +50,7 @@
 #include "playlist/playlistwidget.h"
 #include "queueviewer/queueviewer.h"
 #include "quicksetup/quicksetupdialog.h"
+#include "scripting/customscriptregistry.h"
 #include "scripting/scriptcommandhandler.h"
 #include "search/searchactionhandler.h"
 #include "search/searchcontroller.h"
@@ -286,6 +287,7 @@ GuiApplication::GuiApplication(Application* core)
     , m_searchController{new SearchController(m_editableLayout.get(), this)}
     , m_searchActions{std::make_unique<SearchActionHandler>(m_actionManager, m_selectionController.get(), m_settings)}
     , m_copyActions{std::make_unique<CopyActionHandler>(m_actionManager, m_selectionController.get(), m_settings)}
+    , m_customScriptRegistry{std::make_unique<CustomScriptRegistry>(m_settings)}
     , m_fileMenu{new FileMenu(m_actionManager, this)}
     , m_editMenu{new EditMenu(m_actionManager, m_core->sortingRegistry(), m_settings, this)}
     , m_viewMenu{new ViewMenu(m_actionManager, m_settings, this)}
@@ -835,7 +837,7 @@ void GuiApplication::initialise()
     WidgetMigration::migrateSettings(m_settings);
 
     m_widgets->registerWidgets();
-    m_widgets->registerPages(*m_searchActions, *m_copyActions);
+    m_widgets->registerPages(*m_searchActions, *m_copyActions, *m_customScriptRegistry);
     m_widgets->registerAdvancedSettings();
     m_widgets->registerDspSettings();
     m_widgets->registerPropertiesTabs();
@@ -846,6 +848,7 @@ void GuiApplication::initialise()
     m_actionManager->addContextObject(m_mainContext);
 
     initialisePlugins();
+    m_customScriptRegistry->registerScripts();
     ScriptRegistry::instance().finalise();
 
     m_widgets->registerDspWidgets();

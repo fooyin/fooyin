@@ -20,8 +20,8 @@
 #include "copyactionspage.h"
 
 #include "copy/copyactionregistry.h"
-#include "settings/scriptactionseditor.h"
-#include "settings/scriptactionsmodel.h"
+#include "scriptactionseditor.h"
+#include "scriptactionsmodel.h"
 
 #include <gui/guiconstants.h>
 #include <gui/widgets/hintlabel.h>
@@ -91,7 +91,7 @@ CopyActionsPageWidget::CopyActionsPageWidget(CopyActionRegistry* registry)
 
     auto* layout = new QVBoxLayout(this);
     layout->addWidget(
-        new HintLabel(tr("Each pattern is evaluated once per selected track. Empty results are skipped."), this));
+        new HintLabel(tr("Each script is evaluated once per selected track. Empty results are skipped."), this));
     layout->addWidget(m_table, 1);
     layout->addWidget(m_options);
 

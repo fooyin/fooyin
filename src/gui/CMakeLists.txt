@@ -508,6 +508,8 @@ set(SOURCES
     scriptdisplay/scriptdisplay.h
     scriptdisplay/scriptdisplayconfigdialog.cpp
     scriptdisplay/scriptdisplayconfigdialog.h
+    scripting/customscriptregistry.cpp
+    scripting/customscriptregistry.h
     scripting/expressiontreemodel.cpp
     scripting/expressiontreemodel.h
     scripting/inlinetrackeditors.cpp
@@ -517,6 +519,7 @@ set(SOURCES
     scripting/richtextlayout.cpp
     scripting/richtextlayout.h
     scripting/richtextutils.cpp
+    scripting/scriptaction.h
     scripting/scriptcommandhandler.cpp
     scripting/scriptcommandhandler.h
     scripting/scripteditor.cpp
@@ -528,7 +531,6 @@ set(SOURCES
     scripting/scripthighlighter.h
     scripting/scriptreferenceentries.cpp
     scripting/scriptreferenceentries.h
-    search/searchaction.h
     search/searchactionhandler.cpp
     search/searchactionhandler.h
     search/searchactionregistry.cpp
@@ -581,8 +583,6 @@ set(SOURCES
     settings/context/staticcontextmenupage.cpp
     settings/context/trackcontextmenupage.cpp
     settings/context/trackcontextmenupage.h
-    settings/copy/copyactionspage.cpp
-    settings/copy/copyactionspage.h
     settings/generalpage.cpp
     settings/generalpage.h
     settings/guibackgroundpage.cpp
@@ -672,12 +672,16 @@ set(SOURCES
     settings/registrytablemodel.h
     settings/registrytableview.cpp
     settings/registrytableview.h
-    settings/scriptactionseditor.cpp
-    settings/scriptactionseditor.h
-    settings/scriptactionsmodel.cpp
-    settings/scriptactionsmodel.h
-    settings/search/searchactionspage.cpp
-    settings/search/searchactionspage.h
+    settings/scripting/copyactionspage.cpp
+    settings/scripting/copyactionspage.h
+    settings/scripting/customscriptspage.cpp
+    settings/scripting/customscriptspage.h
+    settings/scripting/scriptactionseditor.cpp
+    settings/scripting/scriptactionseditor.h
+    settings/scripting/scriptactionsmodel.cpp
+    settings/scripting/scriptactionsmodel.h
+    settings/scripting/searchactionspage.cpp
+    settings/scripting/searchactionspage.h
     settings/searchpage.cpp
     settings/searchpage.h
     settings/shellintegrationpage.cpp

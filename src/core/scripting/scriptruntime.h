@@ -38,7 +38,7 @@ namespace Fooyin {
 class ScriptRuntime
 {
 public:
-    explicit ScriptRuntime(ScriptRegistry* registry = &ScriptRegistry::instance());
+    explicit ScriptRuntime(ScriptRegistry* registry = &ScriptRegistry::instance(), bool deferFunctionLookup = false);
     ~ScriptRuntime();
 
     ParsedScript parse(const QString& input,
@@ -108,19 +108,19 @@ private:
     QString evaluateImpl(const ParsedScript& input, const Tracks& tracks, const ScriptEvaluationOptions& options);
 
     ScriptResult evalExpression(const BoundExpression& exp, const auto& tracks);
+    ScriptResult variableValue(const BoundExpression& exp, const auto& tracks);
     ScriptResult evalVariable(const BoundExpression& exp, const auto& tracks);
     ScriptResult evalVariableList(const BoundExpression& exp, const auto& tracks);
     ScriptResult evalVariableRaw(const BoundExpression& exp, const auto& tracks);
     ScriptResult evalFunction(const BoundExpression& exp, const auto& tracks);
-    ScriptResult evalFunctionArg(const BoundExpression& exp, const auto& tracks);
+    ScriptResult evalFunctionArg(const BoundExpressionList& arg, const auto& tracks);
     ScriptResult evalConditional(const BoundExpression& exp, const auto& tracks);
     ScriptResult evalNot(const BoundExpression& exp, const auto& tracks);
     ScriptResult evalGroup(const BoundExpression& exp, const auto& tracks);
     ScriptResult evalAnd(const BoundExpression& exp, const auto& tracks);
     ScriptResult evalOr(const BoundExpression& exp, const auto& tracks);
     ScriptResult evalXOr(const BoundExpression& exp, const auto& tracks);
-    ScriptResult evalMissing(const BoundExpression& exp, const auto& tracks);
-    ScriptResult evalPresent(const BoundExpression& exp, const auto& tracks);
+    ScriptResult evalPresence(const BoundExpression& exp, const auto& tracks);
     ScriptResult evalEquals(const BoundExpression& exp, const auto& tracks);
     ScriptResult evalTextMatch(const BoundExpression& exp, const auto& tracks);
     ScriptResult evalLimit(const BoundExpression& exp);
@@ -149,6 +149,7 @@ private:
     ScriptScanner::Token m_current;
     ScriptScanner::Token m_previous;
 
+    bool m_deferFunctionLookup;
     bool m_isQuery;
     QString m_currentInput;
     ParsedScript m_currentScript;
@@ -165,5 +166,6 @@ private:
     int m_limit;
     int m_filteredCount;
     std::unordered_map<QString, QString> m_variables;
+    std::span<const ScriptResult> m_arguments;
 };
 } // namespace Fooyin

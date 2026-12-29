@@ -92,6 +92,7 @@ class MusicLibrary;
 class PlayerController;
 class PlaylistHandler;
 struct StoredConversionPreset;
+class CustomScriptRegistry;
 
 class FYGUI_EXPORT GuiApplication : public QObject
 {
@@ -251,6 +252,7 @@ private:
     SearchController* m_searchController;
     std::unique_ptr<SearchActionHandler> m_searchActions;
     std::unique_ptr<CopyActionHandler> m_copyActions;
+    std::unique_ptr<CustomScriptRegistry> m_customScriptRegistry;
 
     FileMenu* m_fileMenu;
     EditMenu* m_editMenu;

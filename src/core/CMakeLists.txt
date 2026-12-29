@@ -369,6 +369,8 @@ set(SOURCES
     plugins/plugininstaller.h
     plugins/pluginmanager.cpp
     plugins/pluginmanager.h
+    scripting/customscripts.cpp
+    scripting/customscripts.h
     scripting/functions/controlfuncs.cpp
     scripting/functions/controlfuncs.h
     scripting/functions/mathfuncs.cpp
@@ -388,6 +390,7 @@ set(SOURCES
     scripting/scriptevaluator.h
     scripting/scriptparser.cpp
     scripting/scriptregistry.cpp
+    scripting/scriptregistry_p.h
     scripting/scriptruntime.cpp
     scripting/scriptruntime.h
     scripting/scriptscanner.cpp

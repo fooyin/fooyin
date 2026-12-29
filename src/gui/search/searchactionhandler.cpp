@@ -21,7 +21,7 @@
 
 #include "internalguisettings.h"
 #include "scripting/scriptcommandhandler.h"
-#include "settings/search/searchactionspage.h"
+#include "settings/scripting/searchactionspage.h"
 
 #include <core/scripting/scriptregistry.h>
 #include <gui/guiconstants.h>

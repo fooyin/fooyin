@@ -50,6 +50,7 @@ class ScriptEditorTextEdit : public QPlainTextEdit
 public:
     explicit ScriptEditorTextEdit(QWidget* parent = nullptr);
 
+    void addArgumentCompletions(const QStringList& arguments);
     void setAutocompleteEnabled(bool enabled);
     void setFunctionHintsEnabled(bool enabled);
     void setLineNumbersVisible(bool visible);

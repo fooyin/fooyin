@@ -19,6 +19,8 @@
 
 #include "scriptruntime.h"
 
+#include "customscripts.h"
+
 #include <core/constants.h>
 #include <core/library/tracksort.h>
 #include <core/scripting/scripttypes.h>
@@ -182,9 +184,10 @@ Expression normaliseQueryField(Expression field)
 }
 } // namespace
 
-ScriptRuntime::ScriptRuntime(ScriptRegistry* registry)
+ScriptRuntime::ScriptRuntime(ScriptRegistry* registry, bool deferFunctionLookup)
     : m_registry{registry}
     , m_evaluator{registry}
+    , m_deferFunctionLookup{deferFunctionLookup}
     , m_isQuery{false}
     , m_sortOrder{Qt::AscendingOrder}
     , m_limit{0}
@@ -417,11 +420,14 @@ Expression ScriptRuntime::function()
         error(u"Expected function name"_s);
     }
 
+    const auto nameToken{m_previous};
+
     Expression expr{Expr::Function};
     FuncValue funcExpr;
-    funcExpr.name = m_previous.value.toString().toLower();
+    funcExpr.name = nameToken.value.toString().toLower();
 
-    if(m_registry->isFinalised() && m_registry->resolveFunctionId(funcExpr.name) == InvalidScriptFunctionId) {
+    const bool resolve = !m_deferFunctionLookup && m_registry->isFinalised();
+    if(resolve && m_registry->resolveFunctionId(funcExpr.name) == InvalidScriptFunctionId) {
         error(u"Function not found"_s);
     }
 
@@ -431,6 +437,13 @@ Expression ScriptRuntime::function()
         funcExpr.args.emplace_back(functionArgs());
         while(match(TokenType::TokComma)) {
             funcExpr.args.emplace_back(functionArgs());
+        }
+    }
+
+    if(resolve && funcExpr.name.startsWith("cf_"_L1)) {
+        if(const auto* script = CustomScripts::find(*m_registry, funcExpr.name);
+           script && !std::cmp_equal(script->argumentCount, funcExpr.args.size())) {
+            errorAt(nameToken, QObject::tr("Wrong number of arguments for ‘%1’.").arg(funcExpr.name));
         }
     }
 
@@ -982,7 +995,7 @@ ScriptResult ScriptRuntime::evalExpression(const BoundExpression& exp, const aut
         case Expr::Function:
             return evalFunction(exp, tracks);
         case Expr::FunctionArg:
-            return evalFunctionArg(exp, tracks);
+            return evalFunctionArg(std::get<BoundExpressionList>(exp.value), tracks);
         case Expr::Conditional:
             return evalConditional(exp, tracks);
         case Expr::Not:
@@ -996,9 +1009,8 @@ ScriptResult ScriptRuntime::evalExpression(const BoundExpression& exp, const aut
         case Expr::XOr:
             return evalXOr(exp, tracks);
         case Expr::Missing:
-            return evalMissing(exp, tracks);
         case Expr::Present:
-            return evalPresent(exp, tracks);
+            return evalPresence(exp, tracks);
         case Expr::Equals:
         case Expr::In:
             return evalEquals(exp, tracks);
@@ -1038,10 +1050,23 @@ ScriptResult ScriptRuntime::evalExpression(const BoundExpression& exp, const aut
     }
 }
 
+ScriptResult ScriptRuntime::variableValue(const BoundExpression& exp, const auto& tracks)
+{
+    if(exp.customScript) {
+        // Keep local $put values and missing field placeholders scoped to the caller
+        const QScopedValueRollback variables{m_variables, {}};
+        const QScopedValueRollback missing{m_missingVariableText, QString{}};
+
+        auto result = evalFunctionArg(exp.customScript->expressions, tracks);
+        result.cond = !result.value.isEmpty();
+        return result;
+    }
+    return m_evaluator.value(exp.variableKind, std::get<QString>(exp.value), makeScriptSubject(tracks));
+}
+
 ScriptResult ScriptRuntime::evalVariable(const BoundExpression& exp, const auto& tracks)
 {
-    const auto& var     = std::get<QString>(exp.value);
-    ScriptResult result = m_evaluator.value(exp.variableKind, var, makeScriptSubject(tracks));
+    ScriptResult result = variableValue(exp, tracks);
 
     if(!result.cond) {
         return {.value = m_missingVariableText, .cond = false};
@@ -1056,8 +1081,7 @@ ScriptResult ScriptRuntime::evalVariable(const BoundExpression& exp, const auto&
 
 ScriptResult ScriptRuntime::evalVariableList(const BoundExpression& exp, const auto& tracks)
 {
-    const auto& var     = std::get<QString>(exp.value);
-    ScriptResult result = m_evaluator.value(exp.variableKind, var, makeScriptSubject(tracks));
+    ScriptResult result = variableValue(exp, tracks);
     if(!result.cond && !m_missingVariableText.isEmpty()) {
         result.value = m_missingVariableText;
     }
@@ -1340,16 +1364,30 @@ ScriptResult ScriptRuntime::evalFunction(const BoundExpression& exp, const auto&
             break;
     }
 
+    if(func.argumentIndex >= 0) {
+        return std::cmp_less(func.argumentIndex, m_arguments.size()) ? m_arguments[func.argumentIndex] : ScriptResult{};
+    }
+
     ScriptValueList args;
     args.reserve(func.args.size());
     std::ranges::transform(func.args, std::back_inserter(args),
                            [this, &tracks](const BoundExpression& arg) { return evalExpression(arg, tracks); });
+
+    if(exp.customScript) {
+        if(!std::cmp_equal(exp.customScript->argumentCount, args.size())) {
+            return {};
+        }
+        // Arguments are evaluated in the caller before entering the function's local scope
+        const QScopedValueRollback arguments{m_arguments, std::span<const ScriptResult>{args}};
+        const QScopedValueRollback variables{m_variables, {}};
+        return evalFunctionArg(exp.customScript->expressions, tracks);
+    }
+
     return m_evaluator.function(func.functionId, func.name, args, makeScriptSubject(tracks));
 }
 
-ScriptResult ScriptRuntime::evalFunctionArg(const BoundExpression& exp, const auto& tracks)
+ScriptResult ScriptRuntime::evalFunctionArg(const BoundExpressionList& arg, const auto& tracks)
 {
-    const auto& arg = std::get<BoundExpressionList>(exp.value);
     if(arg.empty()) {
         return {.value = QString{}, .cond = false};
     }
@@ -1533,36 +1571,18 @@ ScriptResult ScriptRuntime::evalXOr(const BoundExpression& exp, const auto& trac
     return result;
 }
 
-ScriptResult ScriptRuntime::evalMissing(const BoundExpression& exp, const auto& tracks)
+ScriptResult ScriptRuntime::evalPresence(const BoundExpression& exp, const auto& tracks)
 {
     const auto& args = std::get<BoundExpressionList>(exp.value);
     if(args.size() != 1) {
         return {};
     }
 
-    BoundExpression meta;
-    meta.type         = Expr::VariableRaw;
-    meta.variableKind = VariableKind::Generic;
-    meta.value        = std::get<QString>(args.front().value);
-
-    ScriptResult result = evalExpression(meta, tracks);
-    result.cond         = !result.cond;
-    return result;
-}
-
-ScriptResult ScriptRuntime::evalPresent(const BoundExpression& exp, const auto& tracks)
-{
-    const auto& args = std::get<BoundExpressionList>(exp.value);
-    if(args.size() != 1) {
-        return {};
+    const auto& field = args.front();
+    auto result       = field.customScript ? variableValue(field, tracks) : evalVariableRaw(field, tracks);
+    if(exp.type == Expr::Missing) {
+        result.cond = !result.cond;
     }
-
-    BoundExpression meta;
-    meta.type         = Expr::VariableRaw;
-    meta.variableKind = VariableKind::Generic;
-    meta.value        = std::get<QString>(args.front().value);
-
-    ScriptResult result = evalExpression(meta, tracks);
     return result;
 }
 

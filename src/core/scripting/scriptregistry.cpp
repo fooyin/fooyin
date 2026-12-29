@@ -25,6 +25,7 @@
 #include "functions/timefuncs.h"
 #include "functions/tracklistfuncs.h"
 #include "scriptevaluator.h"
+#include "scriptregistry_p.h"
 #include "version.h"
 
 #include <core/constants.h>
@@ -32,7 +33,6 @@
 #include <utils/stringutils.h>
 #include <utils/utils.h>
 
-#include <unordered_map>
 #include <unordered_set>
 
 #include <QCoreApplication>
@@ -40,7 +40,6 @@
 #include <QDebug>
 
 #include <algorithm>
-#include <atomic>
 #include <cmath>
 #include <cstdint>
 
@@ -343,32 +342,15 @@ ScriptDependencies builtInVariableDependencies(VariableKind kind, const QString&
             return {.sources = {TrackMetadata}, .unclassified = false};
     }
 }
-
 } // namespace
 
-class ScriptRegistryPrivate
-{
-public:
-    static constexpr std::uint64_t ShutdownFlag = std::uint64_t{1} << 63;
-
-    void addDefaultVariables();
-    void addDefaultFunctions();
-    bool registerVariable(ScriptVariableDescriptor variable);
-    bool registerFunction(ScriptFunctionDescriptor function);
-
-    bool finalised{false};
-    std::atomic_uint64_t operationState{0};
+ScriptRegistryPrivate::ScriptRegistryPrivate()
     // Keep this order in sync with ScriptSources
     // Each source ID is its index + 1
-    std::vector<QString> dataSources{u"track.metadata"_s, u"playback.track"_s,    u"playback.state"_s,
-                                     u"playback.time"_s,  u"playback.output"_s,   u"playback.stopped"_s,
-                                     u"playlist"_s,       u"playlist.playback"_s, u"queue"_s,
-                                     u"queue.cursor"_s,   u"libraries"_s,         u"clock"_s};
-    std::vector<ScriptVariableDescriptor> variables;
-    std::vector<ScriptFunctionDescriptor> functions;
-    std::unordered_map<QString, size_t> variableIds;
-    std::unordered_map<QString, ScriptFunctionId> functionIds;
-};
+    : dataSources{u"track.metadata"_s,  u"playback.track"_s,   u"playback.state"_s, u"playback.time"_s,
+                  u"playback.output"_s, u"playback.stopped"_s, u"playlist"_s,       u"playlist.playback"_s,
+                  u"queue"_s,           u"queue.cursor"_s,     u"libraries"_s,      u"clock"_s}
+{ }
 
 void ScriptRegistryPrivate::addDefaultVariables()
 {
@@ -888,6 +870,8 @@ void ScriptRegistryPrivate::addDefaultFunctions()
     addFunction(u"time"_s, u"$time(time)"_s, QT_TRANSLATE_NOOP("Fooyin", "Time"),
                 QT_TRANSLATE_NOOP("Fooyin", "Returns the time formatted as HH:MM or HH:MM:SS"),
                 makeScriptFunctionInvoker<Scripting::time>());
+    addFunction(u"arg"_s, u"$arg(name)"_s, QT_TRANSLATE_NOOP("Fooyin", "Custom functions"),
+                QT_TRANSLATE_NOOP("Fooyin", "Returns a named argument of the current custom function"));
     addFunction(u"get"_s, u"$get(name)"_s, QT_TRANSLATE_NOOP("Fooyin", "Variable"),
                 QT_TRANSLATE_NOOP("Fooyin", "Returns the value stored in a script variable"), {}, FunctionKind::Get);
     addFunction(u"put"_s, u"$put(name,value)"_s, QT_TRANSLATE_NOOP("Fooyin", "Variable"),
@@ -1079,6 +1063,7 @@ void ScriptRegistry::shutdown()
 
     p->variableIds.clear();
     p->functionIds.clear();
+    p->customScripts.clear();
     p->variables.clear();
     p->functions.clear();
 }

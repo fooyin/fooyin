@@ -23,7 +23,7 @@
 #include <QString>
 
 namespace Fooyin {
-struct SearchAction
+struct ScriptAction
 {
     static constexpr qint32 Magic   = -0x53414354;
     static constexpr qint32 Version = 1;
@@ -35,9 +35,9 @@ struct SearchAction
     QString pattern;
     bool isEnabled{true};
 
-    bool operator==(const SearchAction& other) const = default;
+    bool operator==(const ScriptAction& other) const = default;
 
-    friend QDataStream& operator<<(QDataStream& stream, const SearchAction& item)
+    friend QDataStream& operator<<(QDataStream& stream, const ScriptAction& item)
     {
         stream << Magic;
         stream << Version;
@@ -49,7 +49,7 @@ struct SearchAction
         return stream;
     }
 
-    friend QDataStream& operator>>(QDataStream& stream, SearchAction& item)
+    friend QDataStream& operator>>(QDataStream& stream, ScriptAction& item)
     {
         qint32 magic{0};
         qint32 version{0};

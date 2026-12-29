@@ -20,7 +20,7 @@
 #include "copyactionhandler.h"
 
 #include "scripting/scriptcommandhandler.h"
-#include "settings/copy/copyactionspage.h"
+#include "settings/scripting/copyactionspage.h"
 
 #include <core/scripting/scriptregistry.h>
 #include <gui/guiconstants.h>

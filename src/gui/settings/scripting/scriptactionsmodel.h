@@ -19,7 +19,7 @@
 
 #pragma once
 
-#include "registrytableview.h"
+#include "settings/registrytableview.h"
 
 #include <vector>
 
@@ -33,6 +33,7 @@ public:
     explicit ScriptActionsModel(Registry* registry, QObject* parent);
 
     void populate();
+    [[nodiscard]] std::vector<Item> pendingItems() const;
     [[nodiscard]] ValidationError firstError() const;
     void apply();
     void reset();

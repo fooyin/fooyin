@@ -37,11 +37,14 @@ ScriptActionsEditor::ScriptActionsEditor(ExtendableTableModel* model, bool scrip
     setSelectionMode(SingleSelection);
     setExtendableColumn(1);
     setItemDelegateForColumn(0, new CheckBoxDelegate(this));
-    setItemDelegateForColumn(2, new MultiLineEditDelegate(this));
+
+    const int patternColumn = model->columnCount() - 1;
+    setItemDelegateForColumn(patternColumn, new MultiLineEditDelegate(this));
+
     verticalHeader()->hide();
     horizontalHeader()->setSectionResizeMode(0, QHeaderView::ResizeToContents);
     horizontalHeader()->setSectionResizeMode(1, QHeaderView::Interactive);
-    horizontalHeader()->setSectionResizeMode(2, QHeaderView::Stretch);
+    horizontalHeader()->setSectionResizeMode(patternColumn, QHeaderView::Stretch);
 
     m_openEditor->setText(tr("Script Editor"));
     addCustomTool(m_openEditor);
@@ -51,10 +54,14 @@ ScriptActionsEditor::ScriptActionsEditor(ExtendableTableModel* model, bool scrip
     QObject::connect(model, &QAbstractItemModel::modelReset, this, &ScriptActionsEditor::updateButtonState);
     QObject::connect(model, &QAbstractItemModel::rowsMoved, this, &ScriptActionsEditor::updateButtonState);
     QObject::connect(model, &QAbstractItemModel::rowsRemoved, this, &ScriptActionsEditor::updateButtonState);
-    QObject::connect(m_openEditor, &QToolButton::clicked, this, [this] {
-        const QPersistentModelIndex index{m_scriptedNames ? currentIndex() : currentIndex().siblingAtColumn(2)};
-        ScriptEditor::openEditor(
-            index.data().toString(),
+    QObject::connect(m_openEditor, &QToolButton::clicked, this, [this, patternColumn] {
+        const QPersistentModelIndex index{m_scriptedNames ? currentIndex()
+                                                          : currentIndex().siblingAtColumn(patternColumn)};
+        const QStringList args = patternColumn == 3
+                                   ? currentIndex().siblingAtColumn(2).data().toString().split(u',', Qt::SkipEmptyParts)
+                                   : QStringList{};
+        ScriptEditor::openEditorWithArguments(
+            index.data().toString(), args,
             [this, index](const QString& script) {
                 if(index.isValid()) {
                     this->model()->setData(index, script, Qt::EditRole);

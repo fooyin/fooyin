@@ -25,6 +25,7 @@
 namespace Fooyin {
 class ScriptRegistry;
 
+struct BoundScript;
 struct BoundExpression;
 using BoundExpressionList = std::vector<BoundExpression>;
 
@@ -34,6 +35,7 @@ struct BoundFunctionValue
     FunctionKind kind{FunctionKind::Generic};
     ScriptFunctionId functionId{InvalidScriptFunctionId};
     BoundExpressionList args;
+    qsizetype argumentIndex{-1};
 };
 
 using BoundExpressionValue = std::variant<QString, BoundFunctionValue, BoundExpressionList>;
@@ -43,6 +45,7 @@ struct BoundExpression
     Expr::Type type{Expr::Null};
     VariableKind variableKind{VariableKind::Generic};
     BoundExpressionValue value{QString{}};
+    const BoundScript* customScript{nullptr};
 };
 
 struct BoundScript
@@ -50,6 +53,7 @@ struct BoundScript
     QString input;
     BoundExpressionList expressions;
     ErrorList errors;
+    qsizetype argumentCount{0};
     ScriptDependencies dependencies{.unclassified = false};
 
     [[nodiscard]] bool isValid() const
@@ -58,5 +62,6 @@ struct BoundScript
     }
 };
 
-BoundScript bindScript(const ParsedScript& script, const ScriptRegistry* registry, bool combineLiterals = false);
+BoundScript bindScript(const ParsedScript& script, const ScriptRegistry* registry, bool combineLiterals = false,
+                       const QStringList& parameters = {});
 } // namespace Fooyin

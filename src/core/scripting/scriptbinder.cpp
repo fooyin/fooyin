@@ -19,15 +19,17 @@
 
 #include "scriptbinder.h"
 
-#include <core/scripting/scriptregistry.h>
+#include "customscripts.h"
 
 #include <core/constants.h>
+#include <core/scripting/scriptregistry.h>
 
 using namespace Qt::StringLiterals;
 
 namespace Fooyin {
 namespace {
-BoundExpression bindExpression(const Expression& expr, const ScriptRegistry* registry, ScriptDependencies& dependencies)
+BoundExpression bindExpression(const Expression& expr, const ScriptRegistry* registry, ScriptDependencies& dependencies,
+                               const QStringList& parameters)
 {
     BoundExpression bound;
     bound.type = expr.type;
@@ -38,6 +40,9 @@ BoundExpression bindExpression(const Expression& expr, const ScriptRegistry* reg
         if(expr.type == Expr::Variable || expr.type == Expr::VariableList) {
             bound.variableKind     = registry ? registry->resolveVariable(*value) : VariableKind::Generic;
             const auto* descriptor = registry ? registry->variableDescriptor(*value) : nullptr;
+            if(descriptor && bound.variableKind == VariableKind::Generic) {
+                bound.customScript = CustomScripts::find(*registry, *value);
+            }
             dependencies.merge(
                 descriptor ? descriptor->dependencies
                            : ScriptDependencies{.sources = {ScriptSources::TrackMetadata}, .unclassified = false});
@@ -51,15 +56,27 @@ BoundExpression bindExpression(const Expression& expr, const ScriptRegistry* reg
 
     if(const auto* func = std::get_if<FuncValue>(&expr.value)) {
         BoundFunctionValue boundFunc;
-        boundFunc.name         = func->name;
-        boundFunc.functionId   = registry ? registry->resolveFunctionId(func->name) : InvalidScriptFunctionId;
-        boundFunc.kind         = registry ? registry->functionKind(boundFunc.functionId) : FunctionKind::Generic;
+        boundFunc.name       = func->name;
+        boundFunc.functionId = registry ? registry->resolveFunctionId(func->name) : InvalidScriptFunctionId;
+        boundFunc.kind       = registry ? registry->functionKind(boundFunc.functionId) : FunctionKind::Generic;
+
         const auto* descriptor = registry ? registry->functionDescriptor(boundFunc.functionId) : nullptr;
         dependencies.merge(descriptor ? descriptor->dependencies : ScriptDependencies{});
-        boundFunc.args.reserve(func->args.size());
 
+        if(func->name == "arg"_L1 && !parameters.empty()) {
+            // Definition validation guarantees a single literal argument name
+            const auto& parts       = std::get<ExpressionList>(func->args.front().value);
+            boundFunc.argumentIndex = parameters.indexOf(std::get<QString>(parts.front().value).trimmed().toLower());
+            bound.value             = std::move(boundFunc);
+            return bound;
+        }
+        if(descriptor && func->name.startsWith("cf_"_L1)) {
+            bound.customScript = CustomScripts::find(*registry, func->name);
+        }
+
+        boundFunc.args.reserve(func->args.size());
         for(const auto& arg : func->args) {
-            boundFunc.args.emplace_back(bindExpression(arg, registry, dependencies));
+            boundFunc.args.emplace_back(bindExpression(arg, registry, dependencies, parameters));
         }
 
         bound.value = std::move(boundFunc);
@@ -73,7 +90,7 @@ BoundExpression bindExpression(const Expression& expr, const ScriptRegistry* reg
     args.reserve(exprArgs.size());
 
     for(const auto& arg : exprArgs) {
-        args.emplace_back(bindExpression(arg, registry, dependencies));
+        args.emplace_back(bindExpression(arg, registry, dependencies, parameters));
     }
 
     bound.value = std::move(args);
@@ -81,11 +98,13 @@ BoundExpression bindExpression(const Expression& expr, const ScriptRegistry* reg
 }
 } // namespace
 
-BoundScript bindScript(const ParsedScript& script, const ScriptRegistry* registry, bool combineLiterals)
+BoundScript bindScript(const ParsedScript& script, const ScriptRegistry* registry, bool combineLiterals,
+                       const QStringList& parameters)
 {
     BoundScript bound;
-    bound.input  = script.input;
-    bound.errors = script.errors;
+    bound.argumentCount = parameters.size();
+    bound.input         = script.input;
+    bound.errors        = script.errors;
     bound.expressions.reserve(script.expressions.size());
 
     for(const auto& expr : script.expressions) {
@@ -100,7 +119,7 @@ BoundScript bindScript(const ParsedScript& script, const ScriptRegistry* registr
                 continue;
             }
         }
-        bound.expressions.emplace_back(bindExpression(expr, registry, bound.dependencies));
+        bound.expressions.emplace_back(bindExpression(expr, registry, bound.dependencies, parameters));
     }
 
     return bound;

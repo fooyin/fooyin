@@ -19,12 +19,12 @@
 
 #pragma once
 
-#include "searchaction.h"
+#include "scripting/scriptaction.h"
 
 #include <utils/itemregistry.h>
 
 namespace Fooyin {
-class SearchActionRegistry : public ItemRegistry<SearchAction>
+class SearchActionRegistry : public ItemRegistry<ScriptAction>
 {
     Q_OBJECT
 

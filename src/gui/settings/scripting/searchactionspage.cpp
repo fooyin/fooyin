@@ -20,9 +20,9 @@
 #include "searchactionspage.h"
 
 #include "internalguisettings.h"
+#include "scriptactionseditor.h"
+#include "scriptactionsmodel.h"
 #include "search/searchactionregistry.h"
-#include "settings/scriptactionseditor.h"
-#include "settings/scriptactionsmodel.h"
 
 #include <gui/guiconstants.h>
 #include <gui/widgets/hintlabel.h>
@@ -85,7 +85,7 @@ SearchActionsPageWidget::SearchActionsPageWidget(SearchActionRegistry* registry,
     auto* resultsGroup = new QGroupBox(tr("Results Playlist"), this);
 
     auto* actionName   = new QRadioButton(tr("Use the search action name"), resultsGroup);
-    auto* patternValue = new QRadioButton(tr("Use the pattern result"), resultsGroup);
+    auto* patternValue = new QRadioButton(tr("Use the script result"), resultsGroup);
     auto* customName   = new QRadioButton(tr("Use a custom name"), resultsGroup);
 
     m_playlistNames->addButton(actionName, static_cast<int>(SearchActionPlaylistNameMode::ActionName));
@@ -103,8 +103,8 @@ SearchActionsPageWidget::SearchActionsPageWidget(SearchActionRegistry* registry,
     resultsLayout->addWidget(m_customName, row++, 1);
 
     auto* layout = new QVBoxLayout(this);
-    layout->addWidget(new HintLabel(tr("Tracks match when the pattern returns the same text for both. "
-                                       "An empty name or pattern result disables the action."),
+    layout->addWidget(new HintLabel(tr("Tracks match when the script returns the same text for both. "
+                                       "An empty name or script result disables the action."),
                                     this));
     layout->addWidget(m_table, 1);
     layout->addWidget(m_caseSensitive);

@@ -125,6 +125,24 @@ ScriptEditorTextEdit::ScriptEditorTextEdit(QWidget* parent)
     updateLineNumberAreaWidth();
 }
 
+void ScriptEditorTextEdit::addArgumentCompletions(const QStringList& arguments)
+{
+    int row{0};
+    for(const auto& argument : arguments) {
+        const auto name = argument.trimmed();
+        if(name.isEmpty()) {
+            continue;
+        }
+
+        const auto call = u"$arg(%1)"_s.arg(name);
+        auto* item      = new QStandardItem(call);
+        item->setData(call, InsertTextRole);
+        item->setData(0, CursorOffsetRole);
+        item->setData(static_cast<int>(ScriptReferenceKind::Function), KindRole);
+        m_functionModel->insertRow(row++, item);
+    }
+}
+
 void ScriptEditorTextEdit::setAutocompleteEnabled(bool enabled)
 {
     m_autocompleteEnabled = enabled;

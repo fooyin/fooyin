@@ -65,6 +65,7 @@ public:
     [[nodiscard]] const ScriptFunctionDescriptor* functionDescriptor(ScriptFunctionId id) const;
 
 private:
+    friend class CustomScripts;
     friend class ScriptRuntime;
 
     bool beginOperation();
