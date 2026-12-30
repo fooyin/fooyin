@@ -120,9 +120,10 @@ private:
                                           SpectrumWindowFunction windowFunction) const;
 
     void resetLocked();
+    [[nodiscard]] size_t capacityFrames() const;
     void ensureCapacity(size_t requiredFrames);
     [[nodiscard]] size_t requestedBacklogFrames(int sampleRate) const;
-    void appendFrames(std::span<const float> samples, size_t frameCount, int channelCount, uint64_t startFrame);
+    void appendFrames(std::span<const float> samples, size_t frameCount, uint64_t startFrame);
 
     mutable std::shared_mutex m_mutex;
     std::unordered_map<SessionToken, uint64_t> m_backlogRequests;
@@ -131,7 +132,6 @@ private:
     AudioFormat m_format;
     std::vector<float> m_samples;
     uint64_t m_presentationLeadMs{0};
-    size_t m_capacityFrames;
     size_t m_headFrame;
     size_t m_frameCount;
     uint64_t m_startStreamFrame;

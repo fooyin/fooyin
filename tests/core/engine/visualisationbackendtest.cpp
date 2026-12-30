@@ -404,4 +404,32 @@ TEST(VisualisationBackendTest, FormatChangeDropsOldHistory)
     EXPECT_EQ(window.format.sampleRate(), 44100);
     EXPECT_EQ(window.format.channelCount(), 2);
 }
+
+TEST(VisualisationBackendTest, MonoToStereoChangeWrapsAtStereoFrameCapacity)
+{
+    constexpr int blockSize{1024};
+    constexpr int sampleRate{44100};
+
+    Fooyin::VisualisationBackend backend;
+    const auto token = backend.registerSession();
+    backend.requestBacklog(token, 2000);
+    appendMonoSilence(backend, 96000, blockSize);
+
+    auto stereo = makeStereoSineFrame(blockSize, sampleRate, 7, 19, 0);
+    for(int offset{0}; offset < 3 * sampleRate; offset += blockSize) {
+        stereo.streamTimeMs = (offset * 1000) / sampleRate;
+        backend.appendFrame(stereo);
+    }
+
+    Fooyin::VisualisationSession::PcmWindow window;
+    EXPECT_FALSE(backend.getPcmWindowEndingAt(window, 23, 20, {}));
+    ASSERT_TRUE(backend.getPcmWindowEndingAt(window, 3000, 20, {}));
+    ASSERT_EQ(window.format.channelCount(), 2);
+    ASSERT_EQ(window.frameCount, 882);
+    for(int i{0}; i < window.frameCount; ++i) {
+        const int source = (3 * sampleRate - window.frameCount + i) % blockSize;
+        EXPECT_FLOAT_EQ(window.samples[2 * i], stereo.samples[2 * source]);
+        EXPECT_FLOAT_EQ(window.samples[2 * i + 1], stereo.samples[2 * source + 1]);
+    }
+}
 } // namespace

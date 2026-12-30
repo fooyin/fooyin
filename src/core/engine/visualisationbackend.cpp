@@ -86,7 +86,6 @@ size_t VisualisationBackend::WindowCacheKeyHash::operator()(const WindowCacheKey
 VisualisationBackend::VisualisationBackend()
     : m_nextSessionToken{1}
     , m_format{SampleFormat::F32, 0, 0}
-    , m_capacityFrames{0}
     , m_headFrame{0}
     , m_frameCount{0}
     , m_startStreamFrame{0}
@@ -318,8 +317,7 @@ void VisualisationBackend::appendFrame(const PcmFrame& frame)
     const size_t requiredFrames = std::max<size_t>(
         static_cast<size_t>(frameCount), requestedBacklogFrames(sampleRate) + static_cast<size_t>(frameCount));
     ensureCapacity(requiredFrames);
-    appendFrames(std::span{frame.samples.data(), sampleCount}, static_cast<size_t>(frameCount), channelCount,
-                 visualStartFrame);
+    appendFrames(std::span{frame.samples.data(), sampleCount}, static_cast<size_t>(frameCount), visualStartFrame);
 
     const uint64_t availableEndMs      = (m_nextStreamFrame * Time::MsPerSecond) / static_cast<uint64_t>(sampleRate);
     const CurrentTimeSnapshot snapshot = currentTimeSnapshot();
@@ -622,13 +620,13 @@ bool VisualisationBackend::fillWindow(VisualisationSession::PcmWindow& out, uint
     out.samples.resize(static_cast<size_t>(frameCount) * static_cast<size_t>(out.format.channelCount()));
 
     const int sourceChannels = m_format.channelCount();
+    const size_t capacity    = capacityFrames();
 
     const auto relativeStart = startFrame - m_startStreamFrame;
     if(selectionMode == ChannelSelection::MixMode::MonoAverage) {
         for(int frameIndex{0}; frameIndex < frameCount; ++frameIndex) {
-            const size_t sourceFrame
-                = (m_headFrame + relativeStart + static_cast<size_t>(frameIndex)) % m_capacityFrames;
-            const size_t sourceBase = sourceFrame * static_cast<size_t>(sourceChannels);
+            const size_t sourceFrame = (m_headFrame + relativeStart + static_cast<size_t>(frameIndex)) % capacity;
+            const size_t sourceBase  = sourceFrame * static_cast<size_t>(sourceChannels);
 
             float sum{0.0F};
             for(int channel{0}; channel < sourceChannels; ++channel) {
@@ -645,9 +643,8 @@ bool VisualisationBackend::fillWindow(VisualisationSession::PcmWindow& out, uint
 
         const auto selectedChannel = static_cast<size_t>(selection.channelIndex);
         for(int frameIndex{0}; frameIndex < frameCount; ++frameIndex) {
-            const size_t sourceFrame
-                = (m_headFrame + relativeStart + static_cast<size_t>(frameIndex)) % m_capacityFrames;
-            const size_t sourceBase = sourceFrame * static_cast<size_t>(sourceChannels);
+            const size_t sourceFrame = (m_headFrame + relativeStart + static_cast<size_t>(frameIndex)) % capacity;
+            const size_t sourceBase  = sourceFrame * static_cast<size_t>(sourceChannels);
 
             out.samples[static_cast<size_t>(frameIndex)] = m_samples[sourceBase + selectedChannel];
         }
@@ -658,9 +655,8 @@ bool VisualisationBackend::fillWindow(VisualisationSession::PcmWindow& out, uint
         }
 
         for(int frameIndex{0}; frameIndex < frameCount; ++frameIndex) {
-            const size_t sourceFrame
-                = (m_headFrame + relativeStart + static_cast<size_t>(frameIndex)) % m_capacityFrames;
-            const size_t sourceBase = sourceFrame * static_cast<size_t>(sourceChannels);
+            const size_t sourceFrame = (m_headFrame + relativeStart + static_cast<size_t>(frameIndex)) % capacity;
+            const size_t sourceBase  = sourceFrame * static_cast<size_t>(sourceChannels);
 
             const float left  = m_samples[sourceBase];
             const float right = m_samples[sourceBase + 1];
@@ -673,10 +669,9 @@ bool VisualisationBackend::fillWindow(VisualisationSession::PcmWindow& out, uint
         const auto channelCount = static_cast<size_t>(sourceChannels);
 
         for(int frameIndex{0}; frameIndex < frameCount; ++frameIndex) {
-            const size_t sourceFrame
-                = (m_headFrame + relativeStart + static_cast<size_t>(frameIndex)) % m_capacityFrames;
-            const size_t sourceBase = sourceFrame * channelCount;
-            const size_t destBase   = static_cast<size_t>(frameIndex) * channelCount;
+            const size_t sourceFrame = (m_headFrame + relativeStart + static_cast<size_t>(frameIndex)) % capacity;
+            const size_t sourceBase  = sourceFrame * channelCount;
+            const size_t destBase    = static_cast<size_t>(frameIndex) * channelCount;
 
             std::copy_n(m_samples.data() + static_cast<std::ptrdiff_t>(sourceBase), channelCount,
                         out.samples.data() + static_cast<std::ptrdiff_t>(destBase));
@@ -787,6 +782,12 @@ void VisualisationBackend::resetLocked()
     m_sourceTimelines.clear();
 }
 
+size_t VisualisationBackend::capacityFrames() const
+{
+    const int channels = m_format.channelCount();
+    return channels > 0 ? m_samples.size() / static_cast<size_t>(channels) : 0;
+}
+
 void VisualisationBackend::ensureCapacity(size_t requiredFrames)
 {
     if(!m_format.isValid() || m_format.channelCount() <= 0) {
@@ -794,29 +795,29 @@ void VisualisationBackend::ensureCapacity(size_t requiredFrames)
     }
 
     const auto channelCount = static_cast<size_t>(m_format.channelCount());
-    if(requiredFrames <= m_capacityFrames && m_samples.size() >= (requiredFrames * channelCount)) {
+    const size_t capacity   = capacityFrames();
+    if(requiredFrames <= capacity) {
         return;
     }
 
     // Leave room for latency changes
-    requiredFrames = std::max(requiredFrames, m_capacityFrames + (m_capacityFrames / 2));
+    requiredFrames = std::max(requiredFrames, capacity + (capacity / 2));
     std::vector<float> newSamples(requiredFrames * channelCount, 0.0);
 
     for(size_t frameIndex{0}; frameIndex < m_frameCount; ++frameIndex) {
-        if(m_samples.empty() || m_capacityFrames == 0) {
+        if(m_samples.empty() || capacity == 0) {
             break;
         }
 
-        const size_t sourceFrame = (m_headFrame + frameIndex) % m_capacityFrames;
+        const size_t sourceFrame = (m_headFrame + frameIndex) % capacity;
         const size_t sourceBase  = sourceFrame * channelCount;
         const size_t destBase    = frameIndex * channelCount;
 
         std::copy_n(m_samples.data() + sourceBase, channelCount, newSamples.data() + destBase);
     }
 
-    m_samples        = std::move(newSamples);
-    m_capacityFrames = requiredFrames;
-    m_headFrame      = 0;
+    m_samples   = std::move(newSamples);
+    m_headFrame = 0;
 }
 
 size_t VisualisationBackend::requestedBacklogFrames(int sampleRate) const
@@ -830,23 +831,28 @@ size_t VisualisationBackend::requestedBacklogFrames(int sampleRate) const
     return static_cast<size_t>(format.framesForDuration(requestedBacklogMs + BacklogPaddingMs + m_presentationLeadMs));
 }
 
-void VisualisationBackend::appendFrames(std::span<const float> samples, size_t frameCount, int channelCount,
-                                        uint64_t startFrame)
+void VisualisationBackend::appendFrames(std::span<const float> samples, size_t frameCount, uint64_t startFrame)
 {
-    if(frameCount == 0 || channelCount <= 0 || m_capacityFrames == 0) {
+    const size_t capacity = capacityFrames();
+    const auto channels   = static_cast<size_t>(m_format.channelCount());
+
+    Q_ASSERT(frameCount <= capacity);
+    Q_ASSERT(m_frameCount <= capacity);
+    Q_ASSERT(samples.size() >= frameCount * channels);
+
+    if(frameCount == 0 || capacity == 0) {
         return;
     }
 
-    if(m_frameCount + frameCount > m_capacityFrames) {
-        const size_t droppedFrames = (m_frameCount + frameCount) - m_capacityFrames;
-        m_headFrame                = (m_headFrame + droppedFrames) % m_capacityFrames;
+    if(m_frameCount + frameCount > capacity) {
+        const size_t droppedFrames = (m_frameCount + frameCount) - capacity;
+        m_headFrame                = (m_headFrame + droppedFrames) % capacity;
         m_frameCount -= droppedFrames;
         m_startStreamFrame += droppedFrames;
     }
 
-    const auto channels          = static_cast<size_t>(channelCount);
-    const size_t tailFrame       = (m_headFrame + m_frameCount) % m_capacityFrames;
-    const size_t firstRunFrames  = std::min(frameCount, m_capacityFrames - tailFrame);
+    const size_t tailFrame       = (m_headFrame + m_frameCount) % capacity;
+    const size_t firstRunFrames  = std::min(frameCount, capacity - tailFrame);
     const size_t firstRunSamples = firstRunFrames * channels;
 
     std::copy_n(samples.data(), firstRunSamples, m_samples.data() + (tailFrame * channels));
