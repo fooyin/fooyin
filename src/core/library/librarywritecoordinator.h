@@ -130,7 +130,7 @@ private:
     void sendSourceEdit(const LibrarySourceItem& item, const Track& track, Track::Stat field);
     void postDatabaseTask(std::function<void()> task);
     [[nodiscard]] Track applyTrackStatsUpdate(const PendingTrackStatsUpdate& pendingUpdate) const;
-    void flushTrackStatsUpdates();
+    bool flushTrackStatsUpdates();
     void requestActiveWrite();
     void fileWriteGranted();
     void fileWriteReleased();

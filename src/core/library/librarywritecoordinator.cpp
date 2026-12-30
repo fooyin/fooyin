@@ -361,6 +361,9 @@ LibraryWriteCoordinator::manageStatistics(const PlaybackStatisticsRequest& reque
     flushTrackStatsUpdates();
     m_statsMaintenance  = true;
     m_statsFileTagStats = request.fileTagStats;
+    if(m_statsFileTagStats && !managedRatingsEnabled()) {
+        m_statsFileTagStats->setFlag(Track::Stat::Rating, false);
+    }
 
     QMetaObject::invokeMethod(m_trackDatabaseManager.get(), [this, request, promise, progress,
                                                              activeSourceKey = m_pending.activeSourceKey(),
@@ -392,7 +395,9 @@ void LibraryWriteCoordinator::finishStatisticsOperation(const StatisticsUpdate& 
         postDatabaseTask(std::move(task));
     }
 
+    // Include statistics queued just before maintenance started
     flushTrackStatsUpdates();
+    requestActiveWrite();
 }
 
 void LibraryWriteCoordinator::setActivePlaybackTrack(const Track& track)
@@ -499,7 +504,9 @@ void LibraryWriteCoordinator::timerEvent(QTimerEvent* event)
 {
     if(event->timerId() == m_statsTimer.timerId()) {
         m_statsTimer.stop();
-        flushTrackStatsUpdates();
+        if(flushTrackStatsUpdates()) {
+            requestActiveWrite();
+        }
         return;
     }
     QObject::timerEvent(event);
@@ -689,13 +696,10 @@ Track LibraryWriteCoordinator::applyTrackStatsUpdate(const PendingTrackStatsUpda
     return track;
 }
 
-void LibraryWriteCoordinator::flushTrackStatsUpdates()
+bool LibraryWriteCoordinator::flushTrackStatsUpdates()
 {
-    if(m_statsMaintenance) {
-        return;
-    }
-    if(m_pendingTrackStats.empty()) {
-        return;
+    if(m_statsMaintenance || m_pendingTrackStats.empty()) {
+        return false;
     }
 
     qCDebug(LIB_WRITES) << "Flushing pending track stats updates:" << m_pendingTrackStats.size();
@@ -715,6 +719,7 @@ void LibraryWriteCoordinator::flushTrackStatsUpdates()
         }
     };
 
+    bool activeStats{false};
     for(const auto& pendingUpdate : m_pendingTrackStats | std::views::values) {
         const Track track = applyTrackStatsUpdate(pendingUpdate);
 
@@ -725,6 +730,7 @@ void LibraryWriteCoordinator::flushTrackStatsUpdates()
 
         if(m_pending.isActiveSource(track)) {
             m_pending.queueStats(track, pendingUpdate.stats);
+            activeStats = true;
             addToBatch(track, pendingUpdate.stats, false);
         }
         else {
@@ -748,12 +754,15 @@ void LibraryWriteCoordinator::flushTrackStatsUpdates()
             });
         });
     });
+
+    return activeStats;
 }
 
 void LibraryWriteCoordinator::requestActiveWrite()
 {
     if(m_pending.activeSourceKey().isEmpty() || !m_settings->value<Settings::Core::Internal::WriteDuringPlayback>()
-       || !m_audioLoader->fileAccessCoordinator()->canSuspendPlayback()) {
+       || !m_audioLoader->fileAccessCoordinator()->canSuspendPlayback()
+       || !m_pending.hasActiveFileWrite(configuredFileTagStats())) {
         return;
     }
     if(!m_requestedSource.isEmpty()) {

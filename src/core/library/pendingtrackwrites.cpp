@@ -45,6 +45,18 @@ bool PendingTrackWrites::isActiveSource(const Track& track) const
     return sourceKey.has_value() && *sourceKey == m_activeSourceKey;
 }
 
+bool PendingTrackWrites::hasActiveFileWrite(Track::Stats defaults) const
+{
+    const auto it = m_pending.find(m_activeSourceKey);
+    if(it == m_pending.end()) {
+        return false;
+    }
+
+    const auto& entry = it->second;
+    return entry.edit.destination || !entry.covers.empty()
+        || (entry.stats & entry.enabledTags(defaults)) != Track::Stat::None;
+}
+
 void PendingTrackWrites::queueStats(const Track& track, Track::Stats stats, std::optional<Track::Stats> fileTagStats)
 {
     const auto sourceKey = Utils::physicalSourceKey(track);
@@ -118,15 +130,13 @@ std::vector<PendingTrackWrites::Write> PendingTrackWrites::takeWritable(const Fi
     for(auto it = m_pending.begin(); it != m_pending.end();) {
         auto& [key, entry] = *it;
         // Stop and track changes can be announced before the decoder closes its file
-        if(coordinator.hasPlaybackHandle(key)
-           || (key == m_activeSourceKey
-               && (key != grantedSource || (!entry.edit.destination && entry.covers.empty())))) {
+        if(coordinator.hasPlaybackHandle(key) || (key == m_activeSourceKey && key != grantedSource)) {
             ++it;
             continue;
         }
         std::optional<Track::Stats> fileTagStats;
         if(entry.fileTagOverrides != Track::Stat::None) {
-            fileTagStats = (defaults & ~entry.fileTagOverrides) | entry.fileTagStats;
+            fileTagStats = entry.enabledTags(defaults);
         }
         writes.push_back({.sourceKey     = key,
                           .edit          = std::move(entry.edit),

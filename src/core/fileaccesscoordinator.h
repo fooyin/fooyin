@@ -42,7 +42,7 @@ public:
         Write,
     };
 
-    class Lock
+    class FYCORE_EXPORT Lock
     {
     public:
         Lock(FileAccessCoordinator* coordinator, QString key, Access access);

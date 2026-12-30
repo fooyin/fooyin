@@ -47,6 +47,7 @@ public:
     [[nodiscard]] const QString& activeSourceKey() const;
     bool setActiveSource(const Track& track);
     [[nodiscard]] bool isActiveSource(const Track& track) const;
+    [[nodiscard]] bool hasActiveFileWrite(Track::Stats defaults) const;
 
     void queueStats(const Track& track, Track::Stats stats, std::optional<Track::Stats> fileTagStats = {});
     void queueMetadata(MetadataWrite edit);
@@ -63,6 +64,11 @@ public:
 private:
     struct Entry
     {
+        [[nodiscard]] Track::Stats enabledTags(Track::Stats defaults) const
+        {
+            return (defaults & ~fileTagOverrides) | fileTagStats;
+        }
+
         MetadataWrite edit;
         Track::Stats stats;
         Track::Stats fileTagOverrides;

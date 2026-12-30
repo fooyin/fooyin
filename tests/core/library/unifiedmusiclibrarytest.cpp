@@ -1083,9 +1083,20 @@ protected:
 
 TEST_P(StatisticsFileTagOptionsTest, ExplicitOptionsEnableWritesWithDisabledDefaults)
 {
+    const auto active = context().library.tracks().front();
+    context().library.setActivePlaybackTrack(active);
+    auto* coordinator = context().audioLoader->fileAccessCoordinator();
+    QSignalSpy suspend{coordinator, &FileAccessCoordinator::suspendRequested};
+    QSignalSpy resume{coordinator, &FileAccessCoordinator::resumeRequested};
+
     const auto result = maintain(Track::Stat::Playcount | Track::Stat::Rating);
     ASSERT_TRUE(result.error.isEmpty()) << result.error.toStdString();
     EXPECT_EQ(result.failedTagWrites, 0);
+
+    ASSERT_EQ(waitForSignal(suspend), QVariantList{active.filepath()});
+    coordinator->playbackSuspended();
+    waitForSignal(resume);
+    coordinator->playbackReleased();
 
     const auto writes = context().readerState->writes();
     ASSERT_EQ(writes.size(), 2);
@@ -1187,15 +1198,21 @@ TEST_P(StatisticsFileTagOptionsTest, LaterOrdinaryUpdateRestoresPolicyForItsFiel
     const auto active = context().library.tracks().front();
     context().library.setActivePlaybackTrack(active);
 
+    auto* coordinator = context().audioLoader->fileAccessCoordinator();
+    QSignalSpy suspend{coordinator, &FileAccessCoordinator::suspendRequested};
+    QSignalSpy resume{coordinator, &FileAccessCoordinator::resumeRequested};
     const auto result = maintain(Track::Stat::None);
     ASSERT_TRUE(result.error.isEmpty()) << result.error.toStdString();
 
+    EXPECT_TRUE(suspend.isEmpty());
     auto rated = context().library.trackForId(active.id());
     rated.setRating(0.5F);
     context().library.updateTrackStats(rated, Track::Stat::Rating);
     ASSERT_TRUE(waitForCondition([&] { return context().library.trackForId(active.id()).rating() == 0.5F; }));
-    context().library.flushPendingWrites();
-    ASSERT_TRUE(waitForCondition([&] { return !context().readerState->writes().empty(); }));
+    ASSERT_EQ(waitForSignal(suspend), QVariantList{active.filepath()});
+    coordinator->playbackSuspended();
+    waitForSignal(resume);
+    coordinator->playbackReleased();
 
     const auto writes = context().readerState->writes();
     ASSERT_EQ(writes.size(), 1);
@@ -2688,6 +2705,9 @@ TEST_F(UnifiedMusicLibraryTest, StalePlaycountUpdatePreservesPendingRating)
     waitForSignal(staleUpdateSpy);
     ASSERT_FLOAT_EQ(context().library.trackForId(originalTrack.id()).rating(), originalTrack.rating());
 
+    auto* coordinator = context().audioLoader->fileAccessCoordinator();
+    QSignalSpy suspend{coordinator, &FileAccessCoordinator::suspendRequested};
+    QSignalSpy resume{coordinator, &FileAccessCoordinator::resumeRequested};
     QSignalSpy updateSpy{&context().library, &MusicLibrary::tracksUpdated};
     context().library.trackWasPlayed(stalePlaycountTrack);
 
@@ -2698,8 +2718,10 @@ TEST_F(UnifiedMusicLibraryTest, StalePlaycountUpdatePreservesPendingRating)
     EXPECT_EQ(updatedTracks.front().playCount(), 1);
     EXPECT_FLOAT_EQ(updatedTracks.front().rating(), 0.4F);
 
-    context().library.flushPendingWrites();
-    ASSERT_TRUE(waitForCondition([&] { return context().readerState->writes().size() == 1; }));
+    ASSERT_EQ(waitForSignal(suspend), QVariantList{originalTrack.filepath()});
+    coordinator->playbackSuspended();
+    waitForSignal(resume);
+    coordinator->playbackReleased();
 
     const auto writes = context().readerState->writes();
     ASSERT_EQ(writes.size(), 1);
