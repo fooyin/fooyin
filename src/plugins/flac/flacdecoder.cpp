@@ -140,17 +140,39 @@ void FlacDecoder::seek(uint64_t pos)
     const uint64_t sample = ((pos / 1000) * rate) + (((pos % 1000) * rate) / 1000);
     const uint64_t target = m_totalFrames > 0 ? std::min(sample, m_totalFrames) : sample;
 
-    m_pending.clear();
-    m_pendingOffset = 0;
-    m_error.clear();
+    seekFrame(target);
+}
 
-    if(FLAC__stream_decoder_seek_absolute(m_decoder.get(), target)) {
-        m_currentFrame = target;
-        m_finished     = false;
+bool FlacDecoder::canReopen() const
+{
+    return isSeekable() && m_error.isEmpty() && !m_options.testFlag(VerifyIntegrity) && !abortToken().stop_requested();
+}
+
+bool FlacDecoder::reopen(const AudioSource& source)
+{
+    if(!canReopen() || !source.device || !source.device->seek(0)) {
+        return false;
     }
-    else {
-        setError(u"Failed to seek in FLAC stream"_s);
+
+    // Resume at the next undelivered sample
+    const auto frame{m_currentFrame};
+    const auto format{m_format};
+    const auto options{m_options};
+    const auto total{m_totalFrames};
+    const bool finished = m_finished || (total > 0 && frame == total);
+
+    stop();
+
+    if(init(source, Track{source.filepath}, options) != format || m_totalFrames != total) {
+        return false;
     }
+
+    if(finished) {
+        m_currentFrame = frame;
+        m_finished     = true;
+        return true;
+    }
+    return frame == 0 || seekFrame(frame);
 }
 
 AudioDecoder::ReadResult FlacDecoder::readAudio(size_t bytes)
@@ -391,6 +413,21 @@ void FlacDecoder::errorCallback(const FLAC__StreamDecoder* /*decoder*/, FLAC__St
     else if(!decoder->m_warnings.contains(error)) {
         decoder->m_warnings.push_back(error);
     }
+}
+
+bool FlacDecoder::seekFrame(uint64_t target)
+{
+    m_pending.clear();
+    m_pendingOffset = 0;
+    m_error.clear();
+
+    if(FLAC__stream_decoder_seek_absolute(m_decoder.get(), target)) {
+        m_currentFrame = target;
+        m_finished     = false;
+        return true;
+    }
+    setError(u"Failed to seek in FLAC stream"_s);
+    return false;
 }
 
 void FlacDecoder::setError(QString error)

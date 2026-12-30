@@ -19,6 +19,8 @@
 
 #include "librarywritecoordinator.h"
 
+#include "core/fileaccesscoordinator.h"
+#include "core/internalcoresettings.h"
 #include "core/metadataoverrides.h"
 #include "trackdatabasemanager.h"
 
@@ -83,6 +85,20 @@ LibraryWriteCoordinator::LibraryWriteCoordinator(MusicLibrary* library, std::uni
     , m_trackDatabaseManager{std::move(database)}
 {
     m_trackDatabaseManager->moveToThread(&m_databaseThread);
+
+    const auto* coordinator = m_audioLoader->fileAccessCoordinator();
+    QObject::connect(
+        coordinator, &FileAccessCoordinator::playbackFileClosed, this,
+        [this] {
+            if(m_requestedSource.isEmpty()) {
+                flushWritableSources();
+            }
+        },
+        Qt::QueuedConnection);
+    QObject::connect(coordinator, &FileAccessCoordinator::writeGranted, this,
+                     &LibraryWriteCoordinator::fileWriteGranted);
+    QObject::connect(coordinator, &FileAccessCoordinator::writeReleased, this,
+                     &LibraryWriteCoordinator::fileWriteReleased);
 
     QObject::connect(m_trackDatabaseManager.get(), &TrackDatabaseManager::gotTracks, this,
                      &LibraryWriteCoordinator::gotTracks);
@@ -189,6 +205,9 @@ WriteRequest LibraryWriteCoordinator::writeUpdatedTracks(std::vector<MetadataWri
     }
 
     if(inactiveTracks.empty()) {
+        if(!activeTracks.empty()) {
+            requestActiveWrite();
+        }
         return completedWriteRequest(this, static_cast<int>(activeTracks.size()), rejected);
     }
 
@@ -200,6 +219,9 @@ WriteRequest LibraryWriteCoordinator::writeUpdatedTracks(std::vector<MetadataWri
         m_trackDatabaseManager->updateTracks(inactiveTracks, true, operationId, stopToken, workerToken, {}, false,
                                              localEdits);
     });
+    if(!activeTracks.empty()) {
+        requestActiveWrite();
+    }
 
     return operation.request;
 }
@@ -220,6 +242,9 @@ WriteRequest LibraryWriteCoordinator::writeTrackCovers(const TrackCoverData& tra
         }
     }
     if(inactiveWrites.tracks.empty()) {
+        if(accepted > 0) {
+            requestActiveWrite();
+        }
         return completedWriteRequest(this, accepted);
     }
 
@@ -229,6 +254,9 @@ WriteRequest LibraryWriteCoordinator::writeTrackCovers(const TrackCoverData& tra
                       workerToken = m_trackDatabaseManager->prepareWork()] {
         m_trackDatabaseManager->writeCovers(inactiveWrites, operationId, stopToken, workerToken);
     });
+    if(accepted > 0) {
+        requestActiveWrite();
+    }
 
     return operation.request;
 }
@@ -369,15 +397,38 @@ void LibraryWriteCoordinator::finishStatisticsOperation(const StatisticsUpdate& 
 
 void LibraryWriteCoordinator::setActivePlaybackTrack(const Track& track)
 {
-    if(m_pending.setActiveSource(track)) {
-        flushPendingWritesForInactiveSources();
+    if(m_pending.setActiveSource(track) && m_requestedSource.isEmpty()) {
+        flushWritableSources();
     }
 }
 
 void LibraryWriteCoordinator::flushPendingWrites()
 {
-    m_pending.setActiveSource({});
-    flushPendingWritesForInactiveSources();
+    setActivePlaybackTrack({});
+}
+
+void LibraryWriteCoordinator::fileWriteGranted()
+{
+    if(m_statsMaintenance) {
+        m_requestAgain = true;
+    }
+    else if(m_requestedSource == m_pending.activeSourceKey()) {
+        m_requestAgain = false;
+        flushWritableSources(m_requestedSource);
+    }
+    // The decoder must also be released after a failed or cancelled write
+    QMetaObject::invokeMethod(m_trackDatabaseManager.get(),
+                              [this] { m_audioLoader->fileAccessCoordinator()->finishWrite(); });
+}
+
+void LibraryWriteCoordinator::fileWriteReleased()
+{
+    // A track change can make a waiting edit writable without interrupting playback
+    m_requestedSource.clear();
+    flushWritableSources();
+    if(std::exchange(m_requestAgain, false)) {
+        requestActiveWrite();
+    }
 }
 
 void LibraryWriteCoordinator::saveUpdatedTrackStats(const TrackList& tracks, Track::Stats stats)
@@ -427,7 +478,12 @@ void LibraryWriteCoordinator::finishDatabaseWork()
     }
 
     flushTrackStatsUpdates();
-    flushPendingWrites();
+    if(!m_requestedSource.isEmpty()) {
+        m_requestedSource.clear();
+        postDatabaseTask([this] { m_audioLoader->fileAccessCoordinator()->playbackReleased(); });
+    }
+    m_pending.setActiveSource({});
+    flushWritableSources();
     // Run cleanup after the last queued writes while plugin tag readers are still available
     QMetaObject::invokeMethod(
         m_trackDatabaseManager.get(),
@@ -694,12 +750,49 @@ void LibraryWriteCoordinator::flushTrackStatsUpdates()
     });
 }
 
-void LibraryWriteCoordinator::flushPendingWritesForInactiveSources()
+void LibraryWriteCoordinator::requestActiveWrite()
 {
-    for(auto& write : m_pending.takeInactive(configuredFileTagStats())) {
-        postDatabaseTask([this, write = std::move(write), workerToken = m_trackDatabaseManager->prepareWork()] {
+    if(m_pending.activeSourceKey().isEmpty() || !m_settings->value<Settings::Core::Internal::WriteDuringPlayback>()
+       || !m_audioLoader->fileAccessCoordinator()->canSuspendPlayback()) {
+        return;
+    }
+    if(!m_requestedSource.isEmpty()) {
+        m_requestAgain = true;
+        return;
+    }
+    m_requestedSource = m_pending.activeSourceKey();
+    // Drain earlier db work before consuming any playback reserve
+    postDatabaseTask([this, key = m_requestedSource] { m_audioLoader->fileAccessCoordinator()->requestWrite(key); });
+}
+
+void LibraryWriteCoordinator::flushWritableSources(const QString& grantedSource)
+{
+    for(auto& write :
+        m_pending.takeWritable(*m_audioLoader->fileAccessCoordinator(), configuredFileTagStats(), grantedSource)) {
+        // Active edits were acknowledged when queued
+        // Surface any later file failure through the library's async error notification
+        const auto operationId = [this, &write](bool needed) {
+            if(!needed) {
+                return -1;
+            }
+
+            auto operation = addWriteOperation();
+            operation.request.finished.then(
+                this, [this, path = write.edit.track.filepath()](const WriteResult& result) {
+                    if(result.failed > 0) {
+                        Q_EMIT m_library->sourceWriteFailed(tr("Could not save changes to ‘%1’.").arg(path));
+                    }
+                });
+            return operation.id;
+        };
+
+        const int metadataId = operationId(write.edit.destination.has_value());
+        const int coverId    = operationId(!write.covers.empty());
+        postDatabaseTask([this, write = std::move(write), metadataId, coverId,
+                          workerToken = m_trackDatabaseManager->prepareWork()] {
             if(write.edit.destination) {
-                m_trackDatabaseManager->updateTracks({write.edit}, true, -1, {}, workerToken, write.fileTagStats, true);
+                m_trackDatabaseManager->updateTracks({write.edit}, true, metadataId, {}, workerToken,
+                                                     write.fileTagStats, write.edit.track.isInDatabase());
             }
             if(write.stats != Track::Stats{}) {
                 m_trackDatabaseManager->updateTrackStats({{.tracks              = {write.edit.track},
@@ -711,7 +804,7 @@ void LibraryWriteCoordinator::flushPendingWritesForInactiveSources()
             }
             if(!write.covers.empty()) {
                 m_trackDatabaseManager->writeCovers(
-                    TrackCoverData{.tracks = {write.edit.track}, .coverData = write.covers}, workerToken);
+                    TrackCoverData{.tracks = {write.edit.track}, .coverData = write.covers}, coverId, {}, workerToken);
                 QMetaObject::invokeMethod(this, [this, key = write.sourceKey, revision = write.coverRevision] {
                     m_pending.coversWritten(key, revision);
                 });

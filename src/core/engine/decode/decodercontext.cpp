@@ -22,6 +22,7 @@
 #include <core/engine/audiobuffer.h>
 #include <core/engine/audioconverter.h>
 
+#include <QFile>
 #include <QLoggingCategory>
 
 #include <algorithm>
@@ -117,6 +118,7 @@ DecoderContext::DecoderContext()
     , m_startPos{0}
     , m_endPolicy{EndPolicy::DecoderEofOnly}
     , m_playbackHints{AudioDecoder::NoHints}
+    , m_writeSuspended{false}
     , m_isDecoding{false}
     , m_lastDecodeNeededMoreInput{false}
 { }
@@ -208,10 +210,11 @@ bool DecoderContext::init(LoadedDecoder decoder, const Track& track)
 
     const bool isDecoding = decoder.isDecoding;
 
-    m_track       = track;
-    m_decoderName = std::move(decoder.name);
-    m_decoder     = std::move(decoder.decoder);
-    m_input       = std::move(decoder.input);
+    m_writeSuspended = false;
+    m_track          = track;
+    m_decoderName    = std::move(decoder.name);
+    m_decoder        = std::move(decoder.decoder);
+    m_input          = std::move(decoder.input);
     m_input.rebind();
 
     m_format = *decoder.format;
@@ -234,8 +237,9 @@ bool DecoderContext::adoptPreparedDecoder(LoadedDecoder decoder, const Track& tr
 
     const bool isDecoding = decoder.isDecoding;
 
-    m_decoderName = std::move(decoder.name);
-    m_decoder     = std::move(decoder.decoder);
+    m_decoderName    = std::move(decoder.name);
+    m_decoder        = std::move(decoder.decoder);
+    m_writeSuspended = false;
     m_decoder->setPlaybackHints(m_playbackHints);
     m_input = std::move(decoder.input);
     m_input.rebind();
@@ -300,7 +304,7 @@ void DecoderContext::stop()
 
 bool DecoderContext::seek(uint64_t positionMs)
 {
-    if(!m_decoder || !m_decoder->isSeekable()) {
+    if(m_writeSuspended || !m_decoder || !m_decoder->isSeekable()) {
         return false;
     }
 
@@ -310,6 +314,50 @@ bool DecoderContext::seek(uint64_t positionMs)
     m_timedMetadataSourceAnchorMs.reset();
     m_timedMetadataStreamAnchorMs = 0;
 
+    return true;
+}
+
+bool DecoderContext::suspendForWrite(uint64_t reserveMs)
+{
+    if(!m_activeStream) {
+        return false;
+    }
+
+    const auto* decoder = dynamic_cast<ReopenableDecoder*>(m_decoder.get());
+    auto* file          = qobject_cast<QFile*>(m_input.device.get());
+    if(!decoder || !decoder->canReopen() || !file || !file->isOpen()) {
+        return false;
+    }
+
+    if(reserveMs > 0 && !m_activeStream->endOfInput()) {
+        prefillActiveStreamMs(reserveMs, 256);
+        if(!m_activeStream->endOfInput() && m_activeStream->bufferedDurationMs() + 20 < reserveMs) {
+            return false;
+        }
+    }
+
+    if(!decoder->canReopen()) {
+        return false;
+    }
+
+    // Keep decoder state and queued audio intact
+    // Only the file handle needs to be released while the writer owns the source
+    m_writeSuspended = true;
+    file->close();
+    return true;
+}
+
+bool DecoderContext::resumeAfterWrite()
+{
+    if(!m_writeSuspended) {
+        return false;
+    }
+
+    auto* decoder = dynamic_cast<ReopenableDecoder*>(m_decoder.get());
+    if(!decoder || !m_input.device->open(QIODevice::ReadOnly) || !decoder->reopen(m_input.source)) {
+        return false;
+    }
+    m_writeSuspended = false;
     return true;
 }
 
@@ -350,7 +398,7 @@ int DecoderContext::decodeChunk(size_t maxFrames)
 {
     m_lastDecodeNeededMoreInput = false;
 
-    if(!m_isDecoding || !m_decoder || !m_activeStream) {
+    if(m_writeSuspended || !m_isDecoding || !m_decoder || !m_activeStream) {
         return 0;
     }
 
@@ -622,6 +670,7 @@ void DecoderContext::reset()
 {
     stop();
 
+    m_writeSuspended = false;
     m_decoder.reset();
     m_input = {};
     m_decoderName.clear();

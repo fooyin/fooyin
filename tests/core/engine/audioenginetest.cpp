@@ -67,6 +67,9 @@ struct DecoderStats
     std::atomic<int> startCalls{0};
     std::atomic<int> stopCalls{0};
     std::atomic<int> seekCalls{0};
+    std::atomic<int> reopenCalls{0};
+    bool canReopen{false};
+    bool reopenSucceeds{true};
     std::atomic<int> bitrate{320};
     std::atomic<uint64_t> sourceEndMs{0};
 };
@@ -240,7 +243,8 @@ void registerMinimalEngineSettings(SettingsManager& settings, bool enablePauseSt
     settings.createSetting<Settings::Core::Internal::VBRUpdateInterval>(1000, u"Engine/VBRUpdateInterval"_s);
 }
 
-class FakeDecoder final : public AudioDecoder
+class FakeDecoder final : public AudioDecoder,
+                          public ReopenableDecoder
 {
 public:
     explicit FakeDecoder(std::shared_ptr<DecoderStats> stats)
@@ -260,6 +264,17 @@ public:
     [[nodiscard]] bool isSeekable() const override
     {
         return true;
+    }
+
+    [[nodiscard]] bool canReopen() const override
+    {
+        return m_stats->canReopen;
+    }
+
+    bool reopen(const AudioSource& source) override
+    {
+        ++m_stats->reopenCalls;
+        return m_stats->reopenSucceeds && source.device && source.device->isReadable();
     }
 
     [[nodiscard]] bool allowsConcurrentDecoding() const override
@@ -558,6 +573,16 @@ struct EngineHarness : EngineSettingsFixture
     {
         const QString filePath = createDummyAudioFile(tempDir, fileName);
         return makeTrack(filePath, offsetMs, durationMs);
+    }
+
+    bool loadAndPlay(const Track& track)
+    {
+        engine.loadTrack(makePlaybackItem(track, 1), false);
+        if(!pumpUntil([this] { return engine.trackStatus() == Engine::TrackStatus::Loaded; })) {
+            return false;
+        }
+        engine.play();
+        return pumpUntil([this] { return engine.playbackState() == Engine::PlaybackState::Playing; });
     }
 
     std::shared_ptr<DecoderStats> decoderStats;
@@ -898,6 +923,90 @@ FOOYIN_AUDIOENGINE_SENSITIVE_TEST(AudioEngineTest, LoadTrackFullReinitInitialise
     EXPECT_GE(harness.decoderStats->initCalls.load(), 1);
     EXPECT_EQ(harness.outputStats->initCalls.load(), 1);
     EXPECT_EQ(harness.outputStats->uninitCalls.load(), 0);
+}
+
+FOOYIN_AUDIOENGINE_SENSITIVE_TEST(AudioEngineTest, PausedWriteKeepsLatestSeek)
+{
+    EngineHarness harness{false};
+    harness.decoderStats->canReopen = true;
+    const Track track               = harness.createTrack(u"paused-edit.fyt"_s, 0, 100000);
+    auto& engine                    = harness.engine;
+    ASSERT_TRUE(harness.loadAndPlay(track));
+    engine.pause();
+    ASSERT_TRUE(pumpUntil([&] { return engine.playbackState() == Engine::PlaybackState::Paused; }));
+
+    const QSignalSpy granted{&engine, &AudioEngine::fileWriteGranted};
+    const QSignalSpy released{&engine, &AudioEngine::fileWriteReleased};
+    const QSignalSpy sought{&engine, &AudioEngine::seekPositionApplied};
+    engine.requestFileWrite(track.filepath());
+    ASSERT_TRUE(pumpUntil([&] { return granted.size() == 1; }));
+    engine.seekWithRequest(10000, 1);
+    engine.seekWithRequest(20000, 2);
+    EXPECT_TRUE(sought.isEmpty());
+    EXPECT_TRUE(released.isEmpty());
+    EXPECT_EQ(harness.decoderStats->reopenCalls.load(), 0);
+    engine.finishFileWrite();
+    ASSERT_TRUE(pumpUntil([&] { return released.size() == 1 && !sought.isEmpty(); }));
+    EXPECT_EQ(harness.decoderStats->reopenCalls.load(), 1);
+    ASSERT_EQ(sought.size(), 1);
+    EXPECT_EQ(sought.front().at(1).toULongLong(), 2U);
+    EXPECT_EQ(engine.playbackState(), Engine::PlaybackState::Paused);
+}
+
+FOOYIN_AUDIOENGINE_SENSITIVE_TEST(AudioEngineTest, UnsupportedDecoderDeclinesWrite)
+{
+    EngineHarness harness{false};
+    const Track track = harness.createTrack(u"unsupported-edit.fyt"_s, 0, 100000);
+    auto& engine      = harness.engine;
+    ASSERT_TRUE(harness.loadAndPlay(track));
+
+    const QSignalSpy granted{&engine, &AudioEngine::fileWriteGranted};
+    const QSignalSpy released{&engine, &AudioEngine::fileWriteReleased};
+    engine.requestFileWrite(track.filepath());
+    ASSERT_TRUE(pumpUntil([&] { return released.size() == 1; }));
+    EXPECT_TRUE(granted.isEmpty());
+    EXPECT_EQ(harness.decoderStats->reopenCalls.load(), 0);
+    EXPECT_EQ(engine.playbackState(), Engine::PlaybackState::Playing);
+}
+
+FOOYIN_AUDIOENGINE_SENSITIVE_TEST(AudioEngineTest, FailedReopenStopsPlayback)
+{
+    EngineHarness harness{false};
+    harness.decoderStats->canReopen      = true;
+    harness.decoderStats->reopenSucceeds = false;
+    const Track track                    = harness.createTrack(u"failed-edit.fyt"_s, 0, 100000);
+    auto& engine                         = harness.engine;
+    ASSERT_TRUE(harness.loadAndPlay(track));
+
+    const QSignalSpy granted{&engine, &AudioEngine::fileWriteGranted};
+    const QSignalSpy released{&engine, &AudioEngine::fileWriteReleased};
+    engine.requestFileWrite(track.filepath());
+    ASSERT_TRUE(pumpUntil([&] { return granted.size() == 1; }));
+    engine.finishFileWrite();
+    ASSERT_TRUE(pumpUntil([&] { return released.size() == 1; }));
+    EXPECT_EQ(harness.decoderStats->reopenCalls.load(), 1);
+    EXPECT_EQ(engine.trackStatus(), Engine::TrackStatus::Invalid);
+    EXPECT_EQ(engine.playbackState(), Engine::PlaybackState::Stopped);
+}
+
+FOOYIN_AUDIOENGINE_SENSITIVE_TEST(AudioEngineTest, StopDuringWriteSkipsReopen)
+{
+    EngineHarness harness{false};
+    harness.decoderStats->canReopen = true;
+    const Track track               = harness.createTrack(u"stopped-edit.fyt"_s, 0, 100000);
+    auto& engine                    = harness.engine;
+    ASSERT_TRUE(harness.loadAndPlay(track));
+
+    const QSignalSpy granted{&engine, &AudioEngine::fileWriteGranted};
+    const QSignalSpy released{&engine, &AudioEngine::fileWriteReleased};
+    engine.requestFileWrite(track.filepath());
+    ASSERT_TRUE(pumpUntil([&] { return granted.size() == 1; }));
+    engine.stop();
+    ASSERT_TRUE(pumpUntil([&] { return engine.playbackState() == Engine::PlaybackState::Stopped; }));
+    engine.finishFileWrite();
+    ASSERT_TRUE(pumpUntil([&] { return released.size() == 1; }));
+    EXPECT_EQ(harness.decoderStats->reopenCalls.load(), 0);
+    EXPECT_EQ(engine.playbackState(), Engine::PlaybackState::Stopped);
 }
 
 FOOYIN_AUDIOENGINE_REGULAR_TEST(AudioEngineTest, AdoptPreparedDecoderPreservesDecodeStateAcrossTransfer)

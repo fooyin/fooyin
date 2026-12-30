@@ -146,6 +146,7 @@ enum CoreInternalSettings : uint32_t
     RememberPlaylistPosition  = 32 | Type::Bool,
     OpenFilesStartPlayback    = 33 | Type::Bool,
     AccountStorage            = 34 | Type::Int,
+    WriteDuringPlayback       = 35 | Type::Bool,
 };
 Q_ENUM_NS(CoreInternalSettings)
 } // namespace Settings::Core::Internal

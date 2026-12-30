@@ -62,8 +62,8 @@ protected:
     void showEvent(QShowEvent* event) override;
 
 private:
-    static QString exportStatusMessage(int written, int failed, bool includeEmptyMessage = false);
-    static QString writeStatusMessage(const WriteResult& result);
+    static QString exportStatusMessage(int written, int failed);
+    static QString writeStatusMessage(const WriteResult& result, bool removal);
 
     AudioLoader* m_audioLoader;
     MusicLibrary* m_library;

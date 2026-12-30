@@ -17,6 +17,22 @@
  *
  */
 
+#include "core/engine/input/ffmpeg/ffmpeginput.h"
+#include "core/engine/input/taglibparser.h"
+
+#ifdef FOOYIN_TEST_NATIVE_FLAC
+#include "plugins/flac/flacdecoder.h"
+#endif
+#ifdef FOOYIN_TEST_NATIVE_OPUS
+#include "plugins/opus/opusdecoder.h"
+#endif
+#ifdef FOOYIN_TEST_NATIVE_SNDFILE
+#include "plugins/sndfile/sndfileinput.h"
+#endif
+#ifdef FOOYIN_TEST_NATIVE_VORBIS
+#include "plugins/vorbis/vorbisdecoder.h"
+#endif
+
 #include <core/coresettings.h>
 #include <core/engine/audioloader.h>
 #include <core/internalcoresettings.h>
@@ -31,6 +47,7 @@
 #include <QCoreApplication>
 #include <QDir>
 #include <QFile>
+#include <QFileInfo>
 #include <QPromise>
 #include <QStandardPaths>
 #include <QTemporaryDir>
@@ -930,6 +947,146 @@ TEST_F(AudioLoaderTest, LoadsDecoderAndReaderForRegularTracks)
     EXPECT_FALSE(readerTwo->lastHadArchiveReader);
     EXPECT_EQ(3, loadedReader.reader->subsongCount());
 }
+
+TEST_F(AudioLoaderTest, OpenReadersBlockWrites)
+{
+    AudioLoader loader;
+    const Track track{createFile(u"song.mp3"_s, "audio")};
+    addDecoder(loader, u"decoder"_s, {u"mp3"_s});
+    const auto reader        = addReader(loader, u"reader"_s, {u"mp3"_s});
+    reader->canWriteMetadata = true;
+    reader->canWriteCover    = true;
+
+    {
+        const auto decoder = loader.loadDecoderForTrack(track, AudioDecoder::ForConversion);
+        ASSERT_TRUE(decoder.decoder);
+        EXPECT_FALSE(loader.writeTrackMetadata(track, AudioReader::Metadata));
+        EXPECT_TRUE(loader.loadReaderForTrack(track).reader);
+    }
+    {
+        const auto loaded = loader.loadReaderForTrack(track);
+        ASSERT_TRUE(loaded.reader);
+        EXPECT_FALSE(loader.writeTrackCover(track, {}, AudioReader::None));
+    }
+    EXPECT_EQ(reader->writeTrackCalls, 0);
+    EXPECT_EQ(reader->writeCoverCalls, 0);
+    EXPECT_TRUE(loader.writeTrackMetadata(track, AudioReader::Metadata));
+    EXPECT_TRUE(loader.writeTrackCover(track, {}, AudioReader::None));
+}
+
+TEST_F(AudioLoaderTest, PlaybackDeviceOutlivesLoader)
+{
+    const Track track{createFile(u"song.mp3"_s, "audio")};
+    LoadedDecoder loaded;
+    {
+        AudioLoader loader;
+        addDecoder(loader, u"decoder"_s, {u"mp3"_s});
+        loaded = loader.loadDecoderForTrack(track, AudioDecoder::UpdateTracks);
+    }
+    ASSERT_TRUE(loaded.input.device);
+    loaded.input.device->close();
+    ASSERT_TRUE(loaded.input.device->open(QIODevice::ReadOnly));
+    EXPECT_EQ(loaded.input.device->readAll(), "audio");
+}
+
+namespace {
+void checkReopen(const QString& extension, const DecoderCreator& createDecoder, int reads = 1)
+{
+    SCOPED_TRACE(extension.toStdString());
+    QTemporaryDir directory;
+    ASSERT_TRUE(directory.isValid());
+    const QString original = QString::fromUtf8(FOOYIN_TEST_SOURCE_DIR) + u"/data/audio/audiotest."_s + extension;
+    const QString copy     = directory.filePath(u"edited."_s + extension);
+    ASSERT_TRUE(QFile::copy(original, copy));
+
+    AudioLoader loader;
+    loader.addDecoder(u"decoder"_s, createDecoder);
+    loader.addReader(u"TagLib"_s, [] { return std::make_unique<TagLibReader>(); });
+    Track track{copy};
+    auto reference = loader.loadDecoderForTrack(Track{original}, AudioDecoder::UpdateTracks);
+    auto edited    = loader.loadDecoderForTrack(track, AudioDecoder::UpdateTracks);
+    ASSERT_TRUE(reference.decoder);
+    ASSERT_TRUE(edited.decoder);
+    ASSERT_TRUE(edited.format);
+    auto* reopenable = dynamic_cast<ReopenableDecoder*>(edited.decoder.get());
+    ASSERT_NE(reopenable, nullptr);
+
+    // Seek past the carrier probe and interrupt partway through a codec frame
+    const auto bytes = static_cast<size_t>(edited.format->bytesPerFrame()) * 4133;
+    for(auto* decoder : {reference.decoder.get(), edited.decoder.get()}) {
+        decoder->start();
+        decoder->seek(307);
+        for(int i{0}; i < reads; ++i) {
+            ASSERT_EQ(decoder->readAudio(bytes).status, AudioDecoder::ReadStatus::DecodedAudio);
+        }
+    }
+    ASSERT_TRUE(reopenable->canReopen());
+    edited.input.device->close();
+    // Force a file size change, including for formats with padding
+    const auto oldSize = QFileInfo{copy}.size();
+    track.setTitle(QString(32768, u'x'));
+    ASSERT_TRUE(loader.writeTrackMetadata(track, AudioReader::Metadata));
+    ASSERT_GT(QFileInfo{copy}.size(), oldSize);
+    ASSERT_TRUE(edited.input.device->open(QIODevice::ReadOnly));
+    ASSERT_TRUE(reopenable->reopen(edited.input.source));
+
+    const auto remainingAudio = [bytes](AudioDecoder& decoder) {
+        QByteArray pcm;
+        for(int i{0}; i < 256; ++i) {
+            const auto result = decoder.readAudio(bytes);
+            if(result.status != AudioDecoder::ReadStatus::DecodedAudio) {
+                EXPECT_EQ(result.status, AudioDecoder::ReadStatus::EndOfStream);
+                return pcm;
+            }
+            pcm.append(reinterpret_cast<const char*>(result.buffer.data()), result.buffer.byteCount());
+        }
+        ADD_FAILURE() << "Decoder did not reach end of stream";
+        return pcm;
+    };
+    const auto expected = remainingAudio(*reference.decoder);
+    ASSERT_FALSE(expected.isEmpty());
+    EXPECT_EQ(remainingAudio(*edited.decoder), expected);
+
+    ASSERT_TRUE(reopenable->canReopen());
+    edited.input.device->close();
+    ASSERT_TRUE(edited.input.device->open(QIODevice::ReadOnly));
+    ASSERT_TRUE(reopenable->reopen(edited.input.source));
+    EXPECT_EQ(edited.decoder->readAudio(bytes).status, AudioDecoder::ReadStatus::EndOfStream);
+    edited.decoder->seek(0);
+    EXPECT_EQ(edited.decoder->readAudio(bytes).status, AudioDecoder::ReadStatus::DecodedAudio);
+}
+} // namespace
+
+class FFmpegReopenTest : public AudioLoaderTest,
+                         public ::testing::WithParamInterface<const char*>
+{ };
+
+TEST_P(FFmpegReopenTest, ResumesAtExactSample)
+{
+    checkReopen(QString::fromLatin1(GetParam()), [] { return std::make_unique<FFmpegDecoder>(); });
+}
+
+INSTANTIATE_TEST_SUITE_P(LocalFiles, FFmpegReopenTest, ::testing::Values("flac", "wav", "mp3", "ogg", "opus", "m4a"),
+                         [](const auto& parameter) { return parameter.param; });
+
+#ifdef FOOYIN_TEST_NATIVE_DECODERS
+TEST_F(AudioLoaderTest, NativeDecodersResumeAtExactSample)
+{
+#ifdef FOOYIN_TEST_NATIVE_FLAC
+    checkReopen(u"flac"_s, [] { return std::make_unique<Flac::FlacDecoder>(); });
+#endif
+#ifdef FOOYIN_TEST_NATIVE_OPUS
+    // Advance beyond a second of Opus packets to catch differences after a short preroll.
+    checkReopen(u"opus"_s, [] { return std::make_unique<Opus::OpusDecoder>(); }, 56);
+#endif
+#ifdef FOOYIN_TEST_NATIVE_VORBIS
+    checkReopen(u"ogg"_s, [] { return std::make_unique<Vorbis::VorbisDecoder>(); });
+#endif
+#ifdef FOOYIN_TEST_NATIVE_SNDFILE
+    checkReopen(u"wav"_s, [] { return std::make_unique<Snd::SndFileDecoder>(); });
+#endif
+}
+#endif
 
 TEST_F(AudioLoaderTest, LoadsDecoderAndReaderForRegisteredUriSchemeWithoutOpeningAFile)
 {

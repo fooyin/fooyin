@@ -24,7 +24,8 @@
 #include <vorbis/vorbisfile.h>
 
 namespace Fooyin::Vorbis {
-class VorbisDecoder : public AudioDecoder
+class VorbisDecoder : public AudioDecoder,
+                      public ReopenableDecoder
 {
 public:
     VorbisDecoder();
@@ -38,6 +39,9 @@ public:
     void stop() override;
 
     void seek(uint64_t pos) override;
+
+    [[nodiscard]] bool canReopen() const override;
+    bool reopen(const AudioSource& source) override;
 
     ReadResult readAudio(size_t bytes) override;
     AudioBuffer readBuffer(size_t bytes) override;

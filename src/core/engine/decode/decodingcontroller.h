@@ -29,6 +29,7 @@
 #include <core/engine/pipeline/audiostream.h>
 #include <core/track.h>
 
+#include <functional>
 #include <optional>
 
 class QObject;
@@ -67,6 +68,10 @@ public:
     void stopDecoding();
     //! Thread-safe cancellation of a blocking decoder operation.
     void requestAbort();
+    //! Suspend decoding and release the source file for a metadata write.
+    void suspendForWrite(bool paused, std::function<void(bool)> completed);
+    //! Reopen the source file and restore the decoder at the next undelivered PCM frame.
+    void resumeAfterWrite(std::function<void(bool)> completed);
     //! Stop decode timer only (keep decoder context intact).
     void stopDecodeTimer();
     //! Ensure decode timer is active.

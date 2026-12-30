@@ -67,32 +67,12 @@ int MpegDecoder::bitrate() const
     return m_bitrate;
 }
 
-std::optional<AudioFormat> MpegDecoder::init(const AudioSource& source, const Track& track, DecoderOptions options)
+std::optional<AudioFormat> MpegDecoder::init(const AudioSource& source, const Track& /*track*/, DecoderOptions options)
 {
-    m_device  = source.device;
     m_options = options;
-
-    if(!m_device || !m_device->isOpen() || !initialiseMpg123()) {
-        qCWarning(MPEG_DECODER) << "Unable to initialise MPEG audio decoder for" << track.filepath();
+    if(!open(source)) {
         return {};
     }
-
-    int error{MPG123_OK};
-    m_decoder.reset(mpg123_new(nullptr, &error));
-    if(!m_decoder) {
-        qCWarning(MPEG_DECODER) << "Unable to create MPEG audio decoder for" << track.filepath() << ":"
-                                << mpg123_plain_strerror(error);
-        return {};
-    }
-
-    if(mpg123_param(m_decoder.get(), MPG123_ADD_FLAGS, MPG123_GAPLESS | MPG123_QUIET, 0.0) != MPG123_OK
-       || !configureOutput()
-       || mpg123_replace_reader_handle(m_decoder.get(), readCallback, seekCallback, nullptr) != MPG123_OK
-       || mpg123_open_handle(m_decoder.get(), this) != MPG123_OK || !updateFormat()) {
-        qCDebug(MPEG_DECODER) << "Unable to open MPEG audio stream" << track.filepath() << ":" << decoderError();
-        return {};
-    }
-
     return m_format;
 }
 
@@ -128,6 +108,34 @@ void MpegDecoder::seek(uint64_t pos)
     m_currentFrame = static_cast<uint64_t>(result);
     m_bitrate      = 0;
     m_finished     = false;
+}
+
+bool MpegDecoder::canReopen() const
+{
+    if(!isSeekable() || !m_format.isValid() || m_options.testFlag(VerifyIntegrity) || abortToken().stop_requested()
+       || !std::in_range<off_t>(m_currentFrame)) {
+        return false;
+    }
+
+    // Concatenated streams can report an accurate position even when seeking is unreliable
+    long accurate{0};
+    long stitched{0};
+    return mpg123_getstate(m_decoder.get(), MPG123_ACCURATE, &accurate, nullptr) == MPG123_OK && accurate
+        && mpg123_getstate(m_decoder.get(), MPG123_FRANKENSTEIN, &stitched, nullptr) == MPG123_OK && !stitched;
+}
+
+bool MpegDecoder::reopen(const AudioSource& source)
+{
+    if(!canReopen() || !source.device || !source.device->seek(0) || !open(source)) {
+        return false;
+    }
+
+    if(m_finished || m_currentFrame == 0) {
+        return true;
+    }
+
+    const auto target = static_cast<off_t>(m_currentFrame);
+    return mpg123_seek(m_decoder.get(), target, SEEK_SET) == target && canReopen();
 }
 
 AudioDecoder::ReadResult MpegDecoder::readAudio(size_t bytes)
@@ -206,7 +214,7 @@ AudioBuffer MpegDecoder::readBuffer(size_t bytes)
 
 mpg123_ssize_t MpegDecoder::readCallback(void* handle, void* buffer, size_t bytes)
 {
-    auto* decoder = static_cast<MpegDecoder*>(handle);
+    const auto* decoder = static_cast<MpegDecoder*>(handle);
     if(!decoder || !decoder->m_device || decoder->abortToken().stop_requested()) {
         return -1;
     }
@@ -219,7 +227,7 @@ mpg123_ssize_t MpegDecoder::readCallback(void* handle, void* buffer, size_t byte
 
 off_t MpegDecoder::seekCallback(void* handle, off_t offset, int whence)
 {
-    auto* decoder = static_cast<MpegDecoder*>(handle);
+    const auto* decoder = static_cast<MpegDecoder*>(handle);
     if(!decoder || !decoder->m_device || decoder->m_device->isSequential()) {
         return -1;
     }
@@ -252,6 +260,33 @@ off_t MpegDecoder::seekCallback(void* handle, off_t offset, int whence)
     return static_cast<off_t>(target);
 }
 
+bool MpegDecoder::open(const AudioSource& source)
+{
+    m_device = source.device;
+    if(!m_device || !m_device->isOpen() || !initialiseMpg123()) {
+        qCWarning(MPEG_DECODER) << "Unable to initialise MPEG audio decoder for" << source.filepath;
+        return false;
+    }
+
+    int error{MPG123_OK};
+    m_decoder.reset(mpg123_new(nullptr, &error));
+    if(!m_decoder) {
+        qCWarning(MPEG_DECODER) << "Unable to create MPEG audio decoder for" << source.filepath << ":"
+                                << mpg123_plain_strerror(error);
+        return false;
+    }
+
+    if(mpg123_param(m_decoder.get(), MPG123_ADD_FLAGS, MPG123_GAPLESS | MPG123_QUIET, 0.0) != MPG123_OK
+       || !configureOutput()
+       || mpg123_replace_reader_handle(m_decoder.get(), readCallback, seekCallback, nullptr) != MPG123_OK
+       || mpg123_open_handle(m_decoder.get(), this) != MPG123_OK || !updateFormat()) {
+        qCDebug(MPEG_DECODER) << "Unable to open MPEG audio stream" << source.filepath << ":" << decoderError();
+        return false;
+    }
+
+    return true;
+}
+
 bool MpegDecoder::configureOutput() const
 {
     if(mpg123_format_none(m_decoder.get()) != MPG123_OK) {
@@ -282,6 +317,18 @@ bool MpegDecoder::updateFormat()
     const AudioFormat format{SampleFormat::F32, static_cast<int>(sampleRate), channels};
     if(m_format.isValid() && m_format != format) {
         return false;
+    }
+
+    mpg123_frameinfo info{};
+    if(mpg123_info(m_decoder.get(), &info) != MPG123_OK) {
+        return false;
+    }
+    if(info.layer == 3) {
+        // Smaller MPEG-2 and 2.5 frames need more preroll to refill the bit reservoir
+        const long preroll = info.version == MPG123_1_0 ? 10 : 24;
+        if(mpg123_param(m_decoder.get(), MPG123_PREFRAMES, preroll, 0.0) != MPG123_OK) {
+            return false;
+        }
     }
 
     m_format = format;

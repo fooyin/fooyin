@@ -40,7 +40,7 @@ QStringList fileExtensions()
 
 sf_count_t sndFileLen(void* data)
 {
-    auto* file = static_cast<QIODevice*>(data);
+    const auto* file = static_cast<QIODevice*>(data);
     if(file->isOpen()) {
         return file->size();
     }
@@ -114,7 +114,14 @@ namespace Fooyin::Snd {
 SndFileDecoder::SndFileDecoder()
     : m_sndFile{nullptr}
     , m_currentFrame{0}
+    , m_totalFrames{0}
+    , m_seekable{false}
 { }
+
+SndFileDecoder::~SndFileDecoder()
+{
+    stop();
+}
 
 QStringList SndFileDecoder::extensions() const
 {
@@ -123,7 +130,7 @@ QStringList SndFileDecoder::extensions() const
 
 bool SndFileDecoder::isSeekable() const
 {
-    return true;
+    return m_sndFile && m_seekable;
 }
 
 std::optional<AudioFormat> SndFileDecoder::init(const AudioSource& source, const Track& track,
@@ -144,6 +151,9 @@ std::optional<AudioFormat> SndFileDecoder::init(const AudioSource& source, const
         qCDebug(SND_FILE) << "Unable to open" << track.filepath() << ":" << sf_strerror(nullptr);
         return {};
     }
+
+    m_totalFrames = info.frames;
+    m_seekable    = info.seekable != 0;
 
     m_format.setChannelCount(info.channels);
     m_format.setSampleRate(info.samplerate);
@@ -167,6 +177,31 @@ void SndFileDecoder::seek(uint64_t pos)
     if(frames >= 0) {
         m_currentFrame = frames;
     }
+}
+
+bool SndFileDecoder::canReopen() const
+{
+    return isSeekable() && m_format.isValid() && m_currentFrame >= 0 && !abortToken().stop_requested();
+}
+
+bool SndFileDecoder::reopen(const AudioSource& source)
+{
+    if(!canReopen() || !source.device || !source.device->seek(0)) {
+        return false;
+    }
+
+    const auto frame{m_currentFrame};
+    const auto format{m_format};
+    const auto total{m_totalFrames};
+
+    stop();
+
+    if(init(source, Track{source.filepath}, None) != format || m_totalFrames != total || !isSeekable()) {
+        return false;
+    }
+
+    m_currentFrame = sf_seek(m_sndFile, frame, SEEK_SET);
+    return m_currentFrame == frame;
 }
 
 AudioBuffer SndFileDecoder::readBuffer(size_t bytes)

@@ -23,6 +23,7 @@
 #include "decodercontext.h"
 
 #include <core/engine/audioloader.h>
+#include <core/library/libraryutils.h>
 
 #include <QLoggingCategory>
 
@@ -273,6 +274,13 @@ uint64_t NextTrackPrepareWorker::activeJobToken() const
     return m_activeJobToken.load(std::memory_order_relaxed);
 }
 
+bool NextTrackPrepareWorker::preparingSource(const QString& sourceKey) const
+{
+    const std::scoped_lock lock{m_mutex};
+    return Utils::physicalSourceKey(m_preparingTrack) == sourceKey
+        || (m_pendingRequest && Utils::physicalSourceKey(m_pendingRequest->item.track) == sourceKey);
+}
+
 void NextTrackPrepareWorker::requestActiveJobAbort() const
 {
     const std::scoped_lock lock{m_activeDecoderMutex};
@@ -307,7 +315,8 @@ void NextTrackPrepareWorker::run(const std::stop_token& stopToken)
 
             request = std::move(*m_pendingRequest);
             m_pendingRequest.reset();
-            completion = m_completion;
+            completion       = m_completion;
+            m_preparingTrack = request.item.track;
 
             m_activeJobToken.store(request.jobToken, std::memory_order_relaxed);
         }
@@ -323,6 +332,9 @@ void NextTrackPrepareWorker::run(const std::stop_token& stopToken)
         if(!cancelled && !stale && completion) {
             completion(request.jobToken, request.requestId, request.purpose, request.item, std::move(prepared));
         }
+
+        const std::scoped_lock lock{m_mutex};
+        m_preparingTrack = {};
     }
 }
 } // namespace Fooyin

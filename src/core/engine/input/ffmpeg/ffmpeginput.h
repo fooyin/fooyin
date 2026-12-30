@@ -33,7 +33,8 @@ class AudioBuffer;
 class FFmpegInputPrivate;
 class FFmpegReaderPrivate;
 
-class FYCORE_EXPORT FFmpegDecoder : public AudioDecoder
+class FYCORE_EXPORT FFmpegDecoder : public AudioDecoder,
+                                    public ReopenableDecoder
 {
 public:
     FFmpegDecoder();
@@ -55,6 +56,9 @@ public:
 
     [[nodiscard]] bool isSeekable() const override;
     void seek(uint64_t pos) override;
+
+    [[nodiscard]] bool canReopen() const override;
+    bool reopen(const AudioSource& source) override;
 
     Frame readFrame();
     ReadResult readAudio(size_t bytes) override;

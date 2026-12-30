@@ -19,6 +19,8 @@
 
 #include "pendingtrackwrites.h"
 
+#include "core/fileaccesscoordinator.h"
+
 #include <core/library/libraryutils.h>
 #include <core/library/musiclibrary.h>
 
@@ -108,12 +110,17 @@ void PendingTrackWrites::queueCovers(const Track& track, const TrackCovers& cove
     }
 }
 
-std::vector<PendingTrackWrites::Write> PendingTrackWrites::takeInactive(Track::Stats defaults)
+std::vector<PendingTrackWrites::Write> PendingTrackWrites::takeWritable(const FileAccessCoordinator& coordinator,
+                                                                        Track::Stats defaults,
+                                                                        const QString& grantedSource)
 {
     std::vector<Write> writes;
     for(auto it = m_pending.begin(); it != m_pending.end();) {
         auto& [key, entry] = *it;
-        if(key == m_activeSourceKey) {
+        // Stop and track changes can be announced before the decoder closes its file
+        if(coordinator.hasPlaybackHandle(key)
+           || (key == m_activeSourceKey
+               && (key != grantedSource || (!entry.edit.destination && entry.covers.empty())))) {
             ++it;
             continue;
         }

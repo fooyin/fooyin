@@ -20,8 +20,10 @@
 #include "enginehandler.h"
 
 #include "audioengine.h"
+#include "core/fileaccesscoordinator.h"
 #include "enginehelpers.h"
 #include <core/coresettings.h>
+#include <core/engine/audioloader.h>
 #include <core/engine/enginedefs.h>
 #include <core/internalcoresettings.h>
 #include <core/player/playercontroller.h>
@@ -76,7 +78,7 @@ EngineHandler::EngineHandler(std::shared_ptr<AudioLoader> audioLoader, PlayerCon
     , m_playerController{playerController}
     , m_settings{settings}
     , m_visualisationService{std::make_unique<VisualisationService>(this)}
-    , m_engine{new AudioEngine(std::move(audioLoader), settings, dspRegistry, m_visualisationService->backend())}
+    , m_engine{new AudioEngine(audioLoader, settings, dspRegistry, m_visualisationService->backend())}
     , m_levelReadyRelayConnected{false}
     , m_pcmReadyRelayConnected{false}
     , m_currentTrackItemId{0}
@@ -90,6 +92,14 @@ EngineHandler::EngineHandler(std::shared_ptr<AudioLoader> audioLoader, PlayerCon
     , m_nextSeekRequestId{1}
 {
     m_engine->moveToThread(&m_engineThread);
+
+    auto* coordinator = audioLoader->fileAccessCoordinator();
+    QObject::connect(coordinator, &FileAccessCoordinator::suspendRequested, m_engine, &AudioEngine::requestFileWrite,
+                     Qt::QueuedConnection);
+    QObject::connect(coordinator, &FileAccessCoordinator::resumeRequested, m_engine, &AudioEngine::finishFileWrite,
+                     Qt::QueuedConnection);
+    QObject::connect(m_engine, &AudioEngine::fileWriteGranted, coordinator, &FileAccessCoordinator::playbackSuspended);
+    QObject::connect(m_engine, &AudioEngine::fileWriteReleased, coordinator, &FileAccessCoordinator::playbackReleased);
 
     QObject::connect(m_playerController, &PlayerController::positionMoved, this, &EngineHandler::dispatchSeek);
 

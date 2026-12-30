@@ -93,6 +93,10 @@ public:
     void stop();
     //! Seek decoder position (caller is responsible for stream reset/position sync).
     bool seek(uint64_t positionMs);
+    //! Prefill the active stream to @p reserveMs and close the source file for a metadata write.
+    bool suspendForWrite(uint64_t reserveMs);
+    //! Reopen the source file and resume decoding at the next undelivered PCM frame.
+    bool resumeAfterWrite();
     //! Retarget decoder context to a contiguous logical segment on the same source.
     //! Re-arms decode and clears end-of-input on the active stream.
     [[nodiscard]] bool switchContiguousTrack(const Track& track);
@@ -112,12 +116,12 @@ public:
      * Decode into active stream until @p targetSamples buffered (or stream end).
      * @param maxChunks <=0 means no chunk-budget limit.
      */
-    [[nodiscard]] int prefillActiveStream(size_t targetSamples, int maxChunks = 0, size_t maxFramesPerChunk = 4096);
+    int prefillActiveStream(size_t targetSamples, int maxChunks = 0, size_t maxFramesPerChunk = 4096);
     /*!
      * Decode into active stream until @p targetMs buffered (or stream end).
      * @param maxChunks <=0 means no chunk-budget limit.
      */
-    [[nodiscard]] int prefillActiveStreamMs(uint64_t targetMs, int maxChunks = 0, size_t maxFramesPerChunk = 4096);
+    int prefillActiveStreamMs(uint64_t targetMs, int maxChunks = 0, size_t maxFramesPerChunk = 4096);
 
     [[nodiscard]] bool trackHasChanged() const;
     [[nodiscard]] Track changedTrack() const;
@@ -153,6 +157,7 @@ private:
     std::optional<uint64_t> m_timedMetadataSourceAnchorMs;
     uint64_t m_timedMetadataStreamAnchorMs{0};
 
+    bool m_writeSuspended;
     bool m_isDecoding;
     bool m_lastDecodeNeededMoreInput;
     std::vector<double> m_decodeScratch;

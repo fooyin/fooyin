@@ -30,6 +30,7 @@
 
 namespace Fooyin {
 class AudioLoaderPrivate;
+class FileAccessCoordinator;
 class RemoteSourceProvider;
 class LibrarySourceRegistry;
 class Track;
@@ -249,6 +250,9 @@ public:
 
     //! Reset backend registry and runtime state.
     void reset();
+
+    //! Internal coordinator for local file access.
+    [[nodiscard]] FileAccessCoordinator* fileAccessCoordinator() const;
 
 private:
     std::unique_ptr<AudioLoaderPrivate> p;

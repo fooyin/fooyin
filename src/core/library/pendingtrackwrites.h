@@ -27,6 +27,7 @@
 #include <vector>
 
 namespace Fooyin {
+class FileAccessCoordinator;
 class MusicLibrary;
 
 // Only pendingTrackCover() is called from other threads
@@ -51,7 +52,8 @@ public:
     void queueMetadata(MetadataWrite edit);
     void queueCovers(const Track& track, const TrackCovers& covers);
 
-    std::vector<Write> takeInactive(Track::Stats defaults);
+    std::vector<Write> takeWritable(const FileAccessCoordinator& coordinator, Track::Stats defaults,
+                                    const QString& grantedSource = {});
     void coversWritten(const QString& key, uint64_t revision);
     [[nodiscard]] std::optional<PendingTrackCover> pendingTrackCover(const Track& track,
                                                                      Track::Cover type) const override;
