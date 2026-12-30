@@ -19,6 +19,7 @@
 
 #include <core/engine/audioloader.h>
 
+#include "core/fileaccesscoordinator.h"
 #include "core/library/librarysourceutils.h"
 #include "core/metadataoverrides.h"
 #include "input/carrierdecoder.h"
@@ -33,6 +34,7 @@
 #include <core/track.h>
 #include <utils/helpers.h>
 
+#include <QDir>
 #include <QFileInfo>
 #include <QLoggingCategory>
 #include <QUrl>
@@ -227,10 +229,57 @@ void prioritisePreferredLoaders(std::vector<std::unique_ptr<T>>& loaders, const 
     });
 }
 
-bool openFileSource(LoadedSource& input, const QString& filepath)
+using Access = FileAccessCoordinator::Access;
+
+class LockedFile : public QFile
+{
+public:
+    LockedFile(std::shared_ptr<FileAccessCoordinator> coordinator, const QString& path, Access access,
+               std::stop_token token = {})
+        : QFile{path}
+        , m_coordinator{std::move(coordinator)}
+        , m_key{QDir::cleanPath(QFileInfo{path}.absoluteFilePath())}
+        , m_access{access}
+        , m_token{token}
+    { }
+
+    ~LockedFile() override
+    {
+        LockedFile::close();
+    }
+
+    bool open(OpenMode mode) override
+    {
+        if(!m_lock) {
+            m_lock = m_coordinator->acquire(m_key, m_access, m_token);
+            // A prepared decoder can be resumed long after the original request has ended
+            m_token = {};
+        }
+        return m_lock && QFile::open(mode);
+    }
+
+    void close() override
+    {
+        QFile::close();
+        // Tag writers may close and replace the file before their operation returns
+        if(m_access == Access::Playback) {
+            m_lock.reset();
+        }
+    }
+
+private:
+    std::shared_ptr<FileAccessCoordinator> m_coordinator;
+    QString m_key;
+    Access m_access;
+    std::stop_token m_token;
+    std::unique_ptr<FileAccessCoordinator::Lock> m_lock;
+};
+
+bool openFileSource(LoadedSource& input, const QString& filepath, const std::shared_ptr<FileAccessCoordinator>& locks,
+                    Access access, std::stop_token token)
 {
     if(!input.device) {
-        auto file = std::make_unique<QFile>(filepath);
+        auto file = std::make_unique<LockedFile>(locks, filepath, access, token);
         if(!file->open(QIODevice::ReadOnly)) {
             qCWarning(AUD_LDR) << "Failed to open" << filepath;
             return false;
@@ -373,6 +422,7 @@ public:
 
     const std::shared_ptr<RemoteSourceProvider> m_remoteSourceProvider;
     const std::shared_ptr<LibrarySourceRegistry> m_librarySources;
+    const std::shared_ptr<FileAccessCoordinator> m_locks{std::make_shared<FileAccessCoordinator>()};
     std::atomic_bool m_databaseOnlyMetadataEdits{false};
     mutable std::shared_mutex m_mutex;
 };
@@ -664,7 +714,8 @@ LoadedDecoder AudioLoader::loadDecoderForTrack(const Track& track, AudioDecoder:
             prepareSchemeSource(ret.input, track.filepath());
         }
         else {
-            if(!openFileSource(ret.input, track.filepath())) {
+            const auto access = options.testFlag(AudioDecoder::UpdateTracks) ? Access::Playback : Access::Read;
+            if(!openFileSource(ret.input, track.filepath(), p->m_locks, access, token)) {
                 return {};
             }
         }
@@ -721,7 +772,7 @@ LoadedReader AudioLoader::loadReaderForTrack(const Track& track, std::stop_token
             prepareSchemeSource(ret.input, track.filepath());
         }
         else if(!track.isInArchive()) {
-            if(!openFileSource(ret.input, track.filepath())) {
+            if(!openFileSource(ret.input, track.filepath(), p->m_locks, Access::Read, token)) {
                 return {};
             }
         }
@@ -997,7 +1048,7 @@ std::optional<LoadedTrackMetadata> AudioLoader::loadTrackMetadata(const Track& t
         LoadedSource loadedSource;
         AudioSource source;
         source.filepath = track.filepath();
-        QFile file{track.filepath()};
+        LockedFile file{p->m_locks, track.filepath(), Access::Read, token};
 
         if(track.isRemote()) {
             if(!p->openRemote(loadedSource, track.filepath(), token)) {
@@ -1066,7 +1117,7 @@ QByteArray AudioLoader::readTrackCover(const Track& track, Track::Cover cover) c
 
         AudioSource source;
         source.filepath = track.filepath();
-        QFile file{track.filepath()};
+        LockedFile file{p->m_locks, track.filepath(), Access::Read};
 
         if(!track.isInArchive() && !isSchemeSource) {
             if(!file.open(QIODevice::ReadOnly)) {
@@ -1114,7 +1165,7 @@ bool AudioLoader::writeTrackMetadata(const Track& track, AudioReader::WriteOptio
 
         AudioSource source;
         source.filepath = track.filepath();
-        QFile file{track.filepath()};
+        LockedFile file{p->m_locks, track.filepath(), Access::Write};
 
         if(!file.exists()) {
             qCWarning(AUD_LDR) << "File not found:" << source.filepath;
@@ -1150,7 +1201,7 @@ bool AudioLoader::writeTrackCover(const Track& track, const TrackCovers& coverDa
 
         AudioSource source;
         source.filepath = track.filepath();
-        QFile file{track.filepath()};
+        LockedFile file{p->m_locks, track.filepath(), Access::Write};
 
         if(!file.open(QIODeviceBase::ReadWrite)) {
             qCWarning(AUD_LDR) << "Failed to open file:" << source.filepath;
@@ -1402,5 +1453,10 @@ void AudioLoader::reset()
     const std::unique_lock lock{p->m_mutex};
     p->m_decoders = p->m_defaultDecoders;
     p->m_readers  = p->m_defaultReaders;
+}
+
+FileAccessCoordinator* AudioLoader::fileAccessCoordinator() const
+{
+    return p->m_locks.get();
 }
 } // namespace Fooyin

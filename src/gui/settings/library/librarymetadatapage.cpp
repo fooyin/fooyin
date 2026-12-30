@@ -19,6 +19,7 @@
 
 #include "librarymetadatapage.h"
 
+#include "core/internalcoresettings.h"
 #include "trackstatisticsdialog.h"
 
 #include <core/coresettings.h>
@@ -55,6 +56,7 @@ private:
     QComboBox* m_metadataDestination;
     QComboBox* m_cuePriority;
     QComboBox* m_cueEditDestination;
+    QCheckBox* m_writeDuringPlayback;
     QCheckBox* m_useVariousCompilations;
     QCheckBox* m_saveRatings;
     QCheckBox* m_savePlaycounts;
@@ -67,6 +69,7 @@ LibraryMetadataPageWidget::LibraryMetadataPageWidget(MusicLibrary* library, Sett
     , m_metadataDestination{new QComboBox(this)}
     , m_cuePriority{new QComboBox(this)}
     , m_cueEditDestination{new QComboBox(this)}
+    , m_writeDuringPlayback{new QCheckBox(tr("Allow metadata writes during playback"), this)}
     , m_useVariousCompilations{new QCheckBox(tr("Use ‘Various Artists’ for compilations"), this)}
     , m_saveRatings{new QCheckBox(tr("Save ratings to file tags when possible"), this)}
     , m_savePlaycounts{new QCheckBox(tr("Save playcounts to file tags when possible"), this)}
@@ -82,9 +85,14 @@ LibraryMetadataPageWidget::LibraryMetadataPageWidget(MusicLibrary* library, Sett
         tr("Tracks with local overrides keep their changes in fooyin until the original values are restored.\n"
            "This setting does not affect track statistics or artwork."));
 
+    m_writeDuringPlayback->setToolTip(
+        tr("When enabled, fooyin can write metadata and artwork to the playing file if the decoder supports it.\n"
+           "Otherwise, fooyin waits until playback stops or moves to another file."));
+
     int row{0};
     metadataLayout->addWidget(new QLabel(tr("Save metadata changes to") + u":"_s, metadataGroup), row, 0);
     metadataLayout->addWidget(m_metadataDestination, row++, 1);
+    metadataLayout->addWidget(m_writeDuringPlayback, row++, 0, 1, 3);
     metadataLayout->addWidget(m_useVariousCompilations, row++, 0, 1, 3);
     metadataLayout->setColumnStretch(2, 1);
 
@@ -150,6 +158,7 @@ void LibraryMetadataPageWidget::load()
 {
     m_metadataDestination->setCurrentIndex(
         m_metadataDestination->findData(m_settings->value(MetadataOverrides::DatabaseOnlyKey).toBool()));
+    m_writeDuringPlayback->setChecked(m_settings->value<Settings::Core::Internal::WriteDuringPlayback>());
     m_useVariousCompilations->setChecked(m_settings->value<Settings::Core::UseVariousForCompilations>());
     m_cuePriority->setCurrentIndex(
         m_cuePriority->findData(m_settings->value(QString::fromLatin1(CueMetadataPriorityKey)).toInt()));
@@ -166,6 +175,7 @@ void LibraryMetadataPageWidget::load()
 void LibraryMetadataPageWidget::apply()
 {
     m_settings->set(MetadataOverrides::DatabaseOnlyKey, m_metadataDestination->currentData());
+    m_settings->set<Settings::Core::Internal::WriteDuringPlayback>(m_writeDuringPlayback->isChecked());
     m_settings->set<Settings::Core::UseVariousForCompilations>(m_useVariousCompilations->isChecked());
     m_settings->set(QString::fromLatin1(CueMetadataPriorityKey), m_cuePriority->currentData());
     m_settings->set(QString::fromLatin1(CueEditDestinationKey), m_cueEditDestination->currentData());
@@ -178,6 +188,7 @@ void LibraryMetadataPageWidget::apply()
 void LibraryMetadataPageWidget::reset()
 {
     m_settings->reset(MetadataOverrides::DatabaseOnlyKey);
+    m_settings->reset<Settings::Core::Internal::WriteDuringPlayback>();
     m_settings->reset<Settings::Core::UseVariousForCompilations>();
     m_settings->reset(QString::fromLatin1(CueMetadataPriorityKey));
     m_settings->reset(QString::fromLatin1(CueEditDestinationKey));

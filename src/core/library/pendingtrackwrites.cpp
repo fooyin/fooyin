@@ -19,6 +19,8 @@
 
 #include "pendingtrackwrites.h"
 
+#include "core/fileaccesscoordinator.h"
+
 #include <core/library/libraryutils.h>
 #include <core/library/musiclibrary.h>
 
@@ -41,6 +43,18 @@ bool PendingTrackWrites::isActiveSource(const Track& track) const
 {
     const auto sourceKey = Utils::physicalSourceKey(track);
     return sourceKey.has_value() && *sourceKey == m_activeSourceKey;
+}
+
+bool PendingTrackWrites::hasActiveFileWrite(Track::Stats defaults) const
+{
+    const auto it = m_pending.find(m_activeSourceKey);
+    if(it == m_pending.end()) {
+        return false;
+    }
+
+    const auto& entry = it->second;
+    return entry.edit.destination || !entry.covers.empty()
+        || (entry.stats & entry.enabledTags(defaults)) != Track::Stat::None;
 }
 
 void PendingTrackWrites::queueStats(const Track& track, Track::Stats stats, std::optional<Track::Stats> fileTagStats)
@@ -108,18 +122,21 @@ void PendingTrackWrites::queueCovers(const Track& track, const TrackCovers& cove
     }
 }
 
-std::vector<PendingTrackWrites::Write> PendingTrackWrites::takeInactive(Track::Stats defaults)
+std::vector<PendingTrackWrites::Write> PendingTrackWrites::takeWritable(const FileAccessCoordinator& coordinator,
+                                                                        Track::Stats defaults,
+                                                                        const QString& grantedSource)
 {
     std::vector<Write> writes;
     for(auto it = m_pending.begin(); it != m_pending.end();) {
         auto& [key, entry] = *it;
-        if(key == m_activeSourceKey) {
+        // Stop and track changes can be announced before the decoder closes its file
+        if(coordinator.hasPlaybackHandle(key) || (key == m_activeSourceKey && key != grantedSource)) {
             ++it;
             continue;
         }
         std::optional<Track::Stats> fileTagStats;
         if(entry.fileTagOverrides != Track::Stat::None) {
-            fileTagStats = (defaults & ~entry.fileTagOverrides) | entry.fileTagStats;
+            fileTagStats = entry.enabledTags(defaults);
         }
         writes.push_back({.sourceKey     = key,
                           .edit          = std::move(entry.edit),

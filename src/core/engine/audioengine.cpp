@@ -41,6 +41,7 @@
 
 #include <core/coresettings.h>
 #include <core/engine/audioloader.h>
+#include <core/library/libraryutils.h>
 #include <core/playlist/playlist.h>
 #include <utils/enum.h>
 #include <utils/settings/settingsmanager.h>
@@ -598,8 +599,63 @@ void AudioEngine::setDspChain(const Engine::DspChains& chain, const QString& pre
     }
 }
 
+void AudioEngine::requestFileWrite(const QString& sourceKey)
+{
+    const auto matches = [&sourceKey](const Track& track) {
+        return Utils::physicalSourceKey(track) == sourceKey;
+    };
+
+    if(m_fileWrite || !matches(m_currentTrack) || !matches(m_decoder.track()) || !m_decoder.isSeekable()
+       || !m_decoder.activeStream() || m_currentTrack.hasCue() || m_currentTrack.isInArchive()
+       || m_currentTrack.isBoundedSegment() || m_currentTrack.subsong() != 0
+       || (m_phase != Playback::Phase::Playing && m_phase != Playback::Phase::Paused)
+       || m_transitions.isSeekInProgress() || m_preparedGaplessTransition.active || m_preparedCrossfadeTransition.active
+       || m_nextTrackPrepareWorker.preparingSource(sourceKey) || m_pendingManualRemoteCrossfade) {
+        Q_EMIT fileWriteReleased();
+        return;
+    }
+
+    // An earlier preparation can still own a second handle to this file even when it is no longer the upcoming item
+    if(m_preparedNext && matches(m_preparedNext->item.track)) {
+        Q_EMIT nextTrackReadiness(m_preparedNext->item, false, 0);
+        clearPreparedNextTrack();
+    }
+
+    auto& write      = m_fileWrite.emplace();
+    write.sourceKey  = sourceKey;
+    write.streamId   = m_decoder.activeStreamId();
+    write.generation = m_trackGeneration;
+
+    m_decoder.suspendForWrite(m_phase == Playback::Phase::Paused, [this](bool suspended) {
+        if(!suspended) {
+            completeFileWrite(true);
+            return;
+        }
+        Q_EMIT fileWriteGranted();
+    });
+}
+
+void AudioEngine::finishFileWrite()
+{
+    if(!m_fileWrite) {
+        return;
+    }
+    if(m_fileWrite->generation != m_trackGeneration || m_fileWrite->streamId != m_decoder.activeStreamId()) {
+        completeFileWrite(true);
+        return;
+    }
+    m_decoder.resumeAfterWrite([this](bool restored) { completeFileWrite(restored); });
+}
+
 void AudioEngine::resumeTrack(const Engine::PlaybackItem& item, uint64_t positionMs)
 {
+    if(writingSource(item.track)) {
+        m_fileWrite->reload = [this, item, positionMs] {
+            resumeTrack(item, positionMs);
+        };
+        return;
+    }
+
     m_transitions.queueInitialSeek(positionMs, item.track.id(), 0);
     loadTrack(item, true);
     // A failed load may leave the initial seek unconsumed
@@ -608,6 +664,18 @@ void AudioEngine::resumeTrack(const Engine::PlaybackItem& item, uint64_t positio
 
 void AudioEngine::loadTrack(const Engine::PlaybackItem& item, bool manualChange)
 {
+    if(writingSource(item.track)) {
+        m_fileWrite->reload = [this, item, manualChange] {
+            loadTrack(item, manualChange);
+        };
+        return;
+    }
+
+    if(m_fileWrite) {
+        m_fileWrite->reload = {};
+        m_fileWrite->seek   = {};
+        m_fileWrite->play   = false;
+    }
     clearPendingAudiblePause();
     m_pausedStreamSuspended = false;
 
@@ -1154,6 +1222,10 @@ bool AudioEngine::commitPreparedGaplessTransition(const Engine::PlaybackItem& it
 
 void AudioEngine::play()
 {
+    if(m_fileWrite && (m_fileWrite->reload || (writingSource(m_currentTrack) && !m_decoder.isValid()))) {
+        m_fileWrite->play = true;
+        return;
+    }
     const auto status = m_trackStatus.load(std::memory_order_relaxed);
     if(status == Engine::TrackStatus::Loading || status == Engine::TrackStatus::Invalid
        || status == Engine::TrackStatus::Unreadable) {
@@ -1249,6 +1321,9 @@ void AudioEngine::play()
 
 void AudioEngine::pause()
 {
+    if(m_fileWrite) {
+        m_fileWrite->play = false;
+    }
     if(m_pendingAudiblePause.active) {
         return;
     }
@@ -1293,6 +1368,11 @@ void AudioEngine::pause()
 
 void AudioEngine::stop()
 {
+    if(m_fileWrite) {
+        m_fileWrite->reload = {};
+        m_fileWrite->seek   = {};
+        m_fileWrite->play   = false;
+    }
     clearPendingAudiblePause();
 
     // Once the next decoder is staged, the outgoing stream has drained,
@@ -1416,6 +1496,12 @@ void AudioEngine::stopImmediate()
 
 void AudioEngine::restorePosition(uint64_t positionMs, bool pause)
 {
+    if(writingSource(m_currentTrack)) {
+        m_fileWrite->seek = [this, positionMs, pause] {
+            restorePosition(positionMs, pause);
+        };
+        return;
+    }
     clearPendingAudiblePause();
 
     if(!m_currentTrack.isValid()) {
@@ -1464,6 +1550,12 @@ void AudioEngine::seek(uint64_t positionMs)
 
 void AudioEngine::seekWithRequest(uint64_t positionMs, uint64_t requestId)
 {
+    if(writingSource(m_currentTrack) || (m_fileWrite && m_fileWrite->reload)) {
+        m_fileWrite->seek = [this, positionMs, requestId] {
+            seekWithRequest(positionMs, requestId);
+        };
+        return;
+    }
     const bool shouldStartPlayback = hasPlaybackState(Engine::PlaybackState::Stopped);
 
     if(!m_decoder.isValid()) {
@@ -2435,6 +2527,10 @@ void AudioEngine::interruptTransportFade()
 
 void AudioEngine::reconfigureActiveStreamBuffering(uint64_t positionMs)
 {
+    if(writingSource(m_currentTrack)) {
+        m_fileWrite->reconfigure = true;
+        return;
+    }
     if(!rebuildCurrentTrackStreamAt(positionMs, 0, false, "buffering-reconfiguration")) {
         qCWarning(ENGINE) << "Failed to rebuild current stream after playback buffering reconfiguration:"
                           << "currentTrackId=" << m_currentTrack.id() << "currentItemId=" << m_currentTrackItemId
@@ -3933,7 +4029,7 @@ void AudioEngine::updatePosition()
 
     const auto output = m_positionCoordinator.evaluate(input);
 
-    if(output.shouldEnsureDecodeTimer) {
+    if(output.shouldEnsureDecodeTimer && (!m_fileWrite || m_fileWrite->streamId != stream->id())) {
         m_decoder.ensureDecodeTimerRunning();
     }
 
@@ -4023,6 +4119,10 @@ void AudioEngine::handleTimerTick(int timerId)
         killTimer(m_levelFramePresentationTimerId);
         m_levelFramePresentationTimerId = 0;
         dispatchPendingLevelFrames();
+        return;
+    }
+
+    if(m_fileWrite && m_fileWrite->streamId == m_decoder.activeStreamId()) {
         return;
     }
 
@@ -5255,6 +5355,9 @@ void AudioEngine::clearPreparedNextTrackAndCancelPendingJobs()
 
 bool AudioEngine::prepareNextTrackImmediate(const Engine::PlaybackItem& item, const uint64_t prefillTargetMs)
 {
+    if(writingSource(item.track)) {
+        return false;
+    }
     const Track& track = item.track;
     if(!track.isValid()) {
         return false;
@@ -5304,7 +5407,7 @@ bool AudioEngine::hasPreparedManualRemoteCrossfadeTarget(const Engine::PlaybackI
 
 bool AudioEngine::enqueueManualRemoteCrossfadePrepare(const Engine::PlaybackItem& item)
 {
-    if(!item.track.isValid() || !(m_currentTrack.isRemote() || item.track.isRemote())) {
+    if(!item.track.isValid() || writingSource(item.track) || !(m_currentTrack.isRemote() || item.track.isRemote())) {
         return false;
     }
 
@@ -5444,8 +5547,12 @@ void AudioEngine::cancelPendingPrepareJobs()
 void AudioEngine::enqueuePrepareNextTrack(const Engine::PlaybackItem& item, uint64_t requestId,
                                           uint64_t prefillTargetMs)
 {
-    const Track& track              = item.track;
-    const uint64_t itemId           = item.itemId;
+    const Track& track    = item.track;
+    const uint64_t itemId = item.itemId;
+    if(writingSource(track)) {
+        Q_EMIT nextTrackReadiness(item, false, requestId);
+        return;
+    }
     const uint64_t preparedBufferMs = track.isRemote()
                                         ? std::max<uint64_t>(transitionReserveMs(), streamBufferLengthMs(track))
                                         : transitionReserveMs();
@@ -5481,7 +5588,7 @@ void AudioEngine::applyPreparedNextTrackResult(uint64_t jobToken, uint64_t reque
 {
     const Track& track    = item.track;
     const uint64_t itemId = item.itemId;
-    if(jobToken != m_nextTrackPrepareWorker.activeJobToken()) {
+    if(writingSource(track) || jobToken != m_nextTrackPrepareWorker.activeJobToken()) {
         qCDebug(ENGINE) << "Dropping stale next-track preparation result:" << "trackId=" << track.id()
                         << "itemId=" << itemId << "requestId=" << requestId << "jobToken=" << jobToken
                         << "activeJobToken=" << m_nextTrackPrepareWorker.activeJobToken();
@@ -5936,5 +6043,44 @@ bool AudioEngine::stagePreparedGaplessDecoder(const Engine::PlaybackItem& item)
     }
 
     return preparedStream && preparedStream->id() == preparedStreamId;
+}
+
+bool AudioEngine::writingSource(const Track& track) const
+{
+    return m_fileWrite && Utils::physicalSourceKey(track) == m_fileWrite->sourceKey;
+}
+
+void AudioEngine::completeFileWrite(bool restored)
+{
+    const auto write = std::move(*m_fileWrite);
+    m_fileWrite.reset();
+    Q_EMIT fileWriteReleased();
+
+    if(write.generation == m_trackGeneration && write.streamId == m_decoder.activeStreamId()) {
+        if(!restored) {
+            qCWarning(ENGINE) << "Failed to reopen decoder after tag write:" << write.sourceKey;
+            stopImmediate();
+            updateTrackStatus(Engine::TrackStatus::Invalid);
+            return;
+        }
+        if(write.reconfigure && !write.reload) {
+            reconfigureActiveStreamBuffering(m_audioClock.position());
+        }
+        if(hasPlaybackState(Engine::PlaybackState::Playing)) {
+            m_decoder.ensureDecodeTimerRunning();
+        }
+    }
+    if(!write.reload && Utils::physicalSourceKey(m_upcomingTrackCandidate) == write.sourceKey) {
+        prepareUpcomingTrackCandidate();
+    }
+    if(write.reload) {
+        write.reload();
+    }
+    if(write.seek) {
+        write.seek();
+    }
+    if(write.play) {
+        play();
+    }
 }
 } // namespace Fooyin

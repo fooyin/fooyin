@@ -335,8 +335,26 @@ private:
 };
 using DecoderCreator = std::function<std::unique_ptr<AudioDecoder>()>;
 
+/*!
+ * Optional AudioDecoder capability for metadata writes during playback.
+ * Both calls run on the decoder worker. The engine closes and reopens the
+ * source device between calls, retaining any audio already returned to it.
+ * TODO (1.0): Add to AudioDecoder
+ */
+class FYCORE_EXPORT ReopenableDecoder
+{
+public:
+    virtual ~ReopenableDecoder() = default;
+
+    //! Whether the current input can be closed between reads and resumed exactly.
+    [[nodiscard]] virtual bool canReopen() const = 0;
+    //! Resume at the next undelivered PCM frame after a tag write, even if the
+    //! write failed. Return false if the format or position cannot be restored.
+    virtual bool reopen(const AudioSource& source) = 0;
+};
+
 //! Optional cancellation support
-// TODO: Add to AudioReader for 1.0
+// TODO (1.0): Add to AudioReader
 class FYCORE_EXPORT CancellableReader
 {
 public:

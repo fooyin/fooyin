@@ -102,6 +102,7 @@ QString errorString(int error)
 OpusDecoder::OpusDecoder()
     : m_decoder{nullptr}
     , m_device{nullptr}
+    , m_lastSeekFrame{0}
     , m_currentFrame{0}
     , m_totalFrames{0}
     , m_bitrate{0}
@@ -188,10 +189,11 @@ void OpusDecoder::stop()
     m_format  = {};
     m_options = None;
     m_warnings.clear();
-    m_currentFrame = 0;
-    m_totalFrames  = 0;
-    m_bitrate      = 0;
-    m_finished     = false;
+    m_lastSeekFrame = 0;
+    m_currentFrame  = 0;
+    m_totalFrames   = 0;
+    m_bitrate       = 0;
+    m_finished      = false;
 }
 
 void OpusDecoder::seek(uint64_t pos)
@@ -213,8 +215,59 @@ void OpusDecoder::seek(uint64_t pos)
         return;
     }
 
-    m_currentFrame = target;
-    m_finished     = false;
+    m_lastSeekFrame = target;
+    m_currentFrame  = target;
+    m_finished      = false;
+}
+
+bool OpusDecoder::canReopen() const
+{
+    return isSeekable() && m_format.isValid() && !m_options.testFlag(VerifyIntegrity) && !abortToken().stop_requested();
+}
+
+bool OpusDecoder::reopen(const AudioSource& source)
+{
+    if(!canReopen() || !source.device || !source.device->seek(0)) {
+        return false;
+    }
+
+    const auto lastSeek{m_lastSeekFrame};
+    const auto frame{m_currentFrame};
+    const auto format{m_format};
+    const auto total{m_totalFrames};
+    const auto options{m_options};
+    const bool finished = m_finished || (total > 0 && frame == total);
+
+    stop();
+
+    if(init(source, Track{source.filepath}, options) != format || m_totalFrames != total || !isSeekable()) {
+        return false;
+    }
+
+    if(!finished) {
+        // Even a second of preroll can change the PCM. Rebuild predictor state from the original seek.
+        if(lastSeek > 0 && op_pcm_seek(m_decoder.get(), static_cast<opus_int64>(lastSeek)) != 0) {
+            return false;
+        }
+
+        m_currentFrame = lastSeek;
+        while(m_currentFrame < frame) {
+            const auto before{m_currentFrame};
+            const auto frames = std::min<uint64_t>(frame - before, 5760);
+            if(readAudio(m_format.bytesForFrames(static_cast<int>(frames))).status != ReadStatus::DecodedAudio
+               || m_currentFrame <= before) {
+                return false;
+            }
+        }
+        if(op_pcm_tell(m_decoder.get()) != static_cast<opus_int64>(frame)) {
+            return false;
+        }
+    }
+
+    m_lastSeekFrame = lastSeek;
+    m_currentFrame  = frame;
+    m_finished      = finished;
+    return true;
 }
 
 AudioDecoder::ReadResult OpusDecoder::readAudio(size_t bytes)

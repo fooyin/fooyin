@@ -27,6 +27,7 @@
 #include <vector>
 
 namespace Fooyin {
+class FileAccessCoordinator;
 class MusicLibrary;
 
 // Only pendingTrackCover() is called from other threads
@@ -46,12 +47,14 @@ public:
     [[nodiscard]] const QString& activeSourceKey() const;
     bool setActiveSource(const Track& track);
     [[nodiscard]] bool isActiveSource(const Track& track) const;
+    [[nodiscard]] bool hasActiveFileWrite(Track::Stats defaults) const;
 
     void queueStats(const Track& track, Track::Stats stats, std::optional<Track::Stats> fileTagStats = {});
     void queueMetadata(MetadataWrite edit);
     void queueCovers(const Track& track, const TrackCovers& covers);
 
-    std::vector<Write> takeInactive(Track::Stats defaults);
+    std::vector<Write> takeWritable(const FileAccessCoordinator& coordinator, Track::Stats defaults,
+                                    const QString& grantedSource = {});
     void coversWritten(const QString& key, uint64_t revision);
     [[nodiscard]] std::optional<PendingTrackCover> pendingTrackCover(const Track& track,
                                                                      Track::Cover type) const override;
@@ -61,6 +64,11 @@ public:
 private:
     struct Entry
     {
+        [[nodiscard]] Track::Stats enabledTags(Track::Stats defaults) const
+        {
+            return (defaults & ~fileTagOverrides) | fileTagStats;
+        }
+
         MetadataWrite edit;
         Track::Stats stats;
         Track::Stats fileTagOverrides;

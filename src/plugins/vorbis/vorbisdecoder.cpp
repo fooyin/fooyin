@@ -225,6 +225,41 @@ void VorbisDecoder::seek(uint64_t pos)
     m_finished     = false;
 }
 
+bool VorbisDecoder::canReopen() const
+{
+    return isSeekable() && m_format.isValid() && !m_options.testFlag(VerifyIntegrity) && !abortToken().stop_requested();
+}
+
+bool VorbisDecoder::reopen(const AudioSource& source)
+{
+    if(!canReopen() || !source.device || !source.device->seek(0)) {
+        return false;
+    }
+
+    const auto frame{m_currentFrame};
+    const auto format{m_format};
+    const auto total{m_totalFrames};
+    const auto options{m_options};
+    const bool finished = m_finished || (total > 0 && frame == total);
+
+    stop();
+
+    if(init(source, Track{source.filepath}, options) != format || m_totalFrames != total || !isSeekable()) {
+        return false;
+    }
+
+    if(!finished && frame > 0) {
+        const auto target = static_cast<ogg_int64_t>(frame);
+        if(ov_pcm_seek(m_decoder.get(), target) != 0 || ov_pcm_tell(m_decoder.get()) != target) {
+            return false;
+        }
+    }
+
+    m_currentFrame = frame;
+    m_finished     = finished;
+    return true;
+}
+
 AudioDecoder::ReadResult VorbisDecoder::readAudio(size_t bytes)
 {
     if(!m_decoder || !m_format.isValid()) {
@@ -311,7 +346,7 @@ AudioBuffer VorbisDecoder::readBuffer(size_t bytes)
 
 size_t VorbisDecoder::readCallback(void* buffer, size_t size, size_t count, void* source)
 {
-    auto* decoder = static_cast<VorbisDecoder*>(source);
+    const auto* decoder = static_cast<VorbisDecoder*>(source);
     if(!decoder || !decoder->m_device || decoder->abortToken().stop_requested() || size == 0 || count == 0) {
         return 0;
     }
@@ -328,7 +363,7 @@ size_t VorbisDecoder::readCallback(void* buffer, size_t size, size_t count, void
 
 int VorbisDecoder::seekCallback(void* source, ogg_int64_t offset, int whence)
 {
-    auto* decoder = static_cast<VorbisDecoder*>(source);
+    const auto* decoder = static_cast<VorbisDecoder*>(source);
     if(!decoder || !decoder->m_device || decoder->m_device->isSequential()) {
         return -1;
     }
@@ -358,7 +393,7 @@ int VorbisDecoder::seekCallback(void* source, ogg_int64_t offset, int whence)
 
 long VorbisDecoder::tellCallback(void* source)
 {
-    auto* decoder = static_cast<VorbisDecoder*>(source);
+    const auto* decoder = static_cast<VorbisDecoder*>(source);
     if(!decoder || !decoder->m_device) {
         return -1;
     }

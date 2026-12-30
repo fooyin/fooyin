@@ -292,6 +292,15 @@ public:
         });
     }
 
+    void fileAccess(std::function<bool(DecoderContext&)> operation, std::function<void(bool)> completed)
+    {
+        enqueue([this, operation = std::move(operation), completed = std::move(completed)] {
+            const bool success = operation(context);
+            publishSnapshot();
+            QMetaObject::invokeMethod(timerHost, [completed, success] { completed(success); }, Qt::QueuedConnection);
+        });
+    }
+
     void enqueue(Command command)
     {
         {
@@ -665,6 +674,23 @@ void DecodingController::stopDecoding()
 void DecodingController::requestAbort()
 {
     p->requestPendingReadAbort();
+}
+
+void DecodingController::suspendForWrite(bool paused, std::function<void(bool)> completed)
+{
+    stopDecodeTimer();
+
+    p->fileAccess(
+        [paused](DecoderContext& context) {
+            const int reserve = paused ? 0 : clampMsToStreamCapacity(context.activeStream(), 3000, 0);
+            return context.suspendForWrite(reserve);
+        },
+        std::move(completed));
+}
+
+void DecodingController::resumeAfterWrite(std::function<void(bool)> completed)
+{
+    p->fileAccess([](DecoderContext& context) { return context.resumeAfterWrite(); }, std::move(completed));
 }
 
 void DecodingController::stopDecodeTimer()

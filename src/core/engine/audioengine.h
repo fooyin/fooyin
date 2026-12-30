@@ -47,6 +47,7 @@
 #include <atomic>
 #include <chrono>
 #include <deque>
+#include <functional>
 #include <memory>
 #include <optional>
 
@@ -146,6 +147,8 @@ public:
     void requestBlockingDecoderAbort();
 
 public Q_SLOTS:
+    void requestFileWrite(const QString& sourceKey);
+    void finishFileWrite();
     void resumeTrack(const Fooyin::Engine::PlaybackItem& item, uint64_t positionMs);
     void loadTrack(const Fooyin::Engine::PlaybackItem& item, bool manualChange = false);
     void setTrackEndAutoTransitionEnabled(bool enabled);
@@ -191,6 +194,8 @@ public Q_SLOTS:
     bool event(QEvent* event) override;
 
 Q_SIGNALS:
+    void fileWriteGranted();
+    void fileWriteReleased();
     void stateChanged(Fooyin::Engine::PlaybackState state);
     void audiblePauseDrainStarted();
     void audiblePauseDrainCompleted();
@@ -389,6 +394,8 @@ private:
     void executeLoadPlan(const Engine::PlaybackItem& item, bool manualChange, const TrackLoadContext& context,
                          const LoadPlan& plan);
     void publishPlaybackOutputInfo();
+    [[nodiscard]] bool writingSource(const Track& track) const;
+    void completeFileWrite(bool restored);
 
     SettingsManager* m_settings;
     DspRegistry* m_dspRegistry;
@@ -411,6 +418,18 @@ private:
     QString m_decoderName;
 
     DecodingController m_decoder;
+
+    struct FileWrite
+    {
+        QString sourceKey;
+        StreamId streamId{InvalidStreamId};
+        uint64_t generation{0};
+        std::function<void()> reload;
+        std::function<void()> seek;
+        bool play{false};
+        bool reconfigure{false};
+    };
+    std::optional<FileWrite> m_fileWrite;
 
     std::optional<NextTrackPreparationState> m_preparedNext;
 

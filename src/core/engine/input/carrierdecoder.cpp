@@ -298,6 +298,18 @@ ConversionCueProvider* CarrierDecoder::cueProvider() const
     return p->secondary ? nullptr : dynamic_cast<ConversionCueProvider*>(p->primary.get());
 }
 
+bool CarrierDecoder::canReopen() const
+{
+    const auto* decoder = dynamic_cast<const ReopenableDecoder*>(p->primary.get());
+    return !p->secondary && decoder && decoder->canReopen();
+}
+
+bool CarrierDecoder::reopen(const AudioSource& source)
+{
+    auto* decoder = dynamic_cast<ReopenableDecoder*>(p->primary.get());
+    return !p->secondary && decoder && decoder->reopen(source);
+}
+
 std::optional<AudioFormat> CarrierDecoder::init(const AudioSource& source, const Track& track, DecoderOptions options)
 {
     p->options = options;

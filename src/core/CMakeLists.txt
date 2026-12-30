@@ -252,6 +252,8 @@ set(SOURCES
     engine/visualisationbackend.cpp
     engine/visualisationbackend.h
     engine/visualisationservice.cpp
+    fileaccesscoordinator.cpp
+    fileaccesscoordinator.h
     internalcoresettings.cpp
     internalcoresettings.h
     library/librarycuetrackreloader.cpp

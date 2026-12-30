@@ -26,10 +26,12 @@
 #include <sndfile.h>
 
 namespace Fooyin::Snd {
-class SndFileDecoder : public AudioDecoder
+class SndFileDecoder : public AudioDecoder,
+                       public ReopenableDecoder
 {
 public:
     SndFileDecoder();
+    ~SndFileDecoder() override;
 
     [[nodiscard]] QStringList extensions() const override;
     [[nodiscard]] bool isSeekable() const override;
@@ -39,6 +41,9 @@ public:
 
     void seek(uint64_t pos) override;
 
+    [[nodiscard]] bool canReopen() const override;
+    bool reopen(const AudioSource& source) override;
+
     AudioBuffer readBuffer(size_t bytes) override;
 
 private:
@@ -47,6 +52,8 @@ private:
     SF_VIRTUAL_IO m_vio;
     SNDFILE* m_sndFile;
     sf_count_t m_currentFrame;
+    sf_count_t m_totalFrames;
+    bool m_seekable;
 };
 
 class SndFileReader : public AudioReader

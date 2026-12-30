@@ -38,6 +38,8 @@
 #include <QPointer>
 #include <QtConcurrentRun>
 
+#include <algorithm>
+
 using namespace Qt::StringLiterals;
 
 namespace {
@@ -103,7 +105,7 @@ ArtworkProperties::ArtworkProperties(AudioLoader* loader, MusicLibrary* library,
         QObject::connect(artworkRow, &ArtworkRow::requestExtract, this, [this, artworkRow] {
             const ArtworkResult artwork{.mimeType = artworkRow->mimeType(), .image = artworkRow->image()};
             const auto summary = ArtworkExporter::extractTracks(m_tracks, artworkRow->type(), artwork);
-            if(const QString status = exportStatusMessage(summary.written, summary.failed, true); !status.isEmpty()) {
+            if(const QString status = exportStatusMessage(summary.written, summary.failed); !status.isEmpty()) {
                 StatusEvent::post(status);
             }
         });
@@ -249,28 +251,32 @@ bool ArtworkProperties::apply()
     m_artworkWidget->hide();
     update();
 
+    const bool removal
+        = std::ranges::all_of(coverData.coverData, [](const auto& cover) { return cover.second.data.isEmpty(); });
+
     WriteRequest writeRequest = m_library->writeTrackCovers(coverData);
+
     const QPointer self{this};
-    writeRequest.finished = writeRequest.finished.then(
-        m_coverRepository, [self, coverRepository = m_coverRepository, settings = m_settings,
-                            tracks = m_tracks](const WriteResult& result) {
-            if(result.succeeded > 0) {
-                for(const Track& track : tracks) {
-                    coverRepository->removeFromCache(track, *settings);
-                }
+    writeRequest.finished = writeRequest.finished.then(m_coverRepository, [self, coverRepository = m_coverRepository,
+                                                                           settings = m_settings, tracks = m_tracks,
+                                                                           removal](const WriteResult& result) {
+        if(result.succeeded > 0) {
+            for(const Track& track : tracks) {
+                coverRepository->removeFromCache(track, *settings);
             }
+        }
 
-            if(const QString status = writeStatusMessage(result); !status.isEmpty()) {
-                StatusEvent::post(status);
-            }
+        if(const QString status = writeStatusMessage(result, removal); !status.isEmpty()) {
+            StatusEvent::post(status);
+        }
 
-            if(self) {
-                self->m_writing = false;
-                self->m_artworkWidget->show();
-                self->update();
-            }
-            return result;
-        });
+        if(self) {
+            self->m_writing = false;
+            self->m_artworkWidget->show();
+            self->update();
+        }
+        return result;
+    });
 
     Q_EMIT writeRequestStarted(std::move(writeRequest));
     return true;
@@ -310,7 +316,7 @@ void ArtworkProperties::paintEvent(QPaintEvent* event)
 {
     QPainter painter{this};
 
-    auto drawCentreText = [this, &painter](const QString& text) {
+    const auto drawCentreText = [this, &painter](const QString& text) {
         QRect textRect = painter.fontMetrics().boundingRect(text);
         textRect.moveCenter(rect().center());
         painter.drawText(textRect, Qt::AlignCenter, text);
@@ -328,18 +334,10 @@ void ArtworkProperties::paintEvent(QPaintEvent* event)
     PropertiesTabWidget::paintEvent(event);
 }
 
-QString ArtworkProperties::writeStatusMessage(const WriteResult& result)
-{
-    return exportStatusMessage(result.succeeded, result.failed);
-}
-
-QString ArtworkProperties::exportStatusMessage(int written, int failed, bool includeEmptyMessage)
+QString ArtworkProperties::exportStatusMessage(int written, int failed)
 {
     if(written == 0 && failed == 0) {
-        if(includeEmptyMessage) {
-            return tr("No embedded artwork found to export");
-        }
-        return {};
+        return tr("No embedded artwork found to export");
     }
 
     if(failed == 0) {
@@ -355,6 +353,19 @@ QString ArtworkProperties::exportStatusMessage(int written, int failed, bool inc
     }
 
     return {};
+}
+
+QString ArtworkProperties::writeStatusMessage(const WriteResult& result, bool removal)
+{
+    if(result.failed > 0) {
+        return tr("Failed to update artwork in %Ln file(s)", nullptr, result.failed);
+    }
+    if(result.succeeded == 0) {
+        return {};
+    }
+
+    return removal ? tr("Artwork removal accepted for %Ln file(s)", nullptr, result.succeeded)
+                   : tr("Artwork changes accepted for %Ln file(s)", nullptr, result.succeeded);
 }
 
 void ArtworkProperties::showEvent(QShowEvent* event)

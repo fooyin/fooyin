@@ -128,6 +128,7 @@ public:
     void replacePending(Request request);
 
     [[nodiscard]] uint64_t activeJobToken() const;
+    [[nodiscard]] bool preparingSource(const QString& sourceKey) const;
     //! Request cancellation of the decoder owned by the active preparation job, if any.
     void requestActiveJobAbort() const;
 
@@ -139,6 +140,7 @@ private:
     mutable std::mutex m_activeDecoderMutex;
     std::condition_variable_any m_cv;
     std::optional<Request> m_pendingRequest;
+    Track m_preparingTrack;
     CompletionHandler m_completion;
     std::jthread m_worker;
     uint64_t m_nextJobToken;

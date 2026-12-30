@@ -1222,6 +1222,8 @@ public:
     Frame m_frame;
     PacketPtr m_pendingPacket;
     int m_bufferPos{0};
+    std::optional<uint64_t> m_lastSeek;
+    uint64_t m_bytesSinceSeek{0};
     int64_t m_seekPos{-1};
     uint64_t m_currentPos{0};
     int m_bitrate{0};
@@ -1236,17 +1238,19 @@ bool FFmpegInputPrivate::isRemoteStream() const
 
 void FFmpegInputPrivate::reset()
 {
-    m_isSeekable              = false;
-    m_isLiveStream            = false;
-    m_error                   = false;
-    m_eof                     = false;
-    m_isDecoding              = false;
-    m_draining                = false;
-    m_isVbr                   = false;
-    m_inputUnavailable        = false;
-    m_bitrate                 = 0;
-    m_bufferPos               = 0;
-    m_currentPos              = 0;
+    m_isSeekable       = false;
+    m_isLiveStream     = false;
+    m_error            = false;
+    m_eof              = false;
+    m_isDecoding       = false;
+    m_draining         = false;
+    m_isVbr            = false;
+    m_inputUnavailable = false;
+    m_bitrate          = 0;
+    m_bufferPos        = 0;
+    m_currentPos       = 0;
+    m_lastSeek.reset();
+    m_bytesSinceSeek          = 0;
     m_seekPos                 = -1;
     m_skipBytes               = 0;
     m_consecutiveDecodeErrors = 0;
@@ -1790,6 +1794,8 @@ void FFmpegInputPrivate::seek(uint64_t pos)
     m_consecutiveDecodeErrors = 0;
     m_lastErrorRecoverable    = false;
     m_inputUnavailable        = false;
+    m_lastSeek                = pos;
+    m_bytesSinceSeek          = 0;
     m_seekPos                 = static_cast<int64_t>(pos);
     avcodec_flush_buffers(m_codec.context());
 
@@ -1904,6 +1910,116 @@ void FFmpegDecoder::seek(uint64_t pos)
     p->seek(pos);
 }
 
+bool FFmpegDecoder::canReopen() const
+{
+    if(!p->m_isSeekable || p->m_remoteDevice || p->m_returnFrame || p->m_error || !p->m_codec.isValid()) {
+        return false;
+    }
+
+    const auto codec = p->m_codec.context()->codec_id;
+    const QByteArrayView container{p->m_context->iformat->name};
+    return (container == "flac" && codec == AV_CODEC_ID_FLAC)
+        || (container == "wav" && av_get_exact_bits_per_sample(codec) > 0)
+        || (container == "mp3" && codec == AV_CODEC_ID_MP3)
+        || (container == "ogg" && (codec == AV_CODEC_ID_VORBIS || codec == AV_CODEC_ID_OPUS))
+        || (container.startsWith("mov,") && codec == AV_CODEC_ID_AAC);
+}
+
+bool FFmpegDecoder::reopen(const AudioSource& source)
+{
+    if(!canReopen() || !source.device) {
+        return false;
+    }
+
+    const auto format{p->m_audioFormat};
+    const auto track{p->m_baseTrack};
+    const auto codec{p->m_codec.context()->codec_id};
+    const auto lastSeek{p->m_lastSeek};
+    const auto bytes{p->m_bytesSinceSeek};
+    const bool drained = p->m_eof && !p->m_buffer.isValid();
+    const auto buffered{std::move(p->m_buffer)};
+    const int offset{p->m_bufferPos};
+    const auto* frame{p->m_frame.avFrame()};
+    const int64_t pts = frame ? frame->pts : AV_NOPTS_VALUE;
+    const auto timeBase{p->m_timeBase};
+
+    const auto open = [&] {
+        if(!source.device->seek(0) || init(source, track, p->m_options) != format
+           || p->m_codec.context()->codec_id != codec) {
+            return false;
+        }
+        start();
+        return true;
+    };
+    if(!open()) {
+        return false;
+    }
+
+    if(drained) {
+        // All audio is already queued; keep the new input available for subsequent seeks
+        p->m_eof = true;
+        return true;
+    }
+
+    // Seek with preroll, then locate the original frame in the stream time base
+    if(pts > 0 && buffered.byteCount() > 0 && av_cmp_q(timeBase, p->m_timeBase) == 0) {
+        static constexpr int64_t PrerollMs = 1000;
+
+        const int64_t ms = av_rescale_q(pts, timeBase, TimeBaseMs);
+        if(ms > PrerollMs) {
+            seek(ms - PrerollMs);
+        }
+
+        while(!p->m_eof && !p->m_error && !abortToken().stop_requested()) {
+            p->m_buffer = {};
+            p->readNext();
+            if(!p->m_buffer.isValid()) {
+                continue;
+            }
+
+            const auto* decoded = p->m_frame.avFrame();
+            if(!decoded || decoded->pts == AV_NOPTS_VALUE) {
+                break;
+            }
+
+            const auto current{decoded->pts};
+            if(current < pts) {
+                continue;
+            }
+
+            const int skip = p->m_buffer.byteCount() - buffered.byteCount();
+            if(current == pts && skip >= 0
+               && std::memcmp(p->m_buffer.constData().data() + skip, buffered.constData().data(), buffered.byteCount())
+                      == 0) {
+                p->m_bufferPos      = skip + offset;
+                p->m_lastSeek       = lastSeek;
+                p->m_bytesSinceSeek = bytes;
+                return true;
+            }
+            break;
+        }
+        if(abortToken().stop_requested() || !open()) {
+            return false;
+        }
+    }
+
+    // Reproduce the original decode from its last seek if the demuxer can't seek precisely e.g. VBR MP3
+    if(lastSeek) {
+        seek(*lastSeek);
+        if(p->m_lastSeek != lastSeek) {
+            return false;
+        }
+    }
+    while(p->m_bytesSinceSeek < bytes && !abortToken().stop_requested()) {
+        const auto before{p->m_bytesSinceSeek};
+        const auto count = std::min<uint64_t>(bytes - before, 65536);
+        if(readAudio(count).status != ReadStatus::DecodedAudio || p->m_bytesSinceSeek == before) {
+            return false;
+        }
+    }
+    return p->m_bytesSinceSeek == bytes;
+}
+
 Frame FFmpegDecoder::readFrame()
 {
     if(!p->m_isDecoding || p->m_error || !p->m_context) {
@@ -1966,6 +2082,7 @@ AudioDecoder::ReadResult FFmpegDecoder::readAudio(size_t bytes)
     }
 
     if(buffer.isValid()) {
+        p->m_bytesSinceSeek += buffer.byteCount();
         return ReadResult::data(std::move(buffer));
     }
     if(p->m_inputUnavailable) {

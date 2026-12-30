@@ -130,8 +130,11 @@ private:
     void sendSourceEdit(const LibrarySourceItem& item, const Track& track, Track::Stat field);
     void postDatabaseTask(std::function<void()> task);
     [[nodiscard]] Track applyTrackStatsUpdate(const PendingTrackStatsUpdate& pendingUpdate) const;
-    void flushTrackStatsUpdates();
-    void flushPendingWritesForInactiveSources();
+    bool flushTrackStatsUpdates();
+    void requestActiveWrite();
+    void fileWriteGranted();
+    void fileWriteReleased();
+    void flushWritableSources(const QString& grantedSource = {});
 
     MusicLibrary* m_library;
     SettingsManager* m_settings;
@@ -141,6 +144,8 @@ private:
     QThread m_databaseThread;
     std::unique_ptr<TrackDatabaseManager> m_trackDatabaseManager;
     PendingTrackWrites m_pending;
+    QString m_requestedSource;
+    bool m_requestAgain{false};
     QBasicTimer m_statsTimer;
     bool m_statsMaintenance{false};
     std::optional<Track::Stats> m_statsFileTagStats;

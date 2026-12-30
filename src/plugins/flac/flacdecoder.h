@@ -26,7 +26,8 @@
 #include <vector>
 
 namespace Fooyin::Flac {
-class FlacDecoder : public AudioDecoder
+class FlacDecoder : public AudioDecoder,
+                    public ReopenableDecoder
 {
 public:
     FlacDecoder();
@@ -38,6 +39,8 @@ public:
     void stop() override;
 
     void seek(uint64_t pos) override;
+    [[nodiscard]] bool canReopen() const override;
+    bool reopen(const AudioSource& source) override;
 
     ReadResult readAudio(size_t bytes) override;
     AudioBuffer readBuffer(size_t bytes) override;
@@ -61,6 +64,7 @@ private:
     static void errorCallback(const FLAC__StreamDecoder* decoder, FLAC__StreamDecoderErrorStatus status,
                               void* clientData);
 
+    bool seekFrame(uint64_t target);
     void setError(QString error);
     [[nodiscard]] uint64_t currentTimestamp() const;
     [[nodiscard]] bool finishStream();

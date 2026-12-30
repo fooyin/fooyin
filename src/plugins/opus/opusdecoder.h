@@ -24,7 +24,8 @@
 #include <opus/opusfile.h>
 
 namespace Fooyin::Opus {
-class OpusDecoder : public AudioDecoder
+class OpusDecoder : public AudioDecoder,
+                    public ReopenableDecoder
 {
 public:
     OpusDecoder();
@@ -38,6 +39,9 @@ public:
     void stop() override;
 
     void seek(uint64_t pos) override;
+
+    [[nodiscard]] bool canReopen() const override;
+    bool reopen(const AudioSource& source) override;
 
     ReadResult readAudio(size_t bytes) override;
     AudioBuffer readBuffer(size_t bytes) override;
@@ -65,6 +69,7 @@ private:
     AudioFormat m_format;
     DecoderOptions m_options;
     QStringList m_warnings;
+    uint64_t m_lastSeekFrame;
     uint64_t m_currentFrame;
     uint64_t m_totalFrames;
     int m_bitrate;
