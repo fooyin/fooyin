@@ -67,6 +67,8 @@ public:
     void reject() override;
 
 private:
+    void saveState();
+    void restoreState();
     void insertTracks(int row, const TrackList& tracks);
     void handleDrop(int row, const QMimeData* mimeData);
     void refreshDrives();
@@ -97,6 +99,7 @@ private:
     int m_scanRow;
     std::shared_ptr<CdBurnImage> m_image;
     std::stop_source m_stop;
+    QString m_preferredDrive;
     QComboBox* m_drives;
     QPushButton* m_refresh;
     QPushButton* m_erase;

@@ -21,10 +21,11 @@
 
 #include "burntrackmodel.h"
 
+#include <gui/widgets/autoheaderview.h>
+
 #include <QAction>
 #include <QContextMenuEvent>
 #include <QDropEvent>
-#include <QHeaderView>
 #include <QMenu>
 #include <QPainter>
 
@@ -35,6 +36,7 @@ namespace Fooyin::Cdda {
 BurnTrackView::BurnTrackView(BurnTrackModel* model, QWidget* parent)
     : QTableView{parent}
     , m_tracks{model}
+    , m_header{new AutoHeaderView(Qt::Horizontal, this)}
     , m_remove{new QAction(tr("Remove selected tracks"), this)}
 {
     QTableView::setModel(model);
@@ -44,8 +46,10 @@ BurnTrackView::BurnTrackView(BurnTrackModel* model, QWidget* parent)
     setDragDropMode(DragDrop);
     setDragDropOverwriteMode(false);
     setDropIndicatorShown(true);
-    horizontalHeader()->setSectionResizeMode(QHeaderView::Stretch);
-    horizontalHeader()->setSectionResizeMode(2, QHeaderView::ResizeToContents);
+    setHorizontalHeader(m_header);
+
+    m_header->setStretchEnabled(true);
+    m_header->setHeaderSectionWidths({{0, 0.45}, {1, 0.4}, {2, 0.15}});
 
     m_remove->setShortcut(QKeySequence::Delete);
     m_remove->setShortcutContext(Qt::WidgetShortcut);
@@ -63,6 +67,18 @@ BurnTrackView::BurnTrackView(BurnTrackModel* model, QWidget* parent)
             m_tracks->removeTracks(rows);
         }
     });
+}
+
+QByteArray BurnTrackView::saveHeaderState() const
+{
+    return m_header->saveHeaderState(false);
+}
+
+void BurnTrackView::restoreHeaderState(const QByteArray& state)
+{
+    if(!state.isEmpty()) {
+        m_header->restoreHeaderState(state, false);
+    }
 }
 
 void BurnTrackView::paintEvent(QPaintEvent* event)

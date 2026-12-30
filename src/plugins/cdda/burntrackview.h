@@ -21,7 +21,10 @@
 
 #include <QTableView>
 
-namespace Fooyin::Cdda {
+namespace Fooyin {
+class AutoHeaderView;
+
+namespace Cdda {
 class BurnTrackModel;
 
 class BurnTrackView : public QTableView
@@ -31,6 +34,9 @@ class BurnTrackView : public QTableView
 public:
     explicit BurnTrackView(BurnTrackModel* model, QWidget* parent);
 
+    [[nodiscard]] QByteArray saveHeaderState() const;
+    void restoreHeaderState(const QByteArray& state);
+
 protected:
     void paintEvent(QPaintEvent* event) override;
     void contextMenuEvent(QContextMenuEvent* event) override;
@@ -39,6 +45,8 @@ protected:
 
 private:
     BurnTrackModel* m_tracks;
+    AutoHeaderView* m_header;
     QAction* m_remove;
 };
-} // namespace Fooyin::Cdda
+} // namespace Cdda
+} // namespace Fooyin

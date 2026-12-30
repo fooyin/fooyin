@@ -24,12 +24,14 @@
 #include "cddadrivemanager.h"
 #include "drive/cdwriter.h"
 
+#include <core/coresettings.h>
 #include <gui/conversion/conversioncontroller.h>
 #include <gui/guiconstants.h>
 #include <gui/guiutils.h>
 #include <gui/trackmimedata.h>
 #include <utils/async.h>
 #include <utils/stringutils.h>
+#include <utils/utils.h>
 
 #include <QCheckBox>
 #include <QComboBox>
@@ -52,6 +54,8 @@
 #include <cmath>
 
 using namespace Qt::StringLiterals;
+
+constexpr auto DialogStateGroup = "BurnAudioCdDialog"_L1;
 
 namespace Fooyin::Cdda {
 namespace {
@@ -140,7 +144,6 @@ BurnAudioCdDialog::BurnAudioCdDialog(std::shared_ptr<CdDriveManager> manager, st
     recordingForm->setRowVisible(m_writer, m_writer->count() > 1);
     recordingForm->addRow(tr("Write &speed") + u":"_s, m_speed);
 
-    m_cdText->setChecked(true);
     m_cdText->setToolTip(tr("Write track titles, artists and shared album details using the Latin-1 character set."));
 
     auto* textOptions = new QHBoxLayout();
@@ -169,8 +172,6 @@ BurnAudioCdDialog::BurnAudioCdDialog(std::shared_ptr<CdDriveManager> manager, st
     }
     m_dsp->setToolTip(
         tr("Apply the DSP chain from a saved converter preset to each track. Other preset settings are ignored."));
-
-    setProcessingEnabled(true);
 
     auto* audio     = new QGroupBox(tr("Audio"), this);
     auto* audioForm = new QFormLayout(audio);
@@ -220,6 +221,9 @@ BurnAudioCdDialog::BurnAudioCdDialog(std::shared_ptr<CdDriveManager> manager, st
     layout->addWidget(m_progress, row++, 0, 1, 3);
     layout->addLayout(footer, row++, 0, 1, 3);
 
+    restoreState();
+    setProcessingEnabled(true);
+
     QObject::connect(m_cdText, &QCheckBox::toggled, this, [this](bool checked) {
         m_editText->setEnabled(checked && m_table->isEnabled() && m_tracks->rowCount({}) > 0);
     });
@@ -231,7 +235,13 @@ BurnAudioCdDialog::BurnAudioCdDialog(std::shared_ptr<CdDriveManager> manager, st
     QObject::connect(m_erase, &QPushButton::clicked, this, &BurnAudioCdDialog::eraseDisc);
     QObject::connect(m_refresh, &QPushButton::clicked, this, &BurnAudioCdDialog::refreshDrives);
     QObject::connect(m_writer, &QComboBox::activated, this, &BurnAudioCdDialog::inspectDrive);
-    QObject::connect(m_drives, &QComboBox::activated, this, &BurnAudioCdDialog::inspectDrive);
+    QObject::connect(m_drives, &QComboBox::activated, this, [this] {
+        if(m_preferredDrive != m_drives->currentData().toString()) {
+            m_speed->setCurrentIndex(0);
+            m_preferredDrive = m_drives->currentData().toString();
+        }
+        inspectDrive();
+    });
 
     const auto invalidateImage = [this] {
         m_status->hide();
@@ -281,6 +291,8 @@ BurnAudioCdDialog::BurnAudioCdDialog(std::shared_ptr<CdDriveManager> manager, st
 
 BurnAudioCdDialog::~BurnAudioCdDialog()
 {
+    saveState();
+
     if(m_scan && m_scan->cancel) {
         const auto cancel = std::move(m_scan->cancel);
         m_scan.reset();
@@ -324,6 +336,36 @@ void BurnAudioCdDialog::reject()
         return;
     }
     QDialog::reject();
+}
+
+void BurnAudioCdDialog::saveState()
+{
+    FyStateSettings settings;
+    Utils::saveState(this, settings, DialogStateGroup);
+    settings.beginGroup(DialogStateGroup);
+    settings.setValue("HeaderState"_L1, m_table->saveHeaderState());
+    settings.setValue("Drive"_L1, m_preferredDrive);
+    settings.setValue("Writer"_L1, m_writer->currentData());
+    settings.setValue("PauseSeconds"_L1, m_pause->value());
+    settings.setValue("ReplayGain"_L1, m_replayGain->currentData());
+    settings.setValue("DspPreset"_L1, m_dsp->currentData().toString());
+    settings.setValue("WriteCdText"_L1, m_cdText->isChecked());
+    settings.setValue("Eject"_L1, m_eject->isChecked());
+}
+
+void BurnAudioCdDialog::restoreState()
+{
+    FyStateSettings settings;
+    Utils::restoreState(this, settings, DialogStateGroup);
+    settings.beginGroup(DialogStateGroup);
+    m_table->restoreHeaderState(settings.value("HeaderState"_L1).toByteArray());
+    m_preferredDrive = settings.value("Drive"_L1).toString();
+    m_writer->setCurrentIndex(std::max(0, m_writer->findData(settings.value("Writer"_L1).toInt())));
+    m_pause->setValue(settings.value("PauseSeconds"_L1).toInt());
+    m_replayGain->setCurrentIndex(std::max(0, m_replayGain->findData(settings.value("ReplayGain"_L1).toInt())));
+    m_dsp->setCurrentIndex(std::max(0, m_dsp->findData(settings.value("DspPreset"_L1).toString())));
+    m_cdText->setChecked(settings.value("WriteCdText"_L1, true).toBool());
+    m_eject->setChecked(settings.value("Eject"_L1, false).toBool());
 }
 
 void BurnAudioCdDialog::insertTracks(int row, const TrackList& tracks)
@@ -394,7 +436,7 @@ void BurnAudioCdDialog::refreshDrives()
     Utils::asyncExec([manager = m_manager] {
         return manager->drives();
     }).then(this, [this](const std::vector<CdDriveInfo>& drives) {
-        const auto previous = m_drives->currentData();
+        const auto previousDrive = m_drives->currentData();
         m_drives->clear();
         for(const auto& drive : drives) {
             m_drives->addItem(drive.displayName, drive.id);
@@ -404,7 +446,13 @@ void BurnAudioCdDialog::refreshDrives()
             m_refresh->setEnabled(true);
             return;
         }
-        m_drives->setCurrentIndex(std::max(0, m_drives->findData(previous)));
+        if(m_preferredDrive.isEmpty()) {
+            m_preferredDrive = drives.front().id;
+        }
+        m_drives->setCurrentIndex(std::max(0, m_drives->findData(m_preferredDrive)));
+        if(previousDrive != m_drives->currentData()) {
+            m_speed->setCurrentIndex(0);
+        }
         inspectDrive();
     });
 }
