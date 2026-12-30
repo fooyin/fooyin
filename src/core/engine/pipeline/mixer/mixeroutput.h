@@ -51,7 +51,7 @@ public:
     struct CycleState
     {
         bool startedPendingStream{false};
-        bool hasActiveStream{false};
+        bool hasUnfinishedStream{false};
         bool dspBuffering{false};
         int producedFrames{0};
         StreamId trackedPrimaryStreamId{InvalidStreamId};

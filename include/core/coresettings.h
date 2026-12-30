@@ -57,7 +57,6 @@ enum CoreSettings : uint32_t
     AudioOutput                   = 6 | Type::String,
     OutputVolume                  = 7 | Type::Double,
     RewindPreviousTrack           = 8 | Type::Bool,
-    GaplessPlayback               = 9 | Type::Bool,
     Language                      = 10 | Type::String,
     BufferLength                  = 11 | Type::Int,
     OpenFilesPlaylist             = 12 | Type::String,

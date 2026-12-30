@@ -71,8 +71,9 @@ void MixerOutput::commitMixed(const CommitPlan& plan, const CycleState& state, s
         m_queue.appendOrReplace(mixedBuffer, m_timelineScratch, state.trackedPrimaryStreamId);
     }
 
+    // Only pad temporary shortages, as the next track may arrive after the final partial block
     const bool canPadWithSilence         = !state.startedPendingStream && plan.pendingStreamToStartId == InvalidStreamId
-                                        && state.hasActiveStream && state.producedFrames > 0 && !state.dspBuffering
+                                        && state.hasUnfinishedStream && state.producedFrames > 0 && !state.dspBuffering
                                         && plan.outChannels > 0 && plan.outRate > 0;
     const bool needsPadToRequestedFrames = m_queue.queuedFrames() < plan.requestedFrames;
 

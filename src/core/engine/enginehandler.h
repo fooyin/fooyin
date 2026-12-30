@@ -162,7 +162,6 @@ private:
     void handleTrackChangeRequest(const Player::TrackChangeRequest& request);
     void handleTrackChangeRejected(const Engine::PlaybackItem& item);
     void handleUpcomingTrackChanged(const Player::UpcomingTrack& upcomingTrack);
-    [[nodiscard]] bool hasAutoTrackEndTransitionEnabled() const;
     [[nodiscard]] bool hasDistinctUpcomingTrack() const;
     void noteEngineOwnedTransition(const Track& track, uint64_t generation);
     void handleTrackBoundaryReached(const Track& track, uint64_t generation, uint64_t remainingOutputMs,
@@ -180,7 +179,7 @@ private:
 
     void requestPlay() const;
     void requestPause() const;
-    void requestStop() const;
+    void requestStop();
 
     [[nodiscard]] uint64_t nextPrepareRequestId();
     [[nodiscard]] Engine::NextTrackPrepareRequest requestPrepareNextTrack(const Track& track);

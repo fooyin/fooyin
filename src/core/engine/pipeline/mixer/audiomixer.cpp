@@ -904,14 +904,16 @@ AudioMixer::ReadCycleState AudioMixer::mixActiveStreams(const ReadPlan& plan, St
             cycleState.hasTrackedPrimary      = true;
             cycleState.trackedPrimaryStreamId = stream->id();
         }
-
         if(gotFrames > 0) {
             cycleState.producedFrames = std::max(cycleState.producedFrames, gotFrames);
         }
-        if(gotFrames < plan.processFrames && pendingStreamToStartId != InvalidStreamId && stream->isEndOfStream()) {
+
+        const bool ended = stream->isEndOfStream();
+        cycleState.hasUnfinishedStream |= !ended;
+        if(gotFrames < plan.processFrames && pendingStreamToStartId != InvalidStreamId && ended) {
             if(auto* pendingChannel = findChannel(pendingStreamToStartId);
                pendingChannel && pendingChannel->stream && pendingChannel->stream != stream) {
-                auto& pendingStream = pendingChannel->stream;
+                const auto& pendingStream = pendingChannel->stream;
 
                 if(pendingStream->state() == AudioStream::State::Pending) {
                     pendingStream->applyCommand(AudioStream::Command::Play);
@@ -1074,7 +1076,7 @@ void AudioMixer::commitToOutput(const ReadPlan& plan, StreamId pendingStreamToSt
         },
         MixerOutput::CycleState{
             .startedPendingStream   = cycleState.startedPendingStream,
-            .hasActiveStream        = cycleState.hasActiveStream,
+            .hasUnfinishedStream    = cycleState.hasUnfinishedStream,
             .dspBuffering           = cycleState.dspBuffering,
             .producedFrames         = cycleState.producedFrames,
             .trackedPrimaryStreamId = cycleState.trackedPrimaryStreamId,

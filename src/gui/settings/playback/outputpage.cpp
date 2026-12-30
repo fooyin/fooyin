@@ -66,7 +66,6 @@ private:
     ExpandingComboBox* m_outputBox;
     ExpandingComboBox* m_deviceBox;
 
-    QCheckBox* m_gaplessPlayback;
     QCheckBox* m_volumeControlEnabled;
     QSpinBox* m_bufferSize;
     QSpinBox* m_decodeLowWatermark;
@@ -81,7 +80,6 @@ OutputPageWidget::OutputPageWidget(EngineController* engine, SettingsManager* se
     , m_settings{settings}
     , m_outputBox{new ExpandingComboBox(this)}
     , m_deviceBox{new ExpandingComboBox(this)}
-    , m_gaplessPlayback{new QCheckBox(tr("Gapless playback"), this)}
     , m_volumeControlEnabled{new QCheckBox(tr("Enable volume control"), this)}
     , m_bufferSize{new QSpinBox(this)}
     , m_decodeLowWatermark{new QSpinBox(this)}
@@ -96,9 +94,6 @@ OutputPageWidget::OutputPageWidget(EngineController* engine, SettingsManager* se
     auto* generalLayout = new QGridLayout(generalBox);
     auto* bufferBox     = new QGroupBox(tr("Buffer"), this);
     auto* bufferLayout  = new QGridLayout(bufferBox);
-
-    m_gaplessPlayback->setToolTip(
-        tr("Try to play consecutive tracks with no silence or disruption at the point of file change"));
 
     m_bufferSize->setSuffix(u" ms"_s);
     m_bufferSize->setSingleStep(100);
@@ -140,7 +135,6 @@ OutputPageWidget::OutputPageWidget(EngineController* engine, SettingsManager* se
     deviceLayout->setColumnStretch(1, 1);
 
     row = 0;
-    generalLayout->addWidget(m_gaplessPlayback, row++, 0, 1, 2);
     generalLayout->addWidget(m_volumeControlEnabled, row++, 0, 1, 2);
     generalLayout->addWidget(new QLabel(tr("Bit depth") + u":"_s, this), row, 0);
     generalLayout->addWidget(m_bitDepthBox, row++, 1);
@@ -247,7 +241,6 @@ void OutputPageWidget::load()
     };
 
     syncCurrentOutput();
-    m_gaplessPlayback->setChecked(m_settings->value<Settings::Core::GaplessPlayback>());
     m_volumeControlEnabled->setChecked(m_settings->value<Settings::Core::VolumeControlEnabled>());
 
     refreshBufferConstraints();
@@ -274,7 +267,6 @@ void OutputPageWidget::apply()
 
     const QString output = m_outputBox->currentText() + u"|"_s + m_deviceBox->currentData().toString();
     m_settings->set<Settings::Core::AudioOutput>(output);
-    m_settings->set<Settings::Core::GaplessPlayback>(m_gaplessPlayback->isChecked());
     m_settings->set<Settings::Core::BufferLength>(m_bufferSize->value());
 
     const auto [lowWatermarkRatio, highWatermarkRatio]
@@ -295,7 +287,6 @@ void OutputPageWidget::apply()
 void OutputPageWidget::reset()
 {
     m_settings->reset<Settings::Core::AudioOutput>();
-    m_settings->reset<Settings::Core::GaplessPlayback>();
     m_settings->reset<Settings::Core::VolumeControlEnabled>();
     m_settings->reset<Settings::Core::BufferLength>();
     m_settings->reset<Settings::Core::OutputBitDepth>();

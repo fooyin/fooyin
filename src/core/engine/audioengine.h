@@ -479,7 +479,6 @@ private:
     double m_decodeHighWatermarkRatio;
     bool m_fadingEnabled;
     bool m_crossfadeEnabled;
-    bool m_gaplessEnabled;
     bool m_skipAutoCrossfadeSameAlbum;
     bool m_trackEndAutoTransitionEnabled{true};
     Engine::CrossfadeSwitchPolicy m_crossfadeSwitchPolicy;

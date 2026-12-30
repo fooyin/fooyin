@@ -354,7 +354,6 @@ AudioEngine::AudioEngine(std::shared_ptr<AudioLoader> audioLoader, SettingsManag
     , m_decodeHighWatermarkRatio{m_settings->value<Settings::Core::Internal::DecodeHighWatermarkRatio>()}
     , m_fadingEnabled{m_settings->value<Settings::Core::Internal::EngineFading>()}
     , m_crossfadeEnabled{m_settings->value<Settings::Core::Internal::EngineCrossfading>()}
-    , m_gaplessEnabled{m_settings->value<Settings::Core::GaplessPlayback>()}
     , m_skipAutoCrossfadeSameAlbum{m_settings->value<Settings::Core::Internal::SkipSameAlbumCrossfade>()}
     , m_crossfadeSwitchPolicy{static_cast<Engine::CrossfadeSwitchPolicy>(
           m_settings->value<Settings::Core::Internal::CrossfadeSwitchPolicy>())}
@@ -761,6 +760,14 @@ void AudioEngine::prepareUpcomingTrackCandidate()
 
         enqueuePrepareNextTrack(item, 0, preferredPreparedPrefillMs());
         return;
+    }
+
+    // Short tracks can already be entirely queued when the controller supplies the next item
+    if(configuredMode == AutoTransitionMode::Gapless && hasPlaybackState(Engine::PlaybackState::Playing)) {
+        if(const auto stream = currentTrackTimingStream(); stream && stream->endOfInput()) {
+            maybePrepareUpcomingTrackForDrainFill(stream);
+            return;
+        }
     }
 
     qCDebug(ENGINE) << "Upcoming track candidate stored for deferred end-of-track preparation:"
@@ -1288,6 +1295,16 @@ void AudioEngine::stop()
 {
     clearPendingAudiblePause();
 
+    // Once the next decoder is staged, the outgoing stream has drained,
+    // and only the next track could drive a stop fade
+    if(hasStagedPreparedGaplessDecoder()) {
+        stopImmediate();
+        return;
+    }
+
+    // An automatic commit during a fade or drain would invalidate the stop
+    clearTrackEndAutoTransitions();
+
     // A transport fade advances only while the pipeline is rendering audio.
     // Remote rebuffering pauses that pipeline, so waiting for a fade callback
     // here would leave the decoder blocked indefinitely on the stalled input.
@@ -1296,7 +1313,7 @@ void AudioEngine::stop()
         return;
     }
 
-    if(auto stream = m_decoder.activeStream()) {
+    if(const auto stream = m_decoder.activeStream()) {
         if((stream->endOfInput() && stream->bufferEmpty()) || stream->readLimitReached()) {
             const bool naturalEndStop = m_trackStatus.load(std::memory_order_relaxed) == Engine::TrackStatus::End;
             const uint64_t remainingOutputMs = m_pipeline.playbackDelayMs();
@@ -3146,7 +3163,7 @@ AudioEngine::AutoTransitionMode AudioEngine::configuredTrackEndAutoTransitionMod
     if(configuredMode == AutoTransitionMode::Crossfade
        && (TrackPlayback::crossfadingDisabled(m_upcomingTrackCandidate)
            || (m_skipAutoCrossfadeSameAlbum && m_upcomingTrackCandidate.isValid() && m_autoCrossfadeAlbumMatches))) {
-        return m_gaplessEnabled ? AutoTransitionMode::Gapless : AutoTransitionMode::None;
+        return AutoTransitionMode::Gapless;
     }
 
     return configuredMode;
@@ -3174,11 +3191,7 @@ AudioEngine::AutoTransitionMode AudioEngine::configuredTrackEndAutoTransitionMod
         return AutoTransitionMode::BoundaryFade;
     }
 
-    if(m_gaplessEnabled) {
-        return AutoTransitionMode::Gapless;
-    }
-
-    return AutoTransitionMode::None;
+    return AutoTransitionMode::Gapless;
 }
 
 void AudioEngine::updateAutoCrossfadeAlbumMatch()
@@ -3973,7 +3986,8 @@ void AudioEngine::updatePosition()
         boundaryFallbackReached           = consumedMs >= m_preparedCrossfadeTransition.boundaryLeadMs;
     }
 
-    if(output.evaluateTrackEnding) {
+    // play() can drain a short track before the direct load has published its track commit
+    if(output.evaluateTrackEnding && m_phase != Playback::Phase::Loading) {
         uint64_t boundaryAudiblePosMs  = output.relativePosMs;
         const bool hasMappedAudiblePos = pipelineStatus.positionIsMapped || output.hasRenderedSegment;
 
@@ -4467,7 +4481,6 @@ void AudioEngine::setupSettings()
                                                                   [this](bool enabled) { m_fadingEnabled = enabled; });
     m_settings->subscribe<Settings::Core::Internal::EngineCrossfading>(
         this, [this](bool enabled) { m_crossfadeEnabled = enabled; });
-    m_settings->subscribe<Settings::Core::GaplessPlayback>(this, [this](bool enabled) { m_gaplessEnabled = enabled; });
     m_settings->subscribe<Settings::Core::Internal::CrossfadeSwitchPolicy>(
         this, [this](int policy) { m_crossfadeSwitchPolicy = static_cast<Engine::CrossfadeSwitchPolicy>(policy); });
     m_settings->subscribe<Settings::Core::Internal::SkipSameAlbumCrossfade>(

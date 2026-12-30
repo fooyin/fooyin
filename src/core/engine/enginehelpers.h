@@ -35,7 +35,7 @@ FYCORE_EXPORT bool sameTrackIdentity(const Track& lhs, const Track& rhs);
 FYCORE_EXPORT bool sameTrackSegment(const Track& lhs, const Track& rhs);
 //! True when @p nextTrack starts exactly at current offset + duration in same file/subsong.
 FYCORE_EXPORT bool isContiguousSameFileSegment(const Track& currentTrack, const Track& nextTrack);
-//! True when both tracks point to same file but represent different segment metadata.
+//! True for distinct segments of the same file, excluding independent subsongs.
 FYCORE_EXPORT bool isMultiTrackFileTransition(const Track& currentTrack, const Track& nextTrack);
 //! Convert absolute position to position relative to segment offset.
 FYCORE_EXPORT uint64_t relativeTrackPositionMs(uint64_t absolutePosMs, uint64_t offsetMs);

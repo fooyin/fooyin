@@ -58,7 +58,12 @@ bool isMultiTrackFileTransition(const Track& currentTrack, const Track& nextTrac
         return false;
     }
 
-    // Same physical file, but different logical segment metadata.
+    // Independent subsongs can be decoded concurrently, unlike segments of a shared stream
+    if(currentTrack.subsong() != nextTrack.subsong() && !currentTrack.isSameStreamSegment()
+       && !nextTrack.isSameStreamSegment()) {
+        return false;
+    }
+
     return !sameTrackSegment(currentTrack, nextTrack);
 }
 

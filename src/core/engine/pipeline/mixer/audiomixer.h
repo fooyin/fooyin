@@ -355,6 +355,7 @@ private:
     {
         size_t writeIndex{0};
         bool hasActiveStream{false};
+        bool hasUnfinishedStream{false};
         bool startedPendingStream{false};
         bool dspBuffering{false};
         bool hasTrackedPrimary{false};
