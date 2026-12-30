@@ -110,7 +110,9 @@ void TagEditorPopulator::run(uint64_t requestId, const TrackList& tracks, const 
         }
 
         addCustomTags(track.extraTags(), trackIndex);
-        const auto originals = MetadataOverrides::originalValues(track);
+        auto originals = MetadataOverrides::originalValues(track);
+        std::erase_if(originals,
+                      [](const auto& entry) { return entry.first.startsWith(QLatin1StringView{"REPLAYGAIN_"}); });
         // A locally deleted tag still needs a row so it can be restored
         addCustomTags(originals, trackIndex, true);
         for(const auto& [field, values] : originals) {

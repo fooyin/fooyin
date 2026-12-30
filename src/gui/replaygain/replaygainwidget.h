@@ -24,8 +24,10 @@
 #include <QByteArray>
 
 class QContextMenuEvent;
+class QLabel;
 
 namespace Fooyin {
+class AudioLoader;
 class MusicLibrary;
 class ReplayGainModel;
 class ReplayGainView;
@@ -35,7 +37,7 @@ class ReplayGainWidget : public PropertiesTabWidget
     Q_OBJECT
 
 public:
-    ReplayGainWidget(MusicLibrary* library, const TrackList& tracks, bool readOnly, SettingsManager* settings,
+    ReplayGainWidget(MusicLibrary* library, AudioLoader* loader, const TrackList& tracks, SettingsManager* settings,
                      QWidget* parent = nullptr);
     ~ReplayGainWidget() override;
 
@@ -55,10 +57,12 @@ private:
     void updateHeaderModes() const;
 
     MusicLibrary* m_library;
+    AudioLoader* m_loader;
     SettingsManager* m_settings;
 
     ReplayGainView* m_view;
     ReplayGainModel* m_model;
+    QLabel* m_destinationLabel;
     OpusRGWriteMode m_opusWriteMode;
 
     TrackList m_pendingTracks;

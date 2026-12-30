@@ -1145,12 +1145,7 @@ void Widgets::registerPropertiesTabs()
                                      m_selectionInfoFieldRegistry, m_window);
     });
     m_gui->propertiesDialog()->addTab(tr("ReplayGain"), [this](const TrackList& tracks) {
-        const bool canWrite = std::ranges::all_of(tracks, [this](const Track& track) {
-            const auto destination = m_core->audioLoader()->metadataEditDestination(track);
-            return destination != MetadataEditDestination::Unavailable
-                && (destination != MetadataEditDestination::Database || track.isDatabaseOnlyMetadata());
-        });
-        return new ReplayGainWidget(m_core->library(), tracks, !canWrite, m_settings, m_window);
+        return new ReplayGainWidget(m_core->library(), m_core->audioLoader().get(), tracks, m_settings, m_window);
     });
     m_gui->propertiesDialog()->addTab(tr("Artwork"), [this](const TrackList& tracks) {
         const bool canWrite = std::ranges::all_of(tracks, [this](const Track& track) {

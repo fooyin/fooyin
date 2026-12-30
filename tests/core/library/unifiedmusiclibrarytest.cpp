@@ -1706,18 +1706,41 @@ TEST_F(MetadataOverrideTest, ReloadPreservesOverridesAndRestoresLatestSourceValu
     m_track.setTitle({});
     m_track.setArtists({u"A"_s, u"B"_s});
     m_track.replaceExtraTag(u"CUSTOM"_s, u"Local"_s);
+    m_track.setRGTrackGain(-6.25F);
+    m_track.setRGTrackPeak(0.9876543F);
+    m_track.setRGAlbumGain(0.0F);
+    m_track.setRGAlbumPeak(1.1F);
     ASSERT_NO_FATAL_FAILURE(save());
 
     auto& upstream = m_source->reloadPage.entries.front().track;
     upstream.setTitle(u"Updated"_s);
     upstream.setAlbum(u"Album"_s);
     upstream.setArtists({u"Artist"_s});
+    upstream.setRGTrackGain(-3.5F);
+    upstream.setRGTrackPeak(0.8765432F);
     waitForSuccessfulScan([&] { return context().library.scanTracks({m_track}); }, ScanRequest::Tracks);
     m_track = context().library.trackForId(m_track.id());
     EXPECT_TRUE(m_track.title().isEmpty());
     EXPECT_EQ(m_track.album(), u"Album"_s);
     EXPECT_EQ(m_track.artists(), (QStringList{u"A"_s, u"B"_s}));
     EXPECT_EQ(m_track.extraTag(u"CUSTOM"_s), QStringList{u"Local"_s});
+
+    EXPECT_EQ(m_track.rgTrackGain(), -6.25F);
+    EXPECT_EQ(m_track.rgTrackPeak(), 0.9876543F);
+    EXPECT_EQ(m_track.rgAlbumGain(), 0.0F);
+    EXPECT_EQ(m_track.rgAlbumPeak(), 1.1F);
+
+    m_track.clearRGInfo();
+    ASSERT_NO_FATAL_FAILURE(save());
+    EXPECT_FALSE(m_track.hasRGInfo());
+    ASSERT_TRUE(MetadataOverrides::hasReplayGain(m_track));
+    ASSERT_TRUE(MetadataOverrides::restoreReplayGain(m_track));
+    ASSERT_NO_FATAL_FAILURE(save());
+    EXPECT_EQ(m_track.rgTrackGain(), upstream.rgTrackGain());
+    EXPECT_EQ(m_track.rgTrackPeak(), upstream.rgTrackPeak());
+    EXPECT_FALSE(m_track.hasAlbumGain());
+    EXPECT_FALSE(m_track.hasAlbumPeak());
+    EXPECT_FALSE(MetadataOverrides::hasReplayGain(m_track));
 
     ASSERT_TRUE(MetadataOverrides::restore(m_track, u"TITLE"_s));
     ASSERT_TRUE(MetadataOverrides::restore(m_track, u"ARTIST"_s));

@@ -27,6 +27,8 @@
 
 #include <QThread>
 
+#include <set>
+
 namespace Fooyin {
 class ReplayGainModel : public TreeModel<ReplayGainItem>
 {
@@ -41,10 +43,10 @@ public:
     };
     Q_ENUM(ItemParent)
 
-    explicit ReplayGainModel(bool readOnly, QObject* parent = nullptr);
+    explicit ReplayGainModel(QObject* parent = nullptr);
     ~ReplayGainModel() override;
 
-    void resetModel(const TrackList& tracks);
+    void resetModel(const TrackList& tracks, std::set<QString> readOnly);
     void updateTracks(const TrackList& tracks);
     TrackList applyChanges();
     [[nodiscard]] bool hasChanges() const;
@@ -59,7 +61,7 @@ private:
     void populate(const RGInfoData& data);
     void updateSummary();
 
-    bool m_readOnly;
+    std::set<QString> m_readOnly;
     QThread m_populatorThread;
     ReplayGainPopulator m_populator;
     TrackList m_tracks;

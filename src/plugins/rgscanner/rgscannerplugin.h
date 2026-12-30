@@ -26,8 +26,6 @@
 
 #include "rgscanresults.h"
 
-class QDialog;
-
 namespace Fooyin::RGScanner {
 class RGScannerPlugin : public QObject,
                         public Plugin,
@@ -48,7 +46,7 @@ public:
 private:
     void calculateReplayGain(RGScanType type);
     void setupReplayGainMenu();
-    static QDialog* createRemoveDialog();
+    void updateReplayGain(bool restore);
 
     std::shared_ptr<AudioLoader> m_audioLoader;
     MusicLibrary* m_library;

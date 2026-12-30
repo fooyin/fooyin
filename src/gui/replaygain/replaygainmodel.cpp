@@ -30,9 +30,8 @@ using namespace Qt::StringLiterals;
 constexpr auto HeaderFontDelta = 2;
 
 namespace Fooyin {
-ReplayGainModel::ReplayGainModel(bool readOnly, QObject* parent)
+ReplayGainModel::ReplayGainModel(QObject* parent)
     : TreeModel{parent}
-    , m_readOnly{readOnly}
 {
     m_populator.moveToThread(&m_populatorThread);
 
@@ -49,14 +48,15 @@ ReplayGainModel::~ReplayGainModel()
     m_populatorThread.wait();
 }
 
-void ReplayGainModel::resetModel(const TrackList& tracks)
+void ReplayGainModel::resetModel(const TrackList& tracks, std::set<QString> readOnly)
 {
     m_populator.stopThread();
     if(!m_populatorThread.isRunning()) {
         m_populatorThread.start();
     }
 
-    m_tracks = tracks;
+    m_tracks   = tracks;
+    m_readOnly = std::move(readOnly);
 
     QMetaObject::invokeMethod(&m_populator, [worker = &m_populator, tracks, token = m_populator.prepareWork()] {
         worker->run(tracks, token);
@@ -118,6 +118,13 @@ TrackList ReplayGainModel::applyChanges()
     }
 
     beginResetModel();
+    if(m_tracks.size() == 1) {
+        // Each field has its own copy of the trac
+        // kKeep later edits based on the merged values
+        for(auto& item : m_nodes | std::views::values) {
+            item.setTrack(tracks.front());
+        }
+    }
     endResetModel();
 
     return tracks;
@@ -142,7 +149,7 @@ Qt::ItemFlags ReplayGainModel::flags(const QModelIndex& index) const
 
         const auto* item                 = itemForIndex(index);
         const bool editableSummaryColumn = !item->isSummary() || index.column() == 1;
-        if(!m_readOnly && index.column() > 0 && item->isEditable() && editableSummaryColumn) {
+        if(index.column() > 0 && item->isEditable() && editableSummaryColumn) {
             flags |= Qt::ItemIsEditable;
         }
     }
@@ -207,11 +214,11 @@ QVariant ReplayGainModel::data(const QModelIndex& index, int role) const
         return {};
     }
 
-    auto formatGain = [](float gain, int precision) {
+    const auto formatGain = [](float gain, int precision) {
         return (gain != Constants::InvalidGain) ? QString::number(gain, 'f', precision) : QString{};
     };
 
-    auto formatPeak = [](float peak, int precision) {
+    const auto formatPeak = [](float peak, int precision) {
         return (peak != Constants::InvalidPeak) ? QString::number(peak, 'f', precision) : QString{};
     };
 
@@ -327,15 +334,11 @@ QVariant ReplayGainModel::data(const QModelIndex& index, int role) const
 
 bool ReplayGainModel::setData(const QModelIndex& index, const QVariant& value, int role)
 {
-    if(m_tracks.empty() || role != Qt::EditRole) {
+    if(m_tracks.empty() || role != Qt::EditRole || !flags(index).testFlag(Qt::ItemIsEditable)) {
         return false;
     }
 
-    const int column = index.column();
-    if(column == 0) {
-        return false;
-    }
-
+    const int column        = index.column();
     auto* item              = itemForIndex(index);
     const auto type         = item->type();
     const QString textValue = value.toString().trimmed();
@@ -356,7 +359,7 @@ bool ReplayGainModel::setData(const QModelIndex& index, const QVariant& value, i
 
         if(item->isSummary()) {
             for(auto& node : m_nodes | std::views::values) {
-                if(node.type() == ReplayGainItem::Header || node.isSummary()) {
+                if(node.type() == ReplayGainItem::Header || node.isSummary() || !node.isEditable()) {
                     continue;
                 }
                 changed |= (node.*setFunc)(validValue);
@@ -427,6 +430,17 @@ void ReplayGainModel::populate(const RGInfoData& data)
 
     m_nodes = data.nodes;
 
+    const bool canEdit = std::ranges::any_of(
+        m_tracks, [this](const Track& track) { return !m_readOnly.contains(track.uniqueFilepath()); });
+    for(auto& item : m_nodes | std::views::values) {
+        if(item.isSummary()) {
+            item.setIsEditable(canEdit && item.isEditable());
+        }
+        else if(m_readOnly.contains(item.track().uniqueFilepath())) {
+            item.setIsEditable(false);
+        }
+    }
+
     for(const auto& [parentKey, children] : data.parents) {
         ReplayGainItem* parent{nullptr};
 
@@ -460,8 +474,8 @@ void ReplayGainModel::updateSummary()
         return;
     }
 
-    auto& summary           = m_nodes.at(u"Summary"_s);
-    auto& parent            = m_nodes.at(u"Details"_s);
+    const auto& summary     = m_nodes.at(u"Summary"_s);
+    const auto& parent      = m_nodes.at(u"Details"_s);
     const auto summaryItems = summary.children();
     const auto children     = parent.children();
 

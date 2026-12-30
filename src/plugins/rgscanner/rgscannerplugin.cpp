@@ -42,6 +42,7 @@
 #include <QLabel>
 #include <QMainWindow>
 #include <QMenu>
+#include <QMessageBox>
 #include <QPromise>
 #include <QPushButton>
 #include <QVBoxLayout>
@@ -220,8 +221,8 @@ void RGScannerPlugin::calculateReplayGain(RGScanType type)
                          scanner->close();
                          progress->deleteLater();
 
-                         auto* rgResults = new RGScanResults(m_library, m_settings, tracksToScan, tracks, type,
-                                                             finishTime, Utils::getMainWindow());
+                         auto* rgResults = new RGScanResults(m_library, *m_audioLoader, m_settings, tracksToScan,
+                                                             tracks, type, finishTime, Utils::getMainWindow());
                          rgResults->setAttribute(Qt::WA_DeleteOnClose);
                          rgResults->show();
                      });
@@ -250,39 +251,16 @@ void RGScannerPlugin::setupReplayGainMenu()
     auto* rgSingleAlbumAction  = new QAction(tr("Calculate ReplayGain values as a single album"), this);
     auto* rgAlbumAction        = new QAction(tr("Calculate ReplayGain values as albums (by tags)"), this);
     auto* opusHeaderGainAction = new QAction(tr("Edit Opus header gain"), this);
-    auto* rgRemoveAction       = new QAction(tr("Remove ReplayGain information from files"), this);
+    auto* rgRemoveAction       = new QAction(tr("Remove ReplayGain information"), this);
+    auto* rgRestoreAction      = new QAction(tr("Restore original ReplayGain information"), this);
     rgTrackAction->setStatusTip(
         tr("Calculate ReplayGain values for selected files, considering each file individually"));
     rgSingleAlbumAction->setStatusTip(
         tr("Calculate ReplayGain values for selected files, considering all files as part of one album"));
     rgAlbumAction->setStatusTip(tr("Calculate ReplayGain values for selected files, dividing into albums by tags"));
     opusHeaderGainAction->setStatusTip(tr("Manipulate the Opus header gain field"));
-    rgRemoveAction->setStatusTip(tr("Remove ReplayGain values from the selected files"));
-
-    const auto removeInfo = [this] {
-        TrackList tracks = m_selectionController->selectedTracks();
-        for(Track& track : tracks) {
-            removeReplayGainInfoFromFile(track);
-        }
-
-        auto* removeDialog = createRemoveDialog();
-
-        QObject::connect(
-            m_library, &MusicLibrary::tracksMetadataChanged, this, [removeDialog] { removeDialog->accept(); },
-            Qt::SingleShotConnection);
-
-        const auto request = m_library->writeTrackMetadata(tracks);
-
-        QObject::connect(
-            removeDialog, &QDialog::rejected, this,
-            [request, removeDialog] {
-                request.cancel();
-                removeDialog->reject();
-            },
-            Qt::SingleShotConnection);
-
-        removeDialog->show();
-    };
+    rgRemoveAction->setStatusTip(tr("Remove ReplayGain values from the selected tracks"));
+    rgRestoreAction->setStatusTip(tr("Discard ReplayGain changes saved in fooyin only"));
 
     const auto canWriteInfo = [](const TrackSelection& selection) -> bool {
         return std::ranges::any_of(selection.tracks, [](const Track& track) { return !track.isInArchive(); });
@@ -311,7 +289,8 @@ void RGScannerPlugin::setupReplayGainMenu()
         dialog->setAttribute(Qt::WA_DeleteOnClose);
         dialog->show();
     });
-    QObject::connect(rgRemoveAction, &QAction::triggered, this, removeInfo);
+    QObject::connect(rgRemoveAction, &QAction::triggered, this, [this] { updateReplayGain(false); });
+    QObject::connect(rgRestoreAction, &QAction::triggered, this, [this] { updateReplayGain(true); });
 
     const auto registerReplayGainAction
         = [this](QAction* action, const Id& id, const auto& updateState, bool hide = false) {
@@ -338,34 +317,90 @@ void RGScannerPlugin::setupReplayGainMenu()
     registerReplayGainAction(
         opusHeaderGainAction, "ReplayGain.OpusHeaderGain",
         [hasWritableOpus](const TrackSelection& selection) { return hasWritableOpus(selection); }, true);
-    registerReplayGainAction(
-        rgRemoveAction, "ReplayGain.RemoveInfo", [this, canWriteInfo](const TrackSelection& selection) {
-            return !m_settings->value(MetadataOverrides::DatabaseOnlyKey).toBool() && canWriteInfo(selection)
-                && std::ranges::any_of(selection.tracks, [](const Track& track) {
-                       return track.hasRGInfo() || track.hasOpusHeaderGain();
-                   });
+    registerReplayGainAction(rgRemoveAction, "ReplayGain.RemoveInfo", [this](const TrackSelection& selection) {
+        return std::ranges::any_of(selection.tracks, [this](const Track& track) {
+            if(!track.hasRGInfo() && !track.hasOpusHeaderGain()) {
+                return false;
+            }
+            const auto destination = m_audioLoader->metadataEditDestination(track);
+            return destination != MetadataEditDestination::Unavailable
+                && (destination != MetadataEditDestination::Database || !track.isOpus());
         });
+    });
+    registerReplayGainAction(
+        rgRestoreAction, "ReplayGain.RestoreInfo",
+        [](const TrackSelection& selection) {
+            return std::ranges::any_of(selection.tracks, MetadataOverrides::hasReplayGain);
+        },
+        true);
 }
 
-QDialog* RGScannerPlugin::createRemoveDialog()
+void RGScannerPlugin::updateReplayGain(bool restore)
 {
-    auto* removeDialog = new QDialog(Utils::getMainWindow());
-    removeDialog->setAttribute(Qt::WA_DeleteOnClose);
-    removeDialog->setWindowTitle(tr("Remove ReplayGain Info"));
-    removeDialog->setModal(true);
+    std::vector<MetadataWrite> writes;
+    int skippedOpus{0};
+    for(auto track : m_selectionController->selectedTracks()) {
+        auto destination = m_audioLoader->metadataEditDestination(track);
+        if(restore) {
+            if(!MetadataOverrides::restoreReplayGain(track)) {
+                continue;
+            }
+            destination = MetadataEditDestination::Database;
+        }
+        else if(!track.hasRGInfo() && !track.hasOpusHeaderGain()) {
+            continue;
+        }
+        else if(destination == MetadataEditDestination::Database) {
+            if(track.isOpus()) {
+                ++skippedOpus;
+                continue;
+            }
+            track.clearRGInfo();
+        }
+        else if(destination != MetadataEditDestination::Unavailable) {
+            removeReplayGainInfoFromFile(track);
+        }
+        else {
+            continue;
+        }
+        writes.push_back({.track = track, .destination = destination});
+    }
 
-    auto* label = new QLabel(tr("Writing to file tags…"), removeDialog);
+    if(skippedOpus) {
+        QMessageBox::information(Utils::getMainWindow(), tr("ReplayGain"),
+                                 tr("%Ln Opus track(s) will be skipped because Opus ReplayGain requires file writes.",
+                                    nullptr, skippedOpus));
+    }
+    if(writes.empty()) {
+        return;
+    }
+
+    auto* dialog = new QDialog(Utils::getMainWindow());
+    dialog->setAttribute(Qt::WA_DeleteOnClose);
+    dialog->setWindowTitle(tr("ReplayGain"));
+    dialog->setModal(true);
+
+    auto* label = new QLabel(restore ? tr("Restoring ReplayGain…") : tr("Removing ReplayGain…"), dialog);
     label->setAlignment(Qt::AlignCenter);
 
-    auto* buttonBox = new QDialogButtonBox(QDialogButtonBox::Cancel, removeDialog);
+    auto* buttonBox = new QDialogButtonBox(QDialogButtonBox::Cancel, dialog);
     buttonBox->button(QDialogButtonBox::Cancel)->setText(tr("Stop"));
-    QObject::connect(buttonBox, &QDialogButtonBox::rejected, removeDialog, &QDialog::reject);
+    QObject::connect(buttonBox, &QDialogButtonBox::rejected, dialog, &QDialog::reject);
 
-    auto* layout = new QVBoxLayout(removeDialog);
+    auto* layout = new QVBoxLayout(dialog);
     layout->addWidget(label);
     layout->addWidget(buttonBox);
 
-    return removeDialog;
+    auto request = m_library->writeMetadata(std::move(writes));
+    QObject::connect(dialog, &QDialog::rejected, dialog, request.cancel);
+    dialog->show();
+    request.finished.then(dialog, [dialog](const WriteResult& result) {
+        if(result.failed) {
+            QMessageBox::warning(dialog, dialog->windowTitle(),
+                                 tr("Failed to update ReplayGain for %n track(s).", nullptr, result.failed));
+        }
+        dialog->accept();
+    });
 }
 } // namespace Fooyin::RGScanner
 

@@ -36,9 +36,13 @@ struct LocalEdit
     std::optional<std::set<QString>> changedFields;
 };
 
+FYCORE_EXPORT std::set<QString> changedReplayGainFields(const Track& previous, const Track& edited);
 FYCORE_EXPORT std::set<QString> changedFields(const Track& previous, const Track& edited);
 bool hasOverrides(const Track& track);
 FYCORE_EXPORT Values originalValues(const Track& track);
+
+FYCORE_EXPORT bool hasReplayGain(const Track& track);
+FYCORE_EXPORT bool restoreReplayGain(Track& track);
 
 void restoreAll(Track& track);
 FYCORE_EXPORT bool restore(Track& track, const QString& field);

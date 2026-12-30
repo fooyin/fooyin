@@ -25,11 +25,14 @@
 #include "replaygainview.h"
 
 #include <core/coresettings.h>
+#include <core/engine/audioloader.h>
 #include <core/internalcoresettings.h>
 #include <core/library/libraryutils.h>
 #include <core/library/musiclibrary.h>
+#include <core/metadataoverrides.h>
 #include <gui/guisettings.h>
 #include <gui/guiutils.h>
+#include <gui/metadatadestinations.h>
 #include <utils/actions/actionmanager.h>
 #include <utils/settings/settingsmanager.h>
 
@@ -37,7 +40,9 @@
 #include <QHeaderView>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QLabel>
 #include <QMenu>
+#include <QMessageBox>
 #include <QVBoxLayout>
 
 using namespace Qt::StringLiterals;
@@ -70,20 +75,31 @@ int replayGainColumnWidth(const Fooyin::ReplayGainView* view, const QString& hea
 } // namespace
 
 namespace Fooyin {
-ReplayGainWidget::ReplayGainWidget(MusicLibrary* library, const TrackList& tracks, bool readOnly,
+ReplayGainWidget::ReplayGainWidget(MusicLibrary* library, AudioLoader* loader, const TrackList& tracks,
                                    SettingsManager* settings, QWidget* parent)
     : PropertiesTabWidget{parent}
     , m_library{library}
+    , m_loader{loader}
     , m_settings{settings}
     , m_view{new ReplayGainView(this)}
-    , m_model{new ReplayGainModel(readOnly, this)}
+    , m_model{new ReplayGainModel(this)}
+    , m_destinationLabel{new QLabel(this)}
     , m_opusWriteMode{static_cast<OpusRGWriteMode>(m_settings->value<Settings::Core::Internal::OpusHeaderWriteMode>())}
     , m_showHeader{true}
     , m_alternatingColours{true}
 {
     auto* layout = new QVBoxLayout(this);
     layout->setContentsMargins({});
-    layout->addWidget(m_view);
+    layout->setSpacing(0);
+    layout->addWidget(m_view, 1);
+    layout->addWidget(m_destinationLabel);
+
+    m_destinationLabel->setAutoFillBackground(true);
+    m_destinationLabel->setBackgroundRole(QPalette::AlternateBase);
+    m_destinationLabel->setForegroundRole(QPalette::Text);
+    m_destinationLabel->setAlignment(Qt::AlignRight | Qt::AlignVCenter);
+    m_destinationLabel->setContentsMargins(10, 5, 10, 5);
+    m_destinationLabel->setWordWrap(true);
 
     m_view->setItemDelegate(new ReplayGainDelegate(this));
     m_view->setModel(m_model);
@@ -116,10 +132,7 @@ ReplayGainWidget::ReplayGainWidget(MusicLibrary* library, const TrackList& track
         });
 
     loadLayoutData();
-    m_model->resetModel(tracks);
-
-    updateHeaderModes();
-    finalise();
+    ReplayGainWidget::setTrackScope(tracks);
 }
 
 ReplayGainWidget::~ReplayGainWidget()
@@ -134,14 +147,29 @@ bool ReplayGainWidget::apply()
     }
 
     if(!m_pendingTracks.empty()) {
-        TrackList tracksToWrite;
-        tracksToWrite.reserve(m_pendingTracks.size());
+        std::vector<MetadataWrite> writes;
+        writes.reserve(m_pendingTracks.size());
         for(const Track& track : std::as_const(m_pendingTracks)) {
-            tracksToWrite.emplace_back(prepareOpusRGWriteTrack(track, m_opusWriteMode));
+            const auto destination = m_loader->metadataEditDestination(track);
+            if(destination == MetadataEditDestination::Unavailable
+               || (destination == MetadataEditDestination::Database && track.isOpus())) {
+                QMessageBox::warning(this, tr("ReplayGain"),
+                                     tr("ReplayGain can no longer be edited for ‘%1’.").arg(track.effectiveTitle()));
+                return false;
+            }
+            if(destination == MetadataEditDestination::Database) {
+                writes.push_back({.track         = track,
+                                  .destination   = destination,
+                                  .changedFields = MetadataOverrides::changedReplayGainFields(
+                                      m_library->trackForId(track.id()), track)});
+            }
+            else {
+                writes.push_back(
+                    {.track = prepareOpusRGWriteTrack(track, m_opusWriteMode), .destination = destination});
+            }
         }
 
-        Q_EMIT tracksChanged(m_pendingTracks);
-        Q_EMIT writeRequestStarted(m_library->writeTrackMetadata(tracksToWrite));
+        Q_EMIT writeRequestStarted(m_library->writeMetadata(std::move(writes)));
         m_pendingTracks.clear();
     }
 
@@ -150,7 +178,36 @@ bool ReplayGainWidget::apply()
 
 void ReplayGainWidget::setTrackScope(const TrackList& tracks)
 {
-    m_model->resetModel(tracks);
+    std::set<QString> readOnly;
+    Gui::MetadataDestinations destinations;
+    int skippedOpus{0};
+    for(const auto& track : tracks) {
+        const auto destination = m_loader->metadataEditDestination(track);
+        if(destination == MetadataEditDestination::Database && track.isOpus()) {
+            ++skippedOpus;
+            readOnly.insert(track.uniqueFilepath());
+        }
+        else if(destination == MetadataEditDestination::Unavailable) {
+            readOnly.insert(track.uniqueFilepath());
+        }
+        else {
+            destinations.add(destination);
+        }
+    }
+
+    QStringList notices;
+    if(const auto label = destinations.label(); !label.isEmpty()) {
+        notices << tr("Save to: %1").arg(label);
+    }
+    if(skippedOpus) {
+        notices << tr("ReplayGain is read-only for %Ln Opus track(s) because it requires file writes.", nullptr,
+                      skippedOpus);
+    }
+    m_destinationLabel->setText(notices.join(u'\n'));
+    m_destinationLabel->setToolTip(destinations.toolTip());
+    m_destinationLabel->setVisible(!notices.empty());
+
+    m_model->resetModel(tracks, std::move(readOnly));
     updateHeaderModes();
     finalise();
 }

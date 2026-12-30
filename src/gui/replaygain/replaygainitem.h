@@ -92,11 +92,13 @@ private:
         }
 
         if(sameEditableValue(value, trackValue, invalidValue, precision)) {
-            if(!currentValue.has_value() && status() == None) {
+            if(!currentValue.has_value()) {
                 return false;
             }
-            setStatus(None);
-            currentValue = {};
+            currentValue.reset();
+            if(!m_trackGain && !m_trackPeak && !m_albumGain && !m_albumPeak) {
+                setStatus(None);
+            }
         }
         else {
             currentValue     = value;

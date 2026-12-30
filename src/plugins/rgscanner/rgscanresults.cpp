@@ -24,16 +24,18 @@
 
 #include <core/internalcoresettings.h>
 #include <core/library/musiclibrary.h>
-#include <core/metadataoverrides.h>
+#include <gui/metadatadestinations.h>
+#include <gui/widgets/extendabletableview.h>
 #include <utils/settings/settingsmanager.h>
 #include <utils/stringutils.h>
 
 #include <QDialogButtonBox>
-#include <QGridLayout>
 #include <QHeaderView>
 #include <QLabel>
+#include <QMessageBox>
 #include <QPushButton>
-#include <QTableView>
+#include <QToolButton>
+#include <QVBoxLayout>
 
 #include <algorithm>
 
@@ -78,18 +80,13 @@ Track prepareScanWriteTrack(const Track& scanned, const TrackList& originals, RG
     return track;
 }
 
-RGScanResults::RGScanResults(MusicLibrary* library, SettingsManager* settings, TrackList originalTracks,
-                             TrackList tracks, const RGScanType scanType, std::chrono::milliseconds timeTaken,
-                             QWidget* parent)
+RGScanResults::RGScanResults(MusicLibrary* library, const AudioLoader& loader, SettingsManager* settings,
+                             const TrackList& originalTracks, const TrackList& tracks, const RGScanType scanType,
+                             std::chrono::milliseconds timeTaken, QWidget* parent)
     : QDialog{parent}
     , m_library{library}
-    , m_settings{settings}
-    , m_originalTracks{std::move(originalTracks)}
-    , m_tracks{std::move(tracks)}
-    , m_scanType{scanType}
-    , m_opusWriteMode{static_cast<OpusRGWriteMode>(settings->value<Settings::Core::Internal::OpusHeaderWriteMode>())}
-    , m_resultsView{new QTableView(this)}
-    , m_resultsModel{new RGScanResultsModel(m_tracks, this)}
+    , m_resultsView{new ExtendableTableView(this)}
+    , m_resultsModel{new RGScanResultsModel(tracks, this)}
     , m_status{new QLabel(tr("Time taken") + ": "_L1 + Utils::msToString(timeTaken, false), this)}
     , m_buttonBox{new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, this)}
 {
@@ -97,6 +94,12 @@ RGScanResults::RGScanResults(MusicLibrary* library, SettingsManager* settings, T
     setModal(true);
 
     m_resultsView->setModel(m_resultsModel);
+    m_resultsView->addRowAction()->setVisible(false);
+    m_resultsView->removeRowAction()->setVisible(false);
+    m_resultsView->addRowButton()->hide();
+    m_resultsView->removeRowButton()->hide();
+    m_resultsView->setContextMenuPolicy(Qt::NoContextMenu);
+    m_resultsView->addCustomTool(m_status);
     m_resultsView->verticalHeader()->hide();
     m_resultsView->horizontalHeader()->setSectionResizeMode(0, QHeaderView::Stretch);
     m_resultsView->horizontalHeader()->setSectionResizeMode(1, QHeaderView::ResizeToContents);
@@ -104,41 +107,84 @@ RGScanResults::RGScanResults(MusicLibrary* library, SettingsManager* settings, T
     m_resultsView->horizontalHeader()->setSectionResizeMode(3, QHeaderView::ResizeToContents);
     m_resultsView->horizontalHeader()->setSectionResizeMode(4, QHeaderView::ResizeToContents);
 
+    const auto mode = static_cast<OpusRGWriteMode>(settings->value<Settings::Core::Internal::OpusHeaderWriteMode>());
+
+    Gui::MetadataDestinations destinations;
+    int skippedOpus{0};
+    int unavailable{0};
+    for(const auto& track : tracks) {
+        const auto destination = loader.metadataEditDestination(track);
+        if(destination == MetadataEditDestination::Database && track.isOpus()) {
+            ++skippedOpus;
+            continue;
+        }
+        if(destination == MetadataEditDestination::Unavailable || !track.hasTrackGain()) {
+            ++unavailable;
+            continue;
+        }
+
+        destinations.add(destination);
+        if(destination == MetadataEditDestination::Database && !track.isDatabaseOnlyMetadata()) {
+            // The scan snapshot may predate other edits, including a newer album scan
+            std::set fields{u"REPLAYGAIN_TRACK_GAIN"_s, u"REPLAYGAIN_TRACK_PEAK"_s};
+            if(scanType != RGScanType::Track) {
+                fields.insert({u"REPLAYGAIN_ALBUM_GAIN"_s, u"REPLAYGAIN_ALBUM_PEAK"_s});
+            }
+            m_writes.push_back({.track = track, .destination = destination, .changedFields = std::move(fields)});
+        }
+        else {
+            m_writes.push_back(
+                {.track = prepareScanWriteTrack(track, originalTracks, scanType, mode), .destination = destination});
+        }
+    }
+
     auto* applyButton = m_buttonBox->button(QDialogButtonBox::Ok);
-    applyButton->setText(tr("&Update File Tags"));
-    if(settings->value(MetadataOverrides::DatabaseOnlyKey).toBool()) {
-        applyButton->setDisabled(true);
-        applyButton->setToolTip(
-            tr("ReplayGain requires writing to file tags. Metadata changes are set to fooyin only."));
+    applyButton->setText(tr("&Save ReplayGain"));
+    applyButton->setEnabled(!m_writes.empty());
+    applyButton->setToolTip(destinations.toolTip());
+    if(!m_writes.empty()) {
+        auto* destination = new QLabel(tr("Save to: %1").arg(destinations.label()), m_resultsView);
+        destination->setToolTip(destinations.toolTip());
+        m_resultsView->addCustomTool(destination, Qt::AlignRight);
+    }
+
+    QStringList notices;
+    if(skippedOpus) {
+        notices << tr("%Ln Opus track(s) will be skipped because Opus ReplayGain requires file writes.", nullptr,
+                      skippedOpus);
+    }
+    if(unavailable) {
+        notices << tr("ReplayGain could not be calculated or saved for %Ln track(s).", nullptr, unavailable);
     }
     QObject::connect(m_buttonBox, &QDialogButtonBox::accepted, this, &QDialog::accept);
     QObject::connect(m_buttonBox, &QDialogButtonBox::rejected, this, &QDialog::reject);
 
-    auto* layout = new QGridLayout(this);
-    layout->addWidget(m_resultsView, 0, 0, 1, 2);
-    layout->addWidget(m_status, 1, 0);
-    layout->addWidget(m_buttonBox, 1, 1);
-    layout->setColumnStretch(1, 1);
+    auto* layout = new QVBoxLayout(this);
+    layout->addWidget(m_resultsView);
+    if(!notices.empty()) {
+        layout->addWidget(new QLabel(notices.join(u'\n'), this));
+    }
+    layout->addWidget(m_buttonBox);
 }
 
 void RGScanResults::accept()
 {
-    QObject::connect(
-        m_library, &MusicLibrary::tracksMetadataChanged, this, [this] { QDialog::accept(); }, Qt::SingleShotConnection);
-
-    m_status->setText(tr("Writing to file tags…"));
-    m_buttonBox->button(QDialogButtonBox::Ok)->setEnabled(false);
-
-    TrackList tracksToWrite;
-    tracksToWrite.reserve(m_tracks.size());
-
-    for(const Track& track : std::as_const(m_tracks)) {
-        tracksToWrite.emplace_back(prepareScanWriteTrack(track, m_originalTracks, m_scanType, m_opusWriteMode));
+    if(m_writes.empty()) {
+        return;
     }
 
-    const auto request = m_library->writeTrackMetadata(tracksToWrite);
-    QObject::connect(
-        m_buttonBox, &QDialogButtonBox::rejected, this, [request] { request.cancel(); }, Qt::SingleShotConnection);
+    m_status->setText(tr("Saving ReplayGain…"));
+    m_buttonBox->button(QDialogButtonBox::Ok)->setEnabled(false);
+
+    auto request = m_library->writeMetadata(std::move(m_writes));
+    request.finished.then(this, [this](const WriteResult& result) {
+        if(result.failed) {
+            QMessageBox::warning(this, windowTitle(),
+                                 tr("Failed to save ReplayGain for %Ln track(s).", nullptr, result.failed));
+        }
+        QDialog::accept();
+    });
+    QObject::connect(this, &QDialog::rejected, this, request.cancel);
 }
 
 QSize RGScanResults::sizeHint() const

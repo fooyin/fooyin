@@ -11,6 +11,7 @@ create_fooyin_plugin_internal(
     DEPENDS #
         Fooyin::CorePrivate
         Fooyin::Gui
+        Fooyin::GuiPrivate
         ${FFMPEG_LIBRARIES}
     SOURCES
         ffmpegscanner.cpp

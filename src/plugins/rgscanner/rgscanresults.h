@@ -19,7 +19,7 @@
 
 #pragma once
 
-#include <core/track.h>
+#include <core/library/musiclibrary.h>
 
 #include <QDialog>
 
@@ -27,10 +27,10 @@
 
 class QDialogButtonBox;
 class QLabel;
-class QTableView;
 
 namespace Fooyin {
-class MusicLibrary;
+class AudioLoader;
+class ExtendableTableView;
 class SettingsManager;
 
 namespace RGScanner {
@@ -50,8 +50,9 @@ class RGScanResults : public QDialog
     Q_OBJECT
 
 public:
-    RGScanResults(MusicLibrary* library, SettingsManager* settings, TrackList originalTracks, TrackList tracks,
-                  RGScanType scanType, std::chrono::milliseconds timeTaken, QWidget* parent = nullptr);
+    RGScanResults(MusicLibrary* library, const AudioLoader& loader, SettingsManager* settings,
+                  const TrackList& originalTracks, const TrackList& tracks, RGScanType scanType,
+                  std::chrono::milliseconds timeTaken, QWidget* parent = nullptr);
 
     void accept() override;
 
@@ -60,14 +61,9 @@ public:
 
 private:
     MusicLibrary* m_library;
-    SettingsManager* m_settings;
+    std::vector<MetadataWrite> m_writes;
 
-    TrackList m_originalTracks;
-    TrackList m_tracks;
-    RGScanType m_scanType;
-    OpusRGWriteMode m_opusWriteMode;
-
-    QTableView* m_resultsView;
+    ExtendableTableView* m_resultsView;
     RGScanResultsModel* m_resultsModel;
     QLabel* m_status;
     QDialogButtonBox* m_buttonBox;
