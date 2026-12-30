@@ -135,6 +135,8 @@ set(SOURCES
     engine/control/trackloadplanner.cpp
     engine/control/trackloadplanner.h
     engine/conversion/conversionpathresolver.cpp
+    engine/conversion/conversionprocessing.cpp
+    engine/conversion/conversionprocessing.h
     engine/conversion/conversionrunner.cpp
     engine/conversion/cueprovider.h
     engine/conversion/outputtransaction.cpp

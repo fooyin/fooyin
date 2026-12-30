@@ -56,6 +56,8 @@ FYUTILS_EXPORT QString decodeTextWithDetection(const QByteArray& content, const 
                                                bool normaliseLineEndings);
 FYUTILS_EXPORT DecodedText decodeTextWithEncoding(const QByteArray& content, const DetectEncodingOptions& options = {},
                                                   bool normaliseLineEndings = true);
+//! Preserve Latin-1 characters, transliterate where possible and replace remaining unsupported characters with '?'.
+FYUTILS_EXPORT QString normaliseToLatin1(QStringView text);
 FYUTILS_EXPORT QString foldForSearch(QStringView text);
 FYUTILS_EXPORT bool containsWord(QStringView text, QStringView word);
 

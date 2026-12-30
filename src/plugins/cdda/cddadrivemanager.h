@@ -22,6 +22,7 @@
 #include "drive/cddrivebackend.h"
 
 #include <chrono>
+#include <functional>
 #include <memory>
 #include <optional>
 #include <vector>
@@ -94,6 +95,8 @@ public:
 
     //! Enumerates drive devices without opening them or reading media.
     [[nodiscard]] std::vector<CdDriveInfo> drives();
+    //! Reserves a device for a backend that opens its own handle, including drives with blank media.
+    std::expected<void, CdError> withReservedDrive(const QString& driveId, const std::function<void()>& operation);
     //! Opens and inspects one selected drive, updating its cache; returns DriveBusy while the drive is leased.
     [[nodiscard]] CdDriveObservation observeDrive(const CdDriveInfo& drive);
     //! Reads optional CD-Text for an already observed disc and caches it; returns DriveBusy for a leased drive.

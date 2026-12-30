@@ -37,6 +37,8 @@ The following libraries are optional:
 * [Game Music Emu](https://github.com/libgme/game-music-emu) - for the GME audio input plugin
 * [libebur128](https://github.com/jiixyj/libebur128) - for the ReplayGain scanner plugin
 * [libcdio](https://www.gnu.org/software/libcdio/) and libcdio-paranoia - for the Audio CD plugin
+* [cdrdao](https://cdrdao.sourceforge.net/) (runtime dependency) - the default writer for audio CD recording and CD-RW erasing
+* [libburn](https://dev.lovelyhq.com/libburnia/libburn) (1.2.0+) - an alternative writer for recording and CD-RW erasing
 * [SoundTouch](https://www.surina.net/soundtouch/) - for the SoundTouch DSP plugin
 * [SoXR (libsoxr)](https://sourceforge.net/projects/soxr/) - for the SoX resampler DSP plugin
 * [projectM](https://github.com/projectM-visualizer/projectm) (4.x) - for the projectM visualisation plugin
@@ -141,6 +143,8 @@ loaded environments)
 * `-DPLUGIN_SELECTION` - Select bundled plugins to build. Leave empty for the default set, use `none` for no plugins, 
 or use a semicolon/comma-separated list of plugin names to include or `-name` entries to exclude
 * `-DBUILD_ALSA` - Build the ALSA plugin (ON by default)
+* `-DENABLE_LIBBURN` - Link the Audio CD plugin to libburn when available (ON by default).
+  Set this to OFF for a cdrdao-only build. Playback and ripping work without either writer.
 * `-DBUILD_TRANSLATIONS` - Build translation files (ON by default)
 * `-DBUILD_CCACHE` - Build using CCache if found (ON by default)
 * `-DBUILD_PCH` - Build with precompiled header support (OFF by default)

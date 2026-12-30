@@ -324,6 +324,18 @@ std::vector<CdDriveInfo> CdDriveManager::drives()
     return result;
 }
 
+std::expected<void, CdError> CdDriveManager::withReservedDrive(const QString& driveId,
+                                                               const std::function<void()>& operation)
+{
+    auto reservation = reserveDrive(p->m_accessState, driveId);
+    if(!reservation) {
+        return std::unexpected{reservation.error()};
+    }
+
+    operation();
+    return {};
+}
+
 CdDriveObservation CdDriveManager::observeDrive(const CdDriveInfo& drive)
 {
     auto reserved = openReserved(*p, drive.id);

@@ -26,6 +26,7 @@
 #include <QJsonObject>
 #include <QObject>
 
+#include <expected>
 #include <memory>
 
 class QWidget;
@@ -33,13 +34,14 @@ class QWidget;
 namespace Fooyin {
 class AudioEncoderRegistry;
 class AudioLoader;
+class DspChain;
 class DspChainStore;
 class DspRegistry;
 class DspSettingsRegistry;
 class SettingsManager;
 
-class ConversionController : public QObject,
-                             public ConversionService
+class FYGUI_EXPORT ConversionController : public QObject,
+                                          public ConversionService
 {
     Q_OBJECT
 
@@ -57,6 +59,9 @@ public:
                    std::function<void(const std::vector<ConversionTrackResult>&)> completion) override;
 
     [[nodiscard]] std::vector<ConversionPresetInfo> presets() const override;
+    [[nodiscard]] std::vector<ConversionPresetInfo> dspPresets() const;
+    [[nodiscard]] std::expected<std::unique_ptr<DspChain>, QString> createPresetDspChain(const QString& presetId) const;
+
     bool startPreset(const QString& presetId, const TrackList& tracks) override;
     bool startPreset(const QString& presetId, const TrackList& tracks, const QString& suggestedFilenamePattern,
                      std::shared_ptr<ConversionInputObserver> sourceObserver,
@@ -83,6 +88,8 @@ Q_SIGNALS:
     void convertedFilesReady(const Fooyin::TrackList& tracks);
 
 private:
+    [[nodiscard]] std::vector<ConversionPresetInfo> presetList(bool requireDsp) const;
+
     std::shared_ptr<AudioLoader> m_audioLoader;
     AudioEncoderRegistry* m_encoderRegistry;
     DspRegistry* m_dspRegistry;

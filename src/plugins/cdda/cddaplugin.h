@@ -27,9 +27,13 @@
 #include <core/track.h>
 #include <gui/plugins/guiplugin.h>
 
+#include <QPointer>
+
 #include <memory>
 
 namespace Fooyin {
+class AudioLoader;
+class MusicLibrary;
 class NetworkAccessManager;
 class PlayerController;
 class Playlist;
@@ -39,6 +43,7 @@ class ConversionService;
 class CurrentPlaylistController;
 
 namespace Cdda {
+class BurnAudioCdDialog;
 class CdDriveManager;
 class CdDriveSettingsStore;
 class RipAudioCdDialog;
@@ -63,6 +68,7 @@ public:
     [[nodiscard]] InputCreator inputCreator() const override;
 
 private:
+    void showBurnDialog(const TrackList& tracks);
     void addToPlaylist(const TrackList& tracks, const CdDriveObservation& observation);
     void play(const TrackList& tracks, const CdDriveObservation& observation);
     void rip(const TrackList& tracks, const CdDriveObservation& observation);
@@ -71,6 +77,7 @@ private:
     void startConversion(RipAudioCdDialog* dialog, const TrackList& tracks, const QString& presetId, bool showSetup,
                          std::shared_ptr<AccurateRip::Verifier> verifier, QString lookupMessage = {});
 
+    MusicLibrary* m_library;
     PlayerController* m_playerController;
     PlaylistHandler* m_playlistHandler;
     CurrentPlaylistController* m_playlistController;
@@ -78,6 +85,8 @@ private:
     std::shared_ptr<NetworkAccessManager> m_networkAccess;
     SettingsManager* m_settingsManager;
 
+    std::shared_ptr<AudioLoader> m_audioLoader;
+    QPointer<BurnAudioCdDialog> m_burnDialog;
     std::shared_ptr<CdDriveManager> m_driveManager;
     std::shared_ptr<CdDriveSettingsStore> m_settingsStore;
 };
