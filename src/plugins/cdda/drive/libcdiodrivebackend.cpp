@@ -64,36 +64,6 @@ CdTextFields cdTextFields(const cdtext_t* cdText, int track)
             .isrc      = cdTextValue(cdText, CDTEXT_FIELD_ISRC, track)};
 }
 
-CdDriveInfo driveInfo(CdIo_t* cdio, const QString& device)
-{
-    QString vendor;
-    QString model;
-    QString revision;
-    bool supportsSpeedLimit{false};
-
-    cdio_hwinfo_t hardware{};
-    if(cdio_get_hwinfo(cdio, &hardware)) {
-        vendor   = QString::fromLatin1(hardware.psz_vendor).trimmed();
-        model    = QString::fromLatin1(hardware.psz_model).trimmed();
-        revision = QString::fromLatin1(hardware.psz_revision).trimmed();
-    }
-
-    cdio_drive_read_cap_t readCapabilities{};
-    cdio_drive_write_cap_t writeCapabilities{};
-    cdio_drive_misc_cap_t miscCapabilities{};
-    cdio_get_drive_cap(cdio, &readCapabilities, &writeCapabilities, &miscCapabilities);
-    supportsSpeedLimit = miscCapabilities & CDIO_DRIVE_CAP_MISC_SELECT_SPEED;
-
-    const QString label = QStringList{vendor, model}.join(u' ').simplified();
-    return {.id                 = device,
-            .displayName        = label.isEmpty() ? device : label,
-            .settingsKey        = cdDriveSettingsKey(u"libcdio"_s, vendor, model, device),
-            .supportsSpeedLimit = supportsSpeedLimit,
-            .vendor             = vendor,
-            .model              = model,
-            .revision           = revision};
-}
-
 CdError driveError(CdDriveError category, int platformCode, QString message, const QString& detail)
 {
     if(!detail.isEmpty()) {
@@ -234,6 +204,36 @@ private:
 };
 } // namespace
 
+LibcdioDriveBackend::DriveInfo LibcdioDriveBackend::driveInfo(CdIo_t* cdio, const QString& device)
+{
+    QString vendor;
+    QString model;
+    QString revision;
+
+    cdio_hwinfo_t hardware{};
+    if(cdio_get_hwinfo(cdio, &hardware)) {
+        vendor   = QString::fromLatin1(hardware.psz_vendor).trimmed();
+        model    = QString::fromLatin1(hardware.psz_model).trimmed();
+        revision = QString::fromLatin1(hardware.psz_revision).trimmed();
+    }
+
+    cdio_drive_write_cap_t writeCapabilities{};
+    cdio_drive_read_cap_t readCapabilities{};
+    cdio_drive_misc_cap_t miscCapabilities{};
+    cdio_get_drive_cap(cdio, &readCapabilities, &writeCapabilities, &miscCapabilities);
+    const bool supportsSpeedLimit = miscCapabilities & CDIO_DRIVE_CAP_MISC_SELECT_SPEED;
+
+    const QString label = QStringList{vendor, model}.join(u' ').simplified();
+    return {.drive             = {.id                 = device,
+                                  .displayName        = label.isEmpty() ? device : label,
+                                  .settingsKey        = cdDriveSettingsKey(u"libcdio"_s, vendor, model, device),
+                                  .supportsSpeedLimit = supportsSpeedLimit,
+                                  .vendor             = vendor,
+                                  .model              = model,
+                                  .revision           = revision},
+            .writeCapabilities = writeCapabilities};
+}
+
 std::vector<CdDriveInfo> LibcdioDriveBackend::drives()
 {
     std::vector<CdDriveInfo> result;
@@ -271,7 +271,8 @@ std::expected<CdDriveBackend::OpenedDrive, CdError> LibcdioDriveBackend::open(co
                                        .message      = tr("The selected optical drive is unavailable: %1").arg(driveId),
                                        .platformCode = 0}};
     }
-    return OpenedDrive{.drive   = driveInfo(cdio, driveId),
+
+    return OpenedDrive{.drive   = driveInfo(cdio, driveId).drive,
                        .session = std::make_unique<LibcdioDriveSession>(cdio, driveId)};
 }
 

@@ -20,6 +20,7 @@
 #include "cddaplugin.h"
 
 #include "accuraterip.h"
+#include "burnaudiocddialog.h"
 #include "cddadecoder.h"
 #include "cddadrivemanager.h"
 #include "cddadrivesettings.h"
@@ -40,6 +41,7 @@
 #include <gui/metadatalookup/metadatalookupdialog.h>
 #include <gui/playlist/currentplaylistcontroller.h>
 #include <gui/plugins/guiplugincontext.h>
+#include <gui/trackselectioncontroller.h>
 #include <utils/actions/actioncontainer.h>
 #include <utils/actions/actionmanager.h>
 #include <utils/actions/command.h>
@@ -47,14 +49,18 @@
 
 #include <QAction>
 #include <QMainWindow>
+#include <QMenu>
 #include <QNetworkReply>
 #include <QPointer>
+#include <QStandardPaths>
 
 using namespace Qt::StringLiterals;
 
 namespace Fooyin::Cdda {
 void CddaPlugin::initialise(const CorePluginContext& context)
 {
+    m_library          = context.library;
+    m_audioLoader      = context.audioLoader;
     m_playerController = context.playerController;
     m_playlistHandler  = context.playlistHandler;
     m_networkAccess    = context.networkAccess;
@@ -88,6 +94,57 @@ void CddaPlugin::initialise(const GuiPluginContext& context)
         dialog->raise();
         dialog->activateWindow();
     });
+
+    auto* burnAction = new QAction(tr("Burn audio CD…"), this);
+    burnAction->setStatusTip(tr("Create and burn an audio CD"));
+#ifndef HAVE_LIBBURN
+    if(QStandardPaths::findExecutable(u"cdrdao"_s).isEmpty()) {
+        burnAction->setEnabled(false);
+        burnAction->setStatusTip(tr("Install cdrdao to burn audio CDs."));
+    }
+#endif
+    auto* burnCommand = context.actionManager->registerAction(burnAction, "File.BurnAudioCd");
+    burnCommand->setCategories({tr("File")});
+    context.actionManager->actionContainer(Constants::Menus::File)->addAction(burnCommand, Actions::Groups::One);
+    QObject::connect(burnAction, &QAction::triggered, this, [this] { showBurnDialog({}); });
+
+    context.trackSelection->registerTrackContextAction(
+        this, TrackContextMenuArea::Track, Constants::Menus::Context::Convert, "Tracks.Convert.BurnAudioCd",
+        tr("Burn audio CD…"), [this, burnAction](QMenu* menu, const TrackSelection& selection) {
+            menu->addSeparator();
+            auto* action = menu->addAction(m_burnDialog ? tr("Add to audio CD") : burnAction->text());
+            if(!burnAction->isEnabled()) {
+                action->setEnabled(false);
+                action->setStatusTip(burnAction->statusTip());
+                return;
+            }
+
+            if(selection.tracks.empty() || selection.tracks.size() > MaximumTracks) {
+                action->setEnabled(false);
+                action->setStatusTip(tr("Select between 1 and %Ln track(s) for an audio CD.", nullptr, MaximumTracks));
+                return;
+            }
+
+            action->setEnabled(!m_burnDialog || m_burnDialog->canAddTracks());
+            QObject::connect(action, &QAction::triggered, this,
+                             [this, tracks = selection.tracks] { showBurnDialog(tracks); });
+        });
+}
+
+void CddaPlugin::showBurnDialog(const TrackList& tracks)
+{
+    if(!m_burnDialog) {
+        m_burnDialog = new BurnAudioCdDialog(m_driveManager, m_audioLoader, m_conversionService, m_library,
+                                             Utils::getMainWindow());
+        m_burnDialog->setAttribute(Qt::WA_DeleteOnClose);
+    }
+
+    if(!tracks.empty()) {
+        m_burnDialog->addTracks(tracks);
+    }
+    m_burnDialog->show();
+    m_burnDialog->raise();
+    m_burnDialog->activateWindow();
 }
 
 void CddaPlugin::addToPlaylist(const TrackList& tracks, const CdDriveObservation& observation)

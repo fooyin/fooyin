@@ -20,6 +20,7 @@
 #include <core/engine/conversion/conversionrunner.h>
 
 #include "audioutils.h"
+#include "conversionprocessing.h"
 #include "cueprovider.h"
 #include "output/postprocessor/replaygainprocessor.h"
 #include "outputtransaction.h"
@@ -27,7 +28,6 @@
 
 #include <core/engine/audioconverter.h>
 #include <core/engine/dsp/dspchain.h>
-#include <core/engine/dsp/dspregistry.h>
 #include <core/engine/dsp/processingbuffer.h>
 #include <core/engine/dsp/processingbufferlist.h>
 #include <core/engine/input/carrierdecoder.h>
@@ -355,64 +355,6 @@ QString verifyLosslessPcm(const ConversionRunner::Request& request, const Track&
     return {};
 }
 
-std::unique_ptr<ReplayGainProcessor> createReplayGainProcessor(const ConversionProcessing& processing,
-                                                               const Track& track, const AudioFormat& format)
-{
-    if(processing.replayGainMode == ConversionReplayGainMode::None) {
-        return {};
-    }
-
-    auto sharedSettings = ReplayGainProcessor::makeSharedSettings();
-    sharedSettings->update([&processing](ReplayGainProcessor::RuntimeSettings& settings) {
-        settings.mode       = processing.replayGainMode == ConversionReplayGainMode::Track
-                                ? ReplayGainProcessor::SelectionMode::Track
-                                : ReplayGainProcessor::SelectionMode::Album;
-        settings.processing = Engine::RGProcessing{Engine::ApplyGain};
-        if(processing.replayGainPreventClipping) {
-            settings.processing |= Engine::PreventClipping;
-        }
-        settings.rgPreampDb    = processing.replayGainPreampDb;
-        settings.nonRgPreampDb = processing.replayGainWithoutInfoPreampDb;
-    });
-
-    auto processor = std::make_unique<ReplayGainProcessor>(
-        std::shared_ptr<const ReplayGainProcessor::SharedSettings>{std::move(sharedSettings)});
-    processor->init(track, format);
-
-    return processor;
-}
-
-bool populateDspChain(const Engine::DspChain& definitions, const DspRegistry* registry, DspChain& chain, QString& error)
-{
-    if(definitions.empty()) {
-        return true;
-    }
-
-    for(const auto& definition : definitions) {
-        auto node = registry->create(definition.id);
-        if(!node) {
-            if(!definition.enabled) {
-                continue;
-            }
-            error = u"DSP is unavailable: %1"_s.arg(definition.name.isEmpty() ? definition.id : definition.name);
-            return false;
-        }
-
-        node->setEnabled(definition.enabled);
-        node->setInstanceId(definition.instanceId);
-
-        if(!definition.settings.isEmpty() && !node->loadSettings(definition.settings)) {
-            error
-                = u"Failed to load DSP settings: %1"_s.arg(definition.name.isEmpty() ? definition.id : definition.name);
-            return false;
-        }
-
-        chain.addNode(std::move(node));
-    }
-
-    return true;
-}
-
 AudioEncoderSettings encoderSettingsForTrack(const AudioEncoderSettings& settings, const Track& track,
                                              const AudioFormat& inputFormat)
 {
@@ -442,28 +384,6 @@ std::expected<uint64_t, QString> previewDurationMs(const ConversionPreset& prese
     const auto percentage   = static_cast<uint64_t>(preset.preview.lengthPercentage);
     const uint64_t duration = ((track.duration() / 100) * percentage) + ((track.duration() % 100) * percentage / 100);
     return std::max<uint64_t>(1, duration);
-}
-
-ProcessingBuffer makeProcessingBuffer(const AudioBuffer& input, ReplayGainProcessor* replayGain,
-                                      const AudioFormat& processingFormat)
-{
-    const AudioBuffer converted = Audio::convert(input, processingFormat);
-    if(!converted.isValid()) {
-        return {};
-    }
-
-    std::vector<double> samples(static_cast<size_t>(converted.sampleCount()));
-    std::memcpy(samples.data(), converted.data(), static_cast<size_t>(converted.byteCount()));
-
-    if(replayGain) {
-        replayGain->process(samples.data(), samples.size());
-    }
-
-    ProcessingBuffer result{samples, processingFormat, converted.startTime() * 1'000'000ULL};
-    if(processingFormat.sampleRate() > 0) {
-        result.setSourceFrameDurationNs(1'000'000'000ULL / static_cast<uint64_t>(processingFormat.sampleRate()));
-    }
-    return result;
 }
 
 AudioEncoder::Result writeProcessingChunks(AudioEncoder& encoder, const ProcessingBufferList& chunks)
@@ -581,33 +501,34 @@ TrackEncodingResult encodeTrack(const ConversionRunner::Request& request, const 
         processingInputFormat.setSampleFormat(SampleFormat::F64);
     }
 
-    auto replayGain = createReplayGainProcessor(request.job.preset.processing, track, processingInputFormat);
+    const auto replayGain
+        = ConversionRunner::createReplayGainProcessor(request.job.preset.processing, track, processingInputFormat);
 
     std::unique_ptr<DspChain> localDspChain;
     DspChain* dspChain{nullptr};
-    QString dspError;
     AudioFormat encoderInputFormat;
 
     auto* sharedProcessing{options.sharedProcessing};
+    if(hasDsp && (!sharedProcessing || !sharedProcessing->prepared)) {
+        auto chain = ConversionRunner::createDspChain(request.job.preset.processing.dspChain, request.dspRegistry);
+        if(!chain) {
+            return trackEncodingFailure(chain.error());
+        }
+
+        localDspChain = std::move(*chain);
+        localDspChain->prepare(processingInputFormat);
+        if(!localDspChain->outputFormat().isValid()) {
+            return trackEncodingFailure(u"DSP chain produced an invalid format"_s);
+        }
+    }
+
     if(sharedProcessing && hasDsp) {
         if(!sharedProcessing->prepared) {
             sharedProcessing->processingInputFormat = processingInputFormat;
-            sharedProcessing->dspChain              = std::make_unique<DspChain>();
-            if(!populateDspChain(request.job.preset.processing.dspChain, request.dspRegistry,
-                                 *sharedProcessing->dspChain, dspError)) {
-                return trackEncodingFailure(dspError);
-            }
-
-            sharedProcessing->dspChain->prepare(processingInputFormat);
-
-            if(!sharedProcessing->dspChain->outputFormat().isValid()) {
-                return trackEncodingFailure(u"DSP chain produced an invalid format"_s);
-            }
-
-            encoderInputFormat
-                = sharedProcessing->dspChain ? sharedProcessing->dspChain->outputFormat() : processingInputFormat;
-            sharedProcessing->encoderInputFormat = encoderInputFormat;
-            sharedProcessing->prepared           = true;
+            sharedProcessing->dspChain              = std::move(localDspChain);
+            encoderInputFormat                      = sharedProcessing->dspChain->outputFormat();
+            sharedProcessing->encoderInputFormat    = encoderInputFormat;
+            sharedProcessing->prepared              = true;
         }
         else {
             if(processingInputFormat != sharedProcessing->processingInputFormat) {
@@ -620,22 +541,7 @@ TrackEncodingResult encodeTrack(const ConversionRunner::Request& request, const 
         dspChain = sharedProcessing->dspChain.get();
     }
     else {
-        if(hasDsp) {
-            localDspChain = std::make_unique<DspChain>();
-            if(!populateDspChain(request.job.preset.processing.dspChain, request.dspRegistry, *localDspChain,
-                                 dspError)) {
-                return trackEncodingFailure(dspError);
-            }
-
-            localDspChain->prepare(processingInputFormat);
-
-            if(!localDspChain->outputFormat().isValid()) {
-                return trackEncodingFailure(u"DSP chain produced an invalid format"_s);
-            }
-
-            dspChain = localDspChain.get();
-        }
-
+        dspChain           = localDspChain.get();
         encoderInputFormat = dspChain ? dspChain->outputFormat() : processingInputFormat;
     }
 
@@ -715,7 +621,7 @@ TrackEncodingResult encodeTrack(const ConversionRunner::Request& request, const 
 
                 if(hasProcessing) {
                     ProcessingBuffer processed
-                        = makeProcessingBuffer(inputBuffer, replayGain.get(), processingInputFormat);
+                        = ConversionRunner::makeProcessingBuffer(inputBuffer, replayGain.get(), processingInputFormat);
                     if(!processed.isValid()) {
                         failed = true;
                         error  = u"Failed to prepare audio for conversion processing"_s;

@@ -32,6 +32,7 @@
 
 #include <unicode/brkiter.h>
 #include <unicode/locid.h>
+#include <unicode/translit.h>
 #include <unicode/ucnv.h>
 #include <unicode/ucsdet.h>
 #include <unicode/unistr.h>
@@ -266,6 +267,34 @@ DecodedText decodeTextWithEncoding(const QByteArray& content, const DetectEncodi
         result.text.replace('\r'_L1, '\n'_L1);
     }
 
+    return result;
+}
+
+QString normaliseToLatin1(QStringView text)
+{
+    thread_local const auto transliterator = [] {
+        UErrorCode status{U_ZERO_ERROR};
+        // Compose accents first, then protect characters already representable in Latin-1
+        std::unique_ptr<icu::Transliterator> transform{
+            icu::Transliterator::createInstance(u"NFC; [^\\u0000-\\u00FF] Latin-ASCII", UTRANS_FORWARD, status)};
+        if(U_FAILURE(status)) {
+            transform.reset();
+        }
+        return transform;
+    }();
+
+    icu::UnicodeString value{text.utf16(), static_cast<int32_t>(text.size())};
+    if(transliterator) {
+        transliterator->transliterate(value);
+    }
+
+    QString result;
+    result.reserve(value.length());
+    for(int32_t i{0}; i < value.length();) {
+        const auto codePoint = value.char32At(i);
+        result += codePoint <= 0xff ? static_cast<char16_t>(codePoint) : u'?';
+        i += U16_LENGTH(codePoint);
+    }
     return result;
 }
 

@@ -23,7 +23,9 @@
 #include "convertersetupdialog.h"
 
 #include <core/engine/audioloader.h>
+#include <core/engine/conversion/conversionprocessing.h>
 #include <core/engine/conversion/conversionrunner.h>
+#include <core/engine/dsp/dspchain.h>
 #include <core/library/libraryscanutils.h>
 #include <gui/widgets/elapsedprogressdialog.h>
 #include <utils/async.h>
@@ -629,15 +631,30 @@ void ConversionController::showSetup(const TrackList& tracks, const QString& sug
 
 std::vector<ConversionPresetInfo> ConversionController::presets() const
 {
-    std::vector<ConversionPresetInfo> result;
+    return presetList(false);
+}
 
-    for(const StoredConversionPreset& stored : ConverterSettings::conversionPresets()) {
-        if(!stored.preset.id.isEmpty()) {
-            result.push_back({.id = stored.preset.id, .name = stored.name});
+std::vector<ConversionPresetInfo> ConversionController::dspPresets() const
+{
+    return presetList(true);
+}
+
+std::expected<std::unique_ptr<DspChain>, QString>
+ConversionController::createPresetDspChain(const QString& presetId) const
+{
+    const auto presets = ConverterSettings::conversionPresets();
+    for(const auto& stored : presets) {
+        if(stored.preset.id != presetId || stored.preset.processing.dspChain.empty()) {
+            continue;
         }
+
+        if(!m_dspRegistry) {
+            return std::unexpected{tr("DSP processing is unavailable.")};
+        }
+        return ConversionRunner::createDspChain(stored.preset.processing.dspChain, m_dspRegistry);
     }
 
-    return result;
+    return std::unexpected{tr("The selected DSP preset is no longer available.")};
 }
 
 bool ConversionController::startPreset(const QString& presetId, const TrackList& tracks)
@@ -708,6 +725,18 @@ void ConversionController::start(StartOptions options)
     QObject::connect(session, &ConversionSession::convertedFilesReady, this,
                      &ConversionController::convertedFilesReady);
     session->start();
+}
+
+std::vector<ConversionPresetInfo> ConversionController::presetList(bool requireDsp) const
+{
+    std::vector<ConversionPresetInfo> result;
+    const auto presets = ConverterSettings::conversionPresets();
+    for(const auto& stored : presets) {
+        if(!stored.preset.id.isEmpty() && (!requireDsp || !stored.preset.processing.dspChain.empty())) {
+            result.push_back({.id = stored.preset.id, .name = stored.name});
+        }
+    }
+    return result;
 }
 } // namespace Fooyin
 

@@ -30,6 +30,14 @@ class LibcdioDriveBackend : public CdDriveBackend
     Q_DECLARE_TR_FUNCTIONS(Fooyin::Cdda::LibcdioDriveBackend)
 
 public:
+    struct DriveInfo
+    {
+        CdDriveInfo drive;
+        cdio_drive_write_cap_t writeCapabilities;
+    };
+
+    static DriveInfo driveInfo(CdIo_t* cdio, const QString& device);
+
     std::vector<CdDriveInfo> drives() override;
     std::expected<OpenedDrive, CdError> open(const QString& driveId) override;
 };
