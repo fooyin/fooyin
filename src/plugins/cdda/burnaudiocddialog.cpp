@@ -43,6 +43,7 @@
 #include <QMessageBox>
 #include <QProgressBar>
 #include <QPushButton>
+#include <QSpinBox>
 #include <QStandardPaths>
 #include <QTableWidget>
 #include <QVBoxLayout>
@@ -84,7 +85,7 @@ BurnAudioCdDialog::BurnAudioCdDialog(std::shared_ptr<CdDriveManager> manager, st
     , m_refresh{new QPushButton(tr("Refresh"), this)}
     , m_erase{new QPushButton(tr("Erase CD-RW…"), this)}
     , m_media{new QLabel(this)}
-    , m_pause{new QComboBox(this)}
+    , m_pause{new QSpinBox(this)}
     , m_writer{new QComboBox(this)}
     , m_speed{new QComboBox(this)}
     , m_replayGain{new QComboBox(this)}
@@ -93,9 +94,9 @@ BurnAudioCdDialog::BurnAudioCdDialog(std::shared_ptr<CdDriveManager> manager, st
     , m_editText{new QPushButton(tr("Edit CD-Text…"), this)}
     , m_eject{new QCheckBox(tr("Eject after recording"), this)}
     , m_estimate{new QLabel(this)}
-    , m_prepare{new QPushButton(tr("Prepare disc"), this)}
-    , m_simulate{new QPushButton(tr("Simulate…"), this)}
-    , m_burn{new QPushButton(tr("Burn disc…"), this)}
+    , m_prepare{new QPushButton(tr("Pr&epare disc"), this)}
+    , m_simulate{new QPushButton(tr("Si&mulate…"), this)}
+    , m_burn{new QPushButton(tr("&Burn disc…"), this)}
     , m_buttons{new QDialogButtonBox(QDialogButtonBox::Close, this)}
     , m_status{new QLabel(this)}
     , m_progress{new QProgressBar(this)}
@@ -151,8 +152,9 @@ BurnAudioCdDialog::BurnAudioCdDialog(std::shared_ptr<CdDriveManager> manager, st
     recordingForm->addRow(m_eject);
     options->addWidget(recording, 1);
 
-    m_pause->addItem(tr("None (gapless)"), 0);
-    m_pause->addItem(tr("2 seconds"), 2 * SectorsPerSecond);
+    m_pause->setRange(0, 99);
+    m_pause->setSuffix(tr(" s"));
+    m_pause->setSpecialValueText(tr("None (gapless)"));
 
     m_replayGain->addItem(tr("None"), static_cast<int>(ConversionReplayGainMode::None));
     m_replayGain->addItem(tr("Track gain"), static_cast<int>(ConversionReplayGainMode::Track));
@@ -191,6 +193,7 @@ BurnAudioCdDialog::BurnAudioCdDialog(std::shared_ptr<CdDriveManager> manager, st
     m_simulate->setToolTip(tr("Simulate recording with cdrdao without writing to the disc."));
     m_prepare->setToolTip(tr("Prepare a temporary audio image without writing to the disc."));
 
+    m_buttons->button(QDialogButtonBox::Close)->setText(tr("&Close"));
     m_buttons->addButton(m_prepare, QDialogButtonBox::ActionRole);
     m_buttons->addButton(m_simulate, QDialogButtonBox::ActionRole);
     m_buttons->addButton(m_burn, QDialogButtonBox::ActionRole);
@@ -235,9 +238,9 @@ BurnAudioCdDialog::BurnAudioCdDialog(std::shared_ptr<CdDriveManager> manager, st
         m_image.reset();
         updateEstimate();
     };
-    for(const auto* option : {m_pause, m_replayGain, m_dsp}) {
-        QObject::connect(option, &QComboBox::currentIndexChanged, this, invalidateImage);
-    }
+    QObject::connect(m_pause, &QSpinBox::valueChanged, this, invalidateImage);
+    QObject::connect(m_replayGain, &QComboBox::currentIndexChanged, this, invalidateImage);
+    QObject::connect(m_dsp, &QComboBox::currentIndexChanged, this, invalidateImage);
 
     QObject::connect(m_tracks, &BurnTrackModel::rowsInserted, this, invalidateImage);
     QObject::connect(m_tracks, &BurnTrackModel::rowsMoved, this, invalidateImage);
@@ -494,7 +497,7 @@ void BurnAudioCdDialog::updateEstimate()
             total += duration;
         }
         if(count > 1) {
-            total += static_cast<uint64_t>(count - 1) * m_pause->currentData().toUInt() * 1000 / SectorsPerSecond;
+            total += static_cast<uint64_t>(count - 1) * m_pause->value() * 1000;
         }
     }
 
@@ -533,7 +536,7 @@ void BurnAudioCdDialog::prepareImage()
     }
 
     CdImageOptions options;
-    options.pauseSectors = m_pause->currentData().toInt();
+    options.pauseSectors = m_pause->value() * SectorsPerSecond;
     options.replayGain   = static_cast<ConversionReplayGainMode>(m_replayGain->currentData().toInt());
 
     if(m_dsp->currentIndex() > 0) {
@@ -549,7 +552,7 @@ void BurnAudioCdDialog::prepareImage()
     m_stop = std::stop_source{};
     setProcessingEnabled(false);
 
-    m_prepare->setText(tr("Cancel preparation"));
+    m_prepare->setText(tr("Ca&ncel preparation"));
     m_prepare->setToolTip({});
 
     const auto showProgress = [this](int index) {
@@ -579,7 +582,7 @@ void BurnAudioCdDialog::prepareImage()
         m_stop = std::stop_source{std::nostopstate};
         setProcessingEnabled(true);
 
-        m_prepare->setText(tr("Prepare disc"));
+        m_prepare->setText(tr("Pr&epare disc"));
         m_prepare->setToolTip(tr("Prepare a temporary audio image without writing to the disc."));
         if(!cancelled && !result) {
             m_prepare->setEnabled(true);
@@ -818,7 +821,7 @@ void BurnAudioCdDialog::beginDriveOperation()
     m_buttons->button(QDialogButtonBox::Close)->hide();
     m_burn->setVisible(!m_eraseDecision);
 
-    m_burn->setText(m_simulating ? tr("Cancel simulation") : tr("Cancel recording…"));
+    m_burn->setText(m_simulating ? tr("Ca&ncel simulation") : tr("Ca&ncel recording…"));
     m_status->setText(m_simulating ? tr("Starting cdrdao…") : tr("Checking drive and disc…"));
     m_status->show();
     m_progress->setRange(0, m_eraseDecision ? 0 : 100);
@@ -887,7 +890,7 @@ void BurnAudioCdDialog::finishDriveOperation()
     m_buttons->button(QDialogButtonBox::Close)->show();
 
     setProcessingEnabled(true);
-    m_burn->setText(tr("Burn disc…"));
+    m_burn->setText(tr("&Burn disc…"));
     m_burn->show();
 
     auto success = m_eraseDecision ? tr("CD-RW erased successfully.") : tr("Audio CD written successfully.");

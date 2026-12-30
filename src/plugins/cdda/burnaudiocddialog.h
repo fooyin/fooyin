@@ -39,6 +39,7 @@ class QLabel;
 class QMimeData;
 class QProgressBar;
 class QPushButton;
+class QSpinBox;
 
 namespace Fooyin {
 class AudioLoader;
@@ -100,7 +101,7 @@ private:
     QPushButton* m_refresh;
     QPushButton* m_erase;
     QLabel* m_media;
-    QComboBox* m_pause;
+    QSpinBox* m_pause;
     QComboBox* m_writer;
     QComboBox* m_speed;
     QComboBox* m_replayGain;
