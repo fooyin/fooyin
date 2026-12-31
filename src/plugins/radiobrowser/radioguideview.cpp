@@ -21,6 +21,7 @@
 
 #include <gui/iconloader.h>
 #include <gui/widgets/messagebanner.h>
+#include <gui/widgets/widgetbackground.h>
 
 #include <QApplication>
 #include <QPaintEvent>
@@ -41,6 +42,7 @@ public:
     {
         QStyleOptionViewItem opt{option};
         initStyleOption(&opt, index);
+        Fooyin::WidgetBackground::clearDelegateBackground(opt);
 
         const QIcon icon     = opt.icon;
         const QStyle* style  = opt.widget ? opt.widget->style() : QApplication::style();
@@ -63,8 +65,20 @@ QRect textBoundingRect(const QFontMetrics& metrics, const QString& text, int max
 namespace Fooyin::RadioBrowser {
 RadioGuideView::RadioGuideView(QWidget* parent)
     : QTreeView{parent}
+    , m_background{new WidgetBackground(viewport(), this)}
 {
+    viewport()->setAutoFillBackground(false);
     setItemDelegate(new RadioGuideDelegate(this));
+}
+
+void RadioGuideView::setBackgroundConfig(const BackgroundConfig& config)
+{
+    m_background->setConfig(config);
+}
+
+void RadioGuideView::setBackgroundPixmap(const QPixmap& pixmap)
+{
+    m_background->setPixmap(pixmap);
 }
 
 void RadioGuideView::restoreScrollPosition()
@@ -114,8 +128,22 @@ void RadioGuideView::resizeEvent(QResizeEvent* event)
     positionRestoredEntry();
 }
 
+void RadioGuideView::initViewItemOption(QStyleOptionViewItem* option) const
+{
+    QTreeView::initViewItemOption(option);
+    if(m_background->hasImage()) {
+        WidgetBackground::makeRowPaletteTransparent(option->palette);
+    }
+}
+
 void RadioGuideView::paintEvent(QPaintEvent* event)
 {
+    {
+        QPainter painter{viewport()};
+        painter.fillRect(viewport()->rect(), palette().brush(QPalette::Base));
+        m_background->draw(painter);
+    }
+
     QTreeView::paintEvent(event);
 
     if(m_statusText.isEmpty()) {

@@ -19,6 +19,8 @@
 
 #pragma once
 
+#include <gui/widgets/backgroundconfig.h>
+
 #include <QCoreApplication>
 #include <QString>
 
@@ -32,6 +34,8 @@ struct RadioGuideTag
 {
     QString name;
     QString tag;
+
+    bool operator==(const RadioGuideTag&) const = default;
 };
 using RadioGuideTagList = std::vector<RadioGuideTag>;
 
@@ -39,6 +43,8 @@ struct RadioGuideTagSection
 {
     QString name;
     RadioGuideTagList tags;
+
+    bool operator==(const RadioGuideTagSection&) const = default;
 };
 using RadioGuideTagSections = std::vector<RadioGuideTagSection>;
 
@@ -48,6 +54,7 @@ struct RadioGuideConfig
     bool showCountries{false};
     bool showScrollbar{true};
     QString startupEntryKey;
+    BackgroundConfig background;
 };
 
 class RadioGuideConfigStore

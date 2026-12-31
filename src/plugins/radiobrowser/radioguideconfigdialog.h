@@ -27,7 +27,10 @@ class QCheckBox;
 class QComboBox;
 class QTreeView;
 
-namespace Fooyin::RadioBrowser {
+namespace Fooyin {
+class BackgroundConfigWidget;
+
+namespace RadioBrowser {
 class RadioGuideConfigModel;
 
 class RadioGuideConfigDialog : public WidgetConfigDialog<RadioGuideWidget, RadioGuideWidget::ConfigData>
@@ -68,5 +71,7 @@ private:
     QCheckBox* m_countries;
     QCheckBox* m_showScrollbar;
     QComboBox* m_startupEntry;
+    BackgroundConfigWidget* m_background;
 };
-} // namespace Fooyin::RadioBrowser
+} // namespace RadioBrowser
+} // namespace Fooyin

@@ -28,7 +28,9 @@
 #include "radiostationimportexportdialog.h"
 
 #include <core/coresettings.h>
+#include <gui/coverprovider.h>
 #include <gui/guisettings.h>
+#include <gui/widgets/backgroundimagesource.h>
 #include <utils/modelutils.h>
 #include <utils/settings/settingsmanager.h>
 #include <utils/utils.h>
@@ -47,6 +49,15 @@ constexpr auto LastEntryKey = "LastEntry"_L1;
 
 namespace Fooyin::RadioBrowser {
 namespace {
+void saveDisplayConfig(const RadioGuideConfig& config, QJsonObject& layout)
+{
+    layout["ShowScrollbar"_L1] = config.showScrollbar;
+
+    QJsonObject background;
+    config.background.saveLayout(background);
+    layout["Background"_L1] = background;
+}
+
 QString loadingTextForCategory(const RadioCategoryType type)
 {
     switch(type) {
@@ -155,12 +166,16 @@ QModelIndex findGuideEntryIndex(const QAbstractItemModel* model, const QString& 
 }
 } // namespace
 
-RadioGuideWidget::RadioGuideWidget(RadioBrowserController* controller, SettingsManager* settings, QWidget* parent)
+RadioGuideWidget::RadioGuideWidget(RadioBrowserController* controller, SettingsManager* settings,
+                                   PlayerController* playerController, TrackSelectionController* trackSelection,
+                                   CoverRepository* coverRepository, QWidget* parent)
     : RadioWidget{parent}
     , m_controller{controller}
     , m_settings{settings}
     , m_treeView{new RadioGuideView(this)}
     , m_model{new RadioGuideModel(controller, this)}
+    , m_backgroundSource{new BackgroundImageSource(new CoverProvider(coverRepository, this), playerController,
+                                                   trackSelection, this)}
     , m_config{defaultConfig()}
     , m_savedSearchCount{0}
     , m_savedSearchesLoaded{false}
@@ -190,6 +205,10 @@ RadioGuideWidget::RadioGuideWidget(RadioBrowserController* controller, SettingsM
 
     m_model->setTagPresets(m_config.sections, m_config.showCountries);
     initialiseModel();
+
+    QObject::connect(m_backgroundSource, &BackgroundImageSource::pixmapChanged, m_treeView,
+                     &RadioGuideView::setBackgroundPixmap);
+    applyBackground();
 
     QObject::connect(m_treeView, &QTreeView::clicked, this, &RadioGuideWidget::activateIndex);
     QObject::connect(m_treeView, &QTreeView::activated, this, &RadioGuideWidget::activateIndex);
@@ -243,13 +262,18 @@ void RadioGuideWidget::saveLayoutData(QJsonObject& layout)
     saveState();
     layout["CollapsedSections"_L1]
         = QJsonArray::fromStringList(Utils::saveCollapsedExpansionState(m_treeView, sectionExpansionKey));
-    layout["ShowScrollbar"_L1] = m_config.showScrollbar;
+    saveDisplayConfig(m_config, layout);
 }
 
 void RadioGuideWidget::loadLayoutData(const QJsonObject& layout)
 {
     if(layout.contains("ShowScrollbar"_L1)) {
         setScrollbarVisible(layout.value("ShowScrollbar"_L1).toBool());
+    }
+
+    if(layout.contains("Background"_L1)) {
+        m_config.background.loadLayout(layout.value("Background"_L1).toObject());
+        applyBackground();
     }
 
     if(layout.contains("CollapsedSections"_L1)) {
@@ -331,6 +355,7 @@ RadioGuideWidget::ConfigData RadioGuideWidget::configFromLayout(const QJsonObjec
     config.showCountries   = layout.value("ShowCountries"_L1).toBool(config.showCountries);
     config.showScrollbar   = layout.value("ShowScrollbar"_L1).toBool(config.showScrollbar);
     config.startupEntryKey = layout.value("StartupEntry"_L1).toString(config.startupEntryKey);
+    config.background.loadLayout(layout.value("Background"_L1).toObject());
     return config;
 }
 
@@ -347,13 +372,19 @@ void RadioGuideWidget::saveConfigToLayout(const ConfigData& config, QJsonObject&
     layout["Sections"_L1] = sections;
 
     layout["ShowCountries"_L1] = config.showCountries;
-    layout["ShowScrollbar"_L1] = config.showScrollbar;
     layout["StartupEntry"_L1]  = config.startupEntryKey;
+    saveDisplayConfig(config, layout);
 }
 
 void RadioGuideWidget::openConfigDialog()
 {
     showConfigDialog(new RadioGuideConfigDialog(this, this), Qt::NonModal);
+}
+
+void RadioGuideWidget::applyBackground()
+{
+    m_treeView->setBackgroundConfig(m_config.background);
+    m_backgroundSource->setConfig(m_config.background);
 }
 
 void RadioGuideWidget::initialiseModel()
@@ -364,10 +395,17 @@ void RadioGuideWidget::initialiseModel()
 
 void RadioGuideWidget::reloadGuideConfig(const RadioGuideConfig& config)
 {
-    const QString currentEntry = discoverEntryKey(m_treeView->currentIndex().siblingAtColumn(0));
+    const bool reloadModel = m_config.sections != config.sections || m_config.showCountries != config.showCountries;
 
     m_config = config;
     setScrollbarVisible(config.showScrollbar);
+    applyBackground();
+    if(!reloadModel) {
+        return;
+    }
+
+    const QString currentEntry = discoverEntryKey(m_treeView->currentIndex().siblingAtColumn(0));
+
     m_showCountries = config.showCountries;
     m_model->setTagPresets(config.sections, config.showCountries);
 

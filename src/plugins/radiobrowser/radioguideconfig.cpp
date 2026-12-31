@@ -23,9 +23,11 @@
 
 #include <QDataStream>
 #include <QIODevice>
+#include <QJsonObject>
 
 using namespace Qt::StringLiterals;
 
+constexpr auto GuideBackgroundKey    = "RadioBrowser/GuideBackground";
 constexpr auto GuideTagsKey          = "RadioBrowser/GuideTags";
 constexpr auto GuideShowCountriesKey = "RadioBrowser/GuideShowCountries";
 constexpr auto GuideShowScrollbarKey = "RadioBrowser/GuideShowScrollbar";
@@ -67,12 +69,16 @@ RadioGuideTagSections normaliseSections(const RadioGuideTagSections& sections)
 
 RadioGuideConfig configFromSettings(const SettingsManager& settings, const RadioGuideTagSections& sections)
 {
-    return {
+    RadioGuideConfig config{
         .sections        = normaliseSections(sections),
         .showCountries   = settings.fileValue(GuideShowCountriesKey, true).toBool(),
         .showScrollbar   = settings.fileValue(GuideShowScrollbarKey, true).toBool(),
         .startupEntryKey = settings.fileValue(GuideStartupEntryKey).toString().trimmed(),
+        .background      = {},
     };
+
+    config.background.loadLayout(QJsonObject::fromVariantMap(settings.fileValue(GuideBackgroundKey).toMap()));
+    return config;
 }
 } // namespace
 
@@ -172,7 +178,7 @@ RadioGuideTagList RadioGuideConfigStore::defaultGenreTags()
 
 RadioGuideConfig RadioGuideConfigStore::defaultConfig()
 {
-    return {.sections = defaultTags(), .showCountries = true, .startupEntryKey = {}};
+    return {.sections = defaultTags(), .showCountries = true, .startupEntryKey = {}, .background = {}};
 }
 
 RadioGuideConfig RadioGuideConfigStore::fromSettings(const SettingsManager& settings)
@@ -243,6 +249,10 @@ void RadioGuideConfigStore::save(SettingsManager& settings, const RadioGuideConf
         }
     }
 
+    QJsonObject background;
+    config.background.saveLayout(background);
+
+    settings.fileSet(GuideBackgroundKey, background.toVariantMap());
     settings.fileSet(GuideTagsKey, qCompress(data, 9));
     settings.fileSet(GuideShowCountriesKey, config.showCountries);
     settings.fileSet(GuideShowScrollbarKey, config.showScrollbar);
@@ -251,6 +261,7 @@ void RadioGuideConfigStore::save(SettingsManager& settings, const RadioGuideConf
 
 void RadioGuideConfigStore::reset(SettingsManager& settings)
 {
+    settings.fileRemove(GuideBackgroundKey);
     settings.fileRemove(GuideTagsKey);
     settings.fileRemove(GuideShowCountriesKey);
     settings.fileRemove(GuideShowScrollbarKey);

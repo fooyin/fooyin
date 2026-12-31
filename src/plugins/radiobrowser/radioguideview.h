@@ -24,6 +24,8 @@
 
 namespace Fooyin {
 class MessageBanner;
+class WidgetBackground;
+struct BackgroundConfig;
 
 namespace RadioBrowser {
 class RadioGuideView : public QTreeView
@@ -32,6 +34,9 @@ class RadioGuideView : public QTreeView
 
 public:
     explicit RadioGuideView(QWidget* parent = nullptr);
+
+    void setBackgroundConfig(const BackgroundConfig& config);
+    void setBackgroundPixmap(const QPixmap& pixmap);
 
     void restoreScrollPosition();
 
@@ -43,12 +48,14 @@ public:
 protected:
     void showEvent(QShowEvent* event) override;
     void resizeEvent(QResizeEvent* event) override;
+    void initViewItemOption(QStyleOptionViewItem* option) const override;
     void paintEvent(QPaintEvent* event) override;
 
 private:
     [[nodiscard]] MessageBanner* ensureErrorBanner();
     void positionRestoredEntry();
 
+    WidgetBackground* m_background;
     QPersistentModelIndex m_restoredEntry;
     QString m_statusText;
     QPointer<MessageBanner> m_errorBanner;

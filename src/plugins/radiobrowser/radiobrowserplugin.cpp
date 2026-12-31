@@ -131,7 +131,12 @@ void RadioBrowserPlugin::initialise(const GuiPluginContext& context)
     m_widgetProvider->setSubMenus(u"RadioSearch"_s, {tr("Internet")});
     m_widgetProvider->setLimit(u"RadioSearch"_s, 1);
     m_widgetProvider->registerWidget(
-        u"RadioGuide"_s, [this] { return new RadioGuideWidget(m_controller, m_settings); }, tr("Radio Guide"));
+        u"RadioGuide"_s,
+        [this] {
+            return new RadioGuideWidget(m_controller, m_settings, m_playerController, m_trackSelection,
+                                        m_coverRepository);
+        },
+        tr("Radio Guide"));
     m_widgetProvider->setSubMenus(u"RadioGuide"_s, {tr("Internet")});
     m_widgetProvider->setLimit(u"RadioGuide"_s, 1);
     context.themeRegistry->registerFontEntry(tr("Radio Browser"), u"Fooyin::RadioBrowser::RadioWidget"_s);

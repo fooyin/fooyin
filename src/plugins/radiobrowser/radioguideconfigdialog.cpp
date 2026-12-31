@@ -23,17 +23,18 @@
 #include "radioguidemodel.h"
 
 #include <gui/guiutils.h>
+#include <gui/widgets/backgroundconfigwidget.h>
 
 #include <QAction>
 #include <QCheckBox>
 #include <QComboBox>
 #include <QGridLayout>
-#include <QGroupBox>
 #include <QHeaderView>
 #include <QLabel>
 #include <QMenu>
 #include <QMouseEvent>
 #include <QSignalBlocker>
+#include <QTabWidget>
 #include <QTreeView>
 
 using namespace Qt::StringLiterals;
@@ -82,6 +83,7 @@ RadioGuideConfigDialog::RadioGuideConfigDialog(RadioGuideWidget* guideWidget, QW
     , m_countries{new QCheckBox(tr("Show Countries"), this)}
     , m_showScrollbar{new QCheckBox(tr("Show scrollbar"), this)}
     , m_startupEntry{new QComboBox(this)}
+    , m_background{new BackgroundConfigWidget(this)}
 {
     resize(600, 500);
 
@@ -103,7 +105,7 @@ RadioGuideConfigDialog::RadioGuideConfigDialog(RadioGuideWidget* guideWidget, QW
     m_tree->header()->setSectionResizeMode(0, QHeaderView::ResizeToContents);
     m_tree->header()->setSectionResizeMode(1, QHeaderView::Stretch);
 
-    auto* general       = new QGroupBox(tr("General"), this);
+    auto* general       = new QWidget(this);
     auto* generalLayout = new QGridLayout(general);
 
     int row{0};
@@ -113,14 +115,14 @@ RadioGuideConfigDialog::RadioGuideConfigDialog(RadioGuideWidget* guideWidget, QW
     generalLayout->addWidget(m_startupEntry, row++, 1);
     generalLayout->setColumnStretch(1, 1);
 
-    auto* layout{contentLayout()};
+    generalLayout->addWidget(Gui::createSectionHeader(tr("Tags"), general), row++, 0, 1, 2);
+    generalLayout->setRowStretch(row, 1);
+    generalLayout->addWidget(m_tree, row++, 0, 1, 2);
 
-    row = 0;
-    layout->addWidget(general, row++, 0);
-    layout->addWidget(Gui::createSectionHeader(tr("Tags"), this), row++, 0);
-    layout->addWidget(m_tree, row++, 0);
-    layout->setColumnStretch(0, 1);
-    layout->setRowStretch(2, 1);
+    auto* tabs = new QTabWidget(this);
+    tabs->addTab(general, tr("General"));
+    tabs->addTab(m_background, tr("Background"));
+    contentLayout()->addWidget(tabs);
 
     QObject::connect(m_tree->selectionModel(), &QItemSelectionModel::selectionChanged, this,
                      &RadioGuideConfigDialog::updateActionState);
@@ -146,7 +148,8 @@ RadioGuideWidget::ConfigData RadioGuideConfigDialog::config() const
     return {.sections        = m_model->sections(),
             .showCountries   = m_countries->isChecked(),
             .showScrollbar   = m_showScrollbar->isChecked(),
-            .startupEntryKey = m_startupEntry->currentData().toString()};
+            .startupEntryKey = m_startupEntry->currentData().toString(),
+            .background      = m_background->config()};
 }
 
 void RadioGuideConfigDialog::setConfig(const RadioGuideWidget::ConfigData& config)
@@ -157,6 +160,7 @@ void RadioGuideConfigDialog::setConfig(const RadioGuideWidget::ConfigData& confi
     m_countries->setChecked(config.showCountries);
     m_showScrollbar->setChecked(config.showScrollbar);
     populateStartupEntries(config.startupEntryKey);
+    m_background->setConfig(config.background);
 
     if(expanded.empty()) {
         m_tree->expandAll();
@@ -171,7 +175,8 @@ void RadioGuideConfigDialog::setConfig(const RadioGuideWidget::ConfigData& confi
 void RadioGuideConfigDialog::mergeExternalConfig(const RadioGuideWidget::ConfigData& previous,
                                                  const RadioGuideWidget::ConfigData& current)
 {
-    mergeExternalFields(previous, current, &RadioGuideWidget::ConfigData::showScrollbar);
+    mergeExternalFields(previous, current, &RadioGuideWidget::ConfigData::showScrollbar,
+                        &RadioGuideWidget::ConfigData::background);
 }
 
 void RadioGuideConfigDialog::updateActionState()
