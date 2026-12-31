@@ -141,22 +141,24 @@ void swap(MoveOnlyFunction<Signature>& lhs, MoveOnlyFunction<Signature>& rhs) no
 
 #endif // __cpp_lib_move_only_function
 
-// std::atomic<std::shared_ptr<T>> requires a specialisation that
-// libc++ on some platforms has not yet shipped.  Fall back to the C++11
-// std::atomic_load/store free functions in those cases.
+// Some versions of libc++ lack the atomic shared_ptr and weak_ptr specialisations
 
+#include <atomic>
 #include <memory>
 
 #ifdef __cpp_lib_atomic_shared_ptr
 
-#include <atomic>
-
 namespace Fooyin {
 template <typename T>
 using AtomicSharedPtr = std::atomic<std::shared_ptr<T>>;
+template <typename T>
+using AtomicWeakPtr = std::atomic<std::weak_ptr<T>>;
 } // namespace Fooyin
 
 #else
+
+#include <mutex>
+#include <utility>
 
 namespace Fooyin {
 
@@ -186,6 +188,32 @@ public:
 
 private:
     std::shared_ptr<T> m_ptr;
+};
+
+template <typename T>
+class AtomicWeakPtr
+{
+public:
+    AtomicWeakPtr() = default;
+    explicit AtomicWeakPtr(std::weak_ptr<T> ptr)
+        : m_ptr{std::move(ptr)}
+    { }
+
+    [[nodiscard]] std::weak_ptr<T> load(std::memory_order = std::memory_order_seq_cst) const
+    {
+        const std::lock_guard lock{m_mutex};
+        return m_ptr;
+    }
+
+    void store(std::weak_ptr<T> desired, std::memory_order = std::memory_order_seq_cst)
+    {
+        const std::lock_guard lock{m_mutex};
+        m_ptr.swap(desired);
+    }
+
+private:
+    mutable std::mutex m_mutex;
+    std::weak_ptr<T> m_ptr;
 };
 } // namespace Fooyin
 
