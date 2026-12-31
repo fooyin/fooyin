@@ -21,7 +21,11 @@
 
 #include "sources/artworksource.h"
 
+class QMimeData;
+
 namespace Fooyin {
+bool hasArtwork(const QMimeData* mimeData);
+ArtworkResult artworkFromMimeData(const QMimeData* mimeData);
 bool canPasteArtwork();
 ArtworkResult artworkFromClipboard();
 void copyArtworkToClipboard(const ArtworkResult& artwork);

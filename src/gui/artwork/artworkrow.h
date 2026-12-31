@@ -27,6 +27,7 @@ class QLabel;
 class QPushButton;
 
 namespace Fooyin {
+struct ArtworkResult;
 class SettingsManager;
 
 class ArtworkRow : public QWidget
@@ -66,8 +67,14 @@ Q_SIGNALS:
 
 protected:
     void contextMenuEvent(QContextMenuEvent* event) override;
+    void dragEnterEvent(QDragEnterEvent* event) override;
+    void dropEvent(QDropEvent* event) override;
 
 private:
+    bool replaceImageFromFile(const QString& filepath);
+    bool insertArtwork(const ArtworkResult& artwork);
+    void setReplacement(const QByteArray& imageData);
+
     SettingsManager* m_settings;
     Track::Cover m_type;
     QLabel* m_name;

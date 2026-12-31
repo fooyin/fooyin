@@ -33,12 +33,15 @@
 #include <QBuffer>
 #include <QContextMenuEvent>
 #include <QCryptographicHash>
+#include <QDragEnterEvent>
 #include <QFileDialog>
+#include <QFileInfo>
 #include <QHBoxLayout>
 #include <QImageReader>
 #include <QLabel>
 #include <QLoggingCategory>
 #include <QMenu>
+#include <QMimeData>
 #include <QMimeDatabase>
 #include <QPushButton>
 
@@ -47,6 +50,20 @@ Q_LOGGING_CATEGORY(ARTWORK_ROW, "fy.artworkrow")
 using namespace Qt::StringLiterals;
 
 constexpr auto ImageSize = 150;
+
+namespace {
+QString droppedImagePath(const QMimeData* mimeData)
+{
+    const auto urls = mimeData->urls();
+    if(urls.size() != 1 || !urls.front().isLocalFile()) {
+        return {};
+    }
+
+    const QString path = urls.front().toLocalFile();
+    const auto suffix  = QFileInfo{path}.suffix().toLower().toLatin1();
+    return QImageReader::supportedImageFormats().contains(suffix) ? path : QString{};
+}
+} // namespace
 
 namespace Fooyin {
 ArtworkRow::ArtworkRow(const QString& name, Track::Cover cover, bool readOnly, SettingsManager* settings,
@@ -65,6 +82,8 @@ ArtworkRow::ArtworkRow(const QString& name, Track::Cover cover, bool readOnly, S
     , m_addedCount{0}
     , m_imageCount{0}
 {
+    setAcceptDrops(!m_readOnly);
+
     m_image->setFixedSize(ImageSize, ImageSize);
     m_addButton->setFixedSize(ImageSize, ImageSize);
     m_removeButton->setFixedHeight(ImageSize);
@@ -105,44 +124,16 @@ void ArtworkRow::replaceImage()
     const QString filter   = tr("Images (%1)").arg(imagePatterns.join(u' '));
     const QString filepath = QFileDialog::getOpenFileName(this, tr("Open Image"), QDir::homePath(), filter, nullptr,
                                                           QFileDialog::DontResolveSymlinks);
-    if(filepath.isEmpty()) {
-        return;
+    if(!filepath.isEmpty()) {
+        replaceImageFromFile(filepath);
     }
-
-    QFile file{filepath};
-    if(!file.open(QIODevice::ReadOnly)) {
-        return;
-    }
-
-    const QByteArray imageData = file.readAll();
-
-    m_multipleImages = false;
-    m_status         = (m_imageData.isEmpty() ? Status::Added : Status::Changed);
-
-    loadImage(imageData, true);
-    finalise(0);
 }
 
 void ArtworkRow::pasteImage()
 {
-    if(m_readOnly) {
-        return;
+    if(!m_readOnly) {
+        insertArtwork(artworkFromClipboard());
     }
-
-    const auto artwork = artworkFromClipboard();
-    if(artwork.image.isEmpty()) {
-        return;
-    }
-
-    const auto options
-        = m_settings->value<Settings::Gui::Internal::ArtworkSaveMethods>().value<ArtworkSaveMethods>().value(m_type);
-    const auto result = prepareArtworkForSave(artwork, options.format, options.quality);
-
-    m_multipleImages = false;
-    m_status         = (m_imageData.isEmpty() ? Status::Added : Status::Changed);
-
-    loadImage(result.image, true);
-    finalise(0);
 }
 
 void ArtworkRow::removeImage()
@@ -367,6 +358,65 @@ void ArtworkRow::contextMenuEvent(QContextMenuEvent* event)
     }
 
     menu->popup(event->globalPos());
+}
+
+void ArtworkRow::dragEnterEvent(QDragEnterEvent* event)
+{
+    const auto* mimeData = event->mimeData();
+    if(event->possibleActions().testFlag(Qt::CopyAction)
+       && (hasArtwork(mimeData) || !droppedImagePath(mimeData).isEmpty())) {
+        event->setDropAction(Qt::CopyAction);
+        event->accept();
+    }
+}
+
+void ArtworkRow::dropEvent(QDropEvent* event)
+{
+    const auto* mimeData = event->mimeData();
+    const QString path   = droppedImagePath(mimeData);
+    if(path.isEmpty() ? insertArtwork(artworkFromMimeData(mimeData)) : replaceImageFromFile(path)) {
+        event->setDropAction(Qt::CopyAction);
+        event->accept();
+    }
+}
+
+bool ArtworkRow::replaceImageFromFile(const QString& filepath)
+{
+    QFile file{filepath};
+    if(!QFileInfo{file}.isFile() || !file.open(QIODevice::ReadOnly)) {
+        return false;
+    }
+
+    const QByteArray imageData = file.readAll();
+    if(QImage::fromData(imageData).isNull()) {
+        return false;
+    }
+
+    setReplacement(imageData);
+    return true;
+}
+
+bool ArtworkRow::insertArtwork(const ArtworkResult& artwork)
+{
+    if(artwork.image.isEmpty()) {
+        return false;
+    }
+
+    const auto options
+        = m_settings->value<Settings::Gui::Internal::ArtworkSaveMethods>().value<ArtworkSaveMethods>().value(m_type);
+    const auto result = prepareArtworkForSave(artwork, options.format, options.quality);
+
+    setReplacement(result.image);
+    return true;
+}
+
+void ArtworkRow::setReplacement(const QByteArray& imageData)
+{
+    m_multipleImages = false;
+    m_status         = (m_imageData.isEmpty() ? Status::Added : Status::Changed);
+
+    loadImage(imageData, true);
+    finalise(0);
 }
 } // namespace Fooyin
 

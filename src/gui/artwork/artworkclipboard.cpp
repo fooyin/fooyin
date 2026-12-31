@@ -30,9 +30,8 @@
 using namespace Qt::StringLiterals;
 
 namespace Fooyin {
-bool canPasteArtwork()
+bool hasArtwork(const QMimeData* mimeData)
 {
-    const auto* mimeData = QGuiApplication::clipboard()->mimeData();
     if(!mimeData) {
         return false;
     }
@@ -46,9 +45,8 @@ bool canPasteArtwork()
                                [&imageTypes](const QString& format) { return imageTypes.contains(format.toLatin1()); });
 }
 
-ArtworkResult artworkFromClipboard()
+ArtworkResult artworkFromMimeData(const QMimeData* mimeData)
 {
-    const auto* mimeData = QGuiApplication::clipboard()->mimeData();
     if(!mimeData) {
         return {};
     }
@@ -74,6 +72,16 @@ ArtworkResult artworkFromClipboard()
     }
 
     return {.mimeType = u"image/png"_s, .image = data};
+}
+
+bool canPasteArtwork()
+{
+    return hasArtwork(QGuiApplication::clipboard()->mimeData());
+}
+
+ArtworkResult artworkFromClipboard()
+{
+    return artworkFromMimeData(QGuiApplication::clipboard()->mimeData());
 }
 
 void copyArtworkToClipboard(const ArtworkResult& artwork)
