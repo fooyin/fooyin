@@ -4,11 +4,15 @@
 
 ### New Features
 
-- **Interface & Libraries**
-  - Add Subsonic/Navidrome and Jellyfin library support ([#96](https://github.com/fooyin/fooyin/issues/96), [#2026](https://github.com/fooyin/fooyin/pull/2026)) ([#2037](https://github.com/fooyin/fooyin/pull/2037))
+- **Audio CDs**
+  - Add support for burning audio CDs ([#2056](https://github.com/fooyin/fooyin/pull/2056))
+- **Libraries & Metadata**
+  - Add Subsonic/Navidrome and Jellyfin library support ([#96](https://github.com/fooyin/fooyin/issues/96), [#2026](https://github.com/fooyin/fooyin/pull/2026), [#2037](https://github.com/fooyin/fooyin/pull/2037))
   - Add options to save metadata edits locally without modifying the original files, including for read-only tracks ([#2049](https://github.com/fooyin/fooyin/pull/2049))
   - Add a Library Switcher layout widget to filter by library
   - Switch libraries from the Library menu
+- **Scripting**
+  - Define custom fooScript variables and functions using the `cs_` prefix
   - Add scriptable Search for Same actions ([#1704](https://github.com/fooyin/fooyin/issues/1704))
   - Add scriptable copy actions for selected tracks ([#1614](https://github.com/fooyin/fooyin/issues/1614))
 
@@ -21,11 +25,16 @@
   - Reduce track metadata memory use and speed up library database writes and metadata updates
   - Support `%list_index%` in audio conversion and file operation patterns
   - Add an option to disable automatic rating management and preserve raw rating tag values ([#1637](https://github.com/fooyin/fooyin/issues/1637))
+  - Save, edit and remove ReplayGain values in fooyin’s database without changing files (except for Opus)
+  - Speed up playlist population and filter selection in large libraries ([#2055](https://github.com/fooyin/fooyin/pull/2055))
 - **Interface**
   - Support artwork source overrides for widgets and backgrounds ([#1991](https://github.com/fooyin/fooyin/issues/1991))
   - Add background image support to Playlist Manager and Organiser ([#1996](https://github.com/fooyin/fooyin/issues/1996))
   - Add dedicated Album Grid and Cover Flow layout widgets and move Cover Flow out of Library Filter ([#1988](https://github.com/fooyin/fooyin/issues/1988))
   - Add a shortcut to global background settings from widget configs
+  - Extend the global background behind tabs, toolbars and gaps between widgets
+  - Configure backgrounds for multiple widgets in the current layout at once
+  - Add configurable backgrounds to the Radio Browser guide
   - Add persistent search history with a configurable limit
   - Support multi-row playlist tabs ([#1262](https://github.com/fooyin/fooyin/issues/1262))
   - Support searching for and displaying lyrics for read-only remote library tracks
@@ -39,6 +48,8 @@
   - Add configurable post-conversion actions, including conditional ReplayGain scanning ([#2020](https://github.com/fooyin/fooyin/issues/2020))
   - Discard ReplayGain metadata when conversion alters the audio ([#2020](https://github.com/fooyin/fooyin/issues/2020))
 - **Playback & Playlists**
+  - Allow metadata and artwork edits to be written to files during playback ([#2057](https://github.com/fooyin/fooyin/pull/2057))
+  - Always enable gapless playback and remove the toggle
   - Enable audio CD support on Windows
   - Show playback progress in Windows system media controls ([#2035](https://github.com/fooyin/fooyin/issues/2035))
   - Add playback actions to Playlist Organiser and improve context menu behaviour ([#2002](https://github.com/fooyin/fooyin/issues/2002))
@@ -47,6 +58,8 @@
 ### Fixes
 
 - **Interface**
+  - Fix a crash when attaching artwork from the context menu ([#2052](https://github.com/fooyin/fooyin/issues/2052))
+  - Fix a visualisation buffer overflow when the audio channel count changes
   - Prevent duplicate playlist tracks after file operations ([#2003](https://github.com/fooyin/fooyin/issues/2003))
   - Avoid rebuilding saved filter tabs during drag-and-drop
   - Fix incorrect row selection in Quick Setup after style change
@@ -64,6 +77,9 @@
   - Distinguish shortcut categories by their full path
   - Use configured search parameters when manually searching for lyrics ([#2030](https://github.com/fooyin/fooyin/issues/2030))
 - **Playback**
+  - Fix unwanted silence and inconsistent repeat timing for short tracks
+  - Fix transitions between subsongs in the same file
+  - Prevent playback continuing after Stop and fix a shutdown hang in Repeat Track mode
   - Correctly apply Opus header gain in the native Opus decoder
   - Honour the prebuffer target before starting playback
   - Fix pipeline thread command wake synchronisation
@@ -73,12 +89,15 @@
 
 ### Build/System
 
-- **Dependencies:** Add QtKeychain as a required dependency
+- Add QtKeychain as a dependency
+- Use cdrdao as an optional runtime dependency for burning audio CDs and erasing CD-RWs
+- Add libburn as an optional build dependency
 
 ### Dev/API
 
-- **Library Sources:** Add plugin interfaces for library sources, remote track providers and library setup UI
-- **Audio Conversion:** Add the `ConversionActionPlugin` interface for configurable post-conversion actions
+- Add an optional `ReopenableDecoder` interface to resume decoding after metadata writes ([#2057](https://github.com/fooyin/fooyin/pull/2057))
+- Add plugin interfaces for library sources, remote track providers and library setup UI
+- Add the `ConversionActionPlugin` interface for configurable post-conversion actions
 
 
 ## [0.16.2](https://github.com/fooyin/fooyin/releases/tag/v0.16.2) (2026-12-14)
