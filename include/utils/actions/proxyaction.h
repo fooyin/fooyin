@@ -33,9 +33,10 @@ class FYUTILS_EXPORT ProxyAction : public QAction
 public:
     enum Attribute : uint8_t
     {
-        Hide       = 1 << 0,
-        UpdateText = 1 << 1,
-        UpdateIcon = 1 << 2,
+        Hide             = 1 << 0, //!< Hide when no action matches the current context.
+        UpdateText       = 1 << 1,
+        UpdateIcon       = 1 << 2,
+        HideWhenDisabled = 1 << 3, //!< Also hide when the matching action is disabled.
     };
     Q_DECLARE_FLAGS(Attributes, Attribute)
 

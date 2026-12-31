@@ -120,8 +120,11 @@ void ProxyActionPrivate::update(QAction* updateAction, bool initialise)
                 QObject::connect(m_self, &ProxyAction::toggled, m_action, &QAction::setChecked);
             }
         }
-        m_self->setEnabled(updateAction->isEnabled());
-        m_self->setVisible(updateAction->isVisible());
+
+        const bool enabled = updateAction->isEnabled();
+        m_self->setEnabled(enabled);
+        m_self->setVisible(updateAction->isVisible()
+                           && (enabled || !m_self->hasAttribute(ProxyAction::HideWhenDisabled)));
     }
 
     connectToolTipUpdater();
@@ -133,7 +136,7 @@ void ProxyActionPrivate::updateState()
         update(m_action, false);
     }
     else {
-        if(m_self->hasAttribute(ProxyAction::Hide)) {
+        if(m_self->hasAttribute(ProxyAction::Hide) || m_self->hasAttribute(ProxyAction::HideWhenDisabled)) {
             m_self->setVisible(false);
         }
         m_self->setEnabled(false);
