@@ -21,15 +21,20 @@
 
 #include <core/coresettings.h>
 #include <core/engine/audioinput.h>
+#include <utils/compatutils.h>
 
 #include <gme/gme.h>
 
 #ifdef byte
 #undef byte
 #endif
+#ifdef check
+#undef check
+#endif
 
 #include <atomic>
 #include <cstdint>
+#include <memory>
 #include <vector>
 
 namespace Fooyin::Gme {
@@ -70,7 +75,7 @@ class GmeChannelNotifier : public QObject
     Q_OBJECT
 
 public:
-    std::atomic<std::weak_ptr<GmeChannels>> activeChannels;
+    AtomicWeakPtr<GmeChannels> activeChannels;
     std::atomic<GmeEffects> effects{GmeEffects::fromSettings(FySettings{})};
 
 Q_SIGNALS:
