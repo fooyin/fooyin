@@ -23,6 +23,7 @@ namespace Fooyin::RGScanner {
 constexpr auto ScannerPage = "Fooyin.Page.Playback.ReplayGain.Calculating";
 
 constexpr auto ScannerOption                 = "RGScanner/Scanner";
+constexpr auto SkipExistingSetting           = "RGScanner/SkipExisting";
 constexpr auto TruePeakSetting               = "RGScanner/TruePeak";
 constexpr auto AlbumGroupScriptSetting       = "RGScanner/AlbumGroupScript";
 constexpr auto OpusHeaderTargetVolumeSetting = "RGScanner/OpusHeaderTargetVolume";

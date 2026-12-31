@@ -29,6 +29,8 @@
 #include <core/coresettings.h>
 #include <core/scripting/scriptparser.h>
 
+#include <ranges>
+
 using namespace Qt::StringLiterals;
 
 namespace Fooyin::RGScanner {
@@ -102,10 +104,10 @@ void RGScanner::calculateAsAlbum(const TrackList& tracks)
     });
 }
 
-void RGScanner::calculateByAlbumTags(const TrackList& tracks, std::set<QString> requiredPaths)
+void RGScanner::calculateByAlbumTags(const TrackList& tracks, std::function<bool(const Track&)> needsScan)
 {
     QMetaObject::invokeMethod(
-        m_worker.get(), [this, tracks, requiredPaths = std::move(requiredPaths), token = m_worker->prepareWork()] {
+        m_worker.get(), [this, tracks, needsScan = std::move(needsScan), token = m_worker->prepareWork()] {
             const FySettings settings;
             ScriptParser parser;
             const auto script = parser.parse(
@@ -116,19 +118,28 @@ void RGScanner::calculateByAlbumTags(const TrackList& tracks, std::set<QString> 
                 if(token.stop_requested()) {
                     return;
                 }
-                auto& album = albums[parser.evaluate(script, track)];
-                album.push_back(track);
-                album.back().clearRGInfo();
+                albums[parser.evaluate(script, track)].push_back(track);
             }
 
-            // Album gain and peak must include every output in each affected album
-            if(!requiredPaths.empty()) {
-                std::erase_if(albums, [&requiredPaths](const auto& entry) {
-                    return std::ranges::none_of(entry.second, [&requiredPaths](const Track& track) {
-                        return requiredPaths.contains(track.filepath());
-                    });
+            // Album gain and peak must include every track in each affected album
+            if(needsScan) {
+                int skipped{0};
+                std::erase_if(albums, [&](const auto& entry) {
+                    if(std::ranges::any_of(entry.second, std::cref(needsScan))) {
+                        return false;
+                    }
+                    skipped += static_cast<int>(entry.second.size());
+                    return true;
                 });
+                Q_EMIT tracksSkipped(skipped);
             }
+
+            for(auto& album : albums | std::views::values) {
+                for(auto& track : album) {
+                    track.clearRGInfo();
+                }
+            }
+
             m_worker->calculateByAlbumTags(std::move(albums), settings.value(TruePeakSetting, false).toBool(), token);
         });
 }

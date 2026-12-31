@@ -22,6 +22,7 @@
 #include "opusheadergaindialog.h"
 #include "opusreplaygainutils.h"
 #include "rgscanner.h"
+#include "rgscannerdefs.h"
 #include "rgscannerpage.h"
 #include "rgscanresults.h"
 
@@ -47,11 +48,16 @@
 #include <QPushButton>
 #include <QVBoxLayout>
 
+#include <algorithm>
+#include <functional>
+#include <set>
+
 using namespace Qt::StringLiterals;
 
 namespace Fooyin::RGScanner {
 namespace {
-void startScan(RGScanner* scanner, const TrackList& tracks, RGScanType type, std::set<QString> requiredPaths = {})
+void startScan(RGScanner* scanner, const TrackList& tracks, RGScanType type,
+               std::function<bool(const Track&)> needsScan = {})
 {
     switch(type) {
         case RGScanType::Track:
@@ -61,7 +67,7 @@ void startScan(RGScanner* scanner, const TrackList& tracks, RGScanType type, std
             scanner->calculateAsAlbum(tracks);
             break;
         case RGScanType::Album:
-            scanner->calculateByAlbumTags(tracks, std::move(requiredPaths));
+            scanner->calculateByAlbumTags(tracks, std::move(needsScan));
             break;
     }
 }
@@ -151,7 +157,9 @@ QFuture<ConversionActionWarning> scanConvertedFiles(const std::shared_ptr<AudioL
                          });
                      });
 
-    startScan(scanner, tracks, type, std::move(requiredPaths));
+    startScan(scanner, tracks, type, [paths = std::move(requiredPaths)](const Track& track) {
+        return paths.empty() || paths.contains(track.filepath());
+    });
     return promise->future();
 }
 } // namespace
@@ -161,6 +169,8 @@ void RGScannerPlugin::initialise(const CorePluginContext& context)
     m_audioLoader = context.audioLoader;
     m_library     = context.library;
     m_settings    = context.settingsManager;
+
+    m_settings->createSetting(QString::fromLatin1(SkipExistingSetting), false);
 }
 
 void RGScannerPlugin::initialise(const GuiPluginContext& context)
@@ -202,9 +212,26 @@ std::vector<ConversionAction> RGScannerPlugin::conversionActions() const
 
 void RGScannerPlugin::calculateReplayGain(RGScanType type)
 {
-    const auto tracksToScan = m_selectionController->selectedTracks();
+    auto tracksToScan = m_selectionController->selectedTracks();
     if(tracksToScan.empty()) {
         return;
+    }
+
+    std::function<bool(const Track&)> needsScan;
+    if(m_settings->value(SkipExistingSetting).toBool()) {
+        needsScan = [type](const Track& track) {
+            return !track.hasEffectiveTrackGain() || !track.hasEffectiveTrackPeak()
+                || (type != RGScanType::Track && (!track.hasEffectiveAlbumGain() || !track.hasEffectiveAlbumPeak()));
+        };
+
+        if(type == RGScanType::Track) {
+            std::erase_if(tracksToScan, std::not_fn(needsScan));
+        }
+        if(std::ranges::none_of(tracksToScan, needsScan)) {
+            QMessageBox::information(Utils::getMainWindow(), tr("ReplayGain"),
+                                     tr("All selected tracks already have the requested ReplayGain information."));
+            return;
+        }
     }
 
     const auto total = static_cast<int>(tracksToScan.size());
@@ -237,7 +264,8 @@ void RGScannerPlugin::calculateReplayGain(RGScanType type)
         progress->setText(tr("Current file") + ":\n"_L1 + filepath);
     });
 
-    startScan(scanner, tracksToScan, type);
+    QObject::connect(scanner, &RGScanner::tracksSkipped, progress, &ElapsedProgressDialog::setValue);
+    startScan(scanner, tracksToScan, type, std::move(needsScan));
     progress->startTimer();
 }
 
@@ -261,6 +289,14 @@ void RGScannerPlugin::setupReplayGainMenu()
     opusHeaderGainAction->setStatusTip(tr("Manipulate the Opus header gain field"));
     rgRemoveAction->setStatusTip(tr("Remove ReplayGain values from the selected tracks"));
     rgRestoreAction->setStatusTip(tr("Discard ReplayGain changes saved in fooyin only"));
+
+    auto* skipExisting = new QAction(tr("Skip tracks/albums with existing ReplayGain information"), this);
+    skipExisting->setCheckable(true);
+    skipExisting->setChecked(m_settings->value(SkipExistingSetting).toBool());
+    m_settings->subscribe(SkipExistingSetting, skipExisting,
+                          [skipExisting](const QVariant& value) { skipExisting->setChecked(value.toBool()); });
+    QObject::connect(skipExisting, &QAction::triggered, this,
+                     [this](bool checked) { m_settings->set(SkipExistingSetting, checked); });
 
     const auto canWriteInfo = [](const TrackSelection& selection) -> bool {
         return std::ranges::any_of(selection.tracks, [](const Track& track) { return !track.isInArchive(); });
@@ -314,6 +350,10 @@ void RGScannerPlugin::setupReplayGainMenu()
     registerReplayGainAction(rgAlbumAction, "ReplayGain.Scan.Album", [canWriteInfo](const TrackSelection& selection) {
         return canWriteInfo(selection) && selection.tracks.size() > 1;
     });
+    m_selectionController->registerTrackContextAction(
+        this, TrackContextMenuArea::Track, Constants::Menus::Context::ReplayGain, "ReplayGain.Scan.SkipExisting",
+        skipExisting->text(),
+        [skipExisting](QMenu* menu, const TrackSelection&) { Utils::addNonClosingMenuAction(menu, skipExisting); });
     registerReplayGainAction(
         opusHeaderGainAction, "ReplayGain.OpusHeaderGain",
         [hasWritableOpus](const TrackSelection& selection) { return hasWritableOpus(selection); }, true);

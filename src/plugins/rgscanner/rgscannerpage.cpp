@@ -26,6 +26,7 @@
 #include <utils/settings/settingsmanager.h>
 
 #include <QButtonGroup>
+#include <QCheckBox>
 #include <QGridLayout>
 #include <QGroupBox>
 #include <QLabel>
@@ -51,6 +52,7 @@ private:
     std::map<QString, QRadioButton*> m_scanners;
     QRadioButton* m_samplePeak;
     QRadioButton* m_truePeak;
+    QCheckBox* m_skipExisting;
     ScriptLineEdit* m_albumGroupScript;
 };
 
@@ -58,6 +60,7 @@ RGScannerPageWidget::RGScannerPageWidget(SettingsManager* settings)
     : m_settings{settings}
     , m_samplePeak{new QRadioButton(tr("Use sample peak for calculating peaks"), this)}
     , m_truePeak{new QRadioButton(tr("Use true peak for calculating peaks"), this)}
+    , m_skipExisting{new QCheckBox(tr("Skip tracks/albums with existing ReplayGain information"), this)}
     , m_albumGroupScript{new ScriptLineEdit(this)}
 {
     auto* scannerGroup  = new QGroupBox(tr("Scanner"), this);
@@ -88,8 +91,12 @@ RGScannerPageWidget::RGScannerPageWidget(SettingsManager* settings)
     row = 0;
     optionsLayout->addWidget(m_truePeak, row++, 0, 1, 2);
     optionsLayout->addWidget(m_samplePeak, row++, 0, 1, 2);
+    optionsLayout->addWidget(m_skipExisting, row++, 0, 1, 2);
     optionsLayout->addWidget(albumGroupLabel, row, 0);
     optionsLayout->addWidget(m_albumGroupScript, row++, 1);
+
+    m_settings->subscribe(SkipExistingSetting, this,
+                          [this](const QVariant& value) { m_skipExisting->setChecked(value.toBool()); });
 
     auto* layout = new QGridLayout(this);
 
@@ -110,6 +117,7 @@ void RGScannerPageWidget::load()
         m_scanners.cbegin()->second->setChecked(true);
     }
 
+    m_skipExisting->setChecked(m_settings->value(SkipExistingSetting).toBool());
     m_truePeak->setChecked(m_settings->fileValue(TruePeakSetting, false).toBool());
     m_samplePeak->setChecked(!m_truePeak->isChecked());
     m_albumGroupScript->setScript(
@@ -124,6 +132,7 @@ void RGScannerPageWidget::apply()
         }
     }
 
+    m_settings->set(SkipExistingSetting, m_skipExisting->isChecked());
     m_settings->fileSet(TruePeakSetting, m_truePeak->isChecked());
     m_settings->fileSet(AlbumGroupScriptSetting, m_albumGroupScript->text());
 }
@@ -131,6 +140,7 @@ void RGScannerPageWidget::apply()
 void RGScannerPageWidget::reset()
 {
     m_settings->fileRemove(ScannerOption);
+    m_settings->reset(SkipExistingSetting);
     m_settings->fileRemove(TruePeakSetting);
     m_settings->fileRemove(AlbumGroupScriptSetting);
     m_settings->fileRemove(OpusHeaderTargetVolumeSetting);

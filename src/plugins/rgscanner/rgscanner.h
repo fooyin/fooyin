@@ -26,7 +26,7 @@
 #include <QObject>
 #include <QThread>
 
-#include <set>
+#include <functional>
 #include <unordered_map>
 
 namespace Fooyin::RGScanner {
@@ -63,11 +63,12 @@ public:
 
     void calculatePerTrack(const TrackList& tracks);
     void calculateAsAlbum(const TrackList& tracks);
-    void calculateByAlbumTags(const TrackList& tracks, std::set<QString> requiredPaths = {});
+    void calculateByAlbumTags(const TrackList& tracks, std::function<bool(const Track&)> needsScan = {});
 
 Q_SIGNALS:
     void startingCalculation(const QString& filepath);
     void calculationFinished(const Fooyin::TrackList& tracks);
+    void tracksSkipped(int count);
 
 private:
     QThread m_scanThread;

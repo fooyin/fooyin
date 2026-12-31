@@ -20,12 +20,15 @@
 #include <utils/utils.h>
 
 #include <QAction>
+#include <QActionEvent>
 #include <QApplication>
 #include <QHeaderView>
+#include <QKeyEvent>
 #include <QLabel>
 #include <QMainWindow>
 #include <QMenu>
 #include <QMessageBox>
+#include <QMouseEvent>
 #include <QPixmap>
 #include <QPointer>
 #include <QRandomGenerator>
@@ -41,6 +44,74 @@ using namespace Qt::StringLiterals;
 constexpr auto StatusTipsForwardedProp = "fooyin_statusTipsForwarded";
 
 namespace {
+class MenuActionFilter : public QObject
+{
+public:
+    MenuActionFilter(QMenu* menu, QAction* action)
+        : QObject{menu}
+        , m_action{action}
+    { }
+
+    bool eventFilter(QObject* watched, QEvent* event) override
+    {
+        if(event->type() == QEvent::ActionRemoved && static_cast<QActionEvent*>(event)->action() == m_action) {
+            watched->removeEventFilter(this);
+            deleteLater();
+            return false;
+        }
+
+        const auto* menu = static_cast<QMenu*>(watched);
+        if(event->type() == QEvent::ShortcutOverride || event->type() == QEvent::KeyPress) {
+            if(!m_action || menu->activeAction() != m_action || !m_action->isEnabled() || m_action->menu()) {
+                return false;
+            }
+
+            const auto* key = static_cast<QKeyEvent*>(event);
+            const bool activate
+                = key->key() == Qt::Key_Space || key->key() == Qt::Key_Return || key->key() == Qt::Key_Enter;
+            if(!activate || (key->modifiers() & ~Qt::KeypadModifier)) {
+                return false;
+            }
+
+            event->accept();
+            if(event->type() == QEvent::KeyPress && !key->isAutoRepeat()) {
+                m_action->trigger();
+            }
+            return true;
+        }
+
+        const bool press = event->type() == QEvent::MouseButtonPress || event->type() == QEvent::MouseButtonDblClick;
+        if(!press && event->type() != QEvent::MouseButtonRelease) {
+            return false;
+        }
+
+        const auto* mouse = static_cast<QMouseEvent*>(event);
+        if(mouse->button() != Qt::LeftButton || !m_action) {
+            return false;
+        }
+
+        // Consume both halves of the click so QMenu never starts its own activation
+        const bool overAction = menu->actionAt(mouse->position().toPoint()) == m_action;
+        if(press) {
+            m_pressed = overAction && m_action->isEnabled() && !m_action->menu();
+            return m_pressed;
+        }
+        if(!m_pressed) {
+            return false;
+        }
+
+        m_pressed = false;
+        if(overAction && m_action->isEnabled()) {
+            m_action->trigger();
+        }
+        return true;
+    }
+
+private:
+    QPointer<QAction> m_action;
+    bool m_pressed{false};
+};
+
 std::optional<int> parseDigits(QStringView value, qsizetype position, qsizetype count)
 {
     const auto end = position + count;
@@ -322,6 +393,12 @@ void appendMenuActions(QMenu* originalMenu, QMenu* menu)
     for(QAction* action : actions) {
         menu->addAction(action);
     }
+}
+
+void addNonClosingMenuAction(QMenu* menu, QAction* action)
+{
+    menu->addAction(action);
+    menu->installEventFilter(new MenuActionFilter(menu, action));
 }
 
 void forwardMenuStatusTips(QMenu* menu, QWidget* target)
