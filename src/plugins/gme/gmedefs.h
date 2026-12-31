@@ -19,7 +19,13 @@
 
 #pragma once
 
+#include <QLatin1StringView>
+
+#include <array>
+
 namespace Fooyin::Gme {
+constexpr QLatin1StringView InputName{"Game Music Emu"};
+
 constexpr auto DefaultLengthMinutes        = 3.0;
 constexpr auto DefaultLength               = "Gme/MaxLength";
 constexpr auto DefaultLoopCount            = 2;
@@ -28,4 +34,16 @@ constexpr auto DefaultFadeLength           = 4000;
 constexpr auto FadeLength                  = "Gme/FadeLength";
 constexpr auto DefaultFadeNonLoopingTracks = false;
 constexpr auto FadeNonLoopingTracks        = "Gme/FadeNonLoopingTracks";
+
+constexpr std::array SampleRates{22050, 32000, 44100, 48000, 88200, 96000};
+constexpr int DefaultSampleRate{44100};
+constexpr auto SampleRate          = "Gme/SampleRate";
+constexpr auto AccurateEmulation   = "Gme/AccurateEmulation";
+constexpr auto IgnoreNsfePlaylists = "Gme/IgnoreNsfePlaylists";
+constexpr auto DisableSpcEcho      = "Gme/DisableSpcEcho";
+
+constexpr auto EffectsEnabled = "Gme/EffectsEnabled";
+constexpr auto Bass           = "Gme/Bass";
+constexpr auto Treble         = "Gme/Treble";
+constexpr auto StereoDepth    = "Gme/StereoDepth";
 } // namespace Fooyin::Gme

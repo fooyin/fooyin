@@ -23,26 +23,48 @@
 
 #include <QDialog>
 
+#include <memory>
+
 class QCheckBox;
+class QComboBox;
 class QDoubleSpinBox;
-class QLineEdit;
+class QGroupBox;
 class QSpinBox;
 
-namespace Fooyin::Gme {
+namespace Fooyin {
+class SliderEditor;
+
+namespace Gme {
+class GmeChannelNotifier;
+
 class GmeSettings : public QDialog
 {
     Q_OBJECT
 
 public:
-    explicit GmeSettings(QWidget* parent = nullptr);
+    explicit GmeSettings(std::shared_ptr<GmeChannelNotifier> notifier, QWidget* parent = nullptr);
 
     void accept() override;
 
 private:
+    QGroupBox* createPlaybackGroup();
+    void setupEffects();
+    void previewEffects();
+
+    std::shared_ptr<GmeChannelNotifier> m_notifier;
     FySettings m_settings;
     QDoubleSpinBox* m_maxLength;
     QSpinBox* m_loopCount;
     QSpinBox* m_fadeLength;
     QCheckBox* m_fadeNonLoopingTracks;
+    QComboBox* m_sampleRate;
+    QCheckBox* m_accurateEmulation;
+    QCheckBox* m_ignoreNsfePlaylists;
+    QCheckBox* m_disableSpcEcho;
+    QGroupBox* m_effects;
+    SliderEditor* m_bass;
+    SliderEditor* m_treble;
+    SliderEditor* m_stereoDepth;
 };
-} // namespace Fooyin::Gme
+} // namespace Gme
+} // namespace Fooyin

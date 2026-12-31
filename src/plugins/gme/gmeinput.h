@@ -22,7 +22,11 @@
 #include <core/coresettings.h>
 #include <core/engine/audioinput.h>
 
-struct Music_Emu;
+#include <gme/gme.h>
+
+#include <atomic>
+#include <cstdint>
+#include <vector>
 
 namespace Fooyin::Gme {
 struct MusicEmuDeleter
@@ -32,10 +36,48 @@ struct MusicEmuDeleter
 
 using MusicEmuPtr = std::unique_ptr<Music_Emu, MusicEmuDeleter>;
 
+struct GmeEffects
+{
+    int8_t bass{0};
+    int8_t treble{0};
+    int8_t stereoDepth{0};
+    bool enabled : 1 {false};
+    bool disableSpcEcho : 1 {false};
+
+    bool operator==(const GmeEffects&) const = default;
+
+    static GmeEffects fromSettings(const FySettings& settings);
+};
+
+struct GmeChannels
+{
+    Track track;
+    std::vector<QString> names;
+    std::atomic<unsigned> muted{0};
+
+    [[nodiscard]] bool matches(const Track& other) const
+    {
+        return track.uniqueFilepath() == other.uniqueFilepath() && track.subsong() == other.subsong();
+    }
+};
+
+class GmeChannelNotifier : public QObject
+{
+    Q_OBJECT
+
+public:
+    std::atomic<std::weak_ptr<GmeChannels>> activeChannels;
+    std::atomic<GmeEffects> effects{GmeEffects::fromSettings(FySettings{})};
+
+Q_SIGNALS:
+    void channelsChanged(std::weak_ptr<Fooyin::Gme::GmeChannels> channels);
+};
+
 class GmeDecoder : public AudioDecoder
 {
 public:
-    GmeDecoder();
+    explicit GmeDecoder(std::shared_ptr<GmeChannelNotifier> notifier);
+    ~GmeDecoder() override;
 
     [[nodiscard]] QStringList extensions() const override;
     [[nodiscard]] bool isSeekable() const override;
@@ -56,7 +98,14 @@ protected:
 
 private:
     void applyRepeatPolicy();
+    void applyMuting(unsigned muted);
+    void applyEffects(GmeEffects effects);
 
+    std::shared_ptr<GmeChannelNotifier> m_notifier;
+    std::shared_ptr<GmeChannels> m_channels;
+    GmeEffects m_effects;
+    gme_equalizer_t m_defaultEq;
+    unsigned m_muted;
     bool m_repeatTrack;
     bool m_allowInfiniteRepeat;
     bool m_isDecoding;

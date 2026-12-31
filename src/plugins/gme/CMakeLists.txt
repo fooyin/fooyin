@@ -12,6 +12,8 @@ create_fooyin_plugin_internal(
         Fooyin::Gui
         ${LIBGME_LIBRARIES}
     SOURCES #
+        gmechannelsdialog.cpp
+        gmechannelsdialog.h
         gmedefs.h
         gmeinput.cpp
         gmeinput.h

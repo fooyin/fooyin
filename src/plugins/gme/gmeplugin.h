@@ -19,23 +19,37 @@
 
 #pragma once
 
+#include "gmeinput.h"
+
 #include <core/engine/inputplugin.h>
+#include <core/plugins/coreplugin.h>
 #include <core/plugins/plugin.h>
+#include <gui/plugins/guiplugin.h>
 #include <gui/plugins/pluginconfigguiplugin.h>
 
 namespace Fooyin::Gme {
 class GmePlugin : public QObject,
                   public Plugin,
+                  public CorePlugin,
+                  public GuiPlugin,
                   public InputPlugin,
                   public PluginConfigGuiPlugin
 {
     Q_OBJECT
     Q_PLUGIN_METADATA(IID FOOYIN_PLUGIN_IID FILE "gmeinput.json")
-    Q_INTERFACES(Fooyin::Plugin Fooyin::InputPlugin Fooyin::PluginConfigGuiPlugin)
+    Q_INTERFACES(Fooyin::Plugin Fooyin::CorePlugin Fooyin::GuiPlugin Fooyin::InputPlugin Fooyin::PluginConfigGuiPlugin)
 
 public:
+    void initialise(const CorePluginContext& context) override;
+    void initialise(const GuiPluginContext& context) override;
+
     [[nodiscard]] QString inputName() const override;
     [[nodiscard]] InputCreator inputCreator() const override;
     [[nodiscard]] std::unique_ptr<PluginSettingsProvider> settingsProvider() const override;
+
+private:
+    PlayerController* m_player;
+    std::shared_ptr<GmeChannelNotifier> m_notifier{new GmeChannelNotifier,
+                                                   [](auto* notifier) { notifier->deleteLater(); }};
 };
 } // namespace Fooyin::Gme
