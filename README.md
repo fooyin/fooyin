@@ -108,7 +108,7 @@ It's built around extensibility and supports plugins for widgets, decoders, tag 
 - Discord Rich Presence with artwork support
 - Run Services for launching external applications
 
-Official plugins are also available separately for [libvgm](https://github.com/fooyin/fooyin-plugin-libvgm) and [vgmstream](https://github.com/fooyin/fooyin-plugin-vgmstream).
+Official plugins are also available separately for [ASAP](https://github.com/fooyin/fooyin-plugin-asap), [libvgm](https://github.com/fooyin/fooyin-plugin-libvgm) and [vgmstream](https://github.com/fooyin/fooyin-plugin-vgmstream).
 
 ## Installation
 
