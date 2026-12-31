@@ -25,6 +25,9 @@
 #include <QIODevice>
 
 namespace Fooyin {
+FYCORE_EXPORT bool openArchiveSource(LoadedSource& input, const AudioLoader& loader, const QString& archivePath,
+                                     const QString& entryPath);
+
 class GeneralArchiveReader : public AudioReader
 {
 public:

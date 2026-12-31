@@ -25,13 +25,45 @@
 Q_LOGGING_CATEGORY(ARCH_READER, "fy.archivereader")
 
 namespace Fooyin {
-Fooyin::GeneralArchiveReader::GeneralArchiveReader(std::shared_ptr<AudioLoader> audioLoader)
+bool openArchiveSource(LoadedSource& input, const AudioLoader& loader, const QString& archivePath,
+                       const QString& entryPath)
+{
+    if(!input.archiveReader) {
+        input.archiveReader = loader.archiveReaderForFile(archivePath);
+        if(!input.archiveReader) {
+            qCWarning(ARCH_READER) << "No archive reader available for" << archivePath;
+            return false;
+        }
+        if(!input.archiveReader->init(archivePath)) {
+            qCWarning(ARCH_READER) << "Failed to initialise archive reader for" << archivePath;
+            input.archiveReader.reset();
+            return false;
+        }
+    }
+
+    ArchiveEntryData entryData = input.archiveReader->entry(entryPath);
+    if(!entryData.device) {
+        qCWarning(ARCH_READER) << "Failed to open archive entry" << entryPath << "from" << archivePath;
+        return false;
+    }
+
+    input.device                    = std::move(entryData.device);
+    input.source.filepath           = entryData.info.path;
+    input.source.remoteStreamDevice = nullptr;
+    input.source.remoteOpenTimeout  = std::chrono::milliseconds{0};
+    input.source.modifiedTime       = entryData.info.modifiedTime;
+    input.source.size               = entryData.info.size;
+    input.rebind();
+    return true;
+}
+
+GeneralArchiveReader::GeneralArchiveReader(std::shared_ptr<AudioLoader> audioLoader)
     : m_audioLoader{std::move(audioLoader)}
 { }
 
 GeneralArchiveReader::~GeneralArchiveReader()
 {
-    m_audioLoader.reset();
+    (*m_audioLoader).reset();
 }
 
 QStringList GeneralArchiveReader::extensions() const

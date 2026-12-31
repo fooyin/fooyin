@@ -29,7 +29,7 @@ class FFmpegScanner : public RGWorker
     Q_OBJECT
 
 public:
-    explicit FFmpegScanner(QObject* parent = nullptr);
+    explicit FFmpegScanner(std::shared_ptr<AudioLoader> audioLoader, QObject* parent = nullptr);
     ~FFmpegScanner() override;
 
     void closeThread() override;

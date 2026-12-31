@@ -22,6 +22,7 @@
 #include "core/fileaccesscoordinator.h"
 #include "core/library/librarysourceutils.h"
 #include "core/metadataoverrides.h"
+#include "input/archiveinput.h"
 #include "input/carrierdecoder.h"
 #include "playlist/cuemetadata.h"
 
@@ -355,38 +356,6 @@ bool openRemoteSource(LoadedSource& input, const QString& filepath,
     input.source.remoteOpenTimeout  = remoteSource.openTimeout;
     input.source.modifiedTime       = 0;
     input.source.size               = 0;
-    input.rebind();
-    return true;
-}
-
-bool openArchiveSource(LoadedSource& input, const AudioLoader& loader, const QString& archivePath,
-                       const QString& entryPath)
-{
-    if(!input.archiveReader) {
-        input.archiveReader = loader.archiveReaderForFile(archivePath);
-        if(!input.archiveReader) {
-            qCWarning(AUD_LDR) << "No archive reader available for" << archivePath;
-            return false;
-        }
-        if(!input.archiveReader->init(archivePath)) {
-            qCWarning(AUD_LDR) << "Failed to initialise archive reader for" << archivePath;
-            input.archiveReader.reset();
-            return false;
-        }
-    }
-
-    ArchiveEntryData entryData = input.archiveReader->entry(entryPath);
-    if(!entryData.device) {
-        qCWarning(AUD_LDR) << "Failed to open archive entry" << entryPath << "from" << archivePath;
-        return false;
-    }
-
-    input.device                    = std::move(entryData.device);
-    input.source.filepath           = entryData.info.path;
-    input.source.remoteStreamDevice = nullptr;
-    input.source.remoteOpenTimeout  = std::chrono::milliseconds{0};
-    input.source.modifiedTime       = entryData.info.modifiedTime;
-    input.source.size               = entryData.info.size;
     input.rebind();
     return true;
 }

@@ -49,10 +49,10 @@ RGScanner::RGScanner(const std::shared_ptr<AudioLoader>& audioLoader, QObject* p
         m_worker = std::make_unique<Ebur128Scanner>(audioLoader);
     }
     else {
-        m_worker = std::make_unique<FFmpegScanner>();
+        m_worker = std::make_unique<FFmpegScanner>(audioLoader);
     }
 #else
-    m_worker = std::make_unique<FFmpegScanner>();
+    m_worker = std::make_unique<FFmpegScanner>(audioLoader);
 #endif
 
     m_worker->moveToThread(&m_scanThread);

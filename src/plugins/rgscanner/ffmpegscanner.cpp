@@ -22,6 +22,7 @@
 
 #include <core/constants.h>
 #include <core/coresettings.h>
+#include <core/engine/input/archiveinput.h>
 #include <core/engine/input/ffmpeg/ffmpeginput.h>
 #include <core/engine/input/ffmpeg/ffmpegutils.h>
 #include <core/track.h>
@@ -108,7 +109,7 @@ struct FFmpegContext
     }
 
     Fooyin::AudioFormat format;
-    std::unique_ptr<QFile> file;
+    Fooyin::LoadedSource input;
     Fooyin::FFmpegDecoder decoder;
     ReplayGainFilter albumFilter;
     ReplayGainFilter trackFilter;
@@ -192,33 +193,35 @@ ReplayGainFilter initialiseRGFilter(const Fooyin::AudioFormat& format, bool isPl
     return filter;
 }
 
-bool setupTrack(FFmpegContext& context, const Fooyin::Track& track, ReplayGainFilter& filter)
+bool setupTrack(FFmpegContext& context, const Fooyin::Track& track, const Fooyin::AudioLoader& loader)
 {
+    context.decoder.stop();
+    context.input = {};
+
+    auto& input{context.input};
     if(track.isInArchive()) {
-        return false;
+        if(!Fooyin::openArchiveSource(input, loader, track.archivePath(), track.pathInArchive())) {
+            return false;
+        }
+    }
+    else {
+        input.device = std::make_unique<QFile>(track.filepath());
+        if(!input.device->open(QIODevice::ReadOnly)) {
+            return false;
+        }
+        input.source.filepath = track.filepath();
+        input.rebind();
     }
 
-    Fooyin::AudioSource source;
-    context.file = std::make_unique<QFile>(track.filepath());
-    if(!context.file->open(QIODevice::ReadOnly)) {
-        return false;
-    }
-    source.device   = context.file.get();
-    source.filepath = track.filepath();
-
-    const auto format = context.decoder.init(source, track, DecoderFlags);
+    const auto format = context.decoder.init(input.source, track, DecoderFlags);
     if(!format) {
         return false;
     }
 
-    bool isPlanar{false};
-    if(const auto planar = context.decoder.isPlanar()) {
-        isPlanar = planar.value();
-    }
-
-    context.format = format.value();
-    filter         = initialiseRGFilter(context.format, isPlanar, context.truePeak);
-    if(!filter.filterContext || !filter.filterGraph) {
+    context.format = *format;
+    context.trackFilter
+        = initialiseRGFilter(context.format, context.decoder.isPlanar().value_or(false), context.truePeak);
+    if(!context.trackFilter.filterContext || !context.trackFilter.filterGraph) {
         return false;
     }
 
@@ -259,11 +262,12 @@ namespace Fooyin::RGScanner {
 class FFmpegReplayGainPrivate
 {
 public:
-    explicit FFmpegReplayGainPrivate(FFmpegScanner* self);
+    explicit FFmpegReplayGainPrivate(FFmpegScanner* self, std::shared_ptr<AudioLoader> audioLoader);
 
     void scanAlbum(FFmpegContext& context, TrackList& tracks, std::stop_token token) const;
 
     FFmpegScanner* m_self;
+    std::shared_ptr<AudioLoader> m_audioLoader;
 
     TrackList m_tracks;
     TrackList m_scannedTracks;
@@ -272,8 +276,9 @@ public:
     Albums m_albums;
 };
 
-FFmpegReplayGainPrivate::FFmpegReplayGainPrivate(FFmpegScanner* self)
+FFmpegReplayGainPrivate::FFmpegReplayGainPrivate(FFmpegScanner* self, std::shared_ptr<AudioLoader> audioLoader)
     : m_self{self}
+    , m_audioLoader{std::move(audioLoader)}
 {
     av_log_set_level(AV_LOG_QUIET);
 }
@@ -284,14 +289,6 @@ void FFmpegReplayGainPrivate::scanAlbum(FFmpegContext& context, TrackList& track
         return;
     }
 
-    if(!setupTrack(context, tracks.front(), context.albumFilter)) {
-        return;
-    }
-
-    if(!context.albumFilter.filterContext || !context.albumFilter.filterGraph) {
-        return;
-    }
-
     for(Track& track : tracks) {
         if(!m_self->mayRun(token)) {
             return;
@@ -299,7 +296,15 @@ void FFmpegReplayGainPrivate::scanAlbum(FFmpegContext& context, TrackList& track
         QMetaObject::invokeMethod(
             m_self, [this, filepath = track.prettyFilepath()] { Q_EMIT m_self->startingCalculation(filepath); });
 
-        if(setupTrack(context, track, context.trackFilter)) {
+        if(setupTrack(context, track, *m_audioLoader)) {
+            if(!context.albumFilter.filterGraph) {
+                context.albumFilter
+                    = initialiseRGFilter(context.format, context.decoder.isPlanar().value_or(false), context.truePeak);
+                if(!context.albumFilter.filterContext || !context.albumFilter.filterGraph) {
+                    return;
+                }
+            }
+
             const ReplayGainResult trackResult = handleTrack(context, true);
             track.setRGTrackGain(static_cast<float>(trackResult.gain));
             if(storesReplayGainPeak(track)) {
@@ -308,7 +313,7 @@ void FFmpegReplayGainPrivate::scanAlbum(FFmpegContext& context, TrackList& track
         }
     }
 
-    if(!finishFilter(context.albumFilter.filterContext)) {
+    if(!context.albumFilter.filterContext || !finishFilter(context.albumFilter.filterContext)) {
         return;
     }
 
@@ -322,9 +327,9 @@ void FFmpegReplayGainPrivate::scanAlbum(FFmpegContext& context, TrackList& track
     }
 }
 
-FFmpegScanner::FFmpegScanner(QObject* parent)
+FFmpegScanner::FFmpegScanner(std::shared_ptr<AudioLoader> audioLoader, QObject* parent)
     : RGWorker{parent}
-    , p{std::make_unique<FFmpegReplayGainPrivate>(this)}
+    , p{std::make_unique<FFmpegReplayGainPrivate>(this, std::move(audioLoader))}
 { }
 
 void FFmpegScanner::closeThread()
@@ -372,7 +377,7 @@ void FFmpegScanner::calculatePerTrack(const TrackList& tracks, bool truePeak, st
         }
         FFmpegContext context{truePeak};
 
-        if(setupTrack(context, track, context.trackFilter)) {
+        if(setupTrack(context, track, *p->m_audioLoader)) {
             const ReplayGainResult result = handleTrack(context, false);
             track.setRGTrackGain(static_cast<float>(result.gain));
             if(storesReplayGainPeak(track)) {

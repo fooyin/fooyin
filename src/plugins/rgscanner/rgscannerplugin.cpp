@@ -298,8 +298,15 @@ void RGScannerPlugin::setupReplayGainMenu()
     QObject::connect(skipExisting, &QAction::triggered, this,
                      [this](bool checked) { m_settings->set(SkipExistingSetting, checked); });
 
-    const auto canWriteInfo = [](const TrackSelection& selection) -> bool {
-        return std::ranges::any_of(selection.tracks, [](const Track& track) { return !track.isInArchive(); });
+    const auto canWriteInfo = [this](const Track& track) {
+        const auto destination = m_audioLoader->metadataEditDestination(track);
+        return destination != MetadataEditDestination::Unavailable
+            && (destination != MetadataEditDestination::Database || !track.isOpus());
+    };
+    const auto canScan = [canWriteInfo](const TrackSelection& selection) {
+        return std::ranges::any_of(selection.tracks, [canWriteInfo](const Track& track) {
+            return !track.isInArchive() || canWriteInfo(track);
+        });
     };
     const auto hasWritableOpus = [](const TrackSelection& selection) -> bool {
         return std::ranges::any_of(selection.tracks, isWritableOpusTrack);
@@ -343,12 +350,10 @@ void RGScannerPlugin::setupReplayGainMenu()
                   });
           };
 
-    registerReplayGainAction(rgTrackAction, "ReplayGain.Scan.Track",
-                             [canWriteInfo](const TrackSelection& selection) { return canWriteInfo(selection); });
-    registerReplayGainAction(rgSingleAlbumAction, "ReplayGain.Scan.SingleAlbum",
-                             [canWriteInfo](const TrackSelection& selection) { return canWriteInfo(selection); });
-    registerReplayGainAction(rgAlbumAction, "ReplayGain.Scan.Album", [canWriteInfo](const TrackSelection& selection) {
-        return canWriteInfo(selection) && selection.tracks.size() > 1;
+    registerReplayGainAction(rgTrackAction, "ReplayGain.Scan.Track", canScan);
+    registerReplayGainAction(rgSingleAlbumAction, "ReplayGain.Scan.SingleAlbum", canScan);
+    registerReplayGainAction(rgAlbumAction, "ReplayGain.Scan.Album", [canScan](const TrackSelection& selection) {
+        return selection.tracks.size() > 1 && canScan(selection);
     });
     m_selectionController->registerTrackContextAction(
         this, TrackContextMenuArea::Track, Constants::Menus::Context::ReplayGain, "ReplayGain.Scan.SkipExisting",
@@ -357,14 +362,9 @@ void RGScannerPlugin::setupReplayGainMenu()
     registerReplayGainAction(
         opusHeaderGainAction, "ReplayGain.OpusHeaderGain",
         [hasWritableOpus](const TrackSelection& selection) { return hasWritableOpus(selection); }, true);
-    registerReplayGainAction(rgRemoveAction, "ReplayGain.RemoveInfo", [this](const TrackSelection& selection) {
-        return std::ranges::any_of(selection.tracks, [this](const Track& track) {
-            if(!track.hasRGInfo() && !track.hasOpusHeaderGain()) {
-                return false;
-            }
-            const auto destination = m_audioLoader->metadataEditDestination(track);
-            return destination != MetadataEditDestination::Unavailable
-                && (destination != MetadataEditDestination::Database || !track.isOpus());
+    registerReplayGainAction(rgRemoveAction, "ReplayGain.RemoveInfo", [canWriteInfo](const TrackSelection& selection) {
+        return std::ranges::any_of(selection.tracks, [canWriteInfo](const Track& track) {
+            return (track.hasRGInfo() || track.hasOpusHeaderGain()) && canWriteInfo(track);
         });
     });
     registerReplayGainAction(
