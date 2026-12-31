@@ -24,6 +24,10 @@
 
 #include <gme/gme.h>
 
+#ifdef byte
+#undef byte
+#endif
+
 #include <atomic>
 #include <cstdint>
 #include <vector>
