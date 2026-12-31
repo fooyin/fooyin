@@ -1015,6 +1015,19 @@ void FilterWidget::clearSavedDefaults() const
     m_settings->fileRemove(FilterCoverSourceKey);
 }
 
+BackgroundConfig FilterWidget::backgroundConfig() const
+{
+    return m_config.background;
+}
+
+void FilterWidget::setBackgroundConfig(const BackgroundConfig& config)
+{
+    m_config.background = config;
+    m_config.background.normalise();
+    applyBackground();
+    Q_EMIT expansionLayoutChanged();
+}
+
 void FilterWidget::applyConfig(const ConfigData& config)
 {
     auto validated{config};
@@ -1177,9 +1190,8 @@ void FilterWidget::applyConfig(const ConfigData& config)
     m_view->setExpansionPosition(m_config.expansionPosition);
     m_view->setExpansionAnimationDuration(m_config.expansionAnimationDuration);
     m_view->setExpansionMatchGridMargins(m_config.expansionMatchGridMargins);
-    m_view->setBackgroundConfig(m_config.background);
     m_view->setCoverFlowSettings(m_config.coverFlow);
-    m_backgroundSource->setConfig(m_config.background);
+    applyBackground();
 
     updateAppearance();
     scheduleVisibleCoverPinUpdate();
@@ -1250,6 +1262,12 @@ void FilterWidget::applyConfig(const ConfigData& config)
 FilterWidget::ConfigData FilterWidget::configFromLayout(const QJsonObject& layout) const
 {
     return readConfig(layout, defaultConfig());
+}
+
+void FilterWidget::applyBackground()
+{
+    m_view->setBackgroundConfig(m_config.background);
+    m_backgroundSource->setConfig(m_config.background);
 }
 
 FilterWidget::ConfigData FilterWidget::readConfig(const QJsonObject& layout, ConfigData config) const

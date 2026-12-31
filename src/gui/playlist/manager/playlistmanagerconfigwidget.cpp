@@ -33,6 +33,8 @@ PlaylistManagerConfigDialog::PlaylistManagerConfigDialog(PlaylistManagerWidget* 
     }
 
     contentLayout()->addWidget(m_background);
+    QObject::connect(manager, &PlaylistManagerWidget::configChanged, this,
+                     &PlaylistManagerConfigDialog::syncCurrentConfig);
     loadCurrentConfig();
 }
 

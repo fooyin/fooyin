@@ -725,8 +725,7 @@ void RadioBrowserWidget::applyConfig(const ConfigData& config)
 
     m_config.background = config.background;
     m_config.background.normalise();
-    m_resultsView->setBackgroundConfig(m_config.background);
-    m_backgroundSource->setConfig(m_config.background);
+    applyBackground();
 
     setFilterBarVisible(config.showFilterBar, false);
 
@@ -867,6 +866,12 @@ void RadioBrowserWidget::showEvent(QShowEvent* event)
 void RadioBrowserWidget::openConfigDialog()
 {
     showConfigDialog(new RadioBrowserConfigDialog(this, this), Qt::NonModal);
+}
+
+void RadioBrowserWidget::applyBackground()
+{
+    m_resultsView->setBackgroundConfig(m_config.background);
+    m_backgroundSource->setConfig(m_config.background);
 }
 
 void RadioBrowserWidget::handleIconSizeChanged(const QSize& size)

@@ -447,8 +447,7 @@ void LyricsWidget::applyConfig(const ConfigData& config)
 
     m_config = std::move(validated);
 
-    m_lyricsView->setBackgroundConfig(m_config.background);
-    m_backgroundSource->setConfig(m_config.background);
+    applyBackground();
 
     m_lyricsView->setVerticalScrollBarPolicy(m_config.showScrollbar ? Qt::ScrollBarAsNeeded : Qt::ScrollBarAlwaysOff);
     m_lyricsView->setDisplayAlignment(static_cast<Qt::Alignment>(m_config.alignment));
@@ -708,6 +707,12 @@ void LyricsWidget::contextMenuEvent(QContextMenuEvent* event)
 void LyricsWidget::openConfigDialog()
 {
     showConfigDialog(new LyricsConfigDialog(this, m_styleProvider, this), Qt::NonModal);
+}
+
+void LyricsWidget::applyBackground()
+{
+    m_lyricsView->setBackgroundConfig(m_config.background);
+    m_backgroundSource->setConfig(m_config.background);
 }
 
 void LyricsWidget::syncLyrics()

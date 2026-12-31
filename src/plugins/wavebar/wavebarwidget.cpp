@@ -351,8 +351,7 @@ void WaveBarWidget::applyConfig(const ConfigData& config)
     const bool refreshRemote
         = m_config.analyseRemoteFiles != validated.analyseRemoteFiles && m_displayedTrack.isRemoteFile();
     m_config = std::move(validated);
-    m_seekbar->setBackgroundConfig(m_config.background);
-    m_backgroundSource->setConfig(m_config.background);
+    applyBackground();
 
     m_container->setShowRemainingTime(m_config.showRemainingTime);
 
@@ -782,6 +781,12 @@ void WaveBarWidget::contextMenuEvent(QContextMenuEvent* event)
     addConfigureAction(menu);
 
     menu->popup(event->globalPos());
+}
+
+void WaveBarWidget::applyBackground()
+{
+    m_seekbar->setBackgroundConfig(m_config.background);
+    m_backgroundSource->setConfig(m_config.background);
 }
 
 void WaveBarWidget::rescaleWaveform()

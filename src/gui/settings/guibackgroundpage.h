@@ -22,6 +22,7 @@
 #include <utils/settings/settingspage.h>
 
 namespace Fooyin {
+class EditableLayout;
 class SettingsManager;
 
 class GuiBackgroundPage : public SettingsPage
@@ -29,6 +30,6 @@ class GuiBackgroundPage : public SettingsPage
     Q_OBJECT
 
 public:
-    explicit GuiBackgroundPage(SettingsManager* settings, QObject* parent);
+    explicit GuiBackgroundPage(SettingsManager* settings, EditableLayout* editableLayout, QObject* parent);
 };
 } // namespace Fooyin

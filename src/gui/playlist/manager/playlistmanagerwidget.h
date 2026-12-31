@@ -48,9 +48,11 @@ class SettingsManager;
 class TrackSelectionController;
 class WidgetContext;
 
-class PlaylistManagerWidget : public FyWidget
+class PlaylistManagerWidget : public FyWidget,
+                              public BackgroundConfigurable
 {
     Q_OBJECT
+    Q_INTERFACES(Fooyin::BackgroundConfigurable)
 
 public:
     explicit PlaylistManagerWidget(ActionManager* actionManager, PlaylistController* playlistController,
@@ -77,6 +79,10 @@ public:
     [[nodiscard]] const ConfigData& currentConfig() const;
     void saveDefaults(const ConfigData& config) const;
     void clearSavedDefaults() const;
+
+    [[nodiscard]] BackgroundConfig backgroundConfig() const override;
+    void setBackgroundConfig(const BackgroundConfig& config) override;
+
     void applyConfig(const ConfigData& config);
 
     [[nodiscard]] ConfigData configFromLayout(const QJsonObject& layout) const;
@@ -85,6 +91,7 @@ public:
     [[nodiscard]] QSize sizeHint() const override;
 
 Q_SIGNALS:
+    void configChanged();
     void savePlaylistRequested(const Fooyin::UId& playlistId);
     void newAutoPlaylistRequested(std::function<void(Fooyin::Playlist*)> onFinished = {});
     void editAutoPlaylistRequested(const Fooyin::UId& playlistId);

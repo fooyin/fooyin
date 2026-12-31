@@ -45,6 +45,7 @@ GlobalBackgroundController::GlobalBackgroundController(QWidget* window, CoverPro
     , m_settings{settings}
     , m_source{new BackgroundImageSource(coverProvider, playerController, selectionController, this)}
     , m_renderer{new BackgroundRenderer(this)}
+    , m_showOnWindow{false}
     , m_useSharedBase{false}
 {
     window->installEventFilter(this);
@@ -53,8 +54,19 @@ GlobalBackgroundController::GlobalBackgroundController(QWidget* window, CoverPro
     QObject::connect(m_source, &BackgroundImageSource::pixmapChanged, m_renderer, &BackgroundRenderer::setPixmap);
     QObject::connect(m_renderer, &BackgroundRenderer::changed, this, &GlobalBackgroundController::changed);
 
+    QObject::connect(this, &GlobalBackgroundController::changed, this, [this] {
+        if(m_showOnWindow) {
+            m_window->update();
+        }
+    });
+
     const auto applyConfig = [this](const QVariant& value) {
-        const auto values        = QJsonObject::fromVariantMap(value.toMap());
+        const auto values       = QJsonObject::fromVariantMap(value.toMap());
+        const bool showOnWindow = values.value("ShowOnWindow"_L1).toBool();
+        if(std::exchange(m_showOnWindow, showOnWindow) != showOnWindow) {
+            m_window->update();
+        }
+
         const bool useSharedBase = values.value("UseSharedBase"_L1).toBool();
         const bool baseChanged   = std::exchange(m_useSharedBase, useSharedBase) != useSharedBase;
 
@@ -77,7 +89,14 @@ GlobalBackgroundController::GlobalBackgroundController(QWidget* window, CoverPro
 
 GlobalBackgroundController* GlobalBackgroundController::forWidget(const QWidget* widget)
 {
-    return widget->window()->findChild<GlobalBackgroundController*>(QString{}, Qt::FindDirectChildrenOnly);
+    return widget ? widget->window()->findChild<GlobalBackgroundController*>(QString{}, Qt::FindDirectChildrenOnly)
+                  : nullptr;
+}
+
+bool GlobalBackgroundController::hasWindowBackground(const QWidget* widget)
+{
+    const auto* controller = widget ? forWidget(widget) : nullptr;
+    return controller && controller->m_showOnWindow && controller->hasImage();
 }
 
 bool GlobalBackgroundController::hasImage() const
@@ -118,6 +137,12 @@ bool GlobalBackgroundController::eventFilter(QObject* watched, QEvent* event)
 {
     if(watched == m_window) {
         switch(event->type()) {
+            case QEvent::Paint:
+                if(m_showOnWindow && hasImage()) {
+                    QPainter painter{m_window};
+                    draw(painter, m_window);
+                }
+                break;
             case QEvent::Resize:
 #if QT_VERSION >= QT_VERSION_CHECK(6, 6, 0)
             case QEvent::DevicePixelRatioChange:

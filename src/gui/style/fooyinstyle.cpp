@@ -270,7 +270,7 @@ void FooyinStyle::drawPrimitive(PrimitiveElement element, const QStyleOption* op
             return;
         case PE_PanelToolBar:
             if(const auto* toolbar = qstyleoption_cast<const QStyleOptionToolBar*>(option)) {
-                Style::Toolbar::drawPanel(*toolbar, *painter, m_appearance.toolBar);
+                Style::Toolbar::drawPanel(*toolbar, *painter, widget, m_appearance.toolBar);
                 return;
             }
             break;
@@ -422,7 +422,7 @@ void FooyinStyle::drawControl(ControlElement element, const QStyleOption* option
             return;
         case CE_ToolBar:
             if(const auto* toolbar = qstyleoption_cast<const QStyleOptionToolBar*>(option)) {
-                Style::Toolbar::drawPanel(*toolbar, *painter, m_appearance.toolBar);
+                Style::Toolbar::drawPanel(*toolbar, *painter, widget, m_appearance.toolBar);
                 return;
             }
             break;

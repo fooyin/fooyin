@@ -57,9 +57,13 @@ class LyricsModel;
 class LyricsSaver;
 class LyricsPlaybackService;
 
-class LyricsWidget : public FyWidget
+class LyricsWidget : public FyWidget,
+                     public BackgroundConfigurableWidget<LyricsWidget>
 {
     Q_OBJECT
+    Q_INTERFACES(Fooyin::BackgroundConfigurable)
+
+    friend class BackgroundConfigurableWidget;
 
 public:
     explicit LyricsWidget(const CorePluginContext& core, LyricsPlaybackService* lyricsService, LyricsSaver* lyricsSaver,
@@ -101,6 +105,7 @@ public:
     [[nodiscard]] const ConfigData& currentConfig() const;
     void saveDefaults(const ConfigData& config) const;
     void clearSavedDefaults() const;
+
     void applyConfig(const ConfigData& config);
     [[nodiscard]] ConfigData configFromLayout(const QJsonObject& layout) const;
     void saveConfigToLayout(const ConfigData& config, QJsonObject& layout) const;
@@ -115,6 +120,8 @@ protected:
     void openConfigDialog() override;
 
 private:
+    void applyBackground();
+
     void syncLyrics();
     void changeLyrics(const Lyrics& lyrics, const Track* sourceTrack = nullptr);
     void openEditor(const Lyrics& lyrics);

@@ -41,6 +41,7 @@ public:
                                TrackSelectionController* selectionController, SettingsManager* settings);
 
     static GlobalBackgroundController* forWidget(const QWidget* widget);
+    static bool hasWindowBackground(const QWidget* widget);
 
     [[nodiscard]] bool hasImage() const;
     void openSettings();
@@ -56,6 +57,7 @@ private:
     SettingsManager* m_settings;
     BackgroundImageSource* m_source;
     BackgroundRenderer* m_renderer;
+    bool m_showOnWindow;
     bool m_useSharedBase;
 };
 } // namespace Fooyin

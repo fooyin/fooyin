@@ -77,9 +77,11 @@ enum class FilterScrollPolicy : uint8_t
     ResetIfChanged,
 };
 
-class FYGUI_EXPORT FilterWidget : public FyWidget
+class FYGUI_EXPORT FilterWidget : public FyWidget,
+                                  public BackgroundConfigurable
 {
     Q_OBJECT
+    Q_INTERFACES(Fooyin::BackgroundConfigurable)
 
 public:
     struct FilterViewState
@@ -210,6 +212,10 @@ public:
     [[nodiscard]] const ConfigData& currentConfig() const;
     void saveDefaults(const ConfigData& config) const;
     void clearSavedDefaults() const;
+
+    [[nodiscard]] BackgroundConfig backgroundConfig() const override;
+    void setBackgroundConfig(const BackgroundConfig& config) override;
+
     void applyConfig(const ConfigData& config);
     [[nodiscard]] ConfigData configFromLayout(const QJsonObject& layout) const;
     static void saveConfigToLayout(const ConfigData& config, QJsonObject& layout);
@@ -242,6 +248,8 @@ protected:
     void timerEvent(QTimerEvent* event) override;
 
 private:
+    void applyBackground();
+
     [[nodiscard]] ConfigData readConfig(const QJsonObject& layout, ConfigData config) const;
     void setupConnections();
     void traceSortState(const char* event, bool includeRows = false) const;

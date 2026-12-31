@@ -312,6 +312,17 @@ void PlaylistManagerWidget::clearSavedDefaults() const
     m_settings->fileRemove(PlaylistManagerBackground);
 }
 
+BackgroundConfig PlaylistManagerWidget::backgroundConfig() const
+{
+    return m_config.background;
+}
+
+void PlaylistManagerWidget::setBackgroundConfig(const BackgroundConfig& config)
+{
+    applyConfig({.background = config});
+    Q_EMIT configChanged();
+}
+
 void PlaylistManagerWidget::applyConfig(const ConfigData& config)
 {
     m_config = config;

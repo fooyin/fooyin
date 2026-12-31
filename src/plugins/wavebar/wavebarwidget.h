@@ -45,9 +45,13 @@ class WaveBarCache;
 class WaveformBuilder;
 class WaveSeekBar;
 
-class WaveBarWidget : public FyWidget
+class WaveBarWidget : public FyWidget,
+                      public BackgroundConfigurableWidget<WaveBarWidget>
 {
     Q_OBJECT
+    Q_INTERFACES(Fooyin::BackgroundConfigurable)
+
+    friend class BackgroundConfigurableWidget;
 
 public:
     WaveBarWidget(std::shared_ptr<AudioLoader> audioLoader, std::shared_ptr<WaveBarCache> cache,
@@ -92,6 +96,7 @@ public:
     [[nodiscard]] const ConfigData& currentConfig() const;
     void saveDefaults(const ConfigData& config) const;
     void clearSavedDefaults() const;
+
     void applyConfig(const ConfigData& config);
     [[nodiscard]] ConfigData configFromLayout(const QJsonObject& layout) const;
     void saveConfigToLayout(const ConfigData& config, QJsonObject& layout) const;
@@ -114,6 +119,8 @@ protected:
     void contextMenuEvent(QContextMenuEvent* event) override;
 
 private:
+    void applyBackground();
+
     void rescaleWaveform();
     void refreshTrack(bool update = false, bool force = false);
     [[nodiscard]] Track preferredTrack() const;

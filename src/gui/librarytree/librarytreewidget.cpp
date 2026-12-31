@@ -712,8 +712,7 @@ void LibraryTreeWidget::applyConfig(const ConfigData& config)
     m_model->setSummaryNodeConfig(m_config.showSummaryNode, m_config.summaryNodeTitle);
     m_libraryTree->setIconSize(m_config.iconSize);
     m_delegate->setArtworkCornerRadius(m_config.artworkCornerRadius);
-    m_libraryTree->setBackgroundConfig(m_config.background);
-    m_backgroundSource->setConfig(m_config.background);
+    applyBackground();
     m_libraryTree->viewport()->update();
 
     QMetaObject::invokeMethod(m_libraryTree->itemDelegate(), "sizeHintChanged", Q_ARG(QModelIndex, {}));
@@ -836,6 +835,12 @@ void LibraryTreeWidget::keyPressEvent(QKeyEvent* event)
 void LibraryTreeWidget::openConfigDialog()
 {
     showConfigDialog(new LibraryTreeConfigDialog(this, m_groupsRegistry, this), Qt::NonModal);
+}
+
+void LibraryTreeWidget::applyBackground()
+{
+    m_libraryTree->setBackgroundConfig(m_config.background);
+    m_backgroundSource->setConfig(m_config.background);
 }
 
 void LibraryTreeWidget::setupConnections()

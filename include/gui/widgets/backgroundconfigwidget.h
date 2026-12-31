@@ -39,6 +39,8 @@ public:
         TrackPreference = 1 << 0,
         FadeDuration    = 1 << 1,
         NoGlobalSource  = 1 << 2,
+        //! Hide inactive sections and the shortcut to global settings.
+        Compact = 1 << 3,
     };
     Q_DECLARE_FLAGS(Options, Option)
 

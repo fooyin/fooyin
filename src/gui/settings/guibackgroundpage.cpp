@@ -20,84 +20,120 @@
 #include "guibackgroundpage.h"
 
 #include "internalguisettings.h"
+#include "widgetbackgrounddialog.h"
 
 #include <gui/guiconstants.h>
+#include <gui/layout/editablelayout.h>
 #include <gui/widgets/backgroundconfigwidget.h>
 #include <gui/widgets/hintlabel.h>
 #include <utils/settings/settingsmanager.h>
 
 #include <QCheckBox>
+#include <QGroupBox>
 #include <QJsonObject>
-#include <QLabel>
+#include <QPushButton>
 #include <QVBoxLayout>
 
 using namespace Qt::StringLiterals;
 
 namespace Fooyin {
+namespace {
 class GuiBackgroundPageWidget : public SettingsPageWidget
 {
     Q_OBJECT
 
 public:
-    explicit GuiBackgroundPageWidget(SettingsManager* settings)
-        : m_settings{settings}
-        , m_background{new BackgroundConfigWidget(this)}
-        , m_useSharedBase{new QCheckBox(tr("Use a shared base colour"), this)}
-    {
-        m_background->setOptions(BackgroundConfigWidget::TrackPreference | BackgroundConfigWidget::FadeDuration
-                                 | BackgroundConfigWidget::NoGlobalSource);
+    explicit GuiBackgroundPageWidget(SettingsManager* settings, EditableLayout* editableLayout);
 
-        auto* hint = new HintLabel(
-            tr("Choose ‘Global background’ in a widget’s background settings to use this image."), this);
-        hint->setWordWrap(true);
-
-        m_useSharedBase->setToolTip(
-            tr("Uses an opaque theme base colour beneath the artwork to keep colouring consistent across widgets.\n"
-               "When disabled, the artwork blends with each widget’s own background."));
-
-        auto* layout = new QVBoxLayout(this);
-        layout->addWidget(hint);
-        layout->addWidget(m_background);
-        layout->addWidget(m_useSharedBase);
-        layout->addStretch();
-    }
-
-    void load() override
-    {
-        const auto values
-            = QJsonObject::fromVariantMap(m_settings->value<Settings::Gui::Internal::GlobalBackground>().toMap());
-        BackgroundConfig config;
-        config.loadLayout(values);
-        m_background->setConfig(config);
-        m_useSharedBase->setChecked(values.value("UseSharedBase"_L1).toBool());
-    }
-
-    void apply() override
-    {
-        QJsonObject config;
-        m_background->config().saveLayout(config);
-        config["UseSharedBase"_L1] = m_useSharedBase->isChecked();
-        m_settings->set<Settings::Gui::Internal::GlobalBackground>(config.toVariantMap());
-    }
-
-    void reset() override
-    {
-        m_settings->reset<Settings::Gui::Internal::GlobalBackground>();
-    }
+    void load() override;
+    void apply() override;
+    void reset() override;
 
 private:
+    void configureWidgetBackgrounds();
+
     SettingsManager* m_settings;
+    EditableLayout* m_editableLayout;
     BackgroundConfigWidget* m_background;
+    QCheckBox* m_showOnWindow;
     QCheckBox* m_useSharedBase;
 };
+} // namespace
 
-GuiBackgroundPage::GuiBackgroundPage(SettingsManager* settings, QObject* parent)
+GuiBackgroundPageWidget::GuiBackgroundPageWidget(SettingsManager* settings, EditableLayout* editableLayout)
+    : m_settings{settings}
+    , m_editableLayout{editableLayout}
+    , m_background{new BackgroundConfigWidget(this)}
+    , m_showOnWindow{new QCheckBox(tr("Extend the background to tabs, toolbars and gaps between widgets"), this)}
+    , m_useSharedBase{new QCheckBox(tr("Use a shared base colour"), this)}
+{
+    m_background->setOptions(BackgroundConfigWidget::TrackPreference | BackgroundConfigWidget::FadeDuration
+                             | BackgroundConfigWidget::NoGlobalSource);
+
+    m_showOnWindow->setToolTip(tr("Widgets keep their own background settings."));
+    m_useSharedBase->setToolTip(
+        tr("Uses an opaque theme base colour beneath the artwork to keep colouring consistent across widgets.\n"
+           "When disabled, the artwork blends with each widget’s own background."));
+
+    auto* configureWidgets = new QPushButton(tr("Configure widget backgrounds…"), this);
+    QObject::connect(configureWidgets, &QPushButton::clicked, this,
+                     &GuiBackgroundPageWidget::configureWidgetBackgrounds);
+
+    auto* windowGroup  = new QGroupBox(tr("Window && Widgets"), this);
+    auto* windowLayout = new QVBoxLayout(windowGroup);
+    windowLayout->addWidget(m_showOnWindow);
+    windowLayout->addWidget(
+        new HintLabel(tr("Some widget styles may obscure parts of the background image."), windowGroup));
+    windowLayout->addWidget(m_useSharedBase);
+    windowLayout->addWidget(configureWidgets, 0, Qt::AlignLeft);
+
+    auto* layout = new QVBoxLayout(this);
+    layout->addWidget(
+        new HintLabel(tr("Choose ‘Global background’ in a widget’s background settings to use this image."), this));
+    layout->addWidget(m_background);
+    layout->addWidget(windowGroup);
+    layout->addStretch();
+}
+
+void GuiBackgroundPageWidget::load()
+{
+    const auto values
+        = QJsonObject::fromVariantMap(m_settings->value<Settings::Gui::Internal::GlobalBackground>().toMap());
+    BackgroundConfig config;
+    config.loadLayout(values);
+    m_background->setConfig(config);
+    m_showOnWindow->setChecked(values.value("ShowOnWindow"_L1).toBool());
+    m_useSharedBase->setChecked(values.value("UseSharedBase"_L1).toBool());
+}
+
+void GuiBackgroundPageWidget::apply()
+{
+    QJsonObject config;
+    m_background->config().saveLayout(config);
+    config["ShowOnWindow"_L1]  = m_showOnWindow->isChecked();
+    config["UseSharedBase"_L1] = m_useSharedBase->isChecked();
+    m_settings->set<Settings::Gui::Internal::GlobalBackground>(config.toVariantMap());
+}
+
+void GuiBackgroundPageWidget::reset()
+{
+    m_settings->reset<Settings::Gui::Internal::GlobalBackground>();
+}
+
+void GuiBackgroundPageWidget::configureWidgetBackgrounds()
+{
+    auto* dialog = new WidgetBackgroundDialog(m_editableLayout, this);
+    dialog->setAttribute(Qt::WA_DeleteOnClose);
+    dialog->open();
+}
+
+GuiBackgroundPage::GuiBackgroundPage(SettingsManager* settings, EditableLayout* editableLayout, QObject* parent)
     : SettingsPage{settings->settingsDialog(), parent}
 {
     setId(Constants::Page::InterfaceBackground);
     setName(tr("Background"));
     setCategory({tr("Interface")});
-    setWidgetCreator([settings] { return new GuiBackgroundPageWidget(settings); });
+    setWidgetCreator([settings, editableLayout] { return new GuiBackgroundPageWidget(settings, editableLayout); });
 }
 } // namespace Fooyin
 

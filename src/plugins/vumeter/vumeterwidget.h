@@ -40,9 +40,13 @@ class WidgetBackground;
 namespace VuMeter {
 class VuMeterWidgetPrivate;
 
-class VuMeterWidget : public FyWidget
+class VuMeterWidget : public FyWidget,
+                      public BackgroundConfigurableWidget<VuMeterWidget>
 {
     Q_OBJECT
+    Q_INTERFACES(Fooyin::BackgroundConfigurable)
+
+    friend class BackgroundConfigurableWidget;
 
 public:
     enum class Type : uint8_t
@@ -103,6 +107,7 @@ public:
     [[nodiscard]] const ConfigData& currentConfig() const;
     void saveDefaults(const ConfigData& config) const;
     void clearSavedDefaults() const;
+
     void applyConfig(const ConfigData& config);
     [[nodiscard]] ConfigData configFromLayout(const QJsonObject& layout) const;
     void saveConfigToLayout(const ConfigData& config, QJsonObject& layout) const;
@@ -119,6 +124,8 @@ protected:
     void openConfigDialog() override;
 
 private:
+    void applyBackground();
+
     [[nodiscard]] QString settingsKey(QStringView key) const;
 
     SettingsManager* m_settings;

@@ -560,8 +560,7 @@ void PlaylistWidget::applyConfig(const ConfigData& config)
     m_doubleClickAction   = m_config.doubleClickAction;
     m_middleClickAction   = m_config.middleClickAction;
     m_startPlaybackOnSend = m_config.startPlaybackOnSend;
-    m_playlistView->setBackgroundConfig(m_config.background);
-    m_backgroundSource->setConfig(m_config.background);
+    applyBackground();
     m_playlistView->viewport()->update();
 
     if(reflectionChanged) {
@@ -1109,6 +1108,12 @@ void PlaylistWidget::keyPressEvent(QKeyEvent* event)
     }
 
     QWidget::keyPressEvent(event);
+}
+
+void PlaylistWidget::applyBackground()
+{
+    m_playlistView->setBackgroundConfig(m_config.background);
+    m_backgroundSource->setConfig(m_config.background);
 }
 
 PlaylistWidget::PlaylistWidget(ActionManager* actionManager, PlaylistInteractor* playlistInteractor,

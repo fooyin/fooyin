@@ -75,9 +75,13 @@ class TrackSelectionController;
 class WidgetContext;
 enum class TrackAction;
 
-class LibraryTreeWidget : public FyWidget
+class LibraryTreeWidget : public FyWidget,
+                          public BackgroundConfigurableWidget<LibraryTreeWidget>
 {
     Q_OBJECT
+    Q_INTERFACES(Fooyin::BackgroundConfigurable)
+
+    friend class BackgroundConfigurableWidget;
 
 public:
     enum class ControlsPosition : uint8_t
@@ -135,6 +139,7 @@ public:
     [[nodiscard]] const ConfigData& currentConfig() const;
     void saveDefaults(const ConfigData& config) const;
     void clearSavedDefaults() const;
+
     void applyConfig(const ConfigData& config);
     [[nodiscard]] ConfigData configFromLayout(const QJsonObject& layout) const;
     static void saveConfigToLayout(const ConfigData& config, QJsonObject& layout);
@@ -149,6 +154,8 @@ protected:
     void openConfigDialog() override;
 
 private:
+    void applyBackground();
+
     void setupConnections();
     void refreshGroupingSelector();
     void setControlsPosition(ControlsPosition position);

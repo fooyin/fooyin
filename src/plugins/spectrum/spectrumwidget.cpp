@@ -598,8 +598,7 @@ void SpectrumWidget::applyConfig(const ConfigData& config)
     }
 
     m_config = std::move(validated);
-    m_view->setBackgroundConfig(m_config.background);
-    m_backgroundSource->setConfig(m_config.background);
+    applyBackground();
     m_view->setConfig(m_config);
 
     Q_EMIT configChanged();
@@ -837,6 +836,12 @@ void SpectrumWidget::contextMenuEvent(QContextMenuEvent* event)
 void SpectrumWidget::openConfigDialog()
 {
     showConfigDialog(new SpectrumConfigDialog(this, this), Qt::NonModal);
+}
+
+void SpectrumWidget::applyBackground()
+{
+    m_view->setBackgroundConfig(m_config.background);
+    m_backgroundSource->setConfig(m_config.background);
 }
 
 void SpectrumWidget::showContextMenu(const QPoint& globalPos)

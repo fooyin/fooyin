@@ -47,9 +47,13 @@ class WidgetBackground;
 namespace Oscilloscope {
 struct Colours;
 
-class OscilloscopeWidget : public FyWidget
+class OscilloscopeWidget : public FyWidget,
+                           public BackgroundConfigurableWidget<OscilloscopeWidget>
 {
     Q_OBJECT
+    Q_INTERFACES(Fooyin::BackgroundConfigurable)
+
+    friend class BackgroundConfigurableWidget;
 
 public:
     enum class DownmixMode : uint8_t
@@ -95,6 +99,7 @@ public:
     [[nodiscard]] const ConfigData& currentConfig() const;
     void saveDefaults(const ConfigData& config) const;
     void clearSavedDefaults() const;
+
     void applyConfig(const ConfigData& config);
     [[nodiscard]] ConfigData configFromLayout(const QJsonObject& layout) const;
     void saveConfigToLayout(const ConfigData& config, QJsonObject& layout) const;
@@ -114,6 +119,8 @@ protected:
     void openConfigDialog() override;
 
 private:
+    void applyBackground();
+
     void setOrientation(Qt::Orientation orientation);
     void updateOrientation();
 

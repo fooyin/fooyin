@@ -58,9 +58,13 @@ class RadioBrowserController;
 class RadioBrowserModel;
 class RadioStationDelegate;
 
-class RadioBrowserWidget : public RadioWidget
+class RadioBrowserWidget : public RadioWidget,
+                           public BackgroundConfigurableWidget<RadioBrowserWidget>
 {
     Q_OBJECT
+    Q_INTERFACES(Fooyin::BackgroundConfigurable)
+
+    friend class BackgroundConfigurableWidget;
 
 public:
     static constexpr auto ToggleSavedStation = 1000;
@@ -131,6 +135,7 @@ public:
     [[nodiscard]] const ConfigData& currentConfig() const;
     void saveDefaults(const ConfigData& config) const;
     void clearSavedDefaults() const;
+
     void applyConfig(const ConfigData& config);
     [[nodiscard]] ConfigData configFromLayout(const QJsonObject& layout) const;
     static void saveConfigToLayout(const ConfigData& config, QJsonObject& layout);
@@ -151,6 +156,8 @@ protected:
     void openConfigDialog() override;
 
 private:
+    void applyBackground();
+
     void handleIconSizeChanged(const QSize& size);
     void handleStationsReordered(const RadioStationList& stations);
     void handleStationsChanged(const RadioStationList& stations, bool reset);

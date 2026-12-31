@@ -40,9 +40,13 @@ class TrackSelectionController;
 namespace Spectrum {
 class SpectrumView;
 
-class SpectrumWidget : public FyWidget
+class SpectrumWidget : public FyWidget,
+                       public BackgroundConfigurableWidget<SpectrumWidget>
 {
     Q_OBJECT
+    Q_INTERFACES(Fooyin::BackgroundConfigurable)
+
+    friend class BackgroundConfigurableWidget;
 
 public:
     struct ConfigData
@@ -106,6 +110,7 @@ public:
     [[nodiscard]] const ConfigData& currentConfig() const;
     void saveDefaults(const ConfigData& config) const;
     void clearSavedDefaults() const;
+
     void applyConfig(const ConfigData& config);
     [[nodiscard]] ConfigData configFromLayout(const QJsonObject& layout) const;
     void saveConfigToLayout(const ConfigData& config, QJsonObject& layout) const;
@@ -121,6 +126,8 @@ protected:
     void openConfigDialog() override;
 
 private:
+    void applyBackground();
+
     void showContextMenu(const QPoint& globalPos);
 
     SettingsManager* m_settings;

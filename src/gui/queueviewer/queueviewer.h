@@ -55,9 +55,13 @@ class SortingRegistry;
 class TrackSelectionController;
 class WidgetContext;
 
-class QueueViewer : public FyWidget
+class QueueViewer : public FyWidget,
+                    public BackgroundConfigurableWidget<QueueViewer>
 {
     Q_OBJECT
+    Q_INTERFACES(Fooyin::BackgroundConfigurable)
+
+    friend class BackgroundConfigurableWidget;
 
 public:
     enum class DisplayMode : uint8_t
@@ -99,6 +103,7 @@ public:
     [[nodiscard]] const ConfigData& currentConfig() const;
     void saveDefaults(const ConfigData& config) const;
     void clearSavedDefaults() const;
+
     void applyConfig(const ConfigData& config);
     [[nodiscard]] ConfigData configFromLayout(const QJsonObject& layout) const;
     void saveConfigToLayout(const ConfigData& config, QJsonObject& layout) const;
@@ -115,6 +120,8 @@ protected:
     void openConfigDialog() override;
 
 private:
+    void applyBackground();
+
     struct ViewRowState
     {
         PlaylistTrack track;

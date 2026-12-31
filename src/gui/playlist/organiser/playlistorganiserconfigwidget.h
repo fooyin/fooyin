@@ -42,6 +42,8 @@ public:
 protected:
     void setConfig(const PlaylistOrganiser::ConfigData& config) override;
     [[nodiscard]] PlaylistOrganiser::ConfigData config() const override;
+    void mergeExternalConfig(const PlaylistOrganiser::ConfigData& previous,
+                             const PlaylistOrganiser::ConfigData& current) override;
 
 private:
     ScriptTextEdit* m_displayScript;

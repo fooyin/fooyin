@@ -24,6 +24,7 @@
 #include <gui/coverartworktypes.h>
 #include <gui/trackdisplay.h>
 
+#include <QObject>
 #include <QString>
 
 #include <optional>
@@ -85,4 +86,43 @@ struct FYGUI_EXPORT BackgroundConfig
     void saveLayout(QJsonObject& layout) const;
     void loadLayout(const QJsonObject& layout);
 };
+
+/*!
+ * Optional interface for layout widgets that support the global background.
+ * Declare Q_INTERFACES(Fooyin::BackgroundConfigurable) on the widget. Changes
+ * apply to this instance only and must leave saved widget defaults intact.
+ */
+class BackgroundConfigurable
+{
+public:
+    virtual ~BackgroundConfigurable() = default;
+
+    [[nodiscard]] virtual BackgroundConfig backgroundConfig() const  = 0;
+    virtual void setBackgroundConfig(const BackgroundConfig& config) = 0;
+};
+
+/*!
+ * Shared implementation for widgets that store their background in m_config.background.
+ * Grant this specialisation friend access to the config and applyBackground().
+ */
+template <typename Widget>
+class BackgroundConfigurableWidget : public BackgroundConfigurable
+{
+public:
+    [[nodiscard]] BackgroundConfig backgroundConfig() const override
+    {
+        return static_cast<const Widget*>(this)->m_config.background;
+    }
+
+    void setBackgroundConfig(const BackgroundConfig& config) override
+    {
+        auto* widget                = static_cast<Widget*>(this);
+        widget->m_config.background = config;
+        widget->m_config.background.normalise();
+        widget->applyBackground();
+        Q_EMIT widget->configChanged();
+    }
+};
 } // namespace Fooyin
+
+Q_DECLARE_INTERFACE(Fooyin::BackgroundConfigurable, "org.fooyin.fooyin.widget.background/1.0")

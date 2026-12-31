@@ -1201,8 +1201,7 @@ void VuMeterWidget::applyConfig(const ConfigData& config)
     }
 
     m_config = std::move(validated);
-    m_background->setConfig(m_config.background);
-    m_backgroundSource->setConfig(m_config.background);
+    applyBackground();
 
     p->m_peakHoldTimeMs = m_config.peakHoldTimeMs;
     p->m_falloffPerMs   = static_cast<float>(m_config.falloffTime) / DbRange / static_cast<float>(Time::MsPerSecond);
@@ -1483,6 +1482,12 @@ void VuMeterWidget::contextMenuEvent(QContextMenuEvent* event)
 void VuMeterWidget::openConfigDialog()
 {
     showConfigDialog(new VuMeterConfigDialog(this, this), Qt::NonModal);
+}
+
+void VuMeterWidget::applyBackground()
+{
+    m_background->setConfig(m_config.background);
+    m_backgroundSource->setConfig(m_config.background);
 }
 
 QString VuMeterWidget::settingsKey(QStringView key) const

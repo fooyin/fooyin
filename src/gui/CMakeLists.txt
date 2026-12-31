@@ -690,6 +690,8 @@ set(SOURCES
     settings/shortcuts/shortcutsmodel.h
     settings/shortcuts/shortcutspage.cpp
     settings/shortcuts/shortcutspage.h
+    settings/widgetbackgrounddialog.cpp
+    settings/widgetbackgrounddialog.h
     settings/widgets/statuswidgetpage.cpp
     settings/widgets/statuswidgetpage.h
     sortactionhandler.cpp

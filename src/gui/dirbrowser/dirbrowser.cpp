@@ -561,8 +561,7 @@ void DirBrowser::applyConfig(const ConfigData& config)
     setRootPath(m_config.rootPath);
     m_dirTree->setUniformRowHeights(m_config.playingRowFont.isEmpty());
     m_proxyModel->setPlayingRowStyle(m_config.playingRowFont, m_config.playingRowBrush);
-    m_dirTree->setBackgroundConfig(m_config.background);
-    m_backgroundSource->setConfig(m_config.background);
+    applyBackground();
     updateControlState();
 
     QMetaObject::invokeMethod(m_dirTree->itemDelegate(), "sizeHintChanged", Q_ARG(QModelIndex, {}));
@@ -812,6 +811,12 @@ void DirBrowser::keyPressEvent(QKeyEvent* event)
 void DirBrowser::openConfigDialog()
 {
     showConfigDialog(new DirBrowserConfigDialog(this, this), Qt::NonModal);
+}
+
+void DirBrowser::applyBackground()
+{
+    m_dirTree->setBackgroundConfig(m_config.background);
+    m_backgroundSource->setConfig(m_config.background);
 }
 
 void DirBrowser::applyInitialConfig(ConfigData config)

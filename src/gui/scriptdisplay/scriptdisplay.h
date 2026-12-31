@@ -57,9 +57,13 @@ class TrackSelectionController;
 class WidgetBackground;
 class WidgetContext;
 
-class ScriptDisplay : public FyWidget
+class ScriptDisplay : public FyWidget,
+                      public BackgroundConfigurableWidget<ScriptDisplay>
 {
     Q_OBJECT
+    Q_INTERFACES(Fooyin::BackgroundConfigurable)
+
+    friend class BackgroundConfigurableWidget;
 
 public:
     struct ConfigData
@@ -86,6 +90,7 @@ public:
     [[nodiscard]] ConfigData defaultConfig() const;
     [[nodiscard]] static ConfigData factoryConfig();
     [[nodiscard]] const ConfigData& currentConfig() const;
+
     void applyConfig(const ConfigData& config);
     void saveDefaults(const ConfigData& config) const;
     void clearSavedDefaults() const;
@@ -109,6 +114,8 @@ protected:
     void paintEvent(QPaintEvent* event) override;
 
 private:
+    void applyBackground();
+
     enum class UpdateReason : uint8_t
     {
         Content = 0,

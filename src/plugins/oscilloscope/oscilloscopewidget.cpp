@@ -288,8 +288,7 @@ void OscilloscopeWidget::applyConfig(const ConfigData& config)
     }
 
     m_config = std::move(validated);
-    m_background->setConfig(m_config.background);
-    m_backgroundSource->setConfig(m_config.background);
+    applyBackground();
     updateSessionConfig();
     if(m_paused && m_config.clearWhenPaused) {
         clearWindow();
@@ -429,6 +428,12 @@ void OscilloscopeWidget::contextMenuEvent(QContextMenuEvent* event)
 void OscilloscopeWidget::openConfigDialog()
 {
     showConfigDialog(new OscilloscopeConfigDialog(this, this), Qt::NonModal);
+}
+
+void OscilloscopeWidget::applyBackground()
+{
+    m_background->setConfig(m_config.background);
+    m_backgroundSource->setConfig(m_config.background);
 }
 
 void OscilloscopeWidget::setOrientation(Qt::Orientation orientation)

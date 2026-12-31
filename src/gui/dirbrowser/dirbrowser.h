@@ -61,9 +61,13 @@ class ToolButton;
 class WidgetContext;
 enum class TrackAction;
 
-class DirBrowser : public FyWidget
+class DirBrowser : public FyWidget,
+                   public BackgroundConfigurableWidget<DirBrowser>
 {
     Q_OBJECT
+    Q_INTERFACES(Fooyin::BackgroundConfigurable)
+
+    friend class BackgroundConfigurableWidget;
 
 public:
     enum class Mode : int
@@ -120,6 +124,7 @@ public:
     [[nodiscard]] const ConfigData& currentConfig() const;
     void saveDefaults(const ConfigData& config) const;
     void clearSavedDefaults() const;
+
     void applyConfig(const ConfigData& config);
     static void saveConfigToLayout(const ConfigData& config, QJsonObject& layout);
     [[nodiscard]] ConfigData configFromLayout(const QJsonObject& layout) const;
@@ -140,6 +145,7 @@ protected:
     void openConfigDialog() override;
 
 private:
+    void applyBackground();
     void applyInitialConfig(ConfigData config);
     void checkIconProvider();
 

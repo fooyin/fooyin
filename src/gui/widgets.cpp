@@ -537,7 +537,7 @@ void Widgets::registerPages(SearchActionHandler& searchActions, CopyActionHandle
     new GuiGeneralPage(m_gui->layoutProvider(), m_gui->editableLayout(), m_gui->themeRegistry(),
                        m_gui->playlistController()->presetRegistry(), m_settings, this);
     new GuiTrackDisplayPage(m_settings, this);
-    new GuiBackgroundPage(m_settings, this);
+    new GuiBackgroundPage(m_settings, m_gui->editableLayout(), this);
     new SelectionInfoSettingsPage(m_selectionInfoFieldRegistry, m_settings, this);
     copyActions.registerSettingsPage();
     new GuiLayoutPage(m_gui->layoutProvider(), m_gui->editableLayout(), m_gui->widgetProvider(), m_settings, this);

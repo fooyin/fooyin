@@ -20,6 +20,7 @@
 #include "toolbarstyle.h"
 
 #include "styleutils.h"
+#include "widgets/globalbackgroundcontroller.h"
 
 #include <QPainter>
 #include <QStyleOptionToolBar>
@@ -30,20 +31,26 @@
 
 namespace Fooyin::Style::Toolbar {
 
-void drawPanel(const QStyleOptionToolBar& option, QPainter& painter, const ToolBarAppearance& appearance)
+void drawPanel(const QStyleOptionToolBar& option, QPainter& painter, const QWidget* widget,
+               const ToolBarAppearance& appearance)
 {
     if(option.rect.isEmpty()) {
         return;
     }
 
     painter.save();
-    const double opacity   = painter.opacity();
-    const auto orientation = option.state & QStyle::State_Horizontal ? Qt::Horizontal : Qt::Vertical;
-    painter.setOpacity(opacity * appearance.backgroundOpacity / 100.0);
-    painter.fillRect(option.rect,
-                     resolveBrush(appearance.backgroundColour, option.palette, colourGroup(option), option.rect,
-                                  orientation, orientation == Qt::Horizontal && option.direction == Qt::RightToLeft));
-    painter.setOpacity(opacity);
+
+    if(appearance.backgroundColour != BrushSource{QPalette::Window}
+       || !GlobalBackgroundController::hasWindowBackground(widget)) {
+        const double opacity   = painter.opacity();
+        const auto orientation = option.state & QStyle::State_Horizontal ? Qt::Horizontal : Qt::Vertical;
+        painter.setOpacity(opacity * appearance.backgroundOpacity / 100.0);
+        painter.fillRect(option.rect,
+                         resolveBrush(appearance.backgroundColour, option.palette, colourGroup(option), option.rect,
+                                      orientation,
+                                      orientation == Qt::Horizontal && option.direction == Qt::RightToLeft));
+        painter.setOpacity(opacity);
+    }
 
     if(option.lineWidth > 0 && appearance.border.width > 0) {
         const auto& border = appearance.border;

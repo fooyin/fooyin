@@ -116,6 +116,8 @@ PlaylistOrganiserConfigDialog::PlaylistOrganiserConfigDialog(PlaylistOrganiser* 
     tabs->addTab(m_background, tr("Background"));
     contentLayout()->addWidget(tabs);
 
+    QObject::connect(organiser, &PlaylistOrganiser::configChanged, this,
+                     &PlaylistOrganiserConfigDialog::syncCurrentConfig);
     loadCurrentConfig();
 }
 
@@ -149,5 +151,11 @@ void PlaylistOrganiserConfigDialog::setConfig(const PlaylistOrganiser::ConfigDat
                                         widget()->palette(), widget()->palette().currentColorGroup());
 
     m_background->setConfig(config.background);
+}
+
+void PlaylistOrganiserConfigDialog::mergeExternalConfig(const PlaylistOrganiser::ConfigData& previous,
+                                                        const PlaylistOrganiser::ConfigData& current)
+{
+    mergeExternalFields(previous, current, &PlaylistOrganiser::ConfigData::background);
 }
 } // namespace Fooyin

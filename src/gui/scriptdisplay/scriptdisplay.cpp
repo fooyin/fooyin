@@ -286,8 +286,7 @@ void ScriptDisplay::applyConfig(const ConfigData& config)
     m_config.background          = config.background;
     m_config.background.normalise();
 
-    m_background->setConfig(m_config.background);
-    m_backgroundSource->setConfig(m_config.background);
+    applyBackground();
 
     m_scriptSubscription->setScript(m_config.script);
 
@@ -490,6 +489,12 @@ void ScriptDisplay::paintEvent(QPaintEvent* /*event*/)
                          resolveBrush(*m_config.backgroundBrush, palette(), palette().currentColorGroup(), rect()));
     }
     m_background->draw(painter);
+}
+
+void ScriptDisplay::applyBackground()
+{
+    m_background->setConfig(m_config.background);
+    m_backgroundSource->setConfig(m_config.background);
 }
 
 void ScriptDisplay::applyAppearance()

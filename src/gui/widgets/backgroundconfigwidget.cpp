@@ -131,9 +131,12 @@ public:
         const bool albumCover   = imageMode == BackgroundImageMode::AlbumCover;
         const bool originalSize = static_cast<BackgroundImageScaling>(m_backgroundScaling->currentData().toInt())
                                == BackgroundImageScaling::OriginalSize;
+        const bool compact      = m_options.testFlag(BackgroundConfigWidget::Compact);
 
+        m_layoutGroup->setVisible(!compact || hasImage);
+        m_effectsGroup->setVisible(!compact || hasImage);
         m_globalHint->setVisible(globalImage);
-        m_globalSettings->setVisible(globalImage);
+        m_globalSettings->setVisible(globalImage && !compact);
         m_backgroundCoverTypeLabel->setVisible(albumCover);
         m_backgroundCoverType->setVisible(albumCover);
         m_coverSourceLabel->setVisible(albumCover);
@@ -156,6 +159,8 @@ public:
 
     BackgroundConfigWidget* m_self;
     QGridLayout* m_sourceLayout{nullptr};
+    QGroupBox* m_layoutGroup{nullptr};
+    QGroupBox* m_effectsGroup{nullptr};
     QComboBox* m_backgroundImage;
     QLabel* m_globalHint;
     QToolButton* m_globalSettings;
@@ -284,6 +289,7 @@ BackgroundConfigWidget::BackgroundConfigWidget(Qt::Orientation orientation, QWid
         backgroundLayout->setColumnStretch(1, 1);
 
         row = 0;
+        return group;
     };
 
     section(tr("Image source"));
@@ -308,7 +314,7 @@ BackgroundConfigWidget::BackgroundConfigWidget(Qt::Orientation orientation, QWid
     p->m_sourceLayout = backgroundLayout;
     p->updateSourceWidths();
 
-    section(tr("Layout"));
+    p->m_layoutGroup = section(tr("Layout"));
     backgroundLayout->addWidget(new QLabel(tr("Scale mode") + u":"_s, this), row, 0);
     backgroundLayout->addWidget(p->m_backgroundScaling, row++, 1);
     backgroundLayout->addWidget(new QLabel(tr("Alignment") + u":"_s, this), row, 0);
@@ -317,7 +323,7 @@ BackgroundConfigWidget::BackgroundConfigWidget(Qt::Orientation orientation, QWid
     backgroundLayout->addWidget(p->m_backgroundMaxSize, row++, 1);
     backgroundLayout->setRowStretch(row, 1);
 
-    section(tr("Effects"));
+    p->m_effectsGroup = section(tr("Effects"));
     backgroundLayout->addWidget(p->m_backgroundBlur, row++, 0, 1, 2);
     backgroundLayout->addWidget(p->m_backgroundOpacity, row++, 0, 1, 2);
     backgroundLayout->addWidget(p->m_backgroundFadeDuration, row++, 0, 1, 2);

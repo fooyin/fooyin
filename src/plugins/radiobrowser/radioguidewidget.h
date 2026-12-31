@@ -43,9 +43,13 @@ class RadioBrowserController;
 class RadioGuideModel;
 class RadioGuideView;
 
-class RadioGuideWidget : public RadioWidget
+class RadioGuideWidget : public RadioWidget,
+                         public BackgroundConfigurableWidget<RadioGuideWidget>
 {
     Q_OBJECT
+    Q_INTERFACES(Fooyin::BackgroundConfigurable)
+
+    friend class BackgroundConfigurableWidget;
 
 public:
     using ConfigData = RadioGuideConfig;
@@ -66,6 +70,7 @@ public:
     [[nodiscard]] const ConfigData& currentConfig() const;
     void saveDefaults(const ConfigData& config) const;
     void clearSavedDefaults() const;
+
     void applyConfig(const ConfigData& config);
     [[nodiscard]] ConfigData configFromLayout(const QJsonObject& layout) const;
     static void saveConfigToLayout(const ConfigData& config, QJsonObject& layout);

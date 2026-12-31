@@ -287,8 +287,7 @@ void QueueViewer::applyConfig(const ConfigData& config)
     m_config.artworkCornerRadius = std::clamp(m_config.artworkCornerRadius, 0, 100);
 
     m_config.background.normalise();
-    m_view->setBackgroundConfig(m_config.background);
-    m_backgroundSource->setConfig(m_config.background);
+    applyBackground();
 
     if(isWindowWidget()) {
         m_config.showHeader = false;
@@ -520,6 +519,12 @@ void QueueViewer::openConfigDialog()
 {
     const bool showDisplayMode = m_playerController->playbackQueueMode() == PlaybackQueueMode::QueueAsPlaybackSource;
     showConfigDialog(new QueueViewerConfigDialog(this, showDisplayMode, this), Qt::NonModal);
+}
+
+void QueueViewer::applyBackground()
+{
+    m_view->setBackgroundConfig(m_config.background);
+    m_backgroundSource->setConfig(m_config.background);
 }
 
 void QueueViewer::setupActions()

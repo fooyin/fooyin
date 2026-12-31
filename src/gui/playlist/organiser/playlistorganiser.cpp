@@ -519,8 +519,7 @@ void PlaylistOrganiser::applyConfig(const ConfigData& config)
 
     m_config.background = config.background;
     m_config.background.normalise();
-    m_organiserTree->background()->setConfig(m_config.background);
-    m_backgroundSource->setConfig(m_config.background);
+    applyBackground();
 
     const QColor playingTextColour{m_config.playingTextColour};
     m_model->setDisplayScript(m_config.displayScript);
@@ -731,6 +730,12 @@ void PlaylistOrganiser::contextMenuEvent(QContextMenuEvent* event)
 void PlaylistOrganiser::openConfigDialog()
 {
     showConfigDialog(new PlaylistOrganiserConfigDialog(this, this), Qt::NonModal);
+}
+
+void PlaylistOrganiser::applyBackground()
+{
+    m_organiserTree->background()->setConfig(m_config.background);
+    m_backgroundSource->setConfig(m_config.background);
 }
 
 QModelIndex PlaylistOrganiser::actionIndex() const

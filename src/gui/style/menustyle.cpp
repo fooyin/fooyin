@@ -21,6 +21,7 @@
 
 #include "styleutils.h"
 #include "theme/menuappearance.h"
+#include "widgets/globalbackgroundcontroller.h"
 
 #include <QComboBox>
 #include <QGraphicsDropShadowEffect>
@@ -293,6 +294,10 @@ void drawMenuBarBackground(const QStyleOption& option, QPainter& painter, const 
     auto panel{option};
     if(widget) {
         panel.rect = widget->rect();
+        if(appearance.bar.panel.backgroundColour == BrushSource{QPalette::Window}
+           && GlobalBackgroundController::hasWindowBackground(widget)) {
+            panel.palette.setBrush(QPalette::Window, Qt::NoBrush);
+        }
     }
 
     painter.save();
