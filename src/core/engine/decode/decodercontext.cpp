@@ -71,7 +71,8 @@ namespace {
     const uint64_t clampedStart = std::max(chunkStartMs, windowStartMs);
     const uint64_t clampedEnd   = std::min(chunkEndMs, windowEndMs);
 
-    if(clampedStart >= clampedEnd) {
+    // A short read can contain valid frames even when its duration rounds down to zero milliseconds
+    if(chunkStartMs >= windowEndMs || (chunkStartMs < windowStartMs && chunkEndMs <= windowStartMs)) {
         return {};
     }
 

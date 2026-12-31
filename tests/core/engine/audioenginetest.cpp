@@ -302,14 +302,13 @@ public:
         return std::exchange(m_timedTrackChange, std::nullopt);
     }
 
-    std::optional<AudioFormat> init(const AudioSource& source, const Track& track, DecoderOptions options) override
+    std::optional<AudioFormat> init(const AudioSource& /*source*/, const Track& track,
+                                    DecoderOptions /*options*/) override
     {
-        Q_UNUSED(source)
-        Q_UNUSED(options)
-
         ++m_stats->initCalls;
-        m_track = track;
-        m_format.setSampleRate(track.filenameExt().contains(u"sr2000"_s) ? 2000 : 1000);
+        m_track               = track;
+        const int defaultRate = track.filenameExt().contains(u"sr2000"_s) ? 2000 : 1000;
+        m_format.setSampleRate(track.sampleRate() > 0 ? track.sampleRate() : defaultRate);
         m_position         = track.offset();
         m_sourceEnd        = m_stats->sourceEndMs.load(std::memory_order_relaxed);
         m_started          = false;
@@ -1041,6 +1040,27 @@ FOOYIN_AUDIOENGINE_REGULAR_TEST(AudioEngineTest, AdoptPreparedDecoderPreservesDe
 
     adoptedContext.stop();
     EXPECT_EQ(1, stats->stopCalls.load());
+}
+
+FOOYIN_AUDIOENGINE_REGULAR_TEST(AudioEngineTest, PreservesSubMillisecondReads)
+{
+    Track track = makeTrack(u"short-read.fyt"_s, 0, 1000);
+    track.setSampleRate(44100);
+
+    LoadedDecoder loaded;
+    loaded.decoder = std::make_unique<FakeDecoder>(std::make_shared<DecoderStats>());
+    loaded.format  = loaded.decoder->init(AudioSource{}, track, AudioDecoder::None);
+    ASSERT_TRUE(loaded.format.has_value());
+
+    DecoderContext context;
+    ASSERT_TRUE(context.init(std::move(loaded), track));
+    auto stream = context.createStream(128);
+    context.setActiveStream(stream);
+    context.start();
+
+    ASSERT_EQ(context.decodeChunk(54), 54);
+    EXPECT_EQ(context.decodeChunk(), 10);
+    EXPECT_EQ(stream->bufferedSamples(), 128);
 }
 
 FOOYIN_AUDIOENGINE_REGULAR_TEST(AudioEngineTest, DecoderContextQueuesTimedTrackChangesOnActiveStream)
