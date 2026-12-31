@@ -2352,7 +2352,7 @@ void GuiApplication::handleSearchRequest(const QString& name, const QString& que
     }
 
     const auto options = TrackQueryFilter::defaultSearchOptions();
-    Utils::asyncExec([query, options, tracks = m_library->tracks()] {
+    Utils::asyncExec([query, options, tracks = m_library->libraryTracks()] {
         TrackQueryFilter filter{options};
         return filter.filter(query, tracks);
     }).then(m_searchActions.get(), [this, name](const TrackList& tracks) {

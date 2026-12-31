@@ -436,7 +436,7 @@ PlaylistTrackList SearchWidget::getTracksToSearch(SearchMode mode) const
             return allTracks;
         }
         case SearchMode::Library:
-            return PlaylistTrack::fromTracks(m_library->tracks(), {});
+            return PlaylistTrack::fromTracks(m_library->libraryTracks(), {});
         case SearchMode::PlaylistFilter:
             return {};
         case SearchMode::Playlist:

@@ -160,7 +160,7 @@ bool DetachedLibrarySession::canDequeue(const PlayerController* playerController
 PlaylistTrackList DetachedLibrarySession::searchSourceTracks(const PlaylistController* /*playlistController*/,
                                                              const MusicLibrary* library) const
 {
-    return PlaylistTrack::fromTracks(library->tracks(), {});
+    return PlaylistTrack::fromTracks(library->libraryTracks(), {});
 }
 
 bool DetachedLibrarySession::canResetWithoutPlaylist() const
