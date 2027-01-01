@@ -61,10 +61,7 @@ GeneralArchiveReader::GeneralArchiveReader(std::shared_ptr<AudioLoader> audioLoa
     : m_audioLoader{std::move(audioLoader)}
 { }
 
-GeneralArchiveReader::~GeneralArchiveReader()
-{
-    (*m_audioLoader).reset();
-}
+GeneralArchiveReader::~GeneralArchiveReader() = default;
 
 QStringList GeneralArchiveReader::extensions() const
 {
