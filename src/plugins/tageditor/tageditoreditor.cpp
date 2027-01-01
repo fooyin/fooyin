@@ -37,6 +37,8 @@
 #include <gui/propertiesdialog.h>
 #include <gui/trackselectioncontroller.h>
 #include <gui/widgets/autoheaderview.h>
+#include <gui/widgets/overlaywidget.h>
+#include <gui/widgets/spinner.h>
 #include <gui/widgets/toolbutton.h>
 #include <utils/actions/actionmanager.h>
 #include <utils/heartdelegate.h>
@@ -74,6 +76,8 @@ TagEditorEditor::TagEditorEditor(ActionManager* actionManager, TagEditorFieldReg
     , m_loading{false}
     , m_firstReset{true}
     , m_view{new TagEditorView(actionManager, this)}
+    , m_loadingOverlay{new OverlayWidget(m_view)}
+    , m_spinner{new Spinner(m_loadingOverlay)}
     , m_model{new TagEditorModel(settings, this)}
     , m_header{new AutoHeaderView(Qt::Horizontal, this)}
     , m_destinationTools{new QWidget(this)}
@@ -115,6 +119,11 @@ TagEditorEditor::TagEditorEditor(ActionManager* actionManager, TagEditorFieldReg
     m_view->setExtendableModel(m_model);
     m_view->setItemDelegateForColumn(1, m_autocompleteDelegate);
     m_view->setupActions();
+
+    const int spinnerSize = m_spinner->fontMetrics().height() * 2;
+    m_spinner->setFixedSize(spinnerSize, spinnerSize);
+    m_loadingOverlay->addWidget(m_spinner);
+    m_view->viewport()->installEventFilter(this);
 
     m_toolsButton->setText(tr("Tools"));
     m_toolsButton->setMenuIndicatorHidden(false);
@@ -391,11 +400,34 @@ AutoHeaderView* TagEditorEditor::header() const
     return m_header;
 }
 
+bool TagEditorEditor::eventFilter(QObject* watched, QEvent* event)
+{
+    if(watched == m_view->viewport() && (event->type() == QEvent::Move || event->type() == QEvent::Resize)) {
+        m_loadingOverlay->setGeometry(m_view->viewport()->geometry());
+    }
+
+    return QWidget::eventFilter(watched, event);
+}
+
 void TagEditorEditor::timerEvent(QTimerEvent* event)
 {
     if(event->timerId() == m_resetTimer.timerId()) {
         m_resetTimer.stop();
         refreshModel();
+        return;
+    }
+    if(event->timerId() == m_loadingTimer.timerId()) {
+        m_loadingTimer.stop();
+
+        auto colour = m_view->palette().color(QPalette::Base);
+        colour.setAlpha(180);
+
+        m_loadingOverlay->setColour(colour);
+        m_loadingOverlay->raise();
+        m_loadingOverlay->show();
+
+        m_spinner->start();
+        return;
     }
 
     QWidget::timerEvent(event);
@@ -448,7 +480,10 @@ void TagEditorEditor::scheduleRefresh()
 {
     m_populator.request(++m_populationRequest);
 
-    m_loading = true;
+    if(!m_loading) {
+        m_loading = true;
+        m_loadingTimer.start(150, this);
+    }
     updateEditState();
     updatePendingScopeState();
     m_resetTimer.start(50, this);
@@ -482,6 +517,9 @@ void TagEditorEditor::populationFinished(TagEditorDataPtr result)
     m_keepDestination = true;
     m_autocompleteDelegate->setCompletionValues(result->completionValues);
     m_model->populate(std::move(result));
+    m_loadingTimer.stop();
+    m_spinner->stop();
+    m_loadingOverlay->hide();
     m_loading = false;
     updateEditState();
     updatePendingScopeState();

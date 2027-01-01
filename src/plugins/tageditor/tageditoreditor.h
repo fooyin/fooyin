@@ -42,8 +42,10 @@ enum class MetadataEditDestination : uint8_t;
 class ActionManager;
 class AutoHeaderView;
 class HeartDelegate;
+class OverlayWidget;
 class PropertiesDialogSession;
 class SettingsManager;
+class Spinner;
 class StarDelegate;
 class ToolButton;
 class TrackSelectionController;
@@ -92,6 +94,8 @@ public:
 
     [[nodiscard]] AutoHeaderView* header() const;
 
+    bool eventFilter(QObject* watched, QEvent* event) override;
+
 protected:
     void timerEvent(QTimerEvent* event) override;
 
@@ -123,6 +127,8 @@ private:
     bool m_loading;
     bool m_firstReset;
     TagEditorView* m_view;
+    OverlayWidget* m_loadingOverlay;
+    Spinner* m_spinner;
     TagEditorModel* m_model;
     AutoHeaderView* m_header;
     QWidget* m_destinationTools;
@@ -135,6 +141,7 @@ private:
     QThread m_populatorThread;
     TagEditorPopulator m_populator;
     QBasicTimer m_resetTimer;
+    QBasicTimer m_loadingTimer;
     uint64_t m_populationRequest;
 
     TrackList m_tracks;
