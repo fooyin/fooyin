@@ -49,6 +49,8 @@ public:
     [[nodiscard]] std::optional<LibraryInfo> libraryInfo(int id) const override;
     [[nodiscard]] std::optional<LibraryInfo> libraryForPath(const QString& path) const override;
 
+    void beginStartupLoad();
+    void finishStartupLoad();
     void loadAllTracks() override;
 
     void refreshAll() override;

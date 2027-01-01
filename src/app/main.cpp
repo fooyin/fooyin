@@ -23,6 +23,7 @@
 
 #include <core/application.h>
 #include <core/coresettings.h>
+#include <core/library/musiclibrary.h>
 #include <core/player/playercontroller.h>
 #include <core/playlist/playlisthandler.h>
 #include <gui/guiapplication.h>
@@ -296,6 +297,15 @@ int main(int argc, char** argv)
 
     // Startup
     Fooyin::Application coreApp;
+
+    QObject::connect(
+        coreApp.library(), &Fooyin::MusicLibrary::tracksLoaded, &app,
+        [&startupTimer] {
+            QLoggingCategory log{"fy.app"};
+            qCInfo(log) << "Library ready after" << startupTimer.elapsedFormatted();
+        },
+        Qt::SingleShotConnection);
+
     coreApp.startup();
     Fooyin::GuiApplication guiApp{&coreApp};
 

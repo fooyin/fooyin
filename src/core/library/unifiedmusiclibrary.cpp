@@ -313,6 +313,7 @@ public:
     bool m_statisticsMaintenance{false};
     std::function<void()> m_pendingStatistics;
     std::vector<std::pair<int, uint64_t>> m_deferredPlays;
+    bool m_waitingForStartup{false};
     std::deque<CommitOperation> m_commitQueue;
     std::optional<QCoro::Task<>> m_activeCommitTask;
     std::unordered_map<int, ScanSummaryCounts> m_scanSummaries;
@@ -383,8 +384,7 @@ QFuture<TrackList> UnifiedMusicLibraryPrivate::sortTracksFuture(const QString& s
 {
     m_sortFuture
         = Utils::asyncExec([libraries = m_libraryManager->allLibraries(), sort, tracks = std::move(tracks)] mutable {
-              TrackSorter sorter{std::move(libraries)};
-              return sorter.calcSortTracks(sort, std::move(tracks));
+              return TrackSorter::calcSortTracksParallel(sort, std::move(tracks), std::move(libraries));
           });
     return m_sortFuture;
 }
@@ -460,11 +460,11 @@ void UnifiedMusicLibraryPrivate::setupLibraryWatchers()
 
 void UnifiedMusicLibraryPrivate::processNextCommit()
 {
-    if(m_activeCommitTask || m_commitQueue.empty()) {
+    if(m_waitingForStartup || m_activeCommitTask || m_commitQueue.empty()) {
         return;
     }
 
-    auto operation = std::move(m_commitQueue.front());
+    const auto operation = std::move(m_commitQueue.front());
     m_commitQueue.pop_front();
 
     m_activeCommitTask = operation().then([this, lifetime = QPointer{m_self}] {
@@ -1203,6 +1203,18 @@ std::optional<LibraryInfo> UnifiedMusicLibrary::libraryForPath(const QString& pa
         }
     }
     return {};
+}
+
+void UnifiedMusicLibrary::beginStartupLoad()
+{
+    p->m_waitingForStartup = true;
+    loadAllTracks();
+}
+
+void UnifiedMusicLibrary::finishStartupLoad()
+{
+    p->m_waitingForStartup = false;
+    p->processNextCommit();
 }
 
 void UnifiedMusicLibrary::loadAllTracks()

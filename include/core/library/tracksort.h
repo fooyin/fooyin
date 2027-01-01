@@ -104,6 +104,12 @@ public:
                              Qt::SortOrder order = Qt::AscendingOrder);
 
     /*!
+     * Sorts tracks using the shared script registry, evaluating large batches on multiple workers.
+     * Call from a worker thread after the registry has been finalised.
+     */
+    static TrackList calcSortTracksParallel(const QString& sort, TrackList tracks, LibraryInfoMap libraries);
+
+    /*!
      * Parses a sort script once for reuse across later sort operations.
      * @param sort Sort script string.
      * @returns A parsed script suitable for the ParsedScript overloads.
@@ -234,6 +240,8 @@ public:
     }
 
 private:
+    TrackList sortTracks(const ParsedScript& script, TrackList tracks, Qt::SortOrder order, size_t workers);
+
     template <typename Container>
     static Container stripSortEntries(std::vector<SortEntry<typename Container::value_type>> sortEntries)
     {
