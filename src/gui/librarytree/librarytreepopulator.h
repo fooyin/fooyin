@@ -59,15 +59,6 @@ struct PendingTreeData
     NodeKeyMap nodes;
     NodeParentMap pendingParents;
     TrackIdNodeMap trackParents;
-
-    void clear()
-    {
-        items.clear();
-        updatedItems.clear();
-        nodes.clear();
-        pendingParents.clear();
-        trackParents.clear();
-    }
 };
 
 using PendingTreeDataPtr = std::shared_ptr<PendingTreeData>;

@@ -26,8 +26,8 @@
 #include <gui/scripting/richtextutils.h>
 #include <gui/scripting/scriptformatter.h>
 
+#include <ranges>
 #include <unordered_map>
-#include <unordered_set>
 
 using namespace Qt::StringLiterals;
 
@@ -58,11 +58,9 @@ public:
     void refreshNodeScriptSource(LibraryTreeItem& item, const Track& track);
     QString evaluateNodeTitle(LibraryTreeItem& item);
     void updateRichTitle(LibraryTreeItem& item);
-    PendingTreeData buildBatchData();
-    PendingTreeData buildCompleteData();
-    void clearBatchData();
+    bool emitBatch();
     void iterateTrack(const Track& track);
-    bool runBatch(int size);
+    bool populate(const TrackList& tracks);
 
     LibraryTreePopulator* m_self;
     LibraryTreePopulationContext m_context;
@@ -97,12 +95,7 @@ public:
     LibraryTreeItem m_root;
     ItemKeyMap m_items;
     PendingTreeData m_data;
-    std::unordered_set<Md5Hash> m_touchedItems;
-    std::unordered_set<Md5Hash> m_emittedItems;
-    std::unordered_map<Md5Hash, std::unordered_set<Md5Hash>> m_childKeys;
     std::unordered_map<Md5Hash, std::unordered_map<QString, Md5Hash>> m_nodeKeyCache;
-    TrackList m_pendingTracks;
-    size_t m_pendingTrackIndex{0};
     LibraryTreePopulator::PopulationMode m_populationMode{LibraryTreePopulator::PopulationMode::Incremental};
 };
 
@@ -110,27 +103,19 @@ LibraryTreeItem* LibraryTreePopulatorPrivate::getOrInsertItem(const Md5Hash& key
                                                               const QString& title, const RichText& richTitle,
                                                               const QString& sortTitle, int level)
 {
-    auto [node, inserted] = m_items.try_emplace(key, LibraryTreeItem{title, nullptr, level});
+    auto [node, inserted] = m_items.try_emplace(key, title, nullptr, level);
+    auto& child           = node->second;
     if(inserted) {
-        node->second.setKey(key);
-        node->second.setTitleSource(title);
-        node->second.setRichTitle(richTitle);
-        node->second.setSortTitle(sortTitle);
-    }
-    LibraryTreeItem* child = &node->second;
-    if(m_populationMode == LibraryTreePopulator::PopulationMode::Incremental) {
-        m_touchedItems.insert(key);
-        m_childKeys[parent->key()].insert(key);
-    }
-
-    if(child->sortTitle().isEmpty() && !sortTitle.isEmpty()) {
-        child->setSortTitle(sortTitle);
-    }
-
-    if(inserted) {
+        child.setKey(key);
+        child.setPending(true);
+        child.setRichTitle(richTitle);
+        child.setSortTitle(sortTitle);
         m_data.nodes[parent->key()].push_back(key);
     }
-    return child;
+    else if(child.sortTitle().isEmpty() && !sortTitle.isEmpty()) {
+        child.setSortTitle(sortTitle);
+    }
+    return &child;
 }
 
 Md5Hash LibraryTreePopulatorPrivate::nodeKey(const Md5Hash& parentKey, const QString& title)
@@ -166,7 +151,7 @@ void LibraryTreePopulatorPrivate::refreshNodeScriptSource(LibraryTreeItem& item,
         Md5Hash key;
         const auto levels = value.split(u"||"_s);
         for(int level{0}; const auto& text : levels) {
-            key = nodeKey(key, identityText(trimRichText(m_formatter.evaluate(text))));
+            key = Utils::generateMd5Hash(key, identityText(trimRichText(m_formatter.evaluate(text))));
             if(level == item.level()) {
                 if(key == item.key()) {
                     const int displayIndex = displayValues.size() == identityValues.size() ? index : 0;
@@ -215,69 +200,43 @@ void LibraryTreePopulatorPrivate::updateRichTitle(LibraryTreeItem& item)
     item.setRichTitle(trimRichText(m_formatter.evaluate(title)));
 }
 
-PendingTreeData LibraryTreePopulatorPrivate::buildBatchData()
+bool LibraryTreePopulatorPrivate::emitBatch()
 {
-    PendingTreeData data;
-    data.generation   = m_context.generation;
-    data.nodes        = m_data.nodes;
-    data.trackParents = m_data.trackParents;
-
-    for(const auto& key : m_touchedItems) {
-        auto itemIt = m_items.find(key);
-        if(itemIt == m_items.end()) {
-            continue;
-        }
-
-        itemIt->second.setScriptChildCount(static_cast<int>(m_childKeys[key].size()));
-        updateRichTitle(itemIt->second);
-
-        if(auto batchIt = m_data.items.find(key); batchIt != m_data.items.end()) {
-            batchIt->second.setScriptChildCount(itemIt->second.scriptChildCount());
-            batchIt->second.setRichTitles(itemIt->second.richTitle(), itemIt->second.rightRichTitle());
-            data.items.emplace(key, batchIt->second);
-        }
-        else if(m_emittedItems.contains(key)) {
-            data.updatedItems.emplace(key, itemIt->second);
-        }
-    }
-
-    return data;
-}
-
-PendingTreeData LibraryTreePopulatorPrivate::buildCompleteData()
-{
-    PendingTreeData data;
-    data.pendingParents.reserve(m_items.size());
-    for(const auto& [parent, children] : m_data.nodes) {
-        if(!parent.isEmpty()) {
-            for(const auto& child : children) {
-                data.pendingParents.emplace(child, parent);
+    const bool atomic = m_populationMode == LibraryTreePopulator::PopulationMode::Atomic;
+    if(atomic) {
+        m_data.items = std::move(m_items);
+        m_data.pendingParents.reserve(m_data.items.size());
+        for(const auto& [parent, children] : m_data.nodes) {
+            if(!parent.isEmpty()) {
+                for(const auto& child : children) {
+                    m_data.pendingParents.emplace(child, parent);
+                }
             }
         }
     }
 
-    for(auto& [key, item] : m_items) {
-        const auto children = m_data.nodes.find(key);
-        item.setScriptChildCount(children == m_data.nodes.end() ? 0 : static_cast<int>(children->second.size()));
-        updateRichTitle(item);
-        item.setPending(true);
+    for(auto& [key, item] : m_data.items) {
+        if(!mayRun()) {
+            return false;
+        }
+
+        // The key cache spans batches, so it includes children emitted earlier
+        const auto children = m_nodeKeyCache.find(key);
+        item.setScriptChildCount(children == m_nodeKeyCache.end() ? 0 : static_cast<int>(children->second.size()));
+        auto& node = atomic ? item : m_items.at(key);
+        if(m_usesNodeCounts && (node.trackCount() > 1 || item.scriptChildCount() > 0)) {
+            node.setScriptChildCount(item.scriptChildCount());
+            updateRichTitle(node);
+        }
+        if(!atomic) {
+            item.setRichTitles(node.richTitle(), node.rightRichTitle());
+        }
     }
 
-    data.generation   = m_context.generation;
-    data.items        = std::move(m_items);
-    data.nodes        = std::move(m_data.nodes);
-    data.trackParents = std::move(m_data.trackParents);
-    return data;
-}
-
-void LibraryTreePopulatorPrivate::clearBatchData()
-{
-    for(const auto& key : m_touchedItems) {
-        m_emittedItems.insert(key);
-    }
-
-    m_data.clear();
-    m_touchedItems.clear();
+    m_data.generation = m_context.generation;
+    Q_EMIT m_self->populated(std::make_shared<PendingTreeData>(std::move(m_data)));
+    m_data = {};
+    return true;
 }
 
 void LibraryTreePopulatorPrivate::iterateTrack(const Track& track)
@@ -286,67 +245,73 @@ void LibraryTreePopulatorPrivate::iterateTrack(const Track& track)
     if(identityField.isNull()) {
         return;
     }
-    const QString displayField   = m_currentGrouping.groupingScript.isEmpty()
-                                     ? identityField
-                                     : m_parser.evaluate(m_displayScript, track, m_scriptContext, m_options);
-    const QString sortField      = m_sortScript.input.isEmpty()
-                                     ? identityField
-                                     : m_parser.evaluate(m_sortScript, track, m_scriptContext, m_options);
-    const auto identityValues    = identityField.split(QLatin1StringView{Constants::UnitSeparator}, Qt::SkipEmptyParts);
-    const auto displayValues     = m_currentGrouping.groupingScript.isEmpty()
-                                     ? identityValues
-                                     : displayField.split(QLatin1StringView{Constants::UnitSeparator});
-    const auto sortValues        = m_sortScript.input.isEmpty()
+    const bool separateDisplay = !m_currentGrouping.groupingScript.isEmpty();
+    const bool separateSort    = !m_sortScript.input.isEmpty();
+    const QString displayField
+        = !separateDisplay ? identityField : m_parser.evaluate(m_displayScript, track, m_scriptContext, m_options);
+    const QString sortField
+        = !separateSort ? identityField : m_parser.evaluate(m_sortScript, track, m_scriptContext, m_options);
+    const auto identityValues = identityField.split(QLatin1StringView{Constants::UnitSeparator}, Qt::SkipEmptyParts);
+    const auto displayValues
+        = !separateDisplay ? identityValues : displayField.split(QLatin1StringView{Constants::UnitSeparator});
+    const auto sortValues        = !separateSort
                                      ? identityValues
                                      : sortField.split(QLatin1StringView{Constants::UnitSeparator}, Qt::SkipEmptyParts);
     const bool pairDisplayValues = displayValues.size() == identityValues.size();
     const bool pairSortValues    = sortValues.size() == identityValues.size();
 
+    if(identityValues.isEmpty()) {
+        return;
+    }
+
+    auto& parents = m_data.trackParents[track.id()];
     for(int valueIndex{0}; const auto& identityValue : identityValues) {
         const LibraryTreeItem* parent = &m_root;
         const auto identityItems      = identityValue.split(u"||"_s);
         const int displayIndex        = pairDisplayValues ? valueIndex : 0;
-        const auto displayItems       = m_currentGrouping.groupingScript.isEmpty()
-                                          ? identityItems
-                                          : displayValues.value(displayIndex).split(u"||"_s);
-        const auto sortItems          = m_sortScript.input.isEmpty() ? identityItems
-                                      : pairSortValues               ? sortValues.value(valueIndex).split(u"||"_s)
-                                                                     : QStringList{};
-        const bool pairSortItems      = identityItems.size() == sortItems.size();
+        const auto displayItems  = !separateDisplay ? identityItems : displayValues.value(displayIndex).split(u"||"_s);
+        const auto sortItems     = !separateSort  ? identityItems
+                                 : pairSortValues ? sortValues.value(valueIndex).split(u"||"_s)
+                                                  : QStringList{};
+        const bool pairSortItems = identityItems.size() == sortItems.size();
+
+        if(parents.empty()) {
+            parents.reserve(identityItems.size());
+        }
 
         for(int level{0}; const auto& identityItem : identityItems) {
-            const auto identityRichTitle = trimRichText(m_formatter.evaluate(identityItem));
-            const QString groupingTitle  = identityText(identityRichTitle);
-            const auto key               = nodeKey(parent->key(), groupingTitle);
-            const auto richTitle         = m_currentGrouping.groupingScript.isEmpty()
-                                             ? identityRichTitle
-                                             : trimRichText(m_formatter.evaluate(displayItems.value(level)));
-            const QString title          = identityText(richTitle);
-            const QString sortTitle      = pairSortItems
-                                             ? identityText(trimRichText(m_formatter.evaluate(sortItems.value(level))))
-                                             : groupingTitle;
+            auto richTitle              = trimRichText(m_formatter.evaluate(identityItem));
+            const QString groupingTitle = identityText(richTitle);
+            const auto key              = nodeKey(parent->key(), groupingTitle);
+            if(separateDisplay) {
+                richTitle = trimRichText(m_formatter.evaluate(displayItems.value(level)));
+            }
+            const QString title     = separateDisplay ? identityText(richTitle) : groupingTitle;
+            const QString sortTitle = separateSort && pairSortItems
+                                        ? identityText(trimRichText(m_formatter.evaluate(sortItems.value(level))))
+                                        : groupingTitle;
             auto* node = getOrInsertItem(key, parent, title, richTitle, sortTitle.isEmpty() ? groupingTitle : sortTitle,
                                          level);
             if(node->tracks().empty()) {
                 setNodeScriptSource(*node, track, displayIndex, displayItems);
             }
-            if(node->scriptSource().scriptIndex < 0) {
+            else if(!m_usesNodeCounts && node->titleSource() != displayItems.value(level)) {
                 node->setTitleSource(displayItems.value(level));
+                node->setRichTitle(richTitle);
             }
             node->addTrack(track);
 
             if(m_populationMode == LibraryTreePopulator::PopulationMode::Incremental) {
-                auto [batchNode, inserted] = m_data.items.try_emplace(key, LibraryTreeItem{title, nullptr, level});
+                auto [batchNode, inserted] = m_data.items.try_emplace(key, title, nullptr, level);
                 if(inserted) {
                     batchNode->second.setKey(key);
                     batchNode->second.setPending(true);
                     setNodeScriptSource(batchNode->second, track, displayIndex, displayItems);
-                    batchNode->second.setRichTitle(richTitle);
                     batchNode->second.setSortTitle(sortTitle.isEmpty() ? groupingTitle : sortTitle);
                 }
                 batchNode->second.addTrack(track);
             }
-            m_data.trackParents[track.id()].push_back(node->key());
+            parents.push_back(key);
             parent = node;
             ++level;
         }
@@ -354,42 +319,29 @@ void LibraryTreePopulatorPrivate::iterateTrack(const Track& track)
     }
 }
 
-bool LibraryTreePopulatorPrivate::runBatch(int size)
+bool LibraryTreePopulatorPrivate::populate(const TrackList& tracks)
 {
-    if(size <= 0) {
-        return true;
-    }
-
-    const size_t batchEnd = std::min(m_pendingTrackIndex + static_cast<size_t>(size), m_pendingTracks.size());
-
-    for(size_t index{m_pendingTrackIndex}; index < batchEnd; ++index) {
-        if(!mayRun()) {
+    const bool atomic = m_populationMode == LibraryTreePopulator::PopulationMode::Atomic;
+    size_t batchSize  = atomic ? tracks.size() : InitialBatchSize;
+    for(size_t start{0}; start < tracks.size();) {
+        const size_t end = std::min(start + batchSize, tracks.size());
+        m_data.trackParents.reserve(end - start);
+        for(size_t index{start}; index < end; ++index) {
+            if(!mayRun()) {
+                return false;
+            }
+            if(tracks[index].isInLibrary()) {
+                iterateTrack(tracks[index]);
+            }
+        }
+        if(!mayRun() || !emitBatch()) {
             return false;
         }
-
-        const Track& track = m_pendingTracks.at(index);
-        if(track.isInLibrary()) {
-            iterateTrack(track);
-        }
+        start     = end;
+        batchSize = BatchSize;
     }
 
-    if(!mayRun()) {
-        return false;
-    }
-
-    m_pendingTrackIndex = batchEnd;
-
-    const auto remaining = static_cast<int>(m_pendingTracks.size() - m_pendingTrackIndex);
-
-    if(m_populationMode == LibraryTreePopulator::PopulationMode::Incremental) {
-        Q_EMIT m_self->populated(std::make_shared<PendingTreeData>(buildBatchData()));
-        clearBatchData();
-    }
-    else if(remaining == 0) {
-        Q_EMIT m_self->populated(std::make_shared<PendingTreeData>(buildCompleteData()));
-    }
-
-    return runBatch(std::min(remaining, BatchSize));
+    return true;
 }
 
 LibraryTreePopulator::LibraryTreePopulator(QObject* parent)
@@ -408,13 +360,6 @@ void LibraryTreePopulator::run(const LibraryTreeGrouping& grouping, const TrackL
 
     p->setContext(std::move(context));
 
-    p->m_data.clear();
-    p->m_items.clear();
-    p->m_touchedItems.clear();
-    p->m_emittedItems.clear();
-    p->m_childKeys.clear();
-    p->m_nodeKeyCache.clear();
-
     if(std::exchange(p->m_currentGrouping, grouping) != grouping) {
         p->m_displayScript  = p->m_parser.parse(p->m_currentGrouping.script);
         p->m_sortScript     = p->m_currentGrouping.sortScript.isEmpty()
@@ -426,10 +371,12 @@ void LibraryTreePopulator::run(const LibraryTreeGrouping& grouping, const TrackL
         p->m_usesNodeCounts = usesLibraryTreeNodeVariables(p->m_displayScript.input);
     }
 
-    p->m_pendingTracks     = tracks;
-    p->m_pendingTrackIndex = 0;
-    p->m_populationMode    = mode;
-    const bool success     = p->runBatch(InitialBatchSize);
+    p->m_populationMode = mode;
+    const bool success  = p->populate(tracks);
+
+    p->m_data = {};
+    p->m_items.clear();
+    p->m_nodeKeyCache.clear();
 
     setState(Idle);
 
@@ -449,14 +396,15 @@ void LibraryTreePopulator::updateItems(ItemKeyMap items, LibraryTreePopulationCo
     PendingTreeData data;
     data.generation = p->m_context.generation;
 
-    for(auto& [key, item] : items) {
+    for(auto& item : items | std::views::values) {
         if(!p->mayRun()) {
             setState(Idle);
             return;
         }
         p->updateRichTitle(item);
-        data.updatedItems.emplace(key, std::move(item));
     }
+
+    data.updatedItems = std::move(items);
 
     Q_EMIT populated(std::make_shared<PendingTreeData>(std::move(data)));
     Q_EMIT populationFinished(p->m_context.generation, p->m_context.requestId);
