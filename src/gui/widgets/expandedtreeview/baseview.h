@@ -84,7 +84,7 @@ public:
     virtual void updateScrollBars() = 0;
     virtual void updateColumns();
 
-    void layout(int i, bool afterIsUninitialised = false);
+    void layout(int i);
 
     [[nodiscard]] QRect mapToViewport(const QRect& rect) const;
     [[nodiscard]] int indexWidthHint(const QModelIndex& index, int hint, const QStyleOptionViewItem& option) const;
@@ -102,8 +102,7 @@ public:
     [[nodiscard]] Qt::ScrollBarPolicy horizontalScrollBarPolicy() const;
 
     [[nodiscard]] int itemCount() const;
-    [[nodiscard]] std::vector<ExpandedTreeViewItem>& viewItems() const;
-    [[nodiscard]] ExpandedTreeViewItem& viewItem(int i) const;
+    [[nodiscard]] ExpandedTreeViewItem viewItem(int i) const;
     [[nodiscard]] bool empty() const;
 
     [[nodiscard]] QWidget* viewport() const;

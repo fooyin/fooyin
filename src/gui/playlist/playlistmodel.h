@@ -24,6 +24,7 @@
 #include "playlistpopulator.h"
 #include "playlistpreset.h"
 #include "scripting/inlinetrackeditors.h"
+#include "widgets/expandedtreeview/treelayoutprovider.h"
 
 #include <core/player/playerdefs.h>
 #include <core/playlist/playlist.h>
@@ -38,7 +39,9 @@
 #include <QPixmap>
 #include <QThread>
 
+#include <deque>
 #include <expected>
+#include <memory>
 #include <optional>
 #include <set>
 #include <unordered_map>
@@ -55,6 +58,7 @@ class PlaylistInteractor;
 struct PlaylistPreset;
 struct PlaylistTrack;
 class SettingsManager;
+class SignalThrottler;
 
 struct TrackIndexResult
 {
@@ -76,14 +80,6 @@ struct TrackIndexRange
 };
 using TrackIndexRangeList = std::vector<TrackIndexRange>;
 
-struct ParentChildIndexRanges
-{
-    Fooyin::PlaylistItem* parent;
-    std::vector<TrackIndexRange> ranges;
-};
-
-using ParentChildRangesList = std::vector<ParentChildIndexRanges>;
-
 struct MoveOperationGroup
 {
     int index;
@@ -91,22 +87,26 @@ struct MoveOperationGroup
 };
 using MoveOperation = std::vector<MoveOperationGroup>;
 
-class PlaylistModel : public TreeModel<PlaylistItem>
+class PlaylistModel : public TreeModelBase,
+                      public TreeLayoutProvider
 {
     Q_OBJECT
 
 public:
     PlaylistModel(PlaylistInteractor* playlistInteractor, AudioLoader* audioLoader, CoverProvider* coverProvider,
                   SettingsManager* settings, GuiStyleProvider* styleProvider, ScriptContextService* scriptContext,
-                  QObject* parent = nullptr);
+                  SignalThrottler* resetThrottler, QObject* parent = nullptr);
     ~PlaylistModel() override;
 
+    [[nodiscard]] QModelIndex index(int row, int column, const QModelIndex& parent) const override;
+    [[nodiscard]] QModelIndex parent(const QModelIndex& index) const override;
+    [[nodiscard]] int rowCount(const QModelIndex& parent) const override;
+    [[nodiscard]] std::vector<RowRange> treeRowRanges(int heightRole, const RangeStart& start) const override;
     [[nodiscard]] Qt::ItemFlags flags(const QModelIndex& index) const override;
     [[nodiscard]] QVariant headerData(int section, Qt::Orientation orientation, int role) const override;
     bool setHeaderData(int section, Qt::Orientation orientation, const QVariant& value, int role) override;
     [[nodiscard]] QVariant data(const QModelIndex& index, int role) const override;
     bool setData(const QModelIndex& index, const QVariant& value, int role) override;
-    [[nodiscard]] bool hasChildren(const QModelIndex& parent) const override;
     [[nodiscard]] QHash<int, QByteArray> roleNames() const override;
     [[nodiscard]] int columnCount(const QModelIndex& parent) const override;
 
@@ -120,8 +120,6 @@ public:
                       const QModelIndex& parent) override;
 
     [[nodiscard]] bool playlistIsLoaded() const;
-    [[nodiscard]] bool haveTracks() const;
-    [[nodiscard]] bool shouldShowLoadingText() const;
 
     enum class BulkEditError : uint8_t
     {
@@ -154,10 +152,12 @@ public:
     [[nodiscard]] QModelIndex imageColumnGroupIndex(const QModelIndex& index) const;
     [[nodiscard]] QModelIndex firstImageColumnTrackIndex(const QModelIndex& index) const;
 
-    void reset(const PlaylistTrackList& tracks);
+    void reset(PlaylistTrackList tracks);
     void reset(const PlaylistPreset& preset, const PlaylistColumnList& columns, Playlist* playlist,
-               const PlaylistTrackList& tracks);
+               PlaylistTrackList tracks);
     void reset(const PlaylistPreset& preset, const PlaylistColumnList& columns, Playlist* playlist);
+
+    void prefetchTrackText();
 
     [[nodiscard]] PlaylistTrack playingTrack() const;
     void stopAfterTrack(const QModelIndex& index);
@@ -169,6 +169,7 @@ public:
 
     void insertTracks(const TrackGroups& tracks);
     void updateTracks(const std::vector<int>& indexes);
+    void refreshMovedTracks(std::vector<int> indexes);
     void refreshTracks(const std::vector<int>& indexes);
     void refreshTracks(const std::vector<int>& indexes, const std::set<int>& columns);
     void refreshPlaylistRows(const UId& playlistId, const std::vector<UId>& entryIds);
@@ -189,7 +190,7 @@ Q_SIGNALS:
     void metadataWriteRequested(const Fooyin::TrackList& tracks);
     void tracksLoved(const Fooyin::TrackList& tracks);
     void tracksRated(const Fooyin::TrackList& tracks);
-    void loadingStateChanged();
+    void playlistLoading();
     void playlistLoaded();
     void filesDropped(const QList<QUrl>& urls, int index);
     void tracksInserted(const Fooyin::TrackGroups& groups);
@@ -231,24 +232,89 @@ private:
 
     QModelIndex rightIndex(const QModelIndex& index) const;
     [[nodiscard]] bool playingTrackMatchesPlaylistTrack(const PlaylistTrack& track, int index) const;
-    [[nodiscard]] PlaylistTrackList tracksWithPlayingTrackOverlay(const PlaylistTrackList& tracks) const;
+    void applyPlayingTrackOverlay(PlaylistTrackList& tracks) const;
+
+    struct PendingLayout
+    {
+        PlaylistPreset preset;
+        PlaylistColumnList columns;
+    };
 
     PlaylistPopulationRequest populationRequest();
+    [[nodiscard]] PlaylistPopulationRequest scriptRequest(const PendingLayout* layout = nullptr) const;
+
+    void cancelPrefetch();
+    void clearDeferredTracks();
+    bool invalidateDeferredTrack(const UId& key);
+    void sampleTrackHeight();
+    [[nodiscard]] int deferredTrackHeight(const UId& key) const;
+    void measureDeferredTrack(const UId& key, const PlaylistTrackItem& track) const;
+    void applyPendingHeights();
+
+    [[nodiscard]] const PlaylistTrackItem& displayTrack(const PlaylistItem& item) const;
+
+    struct TrackRun
+    {
+        PlaylistItem* parent;
+        int first{0};
+        int row{0};
+        int depth{0};
+    };
+
+    struct GroupRows
+    {
+        struct Block
+        {
+            int row{0};
+            int first{0};
+            PlaylistItem* header;
+        };
+
+        std::vector<Block> blocks;
+        int count{0};
+        int depth{0};
+
+        [[nodiscard]] const Block& block(int row) const;
+    };
+
+    [[nodiscard]] PlaylistItem* rootItem() const;
+    [[nodiscard]] QModelIndex createRowIndex(int row, int column, const PlaylistItem* parent) const;
+    [[nodiscard]] PlaylistItem* rowParent(const QModelIndex& index) const;
+    [[nodiscard]] int virtualPosition(const QModelIndex& index) const;
+    [[nodiscard]] const TrackRun& trackRun(int position) const;
+    [[nodiscard]] PlaylistItem* itemForIndex(const QModelIndex& index) const;
+    [[nodiscard]] QModelIndex indexOfItem(const PlaylistItem* item) const;
+    [[nodiscard]] const PlaylistItem* storedItem(const UId& key) const;
+    [[nodiscard]] const PlaylistItem* storedTrackEntry(const UId& entryId) const;
+    [[nodiscard]] PlaylistItem virtualItem(int row) const;
+    [[nodiscard]] PlaylistItem createVirtualItem(int row) const;
+    void updateVirtualTrack(const PlaylistItem& item, const std::set<int>& columns);
+    [[nodiscard]] size_t loadedTrackCount() const;
+    void clearRows();
+    void appendGroups(PendingData& data);
+    void populateVirtualRows(PendingData data);
+    PlaylistItem* insertVirtualHeader(PlaylistItem* original, int row);
+    void removeVirtualHeader(PlaylistItem* header);
+    void updateVirtualRuns(PlaylistItem* parent, bool emptiedGroup);
+    void moveVirtualRows(PlaylistItem* source, int row, int count, PlaylistItem* destination, int drop);
+    bool moveVirtualTracks(TrackIndexRange range, int target);
+    void materialiseVirtualRows();
     void populateModel(PendingData data);
+    void queueTrackGroup(const TrackGroups& tracks, std::vector<int> replacedRows);
     void populateTrackGroup(PendingData data);
     void updateModel(ItemKeyMap data);
     void updateTracks(const ItemList& tracks, const std::set<int>& columnsUpdated);
-    void notifyDataChangedForSubtree(const QModelIndex& parent, const QList<int>& roles);
+    void applyTrackUpdate(PlaylistItem* node, const Data& data, const std::set<int>& columns);
     void mergeTrackParents(const TrackIdNodeMap& parents);
     void updatePlayingTrack(const PlaylistTrack& track, bool changeRequested);
     [[nodiscard]] bool tryUpdateTrackGroupInPlace(const PendingData& data);
-    [[nodiscard]] bool hasSameParentChain(const PlaylistItem* currentItem, const PlaylistItem* updatedItem) const;
+    [[nodiscard]] bool hasSameParentChain(const PlaylistItem* currentParent, const PlaylistItem* updatedParent) const;
 
     [[nodiscard]] QFont playlistFont() const;
 
-    QVariant trackData(PlaylistItem* item, const QModelIndex& index, int role) const;
+    [[nodiscard]] int trackHeightKey(const PlaylistTrackItem& track) const;
+    QVariant trackData(const PlaylistItem* item, const QModelIndex& index, int role) const;
     QVariant headerData(PlaylistItem* item, int column, int role) const;
-    QVariant subheaderData(PlaylistItem* item, int column, int role) const;
 
     enum class MergeResult : uint8_t
     {
@@ -271,11 +337,12 @@ private:
     bool removePlaylistRows(int row, int count, const QModelIndex& parent);
     bool removePlaylistRows(int row, int count, PlaylistItem* parent);
 
+    void removePlaylistRows(const QModelIndexList& indexes);
+
     void cleanupHeaders();
     void removeEmptyHeaders();
     void mergeHeaders();
     [[nodiscard]] TrackList collectHeaderTracks(PlaylistItem* header) const;
-    [[nodiscard]] std::vector<PlaylistItem*> trackItemsForId(int trackId);
     [[nodiscard]] std::set<PlaylistItem*> currentHeadersOfTrack(int trackId);
     void updateHeaders();
     void sendHeaderUpdates(const std::vector<PlaylistItem*>& headers);
@@ -284,7 +351,6 @@ private:
 
     [[nodiscard]] static QModelIndex topLevelContainerIndex(const QModelIndex& index);
     [[nodiscard]] QModelIndex firstLeafIndex(const QModelIndex& index) const;
-    std::vector<int> pixmapColumns() const;
     void updateScriptDependencies();
     void flushPendingScriptChanges();
     void refreshScriptData(const ScriptChanges& changes);
@@ -299,8 +365,6 @@ private:
     void syncPlayingTrackIndex();
     void syncStopAtTrackIndex();
     bool trackIsPlaying(const PlaylistTrack& track, int index) const;
-
-    ParentChildRangesList determineRowGroups(const QModelIndexList& indexes);
 
     using MoveOperationItemGroups = std::vector<PlaylistItemList>;
 
@@ -321,6 +385,7 @@ private:
 
     TrackItemResult itemForTrackIndex(int index);
 
+    std::unique_ptr<PlaylistItem> m_root;
     AudioLoader* m_audioLoader;
     MusicLibrary* m_library;
     InlineEditorSelection m_inlineEditorSelection;
@@ -342,17 +407,40 @@ private:
     QThread m_populatorThread;
     PlaylistPopulator m_populator;
     Timer m_loadTimer;
+
+    mutable PlaylistTextCache m_textCache;
+    mutable std::optional<PlaylistTrackEvaluator> m_displayEvaluator;
+    mutable std::unordered_map<UId, PlaylistTrackItem, UId::UIdHash> m_displayTracks;
+
+    struct RowHeight
+    {
+        int position{-1};
+        int height{0};
+    };
+    using RowHeights = std::unordered_map<UId, RowHeight, UId::UIdHash>;
+
+    int m_defaultTrackHeight;
+    RowHeights m_heightOverrides;
+    mutable RowHeights m_pendingHeights;
+
+    mutable int m_lastDisplayIndex;
+    int m_prefetchIndex;
+    std::stop_source m_prefetchStop;
     uint64_t m_populationGeneration;
-    int m_pendingTrackGroups;
+    std::deque<std::vector<int>> m_pendingTrackGroups;
 
     bool m_playlistLoaded;
-    bool m_loadingTextPending;
+    std::unordered_map<PlaylistItem*, GroupRows> m_groups;
+    std::vector<TrackRun> m_runs;
+    PlaylistTrackList m_virtualTracks;
+    std::unordered_map<int, std::vector<int>> m_virtualTrackIds;
     ItemKeyMap m_nodes;
     TrackIdNodeMap m_trackParents;
     std::map<int, UId> m_trackIndexes;
     mutable std::unordered_map<int, bool> m_metadataEditable;
     std::unordered_map<UId, UId, UId::UIdHash> m_trackEntryIndexes;
 
+    std::optional<PendingLayout> m_pendingLayout;
     PlaylistPreset m_currentPreset;
     PlaylistColumnList m_columns;
     std::vector<Qt::Alignment> m_columnAlignments;
@@ -375,6 +463,5 @@ private:
     QPersistentModelIndex m_playingIndex;
     QPersistentModelIndex m_preRequestPlayingIndex;
     QPersistentModelIndex m_stopAtIndex;
-    QModelIndexList m_indexesPendingRemoval;
 };
 } // namespace Fooyin

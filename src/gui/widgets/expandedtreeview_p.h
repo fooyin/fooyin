@@ -19,6 +19,8 @@
 
 #pragma once
 
+#include "expandedtreeview/treelayoutprovider.h"
+
 #include <gui/widgets/expandedtreeview.h>
 
 #include <QBasicTimer>
@@ -96,6 +98,7 @@ struct ViewportAnchor
     QPersistentModelIndex index;
     int top{0};
     bool expansion{false};
+    bool atBottom{false};
 };
 
 struct BranchAnimationData
@@ -118,7 +121,13 @@ public:
 
     void setHeader(QHeaderView* header);
 
+    void appendRowRanges(std::vector<TreeLayoutProvider::RowRange> ranges);
+    [[nodiscard]] const std::vector<TreeLayoutProvider::RowRange>& rowRanges() const;
+    [[nodiscard]] const TreeLayoutProvider::RowRange& rowRange(int position) const;
+
     int itemCount() const;
+    [[nodiscard]] ExpandedTreeViewItem viewItem(int i) const;
+    ExpandedTreeViewItem& mutableViewItem(int i);
     QModelIndex modelIndex(int i, int column = 0) const;
     void select(const QModelIndex& topIndex, const QModelIndex& bottomIndex,
                 QItemSelectionModel::SelectionFlags command) const;
@@ -134,11 +143,13 @@ public:
     void doItemsLayout(bool reuseIconMeasurements);
 
     ViewportAnchor viewportAnchor() const;
+    void restoreViewportAnchor(const ViewportAnchor& anchor) const;
     ExpandedTreeViewItem indexToListViewItem(const QModelIndex& index) const;
 
     int viewIndex(const QModelIndex& index) const;
     void clearViewItems();
-    void insertViewItems(int pos, int count, const ExpandedTreeViewItem& viewItem);
+    void reserveViewItems(int count);
+    ExpandedTreeViewItem& appendViewItem(const QModelIndex& index);
     bool appendTreeRows(const QModelIndex& parent, int first, int last);
     bool hasVisibleChildren(const QModelIndex& parent) const;
     bool isIndexEnabled(const QModelIndex& index) const;
@@ -152,7 +163,7 @@ public:
     void startBranchAnimation(BranchAnimationData data, bool expanding);
     void drawBranchAnimation(QPainter* painter) const;
     void stopBranchAnimation();
-    void invalidateHeightCache(int item) const;
+    void invalidateHeightCache(int item);
     int itemForHomeKey() const;
     int itemForEndKey() const;
     void setHoverIndex(const QPersistentModelIndex& index);
@@ -233,8 +244,7 @@ public:
     bool m_layingOutItems{false};
     bool m_preserveLayoutPosition{false};
 
-    mutable std::vector<ExpandedTreeViewItem> m_viewItems;
-    std::unordered_map<QModelIndex, int, ModelIndexHash> m_viewIndexes;
+    int m_rangeRowCount{0};
     mutable std::vector<int> m_itemOffsets;
     mutable bool m_itemOffsetsDirty{true};
     int m_defaultItemHeight{20};
@@ -280,5 +290,18 @@ public:
     QPoint m_scrollDelayOffset;
 
     int m_columnResizeTimerId{0};
+
+private:
+    struct LeafOffset
+    {
+        int row{0};
+        int offset{0};
+    };
+
+    std::unordered_map<int, std::vector<LeafOffset>> m_leafOffsets;
+    int m_rangeColumns{0};
+    std::vector<TreeLayoutProvider::RowRange> m_rowRanges;
+    std::vector<ExpandedTreeViewItem> m_viewItems;
+    std::unordered_map<QModelIndex, int, ModelIndexHash> m_viewIndexes;
 };
 } // namespace Fooyin

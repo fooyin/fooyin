@@ -101,6 +101,45 @@ void drawText(QPainter* painter, const QStyleOptionViewItem& option, const RichT
 }
 } // namespace
 
+int RichTextHeightCache::height(const RichText& text)
+{
+    int height{0};
+    for(const auto& line : splitRichTextLines(text)) {
+        auto baseline{m_baseMetrics};
+        bool hasText{false};
+        bool hasRule{false};
+        for(const auto& block : line.blocks) {
+            if(block.type == RichTextBlock::Type::Line) {
+                hasRule = true;
+                continue;
+            }
+            hasText          = true;
+            const auto font  = metrics(block.format);
+            baseline.ascent  = std::max(baseline.ascent, font.ascent);
+            baseline.descent = std::max(baseline.descent, font.descent);
+        }
+        height += hasRule && !hasText ? RuleHeight : baseline.height();
+    }
+    return height;
+}
+
+TextBaselineMetrics RichTextHeightCache::metrics(const RichFormatting& format)
+{
+    // Equal fonts can inherit different attributes when resolved against the base font
+    for(const auto& [font, baseline] : m_fonts) {
+        if(font.resolveMask() == format.font.resolveMask() && font == format.font) {
+            return baseline;
+        }
+    }
+
+    const auto baseline = textBaselineMetrics(resolvedRichTextFont(format, m_baseFont));
+    // Scripts can select a different font for every track
+    if(m_fonts.size() < 16) {
+        m_fonts.emplace_back(format.font, baseline);
+    }
+    return baseline;
+}
+
 RichTextLayout prepareRichTextLayout(const RichText& text, const QFont& baseFont, bool measureWidth,
                                      const InlineTrackEditors* editors)
 {

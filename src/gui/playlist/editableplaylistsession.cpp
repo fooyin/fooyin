@@ -575,83 +575,88 @@ void EditablePlaylistSession::applyPlaylistChangeSet(PlaylistWidgetSessionHost& 
         host.playlistModel()->removeTracks(trackIndexesToRemove);
     }
 
-    const auto applyMovesAndUpdates
-        = [model = host.playlistModel(), moves = changeSet.moves, updatedEntries = changeSet.updatedEntries,
-           currentPlaylist, playerController = host.playerController(), this, widget = sessionHost.sessionWidget()] {
-              if(editableHost(widget).playlistController()->currentPlaylist() != currentPlaylist) {
-                  return;
-              }
+    const auto applyMovesAndUpdates =
+        [model = host.playlistModel(), moves = changeSet.moves, updatedEntries = changeSet.updatedEntries,
+         currentPlaylist, playerController = host.playerController(), this, widget = sessionHost.sessionWidget()] {
+            if(editableHost(widget).playlistController()->currentPlaylist() != currentPlaylist) {
+                return;
+            }
 
-              std::vector<int> movedIndexes;
-              movedIndexes.reserve(moves.size());
-              std::vector<int> indexesToRefresh;
+            std::vector<int> indexesToRefresh;
+            for(size_t i{0}; i < moves.size(); ++i) {
+                const auto& move = moves[i];
+                if(!move.isValid()) {
+                    continue;
+                }
 
-              for(const auto& move : moves) {
-                  if(!move.isValid()) {
-                      continue;
-                  }
+                const int sourceIndex = model->playlistIndexForTrackEntry(move.entryId);
+                if(sourceIndex < 0) {
+                    handleTracksChanged(widgetSessionHost(widget), {}, false);
+                    return;
+                }
 
-                  const QModelIndex sourceIndex = model->indexAtTrackEntry(move.entryId);
-                  if(!sourceIndex.isValid()) {
-                      handleTracksChanged(widgetSessionHost(widget), {}, false);
-                      return;
-                  }
+                // Downward moves arrive last sibling first.
+                // Qt takes a drop row before removal.
+                const bool down   = move.targetIndex > sourceIndex;
+                const auto source = model->indexAtPlaylistIndex(sourceIndex);
+                int count{1};
+                while(i + 1 < moves.size()) {
+                    const auto& next = moves[i + 1];
+                    const int offset = down ? -count : count;
+                    if(!next.isValid() || next.targetIndex != move.targetIndex + offset) {
+                        break;
+                    }
+                    const auto sibling = source.siblingAtRow(source.row() + offset);
+                    if(!sibling.isValid()
+                       || sibling.data(PlaylistItem::ItemData).value<PlaylistTrack>().entryId != next.entryId) {
+                        break;
+                    }
+                    ++count;
+                    ++i;
+                }
 
-                  MoveOperation operation;
-                  const int sourcePlaylistIndex = sourceIndex.data(PlaylistItem::Role::Index).toInt();
-                  operation.emplace_back(move.targetIndex, TrackIndexRangeList{{.first = sourcePlaylistIndex,
-                                                                                .last  = sourcePlaylistIndex}});
-                  model->moveTracks(operation);
-                  const int movedEntryIndex = model->playlistIndexForTrackEntry(move.entryId);
-                  if(movedEntryIndex != move.targetIndex) {
-                      handleTracksChanged(widgetSessionHost(widget), {}, false);
-                      return;
-                  }
+                const int first = down ? sourceIndex - count + 1 : sourceIndex;
+                const int last  = first + count - 1;
+                const int drop  = down ? move.targetIndex + 1 : move.targetIndex;
+                model->moveTracks({{.index = drop, .tracksToMove = {{.first = first, .last = last}}}});
+                if(model->playlistIndexForTrackEntry(move.entryId) != move.targetIndex) {
+                    handleTracksChanged(widgetSessionHost(widget), {}, false);
+                    return;
+                }
 
-                  movedIndexes.emplace_back(movedEntryIndex);
+                for(int index{std::min(first, move.targetIndex)}; index <= std::max(last, move.targetIndex); ++index) {
+                    indexesToRefresh.emplace_back(index);
+                }
+            }
 
-                  const auto [firstAffected, lastAffected] = std::minmax(sourcePlaylistIndex, move.targetIndex);
-                  for(int index{firstAffected}; index <= lastAffected; ++index) {
-                      indexesToRefresh.emplace_back(index);
-                  }
-              }
+            model->refreshMovedTracks(std::move(indexesToRefresh));
 
-              std::ranges::sort(movedIndexes);
-              movedIndexes.erase(std::ranges::unique(movedIndexes).begin(), movedIndexes.end());
+            std::vector<int> updatedIndexes;
+            updatedIndexes.reserve(updatedEntries.size());
+            for(const UId& entryId : updatedEntries) {
+                const int index = currentPlaylist ? currentPlaylist->indexOfTrackEntry(entryId) : -1;
+                updatedIndexes.push_back(index);
+            }
 
-              std::ranges::sort(indexesToRefresh);
-              indexesToRefresh.erase(std::ranges::unique(indexesToRefresh).begin(), indexesToRefresh.end());
+            if(!updatedIndexes.empty()) {
+                QObject::connect(
+                    model, &PlaylistModel::trackGroupApplied, widget,
+                    [widget, this] {
+                        const auto& hostRef = editableHost(widget);
+                        handleTrackIndexesChanged(widget, hostRef.playlistModel()->playingTrack().indexInPlaylist);
+                    },
+                    Qt::SingleShotConnection);
+                model->updateTracks(updatedIndexes);
+            }
+            else {
+                const auto& hostRef = editableHost(widget);
+                handleTrackIndexesChanged(widget, hostRef.playlistModel()->playingTrack().indexInPlaylist);
+            }
 
-              if(!indexesToRefresh.empty()) {
-                  model->refreshTracks(indexesToRefresh);
-              }
-
-              std::vector<int> updatedIndexes;
-              updatedIndexes.reserve(updatedEntries.size());
-              for(const UId& entryId : updatedEntries) {
-                  const int index = currentPlaylist ? currentPlaylist->indexOfTrackEntry(entryId) : -1;
-                  updatedIndexes.push_back(index);
-              }
-
-              if(!updatedIndexes.empty()) {
-                  QObject::connect(
-                      model, &PlaylistModel::trackGroupApplied, widget,
-                      [widget, this] {
-                          const auto& hostRef = editableHost(widget);
-                          handleTrackIndexesChanged(widget, hostRef.playlistModel()->playingTrack().indexInPlaylist);
-                      },
-                      Qt::SingleShotConnection);
-                  model->updateTracks(updatedIndexes);
-              }
-              else {
-                  const auto& hostRef = editableHost(widget);
-                  handleTrackIndexesChanged(widget, hostRef.playlistModel()->playingTrack().indexInPlaylist);
-              }
-
-              model->updateHeader(currentPlaylist);
-              model->playingTrackChanged(playerController->currentPlaylistTrack());
-              refreshActionState(widget);
-          };
+            model->updateHeader(currentPlaylist);
+            model->playingTrackChanged(playerController->currentPlaylistTrack());
+            refreshActionState(widget);
+        };
 
     TrackGroups insertions;
     for(const auto& insertion : changeSet.insertions) {

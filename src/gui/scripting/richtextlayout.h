@@ -31,6 +31,19 @@ class QPainter;
 class QStyleOptionViewItem;
 
 namespace Fooyin {
+class RichTextHeightCache
+{
+public:
+    int height(const RichText& text);
+
+private:
+    TextBaselineMetrics metrics(const RichFormatting& format);
+
+    QFont m_baseFont;
+    TextBaselineMetrics m_baseMetrics = textBaselineMetrics(m_baseFont);
+    std::vector<std::pair<QFont, TextBaselineMetrics>> m_fonts;
+};
+
 struct RichTextLine
 {
     RichText left;

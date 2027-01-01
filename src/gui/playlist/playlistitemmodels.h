@@ -26,9 +26,13 @@
 
 #include <QSize>
 
+#include <deque>
 #include <optional>
+#include <unordered_map>
+#include <variant>
 
 namespace Fooyin {
+class RichTextHeightCache;
 class ScriptParser;
 
 class PlaylistContainerItem
@@ -61,10 +65,10 @@ public:
     void setCoverTrack(const Track& track);
     void clearCoverTrack();
 
-    void calculateSize();
+    void calculateSize(RichTextHeightCache& cache);
 
 private:
-    [[nodiscard]] QSize calculateSize(bool measureWidth) const;
+    [[nodiscard]] int paddedHeight(int textHeight) const;
 
     RichText m_title;
     RichText m_subtitle;
@@ -72,35 +76,86 @@ private:
     LayoutKind m_layoutKind;
     mutable QSize m_size;
     mutable bool m_widthCalculated{false};
-    int m_rowHeight;
+    int m_rowHeight{0};
     bool m_showCover{false};
     int m_scriptIndex{-1};
     std::optional<Track> m_coverTrack;
+};
+
+struct PlaylistAlignedText
+{
+    RichText left;
+    RichText right;
+
+    bool operator==(const PlaylistAlignedText&) const = default;
+};
+
+PlaylistAlignedText alignPlaylistText(const RichText& text);
+
+// Keep the evaluated script output until it's drawn, unless layout needs the formatted blocks
+using PlaylistColumnText = std::variant<QString, RichText>;
+using PlaylistRowText    = std::variant<QString, PlaylistAlignedText, std::monostate>;
+
+struct PlaylistTrackText
+{
+    std::vector<PlaylistColumnText> columns;
+    PlaylistRowText row;
+
+    static PlaylistTrackText deferredText()
+    {
+        return {.columns = {}, .row = std::monostate{}};
+    }
+
+    [[nodiscard]] bool deferred() const
+    {
+        return std::holds_alternative<std::monostate>(row);
+    }
+
+    bool operator==(const PlaylistTrackText&) const = default;
+};
+
+class PlaylistTextCache
+{
+public:
+    void reset(const QFont& font);
+    const RichText& column(const PlaylistColumnText& text);
+    const PlaylistAlignedText& row(const PlaylistRowText& text);
+
+private:
+    template <typename T>
+    struct Cache
+    {
+        std::unordered_map<QString, T> entries;
+        std::deque<QString> order;
+
+        const T& lookup(const QString& value, size_t limit, auto format);
+    };
+
+    ScriptFormatter m_formatter;
+    Cache<RichText> m_columns;
+    Cache<PlaylistAlignedText> m_rows;
 };
 
 class PlaylistTrackItem
 {
 public:
     PlaylistTrackItem() = default;
-    PlaylistTrackItem(std::vector<RichText> columns, PlaylistTrack track);
-    PlaylistTrackItem(RichText left, RichText right, PlaylistTrack track);
+    PlaylistTrackItem(PlaylistTrack track, int depth, int rowHeight);
 
-    [[nodiscard]] const std::vector<RichText>& columns() const;
-    [[nodiscard]] const RichText& column(int column) const;
-    [[nodiscard]] const RichText& left() const;
-    [[nodiscard]] const RichText& right() const;
+    [[nodiscard]] const PlaylistTrackText& text() const;
+    [[nodiscard]] const PlaylistColumnText& column(int column) const;
+    [[nodiscard]] bool hasInlineEditors() const;
     [[nodiscard]] const PlaylistTrack& track() const;
     [[nodiscard]] ScriptPlayingIcon playingIcon() const;
     [[nodiscard]] int index() const;
     [[nodiscard]] int rowHeight() const;
     [[nodiscard]] int depth() const;
-    [[nodiscard]] QSize size(int column = 0) const;
-    [[nodiscard]] QSize sizeWithInlineEditors(int loveSize, int ratingSize) const;
+    [[nodiscard]] QSize size(PlaylistTextCache& cache, int column = 0) const;
+    [[nodiscard]] int heightWithInlineEditors(int loveSize, int ratingSize) const;
 
     [[nodiscard]] bool sameDataAs(const PlaylistTrackItem& other) const;
 
-    void setColumns(const std::vector<RichText>& columns);
-    void setLeftRight(const RichText& left, const RichText& right);
+    void setText(PlaylistTrackText text);
     void setTrack(const PlaylistTrack& track);
     void setPlayingIcon(ScriptPlayingIcon icon);
     void setIndex(int index);
@@ -110,25 +165,25 @@ public:
     void removeColumn(int column);
 
     void calculateHeight() const;
-    void calculateSize() const;
 
 private:
     struct InlineEditorSize
     {
-        QSize size;
-        int loveSize;
-        int ratingSize;
+        int height{0};
+        int loveSize{0};
+        int ratingSize{0};
     };
 
-    std::vector<RichText> m_columns;
-    RichText m_left;
-    RichText m_right;
+    [[nodiscard]] int textHeight() const;
+    void invalidateSize();
 
+    PlaylistTrackText m_text;
     PlaylistTrack m_track;
     ScriptPlayingIcon m_playingIcon{ScriptPlayingIcon::None};
     mutable std::vector<QSize> m_sizes;
     mutable std::optional<InlineEditorSize> m_inlineEditorSize;
     int m_rowHeight;
-    int m_depth;
+    int m_depth{0};
+    mutable int m_calculatedHeight{-1};
 };
 } // namespace Fooyin

@@ -94,6 +94,7 @@ public:
     void setKey(const UId& key);
     void setIndex(int index);
     void setParent(PlaylistItem* parent);
+    void setParent(PlaylistItem* parent, int row);
 
     void removeColumn(int column);
 

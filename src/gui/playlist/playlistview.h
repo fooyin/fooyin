@@ -29,6 +29,8 @@
 #include <QPixmap>
 #include <QRegion>
 
+#include <optional>
+
 class QKeyEvent;
 class QResizeEvent;
 class QEvent;
@@ -63,12 +65,13 @@ public:
     void setBackgroundConfig(const BackgroundConfig& config);
     void setBackgroundPixmap(const QPixmap& pixmap);
 
+    void playlistLoading();
     void playlistAboutToBeReset();
     void playlistReset();
     [[nodiscard]] bool playlistLoaded() const;
 
     [[nodiscard]] bool stickyArtworkIntersects(const QRect& rect) const;
-    [[nodiscard]] InlineTrackEditors inlineEditors(const QModelIndex& index) const;
+    void applyInlineEditorState(const QModelIndex& index, InlineTrackEditors& editors) const;
 
     [[nodiscard]] bool hasActiveInlineEditor() const;
     void setSingleWriteInProgress(bool inProgress);
@@ -129,7 +132,13 @@ private:
     void loveHoverOut();
     void updateHoveredRow(const QModelIndex& index);
 
-    [[nodiscard]] InlineTrackEditorHit inlineEditorAt(const QModelIndex& index, const QPoint& pos) const;
+    struct InlineEditorTarget
+    {
+        InlineTrackEditorHit hit;
+        InlineTrackEditors editors;
+    };
+
+    [[nodiscard]] std::optional<InlineEditorTarget> inlineEditorAt(const QModelIndex& index, const QPoint& pos) const;
     void clearInlineEditorHover();
 
     struct StickyHeader
@@ -150,6 +159,8 @@ private:
 
     QString m_emptyText;
     QString m_loadingText;
+    QBasicTimer m_loadingTimer;
+    bool m_showLoadingText;
     bool m_playlistLoaded;
     bool m_stickyHeaders;
     bool m_stickySubheaders;

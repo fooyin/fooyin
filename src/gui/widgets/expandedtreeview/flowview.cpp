@@ -272,7 +272,7 @@ void FlowView::doItemLayout()
     const int count = itemCount();
     for(int i{0}; i < count; ++i) {
         const auto& rect = m_applied.rects.at(i);
-        auto& item       = viewItem(i);
+        auto& item       = m_p->mutableViewItem(i);
         item.x           = rect.x();
         item.y           = rect.y();
         item.width       = rect.width();

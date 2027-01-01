@@ -113,6 +113,12 @@ void PlaylistItem::setParent(PlaylistItem* parent)
     resetRow();
 }
 
+void PlaylistItem::setParent(PlaylistItem* parent, int row)
+{
+    m_parent = parent;
+    m_row    = row;
+}
+
 void PlaylistItem::removeColumn(int column)
 {
     if(m_type != Track) {

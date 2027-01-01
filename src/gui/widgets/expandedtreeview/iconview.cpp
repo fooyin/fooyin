@@ -50,7 +50,7 @@ void IconView::doItemLayout(bool reuseMeasurements)
     m_p->m_expansionRect = {};
     if(reuseMeasurements) {
         resetGrid();
-        viewItem(0).width = m_uniformRowWidth;
+        m_p->mutableViewItem(0).width = m_uniformRowWidth;
     }
     else {
         invalidate();
@@ -80,7 +80,7 @@ void IconView::drawView(QPainter* painter, const QRegion& region) const
     QStyleOptionViewItem opt;
     m_view->initViewItemOption(&opt);
 
-    if(m_p->m_viewItems.empty() || header()->count() == 0 || m_segmentSize <= 0) {
+    if(empty() || header()->count() == 0 || m_segmentSize <= 0) {
         return;
     }
 
@@ -296,7 +296,7 @@ int IconView::sizeHintForColumn(int /*column*/) const
 
 int IconView::itemHeight(int item) const
 {
-    if(m_p->m_viewItems.empty()) {
+    if(empty()) {
         return 0;
     }
 
@@ -320,7 +320,7 @@ int IconView::itemHeight(int item) const
             height           = hint.height();
         }
 
-        viewItem(item).height = height;
+        m_p->mutableViewItem(item).height = height;
     }
 
     return std::max(height, 0);
@@ -542,7 +542,7 @@ void IconView::layoutGrid(int width, FittedMeasurements& measurements)
     m_p->m_expansionRect = {};
     resetGrid();
     if(m_uniformRowWidth > 0) {
-        viewItem(0).width = m_uniformRowWidth;
+        m_p->mutableViewItem(0).width = m_uniformRowWidth;
     }
 
     // Use the full width first to decide whether a scrollbar is needed
@@ -650,7 +650,7 @@ void IconView::layoutGrid(int width, FittedMeasurements& measurements)
     const int expandedRow  = expandedItem >= 0 ? expandedItem / m_segmentSize : -1;
 
     for(int i{0}; i < count; ++i) {
-        auto& item = viewItem(i);
+        auto& item = m_p->mutableViewItem(i);
 
         const int segColumn = i % m_segmentSize;
         if(segColumn == 0 && i > 0) {
@@ -718,7 +718,7 @@ void IconView::layoutGrid(int width, FittedMeasurements& measurements)
             m_p->m_expansionRect   = {expansionLeft, expansionTop, expansionWidth, height};
             if(above) {
                 for(int rowItem{i - segColumn}; rowItem <= i; ++rowItem) {
-                    viewItem(rowItem).y += height + gap;
+                    m_p->mutableViewItem(rowItem).y += height + gap;
                     rect |= viewItem(rowItem).rect();
                 }
             }
@@ -882,8 +882,8 @@ int IconView::itemWidth(int item) const
             const QSize hint  = indexSizeHint(index, iconSize());
             m_uniformRowWidth = hint.width();
         }
-        width                = m_uniformRowWidth;
-        viewItem(item).width = width;
+        width                            = m_uniformRowWidth;
+        m_p->mutableViewItem(item).width = width;
     }
 
     return std::max(width, 0);

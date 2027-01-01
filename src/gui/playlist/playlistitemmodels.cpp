@@ -27,20 +27,24 @@
 #include <QFontMetrics>
 
 constexpr auto ContainerVerticalPadding = 8;
+constexpr size_t CachedTrackRows        = 1024;
+constexpr size_t CachedTrackColumns     = 4096;
 
 namespace Fooyin {
 namespace {
-QSize singleLineTrackSize(const RichText& richText)
+int trackTextWidth(const RichText& richText)
 {
-    QSize blockSize;
+    if(richTextHasLineBreaks(richText)) {
+        return measureRichText(richText).width;
+    }
 
+    QSize blockSize;
     for(const auto& block : richText.blocks) {
         const QFontMetrics fm{block.format.font};
         blockSize.rwidth()
             += block.type == RichTextBlock::Type::PlayingIcon ? fm.height() : fm.horizontalAdvance(block.text);
     }
-
-    return blockSize;
+    return blockSize.width();
 }
 
 int singleLineTrackHeight(const RichText& richText)
@@ -77,7 +81,6 @@ int trackExtraLineHeight(const RichText& richText)
 
 PlaylistContainerItem::PlaylistContainerItem(LayoutKind layoutKind)
     : m_layoutKind{layoutKind}
-    , m_rowHeight{0}
 { }
 
 const RichText& PlaylistContainerItem::title() const
@@ -103,7 +106,8 @@ int PlaylistContainerItem::rowHeight() const
 QSize PlaylistContainerItem::size() const
 {
     if(!m_widthCalculated) {
-        m_size            = calculateSize(true);
+        const auto layout = prepareRichTextLayout(m_title);
+        m_size            = {layout.width, paddedHeight(layout.height)};
         m_widthCalculated = true;
     }
     return m_size;
@@ -167,69 +171,100 @@ void PlaylistContainerItem::clearCoverTrack()
     m_coverTrack.reset();
 }
 
-void PlaylistContainerItem::calculateSize()
+void PlaylistContainerItem::calculateSize(RichTextHeightCache& cache)
 {
-    m_size            = calculateSize(false);
     m_widthCalculated = m_rowHeight > 0;
+    if(m_rowHeight > 0) {
+        m_size.setHeight(m_rowHeight);
+        return;
+    }
+    m_size = {0, paddedHeight(cache.height(m_title))};
 }
 
-QSize PlaylistContainerItem::calculateSize(bool measureWidth) const
+int PlaylistContainerItem::paddedHeight(int textHeight) const
 {
-    if(m_rowHeight > 0) {
-        return {m_size.width(), m_rowHeight};
-    }
-
+    const int height = textHeight + ContainerVerticalPadding;
     if(m_layoutKind == LayoutKind::Header) {
-        const auto layout = prepareRichTextLayout(m_title, {}, measureWidth);
-        return {measureWidth ? layout.width : 0,
-                std::max(m_showCover ? 50 : 0, layout.height + ContainerVerticalPadding)};
+        return std::max(m_showCover ? 50 : 0, height);
     }
 
-    const auto layout      = prepareRichTextLayout(m_title, {}, measureWidth);
     const bool hasLeftText = std::ranges::any_of(
         m_title.blocks, [](const auto& block) { return block.format.alignment != RichAlignment::Right; });
-    const int padding = ContainerVerticalPadding + (hasLeftText ? 4 : 0);
-    return {measureWidth ? layout.width : 0, layout.height + padding};
+    return height + (hasLeftText ? 4 : 0);
 }
 
-PlaylistTrackItem::PlaylistTrackItem(std::vector<RichText> columns, PlaylistTrack track)
-    : m_columns{std::move(columns)}
-    , m_track{std::move(track)}
-    , m_rowHeight{0}
-{ }
-
-PlaylistTrackItem::PlaylistTrackItem(RichText left, RichText right, PlaylistTrack track)
-    : m_left{std::move(left)}
-    , m_right{std::move(right)}
-    , m_track{std::move(track)}
-    , m_rowHeight{0}
-    , m_depth{0}
-{ }
-
-const std::vector<RichText>& PlaylistTrackItem::columns() const
+PlaylistAlignedText alignPlaylistText(const RichText& text)
 {
-    return m_columns;
+    return {.left  = richTextForAlignment(text, RichAlignment::Left),
+            .right = richTextForAlignment(text, RichAlignment::Right)};
 }
 
-const RichText& PlaylistTrackItem::column(int column) const
+template <typename T>
+const T& PlaylistTextCache::Cache<T>::lookup(const QString& value, size_t limit, auto format)
 {
-    static const RichText EmptyText;
+    if(const auto it = entries.find(value); it != entries.end()) {
+        return it->second;
+    }
 
-    if(column < 0 || std::cmp_greater_equal(column, m_columns.size())) {
+    if(order.size() >= limit) {
+        entries.erase(order.front());
+        order.pop_front();
+    }
+    order.push_back(value);
+    return entries.emplace(value, format(value)).first->second;
+}
+
+void PlaylistTextCache::reset(const QFont& font)
+{
+    m_formatter.setBaseFont(font);
+    m_columns = {};
+    m_rows    = {};
+}
+
+const RichText& PlaylistTextCache::column(const PlaylistColumnText& text)
+{
+    if(const auto* formatted = std::get_if<RichText>(&text)) {
+        return *formatted;
+    }
+    return m_columns.lookup(std::get<QString>(text), CachedTrackColumns,
+                            [this](const QString& value) { return m_formatter.evaluate(value); });
+}
+
+const PlaylistAlignedText& PlaylistTextCache::row(const PlaylistRowText& text)
+{
+    if(const auto* formatted = std::get_if<PlaylistAlignedText>(&text)) {
+        return *formatted;
+    }
+    return m_rows.lookup(std::get<QString>(text), CachedTrackRows,
+                         [this](const QString& value) { return alignPlaylistText(m_formatter.evaluate(value)); });
+}
+
+PlaylistTrackItem::PlaylistTrackItem(PlaylistTrack track, int depth, int rowHeight)
+    : m_track{std::move(track)}
+    , m_rowHeight{rowHeight}
+    , m_depth{depth}
+{ }
+
+const PlaylistTrackText& PlaylistTrackItem::text() const
+{
+    return m_text;
+}
+
+const PlaylistColumnText& PlaylistTrackItem::column(int column) const
+{
+    static const PlaylistColumnText EmptyText;
+
+    if(column < 0 || std::cmp_greater_equal(column, m_text.columns.size())) {
         return EmptyText;
     }
 
-    return m_columns.at(column);
+    return m_text.columns.at(column);
 }
 
-const RichText& PlaylistTrackItem::left() const
+bool PlaylistTrackItem::hasInlineEditors() const
 {
-    return m_left;
-}
-
-const RichText& PlaylistTrackItem::right() const
-{
-    return m_right;
+    const auto* row = std::get_if<PlaylistAlignedText>(&m_text.row);
+    return row && (hasInlineTrackEditors(row->left) || hasInlineTrackEditors(row->right));
 }
 
 const PlaylistTrack& PlaylistTrackItem::track() const
@@ -257,78 +292,74 @@ int PlaylistTrackItem::depth() const
     return m_depth;
 }
 
-QSize PlaylistTrackItem::size(int column) const
+QSize PlaylistTrackItem::size(PlaylistTextCache& cache, int column) const
 {
-    if(column < 0) {
+    if(m_text.deferred()) {
+        return {0, m_rowHeight};
+    }
+
+    const auto count = m_text.columns.empty() ? 1 : m_text.columns.size();
+    if(column < 0 || std::cmp_greater_equal(column, count)) {
         return {};
     }
 
+    if(m_calculatedHeight >= 0) {
+        return {0, m_calculatedHeight};
+    }
+
+    // Width measurements after a refresh only need the requested column
     if(m_sizes.empty()) {
-        calculateSize();
+        m_sizes.resize(count);
     }
-
-    if(!m_columns.empty()) {
-        if(std::cmp_greater_equal(column, m_columns.size())) {
-            return {};
+    auto& size = m_sizes.at(column);
+    if(size.height() < 0) {
+        if(m_text.columns.empty()) {
+            const auto& row = cache.row(m_text.row);
+            size            = {trackTextWidth(row.left) + trackTextWidth(row.right), textHeight()};
         }
-        return m_sizes.at(column);
+        else {
+            size = {trackTextWidth(cache.column(m_text.columns.at(column))), textHeight()};
+        }
     }
-
-    if(column > 0) {
-        return {};
-    }
-
-    return m_sizes.front();
+    return size;
 }
 
-QSize PlaylistTrackItem::sizeWithInlineEditors(int loveSize, int ratingSize) const
+int PlaylistTrackItem::heightWithInlineEditors(int loveSize, int ratingSize) const
 {
-    if(!m_columns.empty() || m_rowHeight > 0) {
-        return size();
-    }
-
     if(m_inlineEditorSize && m_inlineEditorSize->loveSize == loveSize && m_inlineEditorSize->ratingSize == ratingSize) {
-        return m_inlineEditorSize->size;
+        return m_inlineEditorSize->height;
     }
 
-    QSize trackSize{size()};
-    if(hasInlineTrackEditors(m_left) || hasInlineTrackEditors(m_right)) {
-        const int textHeight   = std::max(richTextHeight(m_left), richTextHeight(m_right));
-        const int editorHeight = std::max(inlineTrackEditorTextHeight(m_left, loveSize, ratingSize),
-                                          inlineTrackEditorTextHeight(m_right, loveSize, ratingSize));
-        trackSize.rheight() += editorHeight - textHeight;
+    // After an edit the view may request every height key before any widths are needed
+    const int height = m_calculatedHeight >= 0 ? m_calculatedHeight : textHeight();
+    if(m_rowHeight > 0 || !hasInlineEditors()) {
+        return height;
     }
 
-    m_inlineEditorSize = InlineEditorSize{.size = trackSize, .loveSize = loveSize, .ratingSize = ratingSize};
-    return trackSize;
+    const auto& row        = std::get<PlaylistAlignedText>(m_text.row);
+    const int normalHeight = std::max(richTextHeight(row.left), richTextHeight(row.right));
+    const int editorHeight = std::max(inlineTrackEditorTextHeight(row.left, loveSize, ratingSize),
+                                      inlineTrackEditorTextHeight(row.right, loveSize, ratingSize));
+    m_inlineEditorSize     = InlineEditorSize{
+        .height = height + editorHeight - normalHeight, .loveSize = loveSize, .ratingSize = ratingSize};
+    return m_inlineEditorSize->height;
 }
 
 bool PlaylistTrackItem::sameDataAs(const PlaylistTrackItem& other) const
 {
-    return m_columns == other.m_columns && m_left == other.m_left && m_right == other.m_right
-        && m_playingIcon == other.m_playingIcon && m_rowHeight == other.m_rowHeight && m_depth == other.m_depth
-        && m_track.playlistId == other.m_track.playlistId && m_track.entryId == other.m_track.entryId
-        && m_track.indexInPlaylist == other.m_track.indexInPlaylist && m_track.track.sameDataAs(other.m_track.track);
+    return m_text == other.m_text && m_playingIcon == other.m_playingIcon && m_rowHeight == other.m_rowHeight
+        && m_depth == other.m_depth && m_track.playlistId == other.m_track.playlistId
+        && m_track.entryId == other.m_track.entryId && m_track.indexInPlaylist == other.m_track.indexInPlaylist
+        && m_track.track.sameDataAs(other.m_track.track);
 }
 
-void PlaylistTrackItem::setColumns(const std::vector<RichText>& columns)
+void PlaylistTrackItem::setText(PlaylistTrackText text)
 {
-    if(std::exchange(m_columns, columns) == columns) {
+    if(m_text == text) {
         return;
     }
-    m_sizes.clear();
-    m_inlineEditorSize.reset();
-}
-
-void PlaylistTrackItem::setLeftRight(const RichText& left, const RichText& right)
-{
-    if(m_left == left && m_right == right) {
-        return;
-    }
-    m_left  = left;
-    m_right = right;
-    m_sizes.clear();
-    m_inlineEditorSize.reset();
+    m_text = std::move(text);
+    invalidateSize();
 }
 
 void PlaylistTrackItem::setTrack(const PlaylistTrack& track)
@@ -351,8 +382,7 @@ void PlaylistTrackItem::setRowHeight(int height)
     if(std::exchange(m_rowHeight, height) == height) {
         return;
     }
-    m_sizes.clear();
-    m_inlineEditorSize.reset();
+    invalidateSize();
 }
 
 void PlaylistTrackItem::setDepth(int depth)
@@ -362,13 +392,12 @@ void PlaylistTrackItem::setDepth(int depth)
 
 void PlaylistTrackItem::removeColumn(int column)
 {
-    if(column < 0 || std::cmp_greater_equal(column, m_columns.size())) {
+    if(column < 0 || std::cmp_greater_equal(column, m_text.columns.size())) {
         return;
     }
 
-    m_columns.erase(m_columns.cbegin() + column);
-    m_sizes.clear();
-    m_inlineEditorSize.reset();
+    m_text.columns.erase(m_text.columns.cbegin() + column);
+    invalidateSize();
 }
 
 void PlaylistTrackItem::calculateHeight() const
@@ -376,88 +405,32 @@ void PlaylistTrackItem::calculateHeight() const
     m_sizes.clear();
     m_inlineEditorSize.reset();
 
-    if(!m_columns.empty()) {
-        int calculatedHeight{m_rowHeight};
-        if(calculatedHeight <= 0) {
-            for(const auto& column : m_columns) {
-                calculatedHeight = std::max(calculatedHeight, trackExtraLineHeight(column));
-            }
-        }
-
-        m_sizes.reserve(m_columns.size());
-        for(size_t i{0}; i < m_columns.size(); ++i) {
-            m_sizes.emplace_back(0, calculatedHeight);
-        }
-
-        return;
-    }
-
-    const int calculatedHeight
-        = m_rowHeight > 0 ? m_rowHeight : std::max(trackExtraLineHeight(m_left), trackExtraLineHeight(m_right));
-    m_sizes.emplace_back(0, calculatedHeight);
+    m_calculatedHeight = textHeight();
 }
 
-void PlaylistTrackItem::calculateSize() const
+int PlaylistTrackItem::textHeight() const
 {
+    if(m_rowHeight > 0) {
+        return m_rowHeight;
+    }
+
+    if(const auto* row = std::get_if<PlaylistAlignedText>(&m_text.row)) {
+        return std::max(trackExtraLineHeight(row->left), trackExtraLineHeight(row->right));
+    }
+
+    int height{0};
+    for(const auto& column : m_text.columns) {
+        if(const auto* formatted = std::get_if<RichText>(&column)) {
+            height = std::max(height, trackExtraLineHeight(*formatted));
+        }
+    }
+    return height;
+}
+
+void PlaylistTrackItem::invalidateSize()
+{
+    m_calculatedHeight = -1;
     m_sizes.clear();
     m_inlineEditorSize.reset();
-
-    if(!m_columns.empty()) {
-        int calculatedHeight{0};
-        std::vector<QSize> metrics;
-        metrics.reserve(m_columns.size());
-
-        for(const auto& column : m_columns) {
-            if(richTextHasLineBreaks(column)) {
-                const auto columnMetrics = measureRichText(column);
-                metrics.emplace_back(columnMetrics.width, columnMetrics.height);
-            }
-            else {
-                metrics.emplace_back(singleLineTrackSize(column));
-            }
-
-            calculatedHeight = std::max(calculatedHeight, richTextExtraLineHeight(column));
-        }
-
-        if(m_rowHeight > 0) {
-            calculatedHeight = m_rowHeight;
-        }
-
-        m_sizes.reserve(metrics.size());
-
-        for(const auto& columnSize : metrics) {
-            m_sizes.emplace_back(columnSize.width(), calculatedHeight);
-        }
-
-        return;
-    }
-
-    QSize leftMetrics;
-    if(richTextHasLineBreaks(m_left)) {
-        const auto metrics = measureRichText(m_left);
-        leftMetrics        = {metrics.width, metrics.height};
-    }
-    else {
-        leftMetrics = singleLineTrackSize(m_left);
-    }
-
-    QSize rightMetrics;
-    if(richTextHasLineBreaks(m_right)) {
-        const auto metrics = measureRichText(m_right);
-        rightMetrics       = {metrics.width, metrics.height};
-    }
-    else {
-        rightMetrics = singleLineTrackSize(m_right);
-    }
-
-    int calculatedHeight{0};
-    if(m_rowHeight > 0) {
-        calculatedHeight = m_rowHeight;
-    }
-    else {
-        calculatedHeight = std::max(richTextExtraLineHeight(m_left), richTextExtraLineHeight(m_right));
-    }
-
-    m_sizes.emplace_back(leftMetrics.width() + rightMetrics.width(), calculatedHeight);
 }
 } // namespace Fooyin

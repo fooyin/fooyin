@@ -65,7 +65,7 @@ void BaseView::wheelEvent(QWheelEvent* /*event*/) { }
 
 void BaseView::updateColumns() { }
 
-void BaseView::layout(int i, bool afterIsUninitialised)
+void BaseView::layout(int i)
 {
     const QModelIndex parent = i < 0 ? m_view->rootIndex() : m_p->modelIndex(i);
 
@@ -93,24 +93,11 @@ void BaseView::layout(int i, bool afterIsUninitialised)
     }
 
     if(i == -1) {
-        m_p->m_viewItems.resize(count);
-        afterIsUninitialised = true;
-    }
-    else if(viewItem(i).childCount != count) {
-        if(!afterIsUninitialised) {
-            m_p->insertViewItems(i + 1, count, ExpandedTreeViewItem{});
-        }
-        else if(count > 0) {
-            m_p->m_viewItems.resize(itemCount() + count);
-        }
+        m_p->reserveViewItems(count);
     }
 
-    const int first{i + 1};
-    const int level = (i >= 0 ? viewItem(i).level + 1 : 0);
-    int children{0};
-    ExpandedTreeViewItem* item{nullptr};
-    QModelIndex currentIndex;
-
+    const int first = itemCount();
+    const int level = i >= 0 ? viewItem(i).level + 1 : 0;
     int columnCount{0};
     const int total = model()->columnCount();
     for(int column{0}; column < total; ++column) {
@@ -119,38 +106,27 @@ void BaseView::layout(int i, bool afterIsUninitialised)
         }
     }
 
-    for(int index{first}; index < first + count; ++index) {
-        currentIndex = model()->index(index - first, 0, parent);
+    for(int row{0}; row < count; ++row) {
+        const auto index   = model()->index(row, 0, parent);
+        const int position = itemCount();
 
-        const int last = index + children;
+        auto& item           = m_p->appendViewItem(index);
+        item.parentItem      = i;
+        item.level           = level;
+        item.hasMoreSiblings = row + 1 < count;
+        item.hasChildren     = model()->hasChildren(index);
+        item.expanded
+            = item.hasChildren && (m_view->viewMode() != ExpandedTreeView::ViewMode::Tree || m_view->isExpanded(index));
+        item.columnCount = columnCount;
 
-        if(item) {
-            item->hasMoreSiblings = true;
-        }
-
-        m_p->m_viewIndexes.insert_or_assign(currentIndex, last);
-        item                  = &viewItem(last);
-        item->index           = currentIndex;
-        item->parentItem      = i;
-        item->level           = level;
-        item->height          = 0;
-        item->childCount      = 0;
-        item->hasMoreSiblings = false;
-        item->hasChildren     = model()->hasChildren(currentIndex);
-        item->expanded        = item->hasChildren
-                             && (m_view->viewMode() != ExpandedTreeView::ViewMode::Tree || m_view->isExpanded(currentIndex));
-        item->columnCount     = columnCount;
-
-        if(item->expanded) {
-            layout(last, afterIsUninitialised);
-            item = &viewItem(last);
-            children += item->childCount;
+        if(item.expanded) {
+            layout(position);
         }
     }
 
-    while(i > -1) {
-        viewItem(i).childCount += count;
-        i = viewItem(i).parentItem;
+    // Recursion can reallocate the rows, so resolve the parent again by position
+    if(i >= 0) {
+        m_p->mutableViewItem(i).childCount = itemCount() - first;
     }
 }
 
@@ -315,19 +291,14 @@ int BaseView::itemCount() const
     return m_p->itemCount();
 }
 
-std::vector<ExpandedTreeViewItem>& BaseView::viewItems() const
+ExpandedTreeViewItem BaseView::viewItem(int i) const
 {
-    return m_p->m_viewItems;
-}
-
-ExpandedTreeViewItem& BaseView::viewItem(int i) const
-{
-    return m_p->m_viewItems.at(i);
+    return m_p->viewItem(i);
 }
 
 bool BaseView::empty() const
 {
-    return m_p->m_viewItems.empty();
+    return itemCount() == 0;
 }
 
 QWidget* BaseView::viewport() const
