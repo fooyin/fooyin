@@ -37,6 +37,7 @@ class LibraryTreePopulatorPrivate;
 
 using ItemKeyMap     = std::unordered_map<Md5Hash, LibraryTreeItem>;
 using NodeKeyMap     = std::unordered_map<Md5Hash, std::vector<Md5Hash>>;
+using NodeParentMap  = std::unordered_map<Md5Hash, Md5Hash>;
 using TrackIdNodeMap = std::unordered_map<int, std::vector<Md5Hash>>;
 
 struct LibraryTreePopulationContext
@@ -56,6 +57,7 @@ struct PendingTreeData
     ItemKeyMap items;
     ItemKeyMap updatedItems;
     NodeKeyMap nodes;
+    NodeParentMap pendingParents;
     TrackIdNodeMap trackParents;
 
     void clear()
@@ -63,6 +65,7 @@ struct PendingTreeData
         items.clear();
         updatedItems.clear();
         nodes.clear();
+        pendingParents.clear();
         trackParents.clear();
     }
 };

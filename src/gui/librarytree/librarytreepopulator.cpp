@@ -118,8 +118,10 @@ LibraryTreeItem* LibraryTreePopulatorPrivate::getOrInsertItem(const Md5Hash& key
         node->second.setSortTitle(sortTitle);
     }
     LibraryTreeItem* child = &node->second;
-    m_touchedItems.insert(key);
-    m_childKeys[parent->key()].insert(key);
+    if(m_populationMode == LibraryTreePopulator::PopulationMode::Incremental) {
+        m_touchedItems.insert(key);
+        m_childKeys[parent->key()].insert(key);
+    }
 
     if(child->sortTitle().isEmpty() && !sortTitle.isEmpty()) {
         child->setSortTitle(sortTitle);
@@ -244,13 +246,23 @@ PendingTreeData LibraryTreePopulatorPrivate::buildBatchData()
 
 PendingTreeData LibraryTreePopulatorPrivate::buildCompleteData()
 {
+    PendingTreeData data;
+    data.pendingParents.reserve(m_items.size());
+    for(const auto& [parent, children] : m_data.nodes) {
+        if(!parent.isEmpty()) {
+            for(const auto& child : children) {
+                data.pendingParents.emplace(child, parent);
+            }
+        }
+    }
+
     for(auto& [key, item] : m_items) {
-        item.setScriptChildCount(static_cast<int>(m_childKeys[key].size()));
+        const auto children = m_data.nodes.find(key);
+        item.setScriptChildCount(children == m_data.nodes.end() ? 0 : static_cast<int>(children->second.size()));
         updateRichTitle(item);
         item.setPending(true);
     }
 
-    PendingTreeData data;
     data.generation   = m_context.generation;
     data.items        = std::move(m_items);
     data.nodes        = std::move(m_data.nodes);
