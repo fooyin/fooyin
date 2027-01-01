@@ -66,6 +66,14 @@ class ScriptDisplay : public FyWidget,
     friend class BackgroundConfigurableWidget;
 
 public:
+    enum class ClickAction : uint8_t
+    {
+        None = 0,
+        ShowTrack,
+        OpenProperties,
+        OpenContainingFolder,
+    };
+
     struct ConfigData
     {
         QString script;
@@ -77,6 +85,8 @@ public:
         int verticalAlignment{Qt::AlignVCenter};
         bool showScrollBar{true};
         TrackDisplayPreference trackPreference{TrackDisplayPreference::PlayingTrack};
+        ClickAction doubleClickAction{ClickAction::None};
+        ClickAction middleClickAction{ClickAction::None};
         BackgroundConfig background{};
     };
 
@@ -107,6 +117,7 @@ Q_SIGNALS:
     void configChanged();
 
 protected:
+    bool eventFilter(QObject* watched, QEvent* event) override;
     void changeEvent(QEvent* event) override;
     void contextMenuEvent(QContextMenuEvent* event) override;
     void openConfigDialog() override;
@@ -131,6 +142,7 @@ private:
     [[nodiscard]] Track currentTrack() const;
     [[nodiscard]] Playlist* currentPlaylist() const;
     [[nodiscard]] QString evaluateScript();
+    void performAction(ClickAction action) const;
     void activateLink(const QString& link) const;
 
     PlayerController* m_playerController;
@@ -157,5 +169,6 @@ private:
     QString m_lastHtml;
     Track m_lastTrack;
     ConfigData m_config;
+    bool m_linkActivated;
 };
 } // namespace Fooyin

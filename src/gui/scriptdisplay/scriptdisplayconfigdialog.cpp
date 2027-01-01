@@ -60,6 +60,8 @@ ScriptDisplayConfigDialog::ScriptDisplayConfigDialog(ScriptDisplay* widget, QWid
     : WidgetConfigDialog<ScriptDisplay, ScriptDisplay::ConfigData>{widget, widget->name(), parent}
     , m_script{new ScriptTextEdit(this)}
     , m_trackPreference{new QComboBox(this)}
+    , m_doubleClick{new QComboBox(this)}
+    , m_middleClick{new QComboBox(this)}
     , m_tabs{new QTabWidget(this)}
     , m_formatTab{new QWidget(this)}
     , m_styleTab{new QWidget(this)}
@@ -131,11 +133,24 @@ ScriptDisplayConfigDialog::ScriptDisplayConfigDialog(ScriptDisplay* widget, QWid
     m_trackPreference->addItem(tr("Playing (no track when stopped)"),
                                static_cast<int>(TrackDisplayPreference::PlayingTrackBlankWhenStopped));
 
+    for(auto* box : {m_doubleClick, m_middleClick}) {
+        box->addItem(tr("None"), static_cast<int>(ScriptDisplay::ClickAction::None));
+        box->addItem(tr("Show track"), static_cast<int>(ScriptDisplay::ClickAction::ShowTrack));
+        box->addItem(tr("Open containing folder"), static_cast<int>(ScriptDisplay::ClickAction::OpenContainingFolder));
+        box->addItem(tr("Open properties"), static_cast<int>(ScriptDisplay::ClickAction::OpenProperties));
+        box->setToolTip(tr("This action only applies outside links."));
+    }
+
     auto* formatLayout = new QGridLayout(m_formatTab);
 
-    formatLayout->addWidget(m_script, 1, 0, 1, 3);
-    formatLayout->addWidget(new QLabel(tr("Preferred track") + u":"_s, m_formatTab), 2, 0);
-    formatLayout->addWidget(m_trackPreference, 2, 1);
+    int row{0};
+    formatLayout->addWidget(m_script, row++, 0, 1, 3);
+    formatLayout->addWidget(new QLabel(tr("Preferred track") + u":"_s, m_formatTab), row, 0);
+    formatLayout->addWidget(m_trackPreference, row++, 1);
+    formatLayout->addWidget(new QLabel(tr("Double-click") + u":"_s, m_formatTab), row, 0);
+    formatLayout->addWidget(m_doubleClick, row++, 1);
+    formatLayout->addWidget(new QLabel(tr("Middle-click") + u":"_s, m_formatTab), row, 0);
+    formatLayout->addWidget(m_middleClick, row++, 1);
     formatLayout->setColumnStretch(2, 1);
 
     QObject::connect(widget, &ScriptDisplay::configChanged, this, &ScriptDisplayConfigDialog::syncCurrentConfig);
@@ -160,6 +175,8 @@ ScriptDisplay::ConfigData ScriptDisplayConfigDialog::config() const
         .verticalAlignment   = m_verticalAlignment->currentData().toInt(),
         .showScrollBar       = widget()->currentConfig().showScrollBar,
         .trackPreference     = static_cast<TrackDisplayPreference>(m_trackPreference->currentData().toInt()),
+        .doubleClickAction   = static_cast<ScriptDisplay::ClickAction>(m_doubleClick->currentData().toInt()),
+        .middleClickAction   = static_cast<ScriptDisplay::ClickAction>(m_middleClick->currentData().toInt()),
         .background          = m_background->config(),
     };
 }
@@ -169,6 +186,9 @@ void ScriptDisplayConfigDialog::setConfig(const ScriptDisplay::ConfigData& confi
     m_background->setConfig(config.background);
     m_script->setText(config.script);
     m_trackPreference->setCurrentIndex(m_trackPreference->findData(static_cast<int>(config.trackPreference)));
+
+    m_doubleClick->setCurrentIndex(m_doubleClick->findData(static_cast<int>(config.doubleClickAction)));
+    m_middleClick->setCurrentIndex(m_middleClick->findData(static_cast<int>(config.middleClickAction)));
 
     const QFont defaultFont = config.font.isEmpty() ? widget()->font() : fontFromString(config.font);
     m_font->setChecked(!config.font.isEmpty());
@@ -200,6 +220,7 @@ void ScriptDisplayConfigDialog::mergeExternalConfig(const ScriptDisplay::ConfigD
                         &ScriptDisplay::ConfigData::backgroundBrush, &ScriptDisplay::ConfigData::fgColour,
                         &ScriptDisplay::ConfigData::linkColour, &ScriptDisplay::ConfigData::horizontalAlignment,
                         &ScriptDisplay::ConfigData::verticalAlignment, &ScriptDisplay::ConfigData::showScrollBar,
-                        &ScriptDisplay::ConfigData::trackPreference, &ScriptDisplay::ConfigData::background);
+                        &ScriptDisplay::ConfigData::trackPreference, &ScriptDisplay::ConfigData::doubleClickAction,
+                        &ScriptDisplay::ConfigData::middleClickAction, &ScriptDisplay::ConfigData::background);
 }
 } // namespace Fooyin

@@ -49,6 +49,8 @@ protected:
 private:
     ScriptTextEdit* m_script;
     QComboBox* m_trackPreference;
+    QComboBox* m_doubleClick;
+    QComboBox* m_middleClick;
 
     QTabWidget* m_tabs;
     QWidget* m_formatTab;
