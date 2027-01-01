@@ -32,7 +32,10 @@
 #include <core/library/librarysource.h>
 #include <core/metadataoverrides.h>
 #include <core/scripting/scripttrackwriter.h>
+#include <gui/guiconstants.h>
 #include <gui/metadatadestinations.h>
+#include <gui/propertiesdialog.h>
+#include <gui/trackselectioncontroller.h>
 #include <gui/widgets/autoheaderview.h>
 #include <gui/widgets/toolbutton.h>
 #include <utils/actions/actionmanager.h>
@@ -60,12 +63,13 @@ using namespace Qt::StringLiterals;
 namespace Fooyin::TagEditor {
 TagEditorEditor::TagEditorEditor(ActionManager* actionManager, TagEditorFieldRegistry* registry,
                                  std::shared_ptr<AudioLoader> audioLoader, MusicLibrary* library,
-                                 SettingsManager* settings, QWidget* parent)
+                                 TrackSelectionController* selection, SettingsManager* settings, QWidget* parent)
     : QWidget{parent}
     , m_registry{registry}
     , m_audioLoader{std::move(audioLoader)}
     , m_library{library}
     , m_settings{settings}
+    , m_session{nullptr}
     , m_readOnly{false}
     , m_loading{false}
     , m_firstReset{true}
@@ -116,6 +120,22 @@ TagEditorEditor::TagEditorEditor(ActionManager* actionManager, TagEditorFieldReg
     auto* toolsMenu = new QMenu(m_toolsButton);
     toolsMenu->addAction(m_autoTrackNum);
     toolsMenu->addAction(m_autoFillValuesAction);
+
+    if(auto* replayGain = selection->createTrackContextSubmenu(Fooyin::Constants::Menus::Context::ReplayGain, toolsMenu,
+                                                               [this] { return m_tracks; })) {
+        toolsMenu->addSeparator();
+        toolsMenu->addMenu(replayGain);
+        QObject::connect(replayGain, &QMenu::aboutToShow, this, [this, replayGain] {
+            if(hasChanges() || (m_session && m_session->hasActiveTrackChanges())) {
+                replayGain->clear();
+                replayGain->addAction(tr("Apply pending changes before using ReplayGain tools"))->setEnabled(false);
+            }
+        });
+        toolsMenu->addSeparator();
+        QObject::connect(toolsMenu, &QMenu::aboutToShow, this,
+                         [this, replayGain] { replayGain->setEnabled(!m_tracks.empty()); });
+    }
+
     toolsMenu->addAction(m_changeFields);
     m_toolsButton->setMenu(toolsMenu);
     m_view->addCustomTool(m_toolsButton);
@@ -162,6 +182,11 @@ TagEditorEditor::~TagEditorEditor()
     m_populator.closeThread();
     m_populatorThread.quit();
     m_populatorThread.wait();
+}
+
+void TagEditorEditor::setSession(PropertiesDialogSession* session)
+{
+    m_session = session;
 }
 
 void TagEditorEditor::setTracks(const TrackList& tracks)

@@ -140,9 +140,9 @@ void TagEditorPlugin::initialise(const GuiPluginContext& context)
 
 TagEditorPropertiesTab* TagEditorPlugin::createEditor(const TrackList& tracks)
 {
-    auto* tagEditor = new TagEditorPropertiesTab(m_actionManager, m_registry, m_audioLoader, m_library, m_settings);
+    auto* tagEditor = new TagEditorPropertiesTab(m_actionManager, m_registry, m_audioLoader, m_library,
+                                                 m_trackSelection, m_settings);
     tagEditor->setTracks(tracks);
-    QObject::connect(m_library, &MusicLibrary::tracksMetadataChanged, tagEditor, &PropertiesTabWidget::tracksReloaded);
     return tagEditor;
 }
 

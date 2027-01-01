@@ -156,6 +156,8 @@ public:
     bool registerSeparator(QObject* owner, TrackContextMenuArea area, const Id& parentId, const Id& id = {},
                            const Id& beforeId = {});
 
+    void setMenuSelection(QObject* lifetime, TrackSelection selection);
+
     void renderArea(QMenu* menu, TrackContextMenuArea area, const TrackSelection& selection);
     void renderNode(QMenu* menu, const MenuNode& node, const TrackSelection& selection) const;
     void renderChildNodes(QMenu* menu, const std::vector<std::unique_ptr<MenuNode>>& nodes,
@@ -684,6 +686,20 @@ bool TrackSelectionControllerPrivate::registerSeparator(QObject* owner, TrackCon
     return true;
 }
 
+void TrackSelectionControllerPrivate::setMenuSelection(QObject* lifetime, TrackSelection selection)
+{
+    m_menuSelection = std::move(selection);
+    updateActionState();
+
+    const uint64_t generation = ++m_menuSelectionGeneration;
+    QObject::connect(lifetime, &QObject::destroyed, m_self, [this, generation] {
+        if(m_menuSelectionGeneration == generation) {
+            m_menuSelection.reset();
+            updateActionState();
+        }
+    });
+}
+
 void TrackSelectionControllerPrivate::renderArea(QMenu* menu, TrackContextMenuArea area,
                                                  const TrackSelection& selection)
 {
@@ -692,17 +708,7 @@ void TrackSelectionControllerPrivate::renderArea(QMenu* menu, TrackContextMenuAr
     }
 
     Utils::forwardMenuStatusTips(menu);
-
-    m_menuSelection = selection;
-    updateActionState();
-
-    const uint64_t generation = ++m_menuSelectionGeneration;
-    QObject::connect(menu, &QObject::destroyed, m_self, [this, generation] {
-        if(m_menuSelectionGeneration == generation) {
-            m_menuSelection.reset();
-            updateActionState();
-        }
-    });
+    setMenuSelection(menu, selection);
 
     if(const auto* root = rootForArea(area)) {
         const auto entries = orderedRootEntries(*root);
@@ -1777,6 +1783,37 @@ void TrackSelectionController::addTrackContextMenu(QMenu* menu, WidgetContext* c
 void TrackSelectionController::addTrackContextMenu(QMenu* menu, const TrackSelection& selection) const
 {
     p->renderArea(menu, TrackContextMenuArea::Track, selection);
+}
+
+QMenu* TrackSelectionController::createTrackContextSubmenu(const Id& id, QWidget* parent,
+                                                           const std::function<TrackList()>& tracks) const
+{
+    const auto it = p->m_menuNodes.find(id);
+    if(it == p->m_menuNodes.end() || !it->second->owner || it->second->type != MenuNodeType::Submenu) {
+        return nullptr;
+    }
+
+    const auto* node = it->second;
+    auto* menu       = new QMenu(node->title, parent);
+    Utils::forwardMenuStatusTips(menu);
+    QObject::connect(menu, &QMenu::aboutToShow, this, [this, menu, node, tracks] {
+        menu->clear();
+        if(!node->owner) {
+            return;
+        }
+
+        auto* lifetime = new QObject(menu);
+        QObject::connect(menu, &QMenu::aboutToHide, lifetime, &QObject::deleteLater);
+
+        TrackSelection selection;
+        selection.tracks = tracks();
+        p->setMenuSelection(lifetime, selection);
+        if(node->renderer) {
+            node->renderer(menu, selection);
+        }
+        p->renderChildNodes(menu, node->children, selection);
+    });
+    return menu;
 }
 
 void TrackSelectionController::addTrackQueueContextMenu(QMenu* menu) const

@@ -44,7 +44,8 @@ class TagEditorPropertiesTab : public PropertiesTabWidget
 public:
     explicit TagEditorPropertiesTab(ActionManager* actionManager, TagEditorFieldRegistry* registry,
                                     std::shared_ptr<AudioLoader> audioLoader, MusicLibrary* library,
-                                    SettingsManager* settings, QWidget* parent = nullptr);
+                                    TrackSelectionController* selection, SettingsManager* settings,
+                                    QWidget* parent = nullptr);
     ~TagEditorPropertiesTab() override;
 
     void setTracks(const TrackList& tracks);

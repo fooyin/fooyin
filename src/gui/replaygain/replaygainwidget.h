@@ -31,17 +31,20 @@ class AudioLoader;
 class MusicLibrary;
 class ReplayGainModel;
 class ReplayGainView;
+class TrackSelectionController;
 
 class ReplayGainWidget : public PropertiesTabWidget
 {
     Q_OBJECT
 
 public:
-    ReplayGainWidget(MusicLibrary* library, AudioLoader* loader, const TrackList& tracks, SettingsManager* settings,
-                     QWidget* parent = nullptr);
+    ReplayGainWidget(MusicLibrary* library, AudioLoader* loader, TrackSelectionController* selection,
+                     const TrackList& tracks, SettingsManager* settings, QWidget* parent = nullptr);
     ~ReplayGainWidget() override;
 
     bool apply() override;
+
+    void setSession(PropertiesDialogSession* session) override;
     void updateTracks(const TrackList& tracks) override;
     void setTrackScope(const TrackList& tracks) override;
     [[nodiscard]] bool hasPendingScopeChanges() const override;
@@ -59,6 +62,7 @@ private:
     MusicLibrary* m_library;
     AudioLoader* m_loader;
     SettingsManager* m_settings;
+    PropertiesDialogSession* m_session;
 
     ReplayGainView* m_view;
     ReplayGainModel* m_model;

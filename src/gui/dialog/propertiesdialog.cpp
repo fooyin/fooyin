@@ -1174,6 +1174,13 @@ bool PropertiesDialogSession::hasChanges() const
     return p->m_pendingCount > 0 || p->m_originalTracks.size() != p->m_workingTracks.size();
 }
 
+bool PropertiesDialogSession::hasActiveTrackChanges() const
+{
+    return isAllTracksScope()
+             ? hasChanges()
+             : std::ranges::any_of(activeTrackIndexes(), [this](int index) { return trackRevision(index) > 0; });
+}
+
 bool PropertiesDialogSession::hasOnlyStatChanges() const
 {
     bool hasStatChanges{false};

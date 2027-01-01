@@ -33,6 +33,7 @@
 class QAction;
 class QComboBox;
 class QMenu;
+class QWidget;
 
 namespace Fooyin {
 class ActionManager;
@@ -175,6 +176,10 @@ public:
     void addTrackContextMenu(QMenu* menu) const;
     void addTrackContextMenu(QMenu* menu, WidgetContext* context) const;
     void addTrackContextMenu(QMenu* menu, const TrackSelection& selection) const;
+
+    //! Builds a registered submenu for the supplied tracks each time it opens. Returns null if unavailable.
+    QMenu* createTrackContextSubmenu(const Id& id, QWidget* parent, const std::function<TrackList()>& tracks) const;
+
     void addTrackQueueContextMenu(QMenu* menu) const;
     void addTrackPlaylistContextMenu(QMenu* menu) const;
     void addTrackAddToPlaylistContextMenu(QMenu* menu) const;

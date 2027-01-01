@@ -61,6 +61,7 @@ public:
     void acceptChanges();
 
     [[nodiscard]] bool hasChanges() const;
+    [[nodiscard]] bool hasActiveTrackChanges() const;
     [[nodiscard]] bool hasOnlyStatChanges() const;
     [[nodiscard]] int trackRevision(int index) const;
 

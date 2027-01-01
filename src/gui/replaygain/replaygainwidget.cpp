@@ -30,9 +30,12 @@
 #include <core/library/libraryutils.h>
 #include <core/library/musiclibrary.h>
 #include <core/metadataoverrides.h>
+#include <gui/guiconstants.h>
 #include <gui/guisettings.h>
 #include <gui/guiutils.h>
 #include <gui/metadatadestinations.h>
+#include <gui/trackselectioncontroller.h>
+#include <gui/widgets/toolbutton.h>
 #include <utils/actions/actionmanager.h>
 #include <utils/settings/settingsmanager.h>
 
@@ -75,12 +78,13 @@ int replayGainColumnWidth(const Fooyin::ReplayGainView* view, const QString& hea
 } // namespace
 
 namespace Fooyin {
-ReplayGainWidget::ReplayGainWidget(MusicLibrary* library, AudioLoader* loader, const TrackList& tracks,
-                                   SettingsManager* settings, QWidget* parent)
+ReplayGainWidget::ReplayGainWidget(MusicLibrary* library, AudioLoader* loader, TrackSelectionController* selection,
+                                   const TrackList& tracks, SettingsManager* settings, QWidget* parent)
     : PropertiesTabWidget{parent}
     , m_library{library}
     , m_loader{loader}
     , m_settings{settings}
+    , m_session{nullptr}
     , m_view{new ReplayGainView(this)}
     , m_model{new ReplayGainModel(this)}
     , m_destinationLabel{new QLabel(this)}
@@ -92,18 +96,44 @@ ReplayGainWidget::ReplayGainWidget(MusicLibrary* library, AudioLoader* loader, c
     layout->setContentsMargins({});
     layout->setSpacing(0);
     layout->addWidget(m_view, 1);
-    layout->addWidget(m_destinationLabel);
 
-    m_destinationLabel->setAutoFillBackground(true);
-    m_destinationLabel->setBackgroundRole(QPalette::AlternateBase);
-    m_destinationLabel->setForegroundRole(QPalette::Text);
+    auto* footer = new QWidget(this);
+    footer->setAutoFillBackground(true);
+    footer->setBackgroundRole(QPalette::AlternateBase);
+    footer->setForegroundRole(QPalette::Text);
+
+    auto* tools = new QHBoxLayout(footer);
+    tools->setContentsMargins(10, 5, 10, 5);
+
+    if(auto* menu = selection->createTrackContextSubmenu(Constants::Menus::Context::ReplayGain, footer, [this] {
+           return m_session ? m_session->activeTracks() : TrackList{};
+       })) {
+        QObject::connect(menu, &QMenu::aboutToShow, this, [this, menu] {
+            if(hasPendingScopeChanges() || (m_session && m_session->hasActiveTrackChanges())) {
+                menu->clear();
+                menu->addAction(tr("Apply pending changes before using ReplayGain tools"))->setEnabled(false);
+            }
+        });
+
+        auto* button = new ToolButton(footer);
+        button->setText(tr("Tools"));
+        button->setMenuIndicatorHidden(false);
+        button->setPopupMode(ToolButton::InstantPopup);
+        button->setMenu(menu);
+
+        tools->addWidget(button);
+    }
+
+    tools->addWidget(m_destinationLabel, 1);
+    layout->addWidget(footer);
+
     m_destinationLabel->setAlignment(Qt::AlignRight | Qt::AlignVCenter);
-    m_destinationLabel->setContentsMargins(10, 5, 10, 5);
     m_destinationLabel->setWordWrap(true);
 
     m_view->setItemDelegate(new ReplayGainDelegate(this));
     m_view->setModel(m_model);
 
+    QObject::connect(m_library, &MusicLibrary::tracksMetadataChanged, this, &PropertiesTabWidget::tracksReloaded);
     QObject::connect(m_model, &QAbstractItemModel::dataChanged, this, &PropertiesTabWidget::pendingChangesStateChanged);
     QObject::connect(m_model, &QAbstractItemModel::modelReset, this, &PropertiesTabWidget::pendingChangesStateChanged);
 
@@ -174,6 +204,11 @@ bool ReplayGainWidget::apply()
     }
 
     return true;
+}
+
+void ReplayGainWidget::setSession(PropertiesDialogSession* session)
+{
+    m_session = session;
 }
 
 void ReplayGainWidget::setTrackScope(const TrackList& tracks)

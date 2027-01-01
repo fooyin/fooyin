@@ -42,9 +42,11 @@ enum class MetadataEditDestination : uint8_t;
 class ActionManager;
 class AutoHeaderView;
 class HeartDelegate;
+class PropertiesDialogSession;
 class SettingsManager;
 class StarDelegate;
 class ToolButton;
+class TrackSelectionController;
 
 namespace TagEditor {
 class TagEditorFieldRegistry;
@@ -68,10 +70,11 @@ class TagEditorEditor : public QWidget
 
 public:
     explicit TagEditorEditor(ActionManager* actionManager, TagEditorFieldRegistry* registry,
-                             std::shared_ptr<AudioLoader> audioLoader, MusicLibrary* library, SettingsManager* settings,
-                             QWidget* parent = nullptr);
+                             std::shared_ptr<AudioLoader> audioLoader, MusicLibrary* library,
+                             TrackSelectionController* selection, SettingsManager* settings, QWidget* parent = nullptr);
     ~TagEditorEditor() override;
 
+    void setSession(PropertiesDialogSession* session);
     void setTracks(const TrackList& tracks);
     void setReadOnly(bool readOnly);
     [[nodiscard]] bool hasChanges() const;
@@ -113,6 +116,7 @@ private:
     std::shared_ptr<AudioLoader> m_audioLoader;
     MusicLibrary* m_library;
     SettingsManager* m_settings;
+    PropertiesDialogSession* m_session;
 
     bool m_readOnly;
     bool m_loading;

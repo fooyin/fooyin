@@ -35,13 +35,14 @@ constexpr auto HeaderState = "TagEditor/HeaderState";
 namespace Fooyin::TagEditor {
 TagEditorPropertiesTab::TagEditorPropertiesTab(ActionManager* actionManager, TagEditorFieldRegistry* registry,
                                                std::shared_ptr<AudioLoader> audioLoader, MusicLibrary* library,
-                                               SettingsManager* settings, QWidget* parent)
+                                               TrackSelectionController* selection, SettingsManager* settings,
+                                               QWidget* parent)
     : PropertiesTabWidget{parent}
     , m_settings{settings}
     , m_audioLoader{std::move(audioLoader)}
     , m_session{nullptr}
     , m_activeTrackIndex{-1}
-    , m_editor{new TagEditorEditor(actionManager, registry, m_audioLoader, library, settings, this)}
+    , m_editor{new TagEditorEditor(actionManager, registry, m_audioLoader, library, selection, settings, this)}
 {
     setObjectName(u"TagEditorPropertiesTab"_s);
     setMinimumSize(300, 400);
@@ -80,6 +81,7 @@ void TagEditorPropertiesTab::setReadOnly(bool readOnly)
 void TagEditorPropertiesTab::setSession(PropertiesDialogSession* session)
 {
     m_session = session;
+    m_editor->setSession(session);
 }
 
 void TagEditorPropertiesTab::setTrackScope(const TrackList& tracks)
