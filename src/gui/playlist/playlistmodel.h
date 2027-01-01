@@ -30,6 +30,7 @@
 #include <core/scripting/scriptcontextservice.h>
 #include <gui/brushsource.h>
 #include <gui/guisettings.h>
+#include <utils/timer.h>
 #include <utils/treemodel.h>
 
 #include <QColor>
@@ -340,6 +341,7 @@ private:
 
     QThread m_populatorThread;
     PlaylistPopulator m_populator;
+    Timer m_loadTimer;
     uint64_t m_populationGeneration;
     int m_pendingTrackGroups;
 

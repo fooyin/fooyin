@@ -54,6 +54,7 @@
 
 #include <QApplication>
 #include <QIODevice>
+#include <QLoggingCategory>
 #include <QMimeData>
 
 #include <algorithm>
@@ -66,6 +67,8 @@
 #include <utility>
 
 using namespace Qt::StringLiterals;
+
+Q_LOGGING_CATEGORY(PLAYLIST_MODEL_TRACE, "fy.trace.playlist.model", QtInfoMsg)
 
 constexpr auto MimeModelId               = "application/x-playlistmodel-id";
 constexpr auto MaxPlaylistTracks         = 250;
@@ -672,6 +675,14 @@ PlaylistModel::PlaylistModel(PlaylistInteractor* playlistInteractor, AudioLoader
     });
     m_settings->subscribe<Settings::Gui::IconTheme>(
         this, [this] { notifyDataChangedForSubtree({}, {Qt::DecorationRole, Qt::SizeHintRole}); });
+
+    QObject::connect(this, &PlaylistModel::playlistLoaded, this, [this] {
+        if(m_currentPlaylist) {
+            qCDebug(PLAYLIST_MODEL_TRACE)
+                << "Playlist loaded:" << "playlist=" << m_currentPlaylist->name() << "tracks=" << m_trackIndexes.size()
+                << "elapsedMs=" << m_loadTimer.elapsed().count();
+        }
+    });
 
     QObject::connect(&m_populator, &PlaylistPopulator::populationFinished, this, [this](uint64_t generation) {
         if(generation != m_populationGeneration) {
@@ -1386,6 +1397,7 @@ QModelIndex PlaylistModel::firstImageColumnTrackIndex(const QModelIndex& index) 
 
 void PlaylistModel::reset(const PlaylistTrackList& tracks)
 {
+    m_loadTimer.reset();
     m_populator.stopThread();
     ++m_populationGeneration;
     m_pendingTrackGroups = 0;
