@@ -47,7 +47,34 @@ std::optional<std::vector<PlaylistTrackMove>> buildPlaylistMoves(TrackEntryList 
 
     std::vector<PlaylistTrackMove> result;
 
-    for(int targetIndex{0}; std::cmp_less(targetIndex, newEntries.size()); ++targetIndex) {
+    const auto [oldFirst, newFirst] = std::ranges::mismatch(currentEntries, newEntries);
+    if(oldFirst == currentEntries.end()) {
+        return result;
+    }
+
+    // A single drag rotates two adjacent ranges.
+    // Move the shorter side, working backwards for downward moves so each target is the final playlist index.
+    const auto oldEnd = std::mismatch(currentEntries.rbegin(), currentEntries.rend(), newEntries.rbegin()).first.base();
+    const auto middle = std::find(oldFirst, oldEnd, *newFirst);
+    const auto first  = static_cast<int>(oldFirst - currentEntries.begin());
+    const auto end    = static_cast<int>(oldEnd - currentEntries.begin());
+    const auto left   = static_cast<int>(middle - oldFirst);
+    const auto right  = static_cast<int>(oldEnd - middle);
+
+    if(right > 0 && std::equal(middle, oldEnd, newFirst) && std::equal(oldFirst, middle, newFirst + right)) {
+        const int count = std::min({left, right, moveLimit + 1});
+        for(int i{0}; i < count; ++i) {
+            if(left < right) {
+                result.emplace_back(*(middle - 1 - i), end - 1 - i);
+            }
+            else {
+                result.emplace_back(*(middle + i), first + i);
+            }
+        }
+        return result;
+    }
+
+    for(int targetIndex{first}; targetIndex < end; ++targetIndex) {
         if(currentEntries.at(static_cast<size_t>(targetIndex)) == newEntries.at(static_cast<size_t>(targetIndex))) {
             continue;
         }
@@ -88,8 +115,8 @@ std::optional<PlaylistChangeset> buildPlaylistChangeset(const PlaylistTrackList&
         }
     }
 
-    TrackEntryList retainedTrackEntries;
-    retainedTrackEntries.reserve(std::min(oldTracks.size(), newTracks.size()));
+    TrackEntryList currentEntries;
+    currentEntries.reserve(std::min(oldTracks.size(), newTracks.size()));
 
     TrackEntryIdSet oldEntrySet;
     oldEntrySet.reserve(oldTracks.size());
@@ -107,7 +134,7 @@ std::optional<PlaylistChangeset> buildPlaylistChangeset(const PlaylistTrackList&
             continue;
         }
 
-        retainedTrackEntries.emplace_back(oldTrack.entryId);
+        currentEntries.emplace_back(oldTrack.entryId);
 
         if(updatedTrackEntries.contains(oldTrack.entryId)
            || !oldTrack.track.sameDataAs(newTracks.at(static_cast<size_t>(newIt->second)).track)) {
@@ -115,7 +142,7 @@ std::optional<PlaylistChangeset> buildPlaylistChangeset(const PlaylistTrackList&
         }
     }
 
-    result.replacesAllEntries = !oldTracks.empty() && retainedTrackEntries.empty();
+    result.replacesAllEntries = !oldTracks.empty() && currentEntries.empty();
 
     PlaylistTrackInsertion insertion;
     for(int newIndex{0}; const auto& track : newTracks) {
@@ -149,7 +176,6 @@ std::optional<PlaylistChangeset> buildPlaylistChangeset(const PlaylistTrackList&
         return result;
     }
 
-    TrackEntryList currentEntries{retainedTrackEntries};
     for(const auto& groupedInsertion : result.insertions) {
         const TrackEntryList insertionEntries = playlistTrackEntries(groupedInsertion.tracks);
         currentEntries.insert(currentEntries.begin() + groupedInsertion.index, insertionEntries.cbegin(),

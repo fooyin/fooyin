@@ -64,6 +64,33 @@ struct PlaylistPopulationRequest
     int queueTotal{0};
 };
 
+// Each evaluator owns its parser and mutable copy of the frozen script context
+class PlaylistTrackEvaluator
+{
+public:
+    static constexpr int InitialTrackRows = 128;
+
+    void prepareTrackScripts(const PlaylistPopulationRequest& request);
+    void formatTrack(PlaylistTrackItem& item, int index, const std::set<int>& columnsToUpdate = {});
+
+protected:
+    void setTrackContext(const PlaylistTrack& track);
+    ScriptContext makeContext(int index = -1, int depth = 0, const Track* track = nullptr);
+
+    PlaylistPopulationRequest m_request;
+
+    struct ParsedTrackRow
+    {
+        std::vector<ParsedScript> columns;
+        ParsedScript text;
+        bool hasEditors{false};
+    };
+    ParsedTrackRow m_parsedTrack;
+
+    ScriptParser m_parser;
+    ScriptFormatter m_formatter;
+};
+
 struct HeaderUpdateRequest
 {
     PlaylistItem item;
@@ -81,6 +108,19 @@ struct PendingData
 
     uint64_t generation{0};
     UId playlistId;
+
+    // In playlist order, each block adds one header or a consecutive run of tracks
+    struct ChildBlock
+    {
+        UId parent;
+        UId header;
+        int first{0};
+        int count{0};
+    };
+
+    // Includes the preloaded prefix so block offsets always refer to playlist positions
+    PlaylistTrackList virtualTracks;
+    std::vector<ChildBlock> blocks;
     ItemKeyMap items;
     ItemKeyMap updatedItems;
     NodeKeyMap nodes;
@@ -116,6 +156,8 @@ struct PendingData
     {
         generation = 0;
         playlistId = {};
+        virtualTracks.clear();
+        blocks.clear();
         items.clear();
         updatedItems.clear();
         nodes.clear();
@@ -136,7 +178,7 @@ public:
     explicit PlaylistPopulator(QObject* parent = nullptr);
     ~PlaylistPopulator() override;
 
-    void run(const PlaylistPopulationRequest& request, const PlaylistTrackList& tracks);
+    void run(const PlaylistPopulationRequest& request, PlaylistTrackList tracks);
     void runTracks(const PlaylistPopulationRequest& request, const std::map<int, PlaylistTrackList>& tracks);
     void updateTracks(const PlaylistPopulationRequest& request, const std::set<int>& columnsToUpdate,
                       const TrackItemMap& tracks);

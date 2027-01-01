@@ -296,13 +296,13 @@ void paintTrack(QPainter* painter, const QStyleOptionViewItem& option, const QMo
     }
 
     const bool singleColumn = index.data(PlaylistItem::Role::SingleColumnMode).toBool();
-    const QIcon playingIcon{index.data(PlaylistItem::Role::PlayingIcon).value<QPixmap>()};
-
     if(singleColumn) {
         const auto editorData = index.data(PlaylistItem::Role::InlineEditors);
         if(editorData.isValid()) {
-            const auto* view   = qobject_cast<const PlaylistView*>(opt.widget);
-            const auto editors = view ? view->inlineEditors(index) : editorData.value<InlineTrackEditors>();
+            auto editors = editorData.value<InlineTrackEditors>();
+            if(const auto* view = qobject_cast<const PlaylistView*>(opt.widget)) {
+                view->applyInlineEditorState(index, editors);
+            }
             drawSingleColumnTrack(painter, opt, index, &editors);
         }
         else {
@@ -310,8 +310,9 @@ void paintTrack(QPainter* painter, const QStyleOptionViewItem& option, const QMo
         }
     }
     else {
-        if(index.data(PlaylistItem::Role::Column).canConvert<QPixmap>()) {
-            const auto image = index.data(PlaylistItem::Role::Column).value<QPixmap>();
+        const auto column = index.data(PlaylistItem::Role::Column);
+        if(column.canConvert<QPixmap>()) {
+            const auto image = column.value<QPixmap>();
 
             if(!image.isNull()) {
                 const auto imagePadding    = index.data(PlaylistItem::Role::ImagePadding).toInt();
@@ -339,7 +340,8 @@ void paintTrack(QPainter* painter, const QStyleOptionViewItem& option, const QMo
         else {
             const QRect textRect = Gui::itemViewTextRect(opt);
 
-            const auto columnText = index.data(PlaylistItem::Role::Column).value<RichText>().blocks;
+            const QIcon playingIcon{index.data(PlaylistItem::Role::PlayingIcon).value<QPixmap>()};
+            const auto columnText = column.value<RichText>().blocks;
 
             drawTrackTextBlocks(painter, opt, textRect, columnText, Qt::AlignVCenter | opt.displayAlignment,
                                 playingIcon);
@@ -447,21 +449,10 @@ void PlaylistDelegate::setArtworkReflection(const ReflectionOptions& options)
 }
 
 InlineTrackEditorHit PlaylistDelegate::inlineEditorAt(const QStyleOptionViewItem& option, const QModelIndex& index,
-                                                      const QPoint& pos) const
+                                                      const QPoint& pos, const InlineTrackEditors& editors) const
 {
-    if(index.data(PlaylistItem::Type).toInt() != PlaylistItem::Track
-       || !index.data(PlaylistItem::Role::SingleColumnMode).toBool()) {
-        return {};
-    }
-
-    const auto editorData = index.data(PlaylistItem::Role::InlineEditors);
-    if(!editorData.isValid()) {
-        return {};
-    }
-
     QStyleOptionViewItem opt{option};
     initStyleOption(&opt, index);
-    const auto editors = editorData.value<InlineTrackEditors>();
     return inlineTrackEditorAt(drawSingleColumnTrack(nullptr, opt, index, &editors), pos);
 }
 

@@ -30,6 +30,7 @@ public:
     void invalidate() override;
 
     void doItemLayout() override;
+    bool layoutRowRanges(const QModelIndex& parent, int first);
     void drawView(QPainter* painter, const QRegion& region) const override;
 
     [[nodiscard]] QRect visualRect(const QModelIndex& index, RectRule rule, bool includePadding) const override;
@@ -65,6 +66,18 @@ public:
                            int y) const;
 
 private:
+    struct HeightRange
+    {
+        int first{0};
+        int top{0};
+        int height{0};
+        int end{0};
+        int padding{0};
+    };
+
+    [[nodiscard]] int maximumSpanHeight() const;
+    void updateRangeHeights(size_t start);
+    [[nodiscard]] const HeightRange& rangeForRow(int row) const;
     [[nodiscard]] int indexRowSizeHint(const QModelIndex& index) const;
     [[nodiscard]] int indexSizeHint(const QModelIndex& index, bool span = false) const;
     void ensureItemOffsetCache() const;
@@ -75,5 +88,7 @@ private:
     void drawAndClipSpans(QPainter* painter, const QStyleOptionViewItem& option, int firstVisibleItem,
                           int firstVisibleItemOffset) const;
     void adjustViewOptionsForIndex(QStyleOptionViewItem* option, const QModelIndex& currentIndex) const;
+
+    std::vector<HeightRange> m_ranges;
 };
 } // namespace Fooyin

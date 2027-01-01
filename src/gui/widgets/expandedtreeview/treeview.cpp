@@ -19,6 +19,7 @@
 
 #include "treeview.h"
 
+#include "treelayoutprovider.h"
 #include "widgets/expandedtreeview_p.h"
 
 #include <gui/widgets/widgetbackground.h>
@@ -42,8 +43,46 @@ void TreeView::invalidate()
 void TreeView::doItemLayout()
 {
     invalidate();
-    layout(-1);
-    recalculatePadding();
+    m_ranges.clear();
+    if(!layoutRowRanges({}, 0)) {
+        layout(-1);
+        recalculatePadding();
+    }
+}
+
+bool TreeView::layoutRowRanges(const QModelIndex& parent, int first)
+{
+    if(m_view->rootIndex().isValid() || m_p->m_uniformHeightRole < 0 || !m_p->m_defaultExpanded
+       || !m_p->m_expansionOverrides.empty() || model()->canFetchMore({}) || m_p->m_uniformRowHeights) {
+        return false;
+    }
+
+    const auto* provider = dynamic_cast<const TreeLayoutProvider*>(model());
+    if(!provider) {
+        return false;
+    }
+
+    // Appending to any other branch would shift existing visual positions
+    const int parentItem = m_p->viewIndex(parent);
+    if(parent.isValid() && (parentItem < 0 || parentItem + 1 + m_p->rowRange(parentItem).descendants != itemCount())) {
+        return false;
+    }
+
+    auto rows = provider->treeRowRanges(m_p->m_uniformHeightRole, {parent, first, itemCount(), parentItem});
+    if(rows.empty() || rows.front().index.row() != first) {
+        return false;
+    }
+
+    for(const auto& row : rows) {
+        if(!m_p->m_uniformRoleHeights.contains(row.heightKey) && indexRowSizeHint(row.index) <= 0) {
+            return false;
+        }
+    }
+
+    const auto start = m_p->rowRanges().size();
+    m_p->appendRowRanges(std::move(rows));
+    updateRangeHeights(start);
+    return true;
 }
 
 void TreeView::drawView(QPainter* painter, const QRegion& region) const
@@ -220,8 +259,22 @@ QModelIndexList TreeView::visibleIndexes(int margin) const
     return indexes;
 }
 
-void TreeView::dataChanged(const QModelIndex& topLeft, const QModelIndex& bottomRight, const QList<int>& /*roles*/)
+void TreeView::dataChanged(const QModelIndex& topLeft, const QModelIndex& bottomRight, const QList<int>& roles)
 {
+    const bool heightChanged = roles.contains(m_p->m_uniformHeightRole);
+    if(m_p->m_rangeRowCount > 0) {
+        if(!roles.empty() && !heightChanged && !roles.contains(Qt::SizeHintRole)) {
+            return;
+        }
+        if(topLeft.row() != bottomRight.row()
+           || indexRowSizeHint(topLeft.siblingAtColumn(0)) != itemHeight(m_p->viewIndex(topLeft))) {
+            m_p->m_preserveLayoutPosition |= heightChanged;
+            m_p->doDelayedItemsLayout();
+        }
+        return;
+    }
+
+    const auto anchor = heightChanged ? m_p->viewportAnchor() : ViewportAnchor{};
     bool sizeChanged{false};
     const int topViewIndex = m_p->viewIndex(topLeft);
 
@@ -238,7 +291,7 @@ void TreeView::dataChanged(const QModelIndex& topLeft, const QModelIndex& bottom
             m_p->invalidateHeightCache(topViewIndex);
             sizeChanged |= (oldHeight != itemHeight(topViewIndex));
             if(topLeft.column() == 0) {
-                auto& item       = viewItem(topViewIndex);
+                auto& item       = m_p->mutableViewItem(topViewIndex);
                 item.hasChildren = m_p->hasVisibleChildren(topLeft);
                 item.expanded    = item.hasChildren && m_view->isExpanded(item.index);
             }
@@ -250,7 +303,7 @@ void TreeView::dataChanged(const QModelIndex& topLeft, const QModelIndex& bottom
                 m_p->invalidateHeightCache(i);
                 sizeChanged |= (oldHeight != itemHeight(i));
                 if(topLeft.column() == 0) {
-                    auto& item       = viewItem(i);
+                    auto& item       = m_p->mutableViewItem(i);
                     item.hasChildren = m_p->hasVisibleChildren(item.index);
                     item.expanded    = item.hasChildren && m_view->isExpanded(item.index);
                 }
@@ -262,6 +315,7 @@ void TreeView::dataChanged(const QModelIndex& topLeft, const QModelIndex& bottom
         m_p->stopBranchAnimation();
         m_p->m_itemOffsetsDirty = true;
         updateScrollBars();
+        m_p->restoreViewportAnchor(anchor);
         viewport()->update();
     }
 }
@@ -640,7 +694,7 @@ void TreeView::updateScrollBars()
 
     m_p->layoutItems();
 
-    if(m_p->m_viewItems.empty()) {
+    if(empty()) {
         m_view->doItemsLayout();
     }
 
@@ -730,23 +784,26 @@ void TreeView::updateColumns()
 
 int TreeView::itemHeight(int item) const
 {
-    if(item < 0 || std::cmp_greater_equal(item, m_p->m_viewItems.size())) {
+    if(item < 0 || item >= itemCount()) {
         return 0;
     }
 
+    if(m_p->m_rangeRowCount > 0) {
+        return rangeForRow(item).height;
+    }
     if(m_p->m_uniformRowHeights && m_uniformRowHeight > 0) {
         return m_uniformRowHeight;
     }
 
-    const QModelIndex& index = viewItem(item).index;
-    if(!index.isValid()) {
+    auto& row = m_p->mutableViewItem(item);
+    if(!row.index.isValid()) {
         return 0;
     }
 
-    int height = viewItem(item).height;
+    int height{row.height};
     if(height <= 0) {
-        height                = indexRowSizeHint(index);
-        viewItem(item).height = height;
+        height     = indexRowSizeHint(row.index);
+        row.height = height;
     }
 
     height = std::max(height, 0);
@@ -760,16 +817,20 @@ int TreeView::itemHeight(int item) const
 
 int TreeView::itemPadding(int item) const
 {
-    if(item < 0 || std::cmp_greater_equal(item, m_p->m_viewItems.size())) {
+    if(item < 0 || item >= itemCount()) {
         return 0;
     }
 
+    if(m_p->m_rangeRowCount > 0) {
+        const auto& range = rangeForRow(item);
+        return item + 1 == range.end ? range.padding : 0;
+    }
     return viewItem(item).padding;
 }
 
 int TreeView::itemIdentation(int item) const
 {
-    if(item < 0 || std::cmp_greater_equal(item, m_p->m_viewItems.size())) {
+    if(item < 0 || item >= itemCount()) {
         return 0;
     }
 
@@ -965,6 +1026,60 @@ void TreeView::drawRowBackground(QPainter* painter, const QStyleOptionViewItem& 
     }
 }
 
+int TreeView::maximumSpanHeight() const
+{
+    int height{0};
+    for(const int section : m_p->m_spans) {
+        if(const auto index = model()->index(0, section); index.isValid()) {
+            height = std::max(height, m_view->spanHeight(index));
+        }
+    }
+    return height;
+}
+
+void TreeView::updateRangeHeights(size_t start)
+{
+    const int span = maximumSpanHeight();
+    if(span > 0 || start == 0) {
+        m_ranges.clear();
+        start = 0;
+    }
+
+    int rowHeight{0};
+    const auto& rows = m_p->rowRanges();
+    for(size_t i{start}; i < rows.size(); ++i) {
+        const auto& row  = rows[i];
+        const int height = m_p->m_uniformRoleHeights.at(row.heightKey);
+        const int end    = row.first + row.count;
+
+        int padding{0};
+        // Match the normal layout: only the last leaf of each group gets artwork padding
+        if(span > 0 && row.descendants == 0 && (i + 1 == rows.size() || rows[i + 1].level < row.level)) {
+            if(rowHeight == 0) {
+                rowHeight = height;
+            }
+            padding = std::max(0, span - ((row.index.row() + row.count) * rowHeight));
+        }
+
+        int top{0};
+        if(!m_ranges.empty()) {
+            auto& previous = m_ranges.back();
+            if(previous.height == height && previous.padding == 0) {
+                previous.end     = end;
+                previous.padding = padding;
+                continue;
+            }
+            top = previous.top + ((row.first - previous.first) * previous.height) + previous.padding;
+        }
+        m_ranges.push_back({.first = row.first, .top = top, .height = height, .end = end, .padding = padding});
+    }
+}
+
+const TreeView::HeightRange& TreeView::rangeForRow(int row) const
+{
+    return *std::prev(std::ranges::upper_bound(m_ranges, row, {}, &HeightRange::first));
+}
+
 int TreeView::indexRowSizeHint(const QModelIndex& index) const
 {
     if(!isIndexValid(index)) {
@@ -1114,11 +1229,17 @@ int TreeView::itemOffset(int item) const
         return 0;
     }
 
+    if(m_p->m_rangeRowCount > 0) {
+        const auto& range = rangeForRow(item);
+        return range.top + ((std::min(item, itemCount()) - range.first) * range.height)
+             + (item >= range.end ? range.padding : 0);
+    }
+
     ensureItemOffsetCache();
+
     if(std::cmp_greater_equal(item, m_p->m_itemOffsets.size())) {
         return m_p->m_itemOffsets.empty() ? 0 : m_p->m_itemOffsets.back();
     }
-
     return m_p->m_itemOffsets.at(item);
 }
 
@@ -1126,6 +1247,16 @@ int TreeView::itemAtOffset(int offset, bool includePadding) const
 {
     if(offset < 0 || itemCount() == 0) {
         return -1;
+    }
+
+    if(m_p->m_rangeRowCount > 0) {
+        const auto& range = *std::prev(std::ranges::upper_bound(m_ranges, offset, {}, &HeightRange::top));
+        const int row     = range.first + ((offset - range.top) / range.height);
+        if(row < range.end) {
+            return row;
+        }
+        const int bottom = range.top + ((range.end - range.first) * range.height) + range.padding;
+        return !includePadding && offset < bottom ? range.end - 1 : -1;
     }
 
     ensureItemOffsetCache();
@@ -1151,22 +1282,16 @@ void TreeView::recalculatePadding()
         return;
     }
 
-    int max{0};
-
-    const int sectionCount = header()->count();
-    for(int section{0}; section < sectionCount; ++section) {
-        const auto columnIndex = model()->index(0, section, {});
-        if(columnIndex.isValid()) {
-            if(m_view->isSpanning(section)) {
-                max = std::max(max, m_view->spanHeight(columnIndex));
-            }
-        }
+    if(m_p->m_rangeRowCount > 0) {
+        updateRangeHeights(0);
+        return;
     }
 
+    const int max = maximumSpanHeight();
     int rowHeight{0};
-    auto& items = viewItems();
-
-    for(auto& item : items) {
+    const int count = itemCount();
+    for(int i{0}; i < count; ++i) {
+        auto& item   = m_p->mutableViewItem(i);
         item.padding = 0;
 
         if(item.hasChildren) {

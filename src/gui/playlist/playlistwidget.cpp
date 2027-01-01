@@ -636,7 +636,6 @@ bool PlaylistWidget::openIntegratedSearch()
 void PlaylistWidget::resetModel()
 {
     m_searchController->markResultsOutOfDate();
-    m_playlistView->playlistAboutToBeReset();
 
     Playlist* currentPlaylist = m_playlistController->currentPlaylist();
 
@@ -659,6 +658,9 @@ void PlaylistWidget::resetModel()
     }
     else if(m_playlistController->playlistsHaveLoaded()) {
         m_playlistView->playlistReset();
+    }
+    else {
+        m_playlistView->playlistLoading();
     }
 }
 
@@ -1139,7 +1141,7 @@ PlaylistWidget::PlaylistWidget(ActionManager* actionManager, PlaylistInteractor*
     , m_sortRegistry{core->sortingRegistry()}
     , m_layout{new QVBoxLayout(this)}
     , m_model{new PlaylistModel(m_playlistInteractor, core->audioLoader().get(), coverProvider, m_settings,
-                                styleProvider, core->scriptContextService(), this)}
+                                styleProvider, core->scriptContextService(), m_resetThrottler, this)}
     , m_delgate{new PlaylistDelegate(this)}
     , m_playlistView{new PlaylistView(this)}
     , m_header{new AutoHeaderView(Qt::Horizontal, this)}
@@ -1869,27 +1871,12 @@ std::optional<PlaylistWidgetLayoutState> PlaylistWidget::deserialiseLayoutState(
 void PlaylistWidget::applyLayoutState(const PlaylistWidgetLayoutState& state)
 {
     const bool modeChanged = m_layoutState.singleMode != state.singleMode;
-    m_pendingHeaderRestore = false;
-
-    m_layoutState = state;
+    m_pendingHeaderRestore = true;
+    m_layoutState          = state;
     if(!m_layoutState.singleMode) {
         ensureDefaultColumns(m_layoutState);
     }
 
-    m_model->resetColumnAlignments();
-    for(int i{0}; const Qt::Alignment alignment : m_layoutState.columnAlignments) {
-        m_model->changeColumnAlignment(i++, alignment);
-    }
-
-    m_header->setSectionsClickable(!m_session->capabilities().preview && !m_layoutState.singleMode);
-    m_header->setSortIndicatorShown(!m_session->capabilities().preview && !m_layoutState.singleMode);
-    m_playlistView->setExtendSpansIntoParents(m_layoutState.currentPreset.insetSubheadersToImageColumns);
-
-    if(!m_layoutState.singleMode) {
-        m_pendingHeaderRestore = true;
-    }
-
-    updateSpans();
     if(modeChanged) {
         Q_EMIT singleModeChanged(m_layoutState.singleMode);
     }
@@ -1897,11 +1884,17 @@ void PlaylistWidget::applyLayoutState(const PlaylistWidgetLayoutState& state)
 
 void PlaylistWidget::restoreLayoutHeader()
 {
-    if(!m_layoutState.headerState.isEmpty()) {
-        m_header->restoreHeaderState(m_layoutState.headerState);
-    }
-    else {
-        applyDefaultHeaderConfiguration();
+    m_header->setSectionsClickable(!m_session->capabilities().preview && !m_layoutState.singleMode);
+    m_header->setSortIndicatorShown(!m_session->capabilities().preview && !m_layoutState.singleMode);
+
+    m_model->resetColumnAlignments();
+    if(!m_layoutState.singleMode) {
+        if(!m_layoutState.headerState.isEmpty()) {
+            m_header->restoreHeaderState(m_layoutState.headerState);
+        }
+        else {
+            applyDefaultHeaderConfiguration();
+        }
     }
 
     for(int i{0}; const auto alignment : m_layoutState.columnAlignments) {
@@ -1941,11 +1934,6 @@ bool PlaylistWidget::remembersLayout(const Playlist* playlist) const
 
 void PlaylistWidget::updateSpans()
 {
-    const auto isPixmap = [](const QString& field) {
-        return field == QLatin1String(Constants::FrontCover) || field == QLatin1String(Constants::BackCover)
-            || field == QLatin1String(Constants::ArtistPicture);
-    };
-
     m_playlistView->setExtendSpansIntoParents(m_layoutState.currentPreset.insetSubheadersToImageColumns);
 
     const auto layoutColumnCount = static_cast<int>(m_layoutState.columns.size());
@@ -1957,7 +1945,7 @@ void PlaylistWidget::updateSpans()
     int ratingColumn{-1};
     int loveColumn{-1};
     for(int i{0}; const auto& column : m_layoutState.columns) {
-        m_playlistView->setSpan(i, isPixmap(column.field));
+        m_playlistView->setSpan(i, column.isArtwork());
 
         if(managedRatingsEnabled() && column.field == QLatin1StringView{Constants::RatingEditor}) {
             ratingColumn = i;
@@ -2103,8 +2091,7 @@ void PlaylistWidget::setupConnections()
         }
         updateVisibleCoverPins();
     });
-    QObject::connect(m_model, &PlaylistModel::loadingStateChanged, m_playlistView->viewport(), qOverload<>(&QWidget::update));
-    QObject::connect(m_model, &PlaylistModel::loadingStateChanged, m_header->viewport(), qOverload<>(&QWidget::update));
+    QObject::connect(m_model, &PlaylistModel::playlistLoading, m_playlistView, &PlaylistView::playlistLoading);
     QObject::connect(m_model, &PlaylistModel::playlistLoaded, m_playlistView, &PlaylistView::playlistReset);
     QObject::connect(m_model, &PlaylistModel::playlistLoaded, this, [this] {
         m_session->selectionChanged(sessionHost());

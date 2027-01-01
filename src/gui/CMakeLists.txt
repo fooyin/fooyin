@@ -444,6 +444,8 @@ set(SOURCES
     playlist/playlistitem.h
     playlist/playlistitemmodels.cpp
     playlist/playlistitemmodels.h
+    playlist/playlistmimedata.cpp
+    playlist/playlistmimedata.h
     playlist/playlistmodel.cpp
     playlist/playlistmodel.h
     playlist/playlistpopulator.cpp
@@ -907,6 +909,7 @@ set(SOURCES
     widgets/expandedtreeview/flowview.h
     widgets/expandedtreeview/iconview.cpp
     widgets/expandedtreeview/iconview.h
+    widgets/expandedtreeview/treelayoutprovider.h
     widgets/expandedtreeview/treeview.cpp
     widgets/expandedtreeview/treeview.h
     widgets/expandedtreeview_p.h

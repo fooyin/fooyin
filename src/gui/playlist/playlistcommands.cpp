@@ -86,6 +86,20 @@ Fooyin::PlaylistTrackList applyMove(Fooyin::PlaylistTrackList tracks, const Fooy
         return tracks;
     }
 
+    const int first = indexesToMove.front();
+    const int end   = indexesToMove.back() + 1;
+    if(first >= 0 && std::cmp_less_equal(end, tracks.size()) && std::cmp_equal(end - first, indexesToMove.size())) {
+        const int target = operation.index < 0 ? static_cast<int>(tracks.size())
+                                               : std::min(operation.index, static_cast<int>(tracks.size()));
+        if(target < first) {
+            std::rotate(tracks.begin() + target, tracks.begin() + first, tracks.begin() + end);
+        }
+        else if(target > end) {
+            std::rotate(tracks.begin() + first, tracks.begin() + end, tracks.begin() + target);
+        }
+        return tracks;
+    }
+
     Fooyin::PlaylistTrackList movedTracks;
     movedTracks.reserve(indexesToMove.size());
 
@@ -112,7 +126,7 @@ Fooyin::PlaylistTrackList applyMove(Fooyin::PlaylistTrackList tracks, const Fooy
     targetIndex = std::clamp(targetIndex, 0, static_cast<int>(tracks.size()));
     tracks.insert(tracks.begin() + targetIndex, movedTracks.cbegin(), movedTracks.cend());
 
-    return Fooyin::PlaylistTrack::updateIndexes(tracks);
+    return tracks;
 }
 
 Fooyin::PlaylistTrackList applyMoves(Fooyin::PlaylistTrackList tracks, const Fooyin::MoveOperation& operation)
@@ -121,7 +135,10 @@ Fooyin::PlaylistTrackList applyMoves(Fooyin::PlaylistTrackList tracks, const Foo
         tracks = applyMove(std::move(tracks), group);
     }
 
-    return Fooyin::PlaylistTrack::updateIndexes(tracks);
+    for(int index{0}; auto& track : tracks) {
+        track.indexInPlaylist = index++;
+    }
+    return tracks;
 }
 } // namespace
 

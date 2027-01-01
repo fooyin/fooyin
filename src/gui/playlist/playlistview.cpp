@@ -44,6 +44,7 @@
 
 using namespace Qt::StringLiterals;
 
+constexpr int LoadingTextDelayMs    = 150;
 constexpr auto MultipleValuesPrefix = "<<multiple values>>"_L1;
 
 namespace {
@@ -72,6 +73,7 @@ QString normaliseBulkEditorValue(QString value)
 namespace Fooyin {
 PlaylistView::PlaylistView(QWidget* parent)
     : ExpandedTreeView{parent}
+    , m_showLoadingText{false}
     , m_playlistLoaded{false}
     , m_stickyHeaders{false}
     , m_stickySubheaders{false}
@@ -239,8 +241,16 @@ void PlaylistView::setBackgroundPixmap(const QPixmap& pixmap)
     m_background->setPixmap(pixmap);
 }
 
+void PlaylistView::playlistLoading()
+{
+    playlistAboutToBeReset();
+    m_loadingTimer.start(LoadingTextDelayMs, Qt::PreciseTimer, this);
+}
+
 void PlaylistView::playlistAboutToBeReset()
 {
+    m_loadingTimer.stop();
+    m_showLoadingText = false;
     clearInlineEditorHover();
     m_playlistLoaded = false;
     cancelPendingEditor();
@@ -250,7 +260,9 @@ void PlaylistView::playlistAboutToBeReset()
 
 void PlaylistView::playlistReset()
 {
-    m_playlistLoaded = true;
+    m_loadingTimer.stop();
+    m_showLoadingText = false;
+    m_playlistLoaded  = true;
     viewport()->update();
 }
 
@@ -264,9 +276,8 @@ bool PlaylistView::stickyArtworkIntersects(const QRect& rect) const
     return m_stickyArtworkRegion.intersects(rect);
 }
 
-InlineTrackEditors PlaylistView::inlineEditors(const QModelIndex& index) const
+void PlaylistView::applyInlineEditorState(const QModelIndex& index, InlineTrackEditors& editors) const
 {
-    auto editors   = index.data(PlaylistItem::Role::InlineEditors).value<InlineTrackEditors>();
     editors.active = sameRow(m_hoveredRow, index) || selectionModel()->isSelected(index);
 
     if(m_inlineEditorHover.index.isValid()
@@ -274,8 +285,6 @@ InlineTrackEditors PlaylistView::inlineEditors(const QModelIndex& index) const
            || (selectionModel()->isSelected(m_inlineEditorHover.index) && selectionModel()->isSelected(index)))) {
         m_inlineEditorHover.apply(editors);
     }
-
-    return editors;
 }
 
 bool PlaylistView::hasActiveInlineEditor() const
@@ -349,8 +358,8 @@ void PlaylistView::mouseMoveEvent(QMouseEvent* event)
     const QModelIndex index = indexAt(event->pos());
     updateHoveredRow(index);
 
-    const auto inlineHit = m_trackStatsEditable ? inlineEditorAt(index, event->pos()) : InlineTrackEditorHit{};
-    if(inlineHit.type == InlineTrackEditor::None) {
+    const auto target = inlineEditorAt(index, event->pos());
+    if(!target) {
         clearInlineEditorHover();
     }
 
@@ -372,9 +381,8 @@ void PlaylistView::mouseMoveEvent(QMouseEvent* event)
         }
     }
 
-    if(inlineHit.type != InlineTrackEditor::None) {
-        m_inlineEditorHover.update(index, inlineHit, event->pos(),
-                                   index.data(PlaylistItem::Role::InlineEditors).value<InlineTrackEditors>());
+    if(target) {
+        m_inlineEditorHover.update(index, target->hit, event->pos(), target->editors);
         viewport()->update();
         setCursor(Qt::PointingHandCursor);
     }
@@ -438,13 +446,11 @@ void PlaylistView::mousePressEvent(QMouseEvent* event)
 
     const int column = index.column();
 
-    const auto inlineHit = m_trackStatsEditable ? inlineEditorAt(index, event->pos()) : InlineTrackEditorHit{};
-    if(inlineHit.type != InlineTrackEditor::None) {
-        const auto editors = index.data(PlaylistItem::Role::InlineEditors).value<InlineTrackEditors>();
-        const auto value   = inlineTrackEditorValue(inlineHit, event->pos(), editors);
-        m_inlineEditorHover.update(index, inlineHit, event->pos(), editors);
+    if(const auto target = inlineEditorAt(index, event->pos())) {
+        const auto value = inlineTrackEditorValue(target->hit, event->pos(), target->editors);
+        m_inlineEditorHover.update(index, target->hit, event->pos(), target->editors);
         editTrackStat(index, value,
-                      inlineHit.type == InlineTrackEditor::Love ? Track::Stat::Loved : Track::Stat::Rating);
+                      target->hit.type == InlineTrackEditor::Love ? Track::Stat::Loved : Track::Stat::Rating);
         ExpandedTreeView::mousePressEvent(event);
         return;
     }
@@ -526,6 +532,12 @@ void PlaylistView::scrollContentsBy(int dx, int dy)
 
 void PlaylistView::timerEvent(QTimerEvent* event)
 {
+    if(event->timerId() == m_loadingTimer.timerId()) {
+        m_loadingTimer.stop();
+        m_showLoadingText = true;
+        viewport()->update();
+        return;
+    }
     if(event->timerId() == m_editTimer.timerId()) {
         m_editTimer.stop();
 
@@ -577,24 +589,20 @@ void PlaylistView::paintEvent(QPaintEvent* event)
         }
     };
 
-    if(const auto* playlistModel = qobject_cast<PlaylistModel*>(model())) {
-        if(playlistModel->haveTracks()) {
-            if(playlistModel->shouldShowLoadingText()) {
-                drawCentreText(m_loadingText);
-            }
-            else {
-                drawBackground(painter);
-                painter.end();
-                ExpandedTreeView::paintEvent(event);
-                painter.begin(viewport());
-                drawStickyHeader(painter);
-            }
-        }
-        else if(!m_playlistLoaded) {
+    if(auto* playlistModel = qobject_cast<PlaylistModel*>(model())) {
+        if(m_showLoadingText) {
             drawCentreText(m_loadingText);
         }
+        else if(playlistModel->rowCount({}) > 0) {
+            drawBackground(painter);
+            painter.end();
+            ExpandedTreeView::paintEvent(event);
+            playlistModel->prefetchTrackText();
+            painter.begin(viewport());
+            drawStickyHeader(painter);
+        }
         else {
-            drawCentreText(m_emptyText);
+            drawCentreText(m_playlistLoaded ? m_emptyText : QString{});
         }
     }
 }
@@ -1341,9 +1349,15 @@ void PlaylistView::updateHoveredRow(const QModelIndex& index)
     updateEditorCells(hoveredRow);
 }
 
-InlineTrackEditorHit PlaylistView::inlineEditorAt(const QModelIndex& index, const QPoint& pos) const
+std::optional<PlaylistView::InlineEditorTarget> PlaylistView::inlineEditorAt(const QModelIndex& index,
+                                                                             const QPoint& pos) const
 {
-    if(!index.isValid()) {
+    if(!m_trackStatsEditable || !index.isValid() || !index.data(PlaylistItem::Role::SingleColumnMode).toBool()) {
+        return {};
+    }
+
+    const auto editorData = index.data(PlaylistItem::Role::InlineEditors);
+    if(!editorData.isValid()) {
         return {};
     }
 
@@ -1354,8 +1368,15 @@ InlineTrackEditorHit PlaylistView::inlineEditorAt(const QModelIndex& index, cons
 
     QStyleOptionViewItem option;
     initViewItemOption(&option);
+
     option.rect = visualRect(index);
-    return delegate->inlineEditorAt(option, index, pos);
+
+    auto editors   = editorData.value<InlineTrackEditors>();
+    const auto hit = delegate->inlineEditorAt(option, index, pos, editors);
+    if(hit.type == InlineTrackEditor::None) {
+        return {};
+    }
+    return InlineEditorTarget{.hit = hit, .editors = std::move(editors)};
 }
 
 void PlaylistView::clearInlineEditorHover()

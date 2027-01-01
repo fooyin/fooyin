@@ -57,9 +57,9 @@ void PlaylistColumnRegistry::loadDefaults()
     addDefaultItem({.id = 22, .name = tr("Love"), .field = u"%love_editor%"_s, .sortField = u"%loved%"_s, .writeField = u"love_editor"_s});
     addDefaultItem({.id = 19, .name = tr("First Played"), .field = u"%firstplayed%"_s, .sortField = {}, .writeField = {}});
     addDefaultItem({.id = 20, .name = tr("Last Played"), .field = u"%lastplayed%"_s, .sortField = {}, .writeField = {}});
-    addDefaultItem({.id = 13, .name = tr("Front Cover"), .field = u"%frontcover%"_s, .sortField = {}, .writeField = {}, .isPixmap = true});
-    addDefaultItem({.id = 14, .name = tr("Back Cover"), .field = u"%backcover%"_s, .sortField = {}, .writeField = {}, .isPixmap = true});
-    addDefaultItem({.id = 15, .name = tr("Artist Picture"), .field = u"%artistpicture%"_s, .sortField = {}, .writeField = {}, .isPixmap = true});
+    addDefaultItem({.id = 13, .name = tr("Front Cover"), .field = u"%frontcover%"_s, .sortField = {}, .writeField = {}});
+    addDefaultItem({.id = 14, .name = tr("Back Cover"), .field = u"%backcover%"_s, .sortField = {}, .writeField = {}});
+    addDefaultItem({.id = 15, .name = tr("Artist Picture"), .field = u"%artistpicture%"_s, .sortField = {}, .writeField = {}});
     // clang-format on
 }
 } // namespace Fooyin

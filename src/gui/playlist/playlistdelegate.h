@@ -72,7 +72,7 @@ public:
 
     [[nodiscard]] int artworkSpanHeight(int width, const QModelIndex& index) const;
     [[nodiscard]] InlineTrackEditorHit inlineEditorAt(const QStyleOptionViewItem& option, const QModelIndex& index,
-                                                      const QPoint& pos) const;
+                                                      const QPoint& pos, const InlineTrackEditors& editors) const;
 
     static QRect subheaderContentRect(const QStyleOptionViewItem& option, const QModelIndex& index, int offset = 0);
 

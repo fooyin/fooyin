@@ -911,6 +911,7 @@ PlaylistTrackList Playlist::playlistTracks() const
     assertMainThread();
 
     PlaylistTrackList tracks;
+    tracks.reserve(p->m_tracks.size());
     for(int i{0}; const auto& track : p->m_tracks) {
         const UId entryId = std::cmp_less(i, p->m_trackEntryIds.size()) ? p->m_trackEntryIds.at(i) : UId{};
         tracks.emplace_back(track, p->m_id, entryId, i++);

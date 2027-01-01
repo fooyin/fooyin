@@ -141,9 +141,82 @@ void ExpandedTreeViewPrivate::setHeader(QHeaderView* header)
     m_self->updateGeometries();
 }
 
+void ExpandedTreeViewPrivate::appendRowRanges(std::vector<TreeLayoutProvider::RowRange> ranges)
+{
+    m_rangeColumns = Utils::visibleSectionCount(m_header);
+
+    const int count = ranges.back().first + ranges.back().count;
+    for(int parent = ranges.front().parent; parent >= 0;) {
+        auto& branch
+            = *std::prev(std::ranges::upper_bound(m_rowRanges, parent, {}, &TreeLayoutProvider::RowRange::first));
+        branch.descendants += count - m_rangeRowCount;
+        parent = branch.parent;
+    }
+
+    m_rangeRowCount = count;
+    m_viewIndexes.reserve(m_viewIndexes.size() + (ranges.size() / 2));
+
+    for(const auto& range : ranges) {
+        if(range.descendants > 0) {
+            m_viewIndexes.emplace(range.index, range.first);
+        }
+        else if(range.first != range.parent + 1 + range.index.row()) {
+            // Only tracks following a subheader need an offset for earlier descendants
+            auto& offsets    = m_leafOffsets[range.parent];
+            const int offset = range.first - range.index.row();
+            if(offsets.empty() || offsets.back().offset != offset) {
+                offsets.push_back({.row = range.index.row(), .offset = offset});
+            }
+        }
+    }
+    if(m_rowRanges.empty()) {
+        m_rowRanges = std::move(ranges);
+    }
+    else {
+        m_rowRanges.insert(m_rowRanges.end(), ranges.begin(), ranges.end());
+    }
+}
+
+const std::vector<TreeLayoutProvider::RowRange>& ExpandedTreeViewPrivate::rowRanges() const
+{
+    return m_rowRanges;
+}
+
+const TreeLayoutProvider::RowRange& ExpandedTreeViewPrivate::rowRange(int position) const
+{
+    return *std::prev(std::ranges::upper_bound(m_rowRanges, position, {}, &TreeLayoutProvider::RowRange::first));
+}
+
 int ExpandedTreeViewPrivate::itemCount() const
 {
-    return static_cast<int>(m_viewItems.size());
+    return m_rangeRowCount > 0 ? m_rangeRowCount : static_cast<int>(m_viewItems.size());
+}
+
+ExpandedTreeViewItem ExpandedTreeViewPrivate::viewItem(int i) const
+{
+    if(m_rangeRowCount > 0) {
+        const auto& range = rowRange(i);
+
+        ExpandedTreeViewItem item;
+        item.index           = range.index.siblingAtRow(range.index.row() + i - range.first);
+        item.parentItem      = range.parent;
+        item.level           = range.level;
+        item.childCount      = range.descendants;
+        item.hasChildren     = range.descendants > 0;
+        item.expanded        = item.hasChildren;
+        item.hasMoreSiblings = item.index.row() + 1 < m_model->rowCount(item.index.parent());
+        item.columnCount     = m_rangeColumns;
+        item.height          = m_view->itemHeight(i);
+        item.padding         = static_cast<TreeView*>(m_view.get())->itemPadding(i);
+        return item;
+    }
+
+    return m_viewItems.at(i);
+}
+
+ExpandedTreeViewItem& ExpandedTreeViewPrivate::mutableViewItem(int i)
+{
+    return m_viewItems.at(i);
 }
 
 QModelIndex ExpandedTreeViewPrivate::modelIndex(int i, int column) const
@@ -152,12 +225,15 @@ QModelIndex ExpandedTreeViewPrivate::modelIndex(int i, int column) const
         return {};
     }
 
-    QModelIndex index = m_viewItems.at(i).index;
+    if(m_rangeRowCount > 0) {
+        const auto& range = rowRange(i);
+        return range.index.sibling(range.index.row() + i - range.first, column);
+    }
 
+    QModelIndex index = m_viewItems.at(i).index;
     if(column > 0) {
         index = index.sibling(index.row(), column);
     }
-
     return index;
 }
 
@@ -247,7 +323,8 @@ void ExpandedTreeViewPrivate::select(const QModelIndex& topIndex, const QModelIn
             }
         }
         else {
-            for(const auto& item : m_viewItems) {
+            for(int i{0}; i < itemCount(); ++i) {
+                const auto& item = viewItem(i);
                 if(item.hasChildren && !item.expanded) {
                     appendDescendants(item.index);
                 }
@@ -277,8 +354,8 @@ void ExpandedTreeViewPrivate::selectIncludingChildren(const QModelIndex& firstIn
         return;
     }
 
-    const int firstEnd  = first + m_viewItems.at(first).childCount;
-    const int secondEnd = second + m_viewItems.at(second).childCount;
+    const int firstEnd  = first + viewItem(first).childCount;
+    const int secondEnd = second + viewItem(second).childCount;
 
     const int top    = std::min(first, second);
     const int bottom = std::max(firstEnd, secondEnd);
@@ -389,16 +466,7 @@ void ExpandedTreeViewPrivate::doItemsLayout(bool reuseIconMeasurements)
     m_header->doItemsLayout();
     m_layingOutItems = false;
 
-    if(anchor.index.isValid()) {
-        const int item = viewIndex(anchor.index);
-        if(item >= 0) {
-            const int top = anchor.expansion && m_expandedIndex == anchor.index && m_expansionRect.isValid()
-                              ? m_expansionRect.top()
-                              : m_viewItems.at(item).y;
-            m_self->verticalScrollBar()->setValue(top - anchor.top);
-        }
-    }
-
+    restoreViewportAnchor(anchor);
     updateExpansionGeometry();
 
     if(previousSize != m_view->m_contentsSize) {
@@ -413,7 +481,18 @@ void ExpandedTreeViewPrivate::doItemsLayout(bool reuseIconMeasurements)
 
 ViewportAnchor ExpandedTreeViewPrivate::viewportAnchor() const
 {
-    if(m_viewMode != ViewMode::Icon || m_viewItems.empty()) {
+    if(m_viewMode == ViewMode::Tree && m_self->verticalScrollMode() == QAbstractItemView::ScrollPerPixel) {
+        const auto* bar = m_self->verticalScrollBar();
+        if(bar->value() == 0 || itemCount() == 0) {
+            return {};
+        }
+
+        int offset{0};
+        const int first = m_view->firstVisibleItem(&offset);
+        return {.index = modelIndex(first), .top = offset, .atBottom = bar->value() == bar->maximum()};
+    }
+
+    if(m_viewMode != ViewMode::Icon || itemCount() == 0) {
         return {};
     }
 
@@ -428,8 +507,8 @@ ViewportAnchor ExpandedTreeViewPrivate::viewportAnchor() const
 
     const QModelIndex current = m_self->currentIndex();
     const int currentItem     = viewIndex(current);
-    if(currentItem >= 0 && isRowSelected(current) && isVisible(m_viewItems.at(currentItem).rect())) {
-        return {.index = current, .top = m_viewItems.at(currentItem).y - scroll};
+    if(currentItem >= 0 && isRowSelected(current) && isVisible(viewItem(currentItem).rect())) {
+        return {.index = current, .top = viewItem(currentItem).y - scroll};
     }
 
     const auto visible = m_view->visibleIndexes(0);
@@ -445,7 +524,27 @@ ViewportAnchor ExpandedTreeViewPrivate::viewportAnchor() const
         }
     }
 
-    return {.index = anchor, .top = m_viewItems.at(viewIndex(anchor)).y - scroll};
+    return {.index = anchor, .top = viewItem(viewIndex(anchor)).y - scroll};
+}
+
+void ExpandedTreeViewPrivate::restoreViewportAnchor(const ViewportAnchor& anchor) const
+{
+    const int item = viewIndex(anchor.index);
+    if(item < 0) {
+        return;
+    }
+
+    auto* bar = m_self->verticalScrollBar();
+    if(m_viewMode == ViewMode::Tree) {
+        bar->setValue(anchor.atBottom ? bar->maximum()
+                                      : bar->value() + m_view->coordinateForItem(item).y() - anchor.top);
+        return;
+    }
+
+    const int top = anchor.expansion && m_expandedIndex == anchor.index && m_expansionRect.isValid()
+                      ? m_expansionRect.top()
+                      : viewItem(item).y;
+    bar->setValue(top - anchor.top);
 }
 
 ExpandedTreeViewItem ExpandedTreeViewPrivate::indexToListViewItem(const QModelIndex& index) const
@@ -459,18 +558,47 @@ ExpandedTreeViewItem ExpandedTreeViewPrivate::indexToListViewItem(const QModelIn
 
 int ExpandedTreeViewPrivate::viewIndex(const QModelIndex& index) const
 {
-    if(!index.isValid() || m_viewItems.empty()) {
+    if(!index.isValid() || index.model() != m_model || itemCount() == 0) {
         return -1;
     }
 
-    const QModelIndex firstIndex = index.sibling(index.row(), 0);
-    const auto item              = m_viewIndexes.find(firstIndex);
-    return item != m_viewIndexes.cend() ? item->second : -1;
+    if(const auto item = m_viewIndexes.find(index.siblingAtColumn(0)); item != m_viewIndexes.end()) {
+        return item->second;
+    }
+
+    if(m_rangeRowCount == 0) {
+        return -1;
+    }
+
+    const auto parent = index.parent();
+    int parentItem{-1};
+    if(parent.isValid()) {
+        const auto branch = m_viewIndexes.find(parent);
+        if(branch == m_viewIndexes.end()) {
+            return -1;
+        }
+        parentItem = branch->second;
+    }
+
+    int offset = parentItem + 1;
+    if(const auto it = m_leafOffsets.find(parentItem); it != m_leafOffsets.end()) {
+        const auto& offsets = it->second;
+        const auto next     = std::ranges::upper_bound(offsets, index.row(), {}, &LeafOffset::row);
+        if(next != offsets.begin()) {
+            offset = std::prev(next)->offset;
+        }
+    }
+
+    const int position = offset + index.row();
+    return position < m_rangeRowCount && rowRange(position).parent == parentItem ? position : -1;
 }
 
 void ExpandedTreeViewPrivate::clearViewItems()
 {
     stopBranchAnimation();
+    m_rangeRowCount = 0;
+    m_rowRanges.clear();
+    m_leafOffsets.clear();
     m_viewIndexes.clear();
     m_viewItems.clear();
     if(m_view) {
@@ -478,24 +606,32 @@ void ExpandedTreeViewPrivate::clearViewItems()
     }
 }
 
-void ExpandedTreeViewPrivate::insertViewItems(int pos, int count, const ExpandedTreeViewItem& viewItem)
+void ExpandedTreeViewPrivate::reserveViewItems(int count)
 {
-    m_viewItems.insert(m_viewItems.begin() + pos, count, viewItem);
+    m_viewItems.reserve(count);
+    m_viewIndexes.reserve(count);
+}
 
-    const int itmCount = itemCount();
-    for(int i{pos + count}; i < itmCount; i++) {
-        m_viewIndexes.insert_or_assign(m_viewItems.at(i).index, i);
-        if(m_viewItems.at(i).parentItem >= pos) {
-            m_viewItems.at(i).parentItem += count;
-        }
-    }
+ExpandedTreeViewItem& ExpandedTreeViewPrivate::appendViewItem(const QModelIndex& index)
+{
+    m_viewIndexes.insert_or_assign(index, itemCount());
+    auto& item = m_viewItems.emplace_back();
+    item.index = index;
+    return item;
 }
 
 bool ExpandedTreeViewPrivate::appendTreeRows(const QModelIndex& parent, int first, int last)
 {
+    if(m_viewMode != ViewMode::Tree || itemCount() == 0 || m_model->rowCount(parent) != last + 1
+       || m_expandedIndex.isValid()) {
+        return false;
+    }
+    if(m_rangeRowCount > 0) {
+        return static_cast<TreeView*>(m_view.get())->layoutRowRanges(parent, first);
+    }
+
     // Flat appends leave existing indexes, measurements and row offsets intact
-    if(m_viewMode != ViewMode::Tree || parent != m_self->rootIndex() || m_viewItems.empty() || first != itemCount()
-       || m_model->rowCount(parent) != last + 1 || !m_spans.empty() || m_expandedIndex.isValid()) {
+    if(parent != m_self->rootIndex() || first != itemCount() || !m_spans.empty()) {
         return false;
     }
 
@@ -505,15 +641,12 @@ bool ExpandedTreeViewPrivate::appendTreeRows(const QModelIndex& parent, int firs
         }
     }
 
-    const int columns = Utils::visibleSectionCount(m_header);
+    const int columns                          = Utils::visibleSectionCount(m_header);
+    mutableViewItem(first - 1).hasMoreSiblings = true;
     for(int row{first}; row <= last; ++row) {
-        m_viewItems.back().hasMoreSiblings = true;
-        const QModelIndex index            = m_model->index(row, 0, parent);
-        m_viewIndexes.emplace(index, row);
-        ExpandedTreeViewItem item;
-        item.index       = index;
-        item.columnCount = columns;
-        m_viewItems.push_back(item);
+        auto& item           = appendViewItem(m_model->index(row, 0, parent));
+        item.columnCount     = columns;
+        item.hasMoreSiblings = row < last;
     }
 
     return true;
@@ -539,8 +672,7 @@ bool ExpandedTreeViewPrivate::isItemDisabled(int i) const
         return false;
     }
 
-    const QModelIndex index = m_viewItems.at(i).index;
-    return !isIndexEnabled(index);
+    return !isIndexEnabled(modelIndex(i));
 }
 
 bool ExpandedTreeViewPrivate::itemHasChildren(int i) const
@@ -549,13 +681,13 @@ bool ExpandedTreeViewPrivate::itemHasChildren(int i) const
         return false;
     }
 
-    return m_viewItems.at(i).hasChildren;
+    return viewItem(i).hasChildren;
 }
 
 bool ExpandedTreeViewPrivate::skipParent(int item) const
 {
     return m_selectIgnoreParents && itemHasChildren(item)
-        && (m_viewMode != ViewMode::Tree || !m_itemsExpandable || m_viewItems.at(item).expanded);
+        && (m_viewMode != ViewMode::Tree || !m_itemsExpandable || viewItem(item).expanded);
 }
 
 void ExpandedTreeViewPrivate::relayoutBranches(const QModelIndex& anchor)
@@ -646,9 +778,9 @@ int ExpandedTreeViewPrivate::branchHeight(const QModelIndex& index, int limit) c
     }
 
     int height{0};
-    const int end = item + m_viewItems.at(item).childCount;
+    const int end = item + viewItem(item).childCount;
     for(int i{item + 1}; i <= end && height < limit; ++i) {
-        height += m_view->itemHeight(i) + m_viewItems.at(i).padding;
+        height += m_view->itemHeight(i) + viewItem(i).padding;
     }
     return std::min(height, limit);
 }
@@ -735,9 +867,9 @@ void ExpandedTreeViewPrivate::stopBranchAnimation()
     m_self->viewport()->update(rect);
 }
 
-void ExpandedTreeViewPrivate::invalidateHeightCache(int item) const
+void ExpandedTreeViewPrivate::invalidateHeightCache(int item)
 {
-    m_viewItems[item].height = 0;
+    mutableViewItem(item).height = 0;
 }
 
 int ExpandedTreeViewPrivate::itemForHomeKey() const
@@ -959,7 +1091,7 @@ void ExpandedTreeViewPrivate::doAutoScroll()
 QModelIndex ExpandedTreeViewPrivate::indexAtDropPosition(const QPoint& pos) const
 {
     QModelIndex index = m_self->findIndexAt(pos, true);
-    if(index.isValid() || m_viewMode != ViewMode::Icon || m_viewItems.empty()) {
+    if(index.isValid() || m_viewMode != ViewMode::Icon || itemCount() == 0) {
         return index;
     }
 
@@ -1086,9 +1218,8 @@ std::vector<QRect> ExpandedTreeViewPrivate::rectsToPaint(const QModelIndex& inde
     const int first  = Utils::firstVisualIndex(m_header);
 
     int level{0};
-    const int viewIdx = viewIndex(index);
-    if(viewIdx >= 0) {
-        level = m_viewItems.at(viewIdx).level;
+    if(const int viewIdx = viewIndex(index); viewIdx >= 0) {
+        level = viewItem(viewIdx).level;
     }
 
     for(int section{0}; section < count; ++section) {
@@ -1147,9 +1278,8 @@ void ExpandedTreeViewPrivate::updateExpansionGeometry()
     const bool expanded  = m_viewMode == ViewMode::Icon && index.isValid() && m_expansionRect.isValid();
     if(expanded) {
         m_expansionWidget->setProperty("expansionAbove", m_expansionAbove);
-        const int item = viewIndex(index);
-        if(item >= 0) {
-            const QRect anchor = m_view->mapToViewport(m_viewItems.at(item).rect());
+        if(const int item = viewIndex(index); item >= 0) {
+            const QRect anchor = m_view->mapToViewport(viewItem(item).rect());
             m_expansionWidget->setProperty("expansionAnchor", anchor.center().x() - m_expansionRect.left());
         }
         if(!animating) {
@@ -1457,11 +1587,9 @@ bool ExpandedTreeView::isSpanning(int column) const
 
 void ExpandedTreeView::setSpan(int column, bool span)
 {
-    if(span) {
-        p->m_spans.emplace(column);
-    }
-    else {
-        p->m_spans.erase(column);
+    const bool changed = span ? p->m_spans.emplace(column).second : p->m_spans.erase(column) > 0;
+    if(changed && p->m_rangeRowCount > 0) {
+        p->doDelayedItemsLayout();
     }
 }
 
@@ -1661,7 +1789,9 @@ int ExpandedTreeView::uniformHeightRole() const
 
 void ExpandedTreeView::setUniformHeightRole(int role)
 {
-    p->m_uniformHeightRole = role;
+    if(std::exchange(p->m_uniformHeightRole, role) != role && p->m_rangeRowCount > 0) {
+        p->doDelayedItemsLayout();
+    }
 }
 
 bool ExpandedTreeView::selectIgnoreParents() const
@@ -1999,7 +2129,7 @@ int ExpandedTreeView::iconScrollTopMargin(const QModelIndex& index) const
         return 0;
     }
 
-    return p->m_viewItems.at(item).y == p->m_viewItems.front().y ? p->iconGridMargins().top() : p->m_view->spacing();
+    return p->viewItem(item).y == p->viewItem(0).y ? p->iconGridMargins().top() : p->m_view->spacing();
 }
 
 void ExpandedTreeView::setIconGridMargins(const QMargins& margins)
@@ -2335,7 +2465,7 @@ int ExpandedTreeView::sizeHintForColumn(int column) const
 {
     p->layoutItems();
 
-    if(p->m_viewItems.empty()) {
+    if(p->itemCount() == 0) {
         return -1;
     }
 
@@ -2499,8 +2629,7 @@ QModelIndex ExpandedTreeView::indexAbove(const QModelIndex& index) const
         return {};
     }
 
-    const QModelIndex firstIndex = p->m_viewItems.at(i).index;
-    return firstIndex.sibling(firstIndex.row(), index.column());
+    return p->modelIndex(i, index.column());
 }
 
 QModelIndex ExpandedTreeView::indexBelow(const QModelIndex& index) const
@@ -2516,8 +2645,7 @@ QModelIndex ExpandedTreeView::indexBelow(const QModelIndex& index) const
         return {};
     }
 
-    const QModelIndex firstIndex = p->m_viewItems.at(i).index;
-    return firstIndex.sibling(firstIndex.row(), index.column());
+    return p->modelIndex(i, index.column());
 }
 
 void ExpandedTreeView::doItemsLayout()
@@ -2563,9 +2691,9 @@ void ExpandedTreeView::selectAll()
     p->layoutItems();
 
     const SelectionMode mode = selectionMode();
-    if(mode != SingleSelection && mode != NoSelection && !p->m_viewItems.empty()) {
-        const QModelIndex& first        = p->m_viewItems.front().index;
-        const QModelIndex& last         = p->m_viewItems.back().index;
+    if(mode != SingleSelection && mode != NoSelection && p->itemCount() > 0) {
+        const QModelIndex first         = p->modelIndex(0);
+        const QModelIndex last          = p->modelIndex(p->itemCount() - 1);
         const QModelIndex lastItemIndex = last.sibling(last.row(), p->m_model->columnCount(last.parent()) - 1);
         static constexpr auto command   = QItemSelectionModel::ClearAndSelect | QItemSelectionModel::Rows;
 
@@ -2795,7 +2923,7 @@ void ExpandedTreeView::dragMoveEvent(QDragMoveEvent* event)
     p->m_hoverIndex   = index;
 
     if(!index.isValid() && p->itemCount() > 0) {
-        index = p->m_viewItems.back().index;
+        index = p->modelIndex(p->itemCount() - 1);
         index = index.siblingAtColumn(Utils::firstVisualIndex(p->m_header));
     }
 
@@ -2880,7 +3008,7 @@ void ExpandedTreeView::dropEvent(QDropEvent* event)
     QModelIndex index = p->indexAtDropPosition(event->position().toPoint());
 
     if(!index.isValid() && p->itemCount() > 0) {
-        index = p->m_viewItems.back().index;
+        index = p->modelIndex(p->itemCount() - 1);
     }
 
     if(p->dropOn(event, row, col, index)) {
@@ -3226,7 +3354,7 @@ void ExpandedTreeView::paintEvent(QPaintEvent* event)
         painter.restore();
     }
 
-    if(!p->m_viewItems.empty() && state() == DraggingState) {
+    if(p->itemCount() > 0 && state() == DraggingState) {
         QStyleOptionFrame opt;
         initStyleOption(&opt);
         opt.rect = p->m_dropIndicatorRect;
@@ -3276,7 +3404,7 @@ void ExpandedTreeView::scrollContentsBy(int dx, int dy)
     }
 
     const int itemHeight = p->m_defaultItemHeight <= 0 ? sizeHintForRow(0) : p->m_defaultItemHeight;
-    if(p->m_viewItems.empty() || itemHeight == 0) {
+    if(p->itemCount() == 0 || itemHeight == 0) {
         updateEditorGeometries();
         return;
     }
@@ -3348,7 +3476,7 @@ void ExpandedTreeView::rowsInserted(const QModelIndex& parent, int start, int en
         p->doDelayedItemsLayout();
     }
     else if(parentItem != -1 && parentRowCount == delta) {
-        p->m_viewItems[parentItem].hasChildren = true;
+        p->mutableViewItem(parentItem).hasChildren = true;
         viewport()->update();
     }
 
@@ -3532,7 +3660,7 @@ QModelIndex ExpandedTreeView::moveCursor(CursorAction cursorAction, Qt::Keyboard
     p->layoutItems();
 
     QModelIndex current = currentIndex();
-    if(p->m_viewMode == ViewMode::CoverFlow && !p->m_viewItems.empty()) {
+    if(p->m_viewMode == ViewMode::CoverFlow && p->itemCount() > 0) {
         current = p->modelIndex(horizontalScrollBar()->value(), current.isValid() ? current.column() : 0);
     }
     if(!current.isValid()) {
@@ -3678,7 +3806,7 @@ void ExpandedTreeView::setSelection(const QRect& rect, QItemSelectionModel::Sele
             }
         }
         for(int i{first}; i < p->itemCount(); ++i) {
-            const auto& item     = p->m_viewItems.at(i);
+            const auto& item     = p->viewItem(i);
             const QRect itemRect = treeMode ? p->m_view->visualRect(item.index, RectRule::FullRow, false)
                                             : item.rect().translated(-p->offset());
             if(treeMode && itemRect.top() > selectionRect.bottom()) {
@@ -3756,12 +3884,12 @@ void ExpandedTreeView::setSelection(const QRect& rect, QItemSelectionModel::Sele
     if(!bottomRight.isValid()) {
         bottomRight = p->m_view->nearestSelectionIndex(br);
     }
-    if(!topLeft.isValid() && !p->m_viewItems.empty()) {
-        topLeft = p->m_viewItems.front().index;
+    if(!topLeft.isValid() && p->itemCount() > 0) {
+        topLeft = p->modelIndex(0);
     }
-    if(!bottomRight.isValid() && !p->m_viewItems.empty()) {
+    if(!bottomRight.isValid() && p->itemCount() > 0) {
         const int column        = p->m_header->logicalIndex(p->m_header->count() - 1);
-        const QModelIndex index = p->m_viewItems.back().index;
+        const QModelIndex index = p->modelIndex(p->itemCount() - 1);
         bottomRight             = index.sibling(index.row(), column);
     }
 
@@ -3835,7 +3963,7 @@ QRegion ExpandedTreeView::visualRegionForSelection(const QItemSelection& selecti
 
     int y{firstOffset};
     for(int item{firstVisible}; item <= lastVisible && item < p->itemCount(); ++item) {
-        const auto& viewItem     = p->m_viewItems.at(item);
+        const auto& viewItem     = p->viewItem(item);
         const QModelIndex& index = viewItem.index;
         const int height         = p->m_view->itemHeight(item) + viewItem.padding;
 

@@ -19,10 +19,14 @@
 
 #pragma once
 
+#include <core/constants.h>
+#include <core/track.h>
+
 #include <QDataStream>
 #include <QString>
 
 #include <array>
+#include <optional>
 #include <tuple>
 #include <vector>
 
@@ -55,13 +59,36 @@ struct PlaylistColumn
     QString field;
     QString sortField;
     QString writeField;
-    bool isPixmap{false};
 
     bool operator==(const PlaylistColumn& other) const
     {
         return std::tie(id, isEnabled, index, name, field, sortField, writeField)
             == std::tie(other.id, other.isEnabled, other.index, other.name, other.field, other.sortField,
                         other.writeField);
+    }
+
+    [[nodiscard]] bool isListIndex() const
+    {
+        return field.compare(QLatin1StringView{"%list_index%"}, Qt::CaseInsensitive) == 0;
+    }
+
+    [[nodiscard]] std::optional<Track::Cover> artworkType() const
+    {
+        if(field == QLatin1StringView{Constants::FrontCover}) {
+            return Track::Cover::Front;
+        }
+        if(field == QLatin1StringView{Constants::BackCover}) {
+            return Track::Cover::Back;
+        }
+        if(field == QLatin1StringView{Constants::ArtistPicture}) {
+            return Track::Cover::Artist;
+        }
+        return {};
+    }
+
+    [[nodiscard]] bool isArtwork() const
+    {
+        return artworkType().has_value();
     }
 
     [[nodiscard]] bool isValid() const
