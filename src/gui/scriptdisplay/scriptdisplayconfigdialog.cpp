@@ -134,10 +134,7 @@ ScriptDisplayConfigDialog::ScriptDisplayConfigDialog(ScriptDisplay* widget, QWid
                                static_cast<int>(TrackDisplayPreference::PlayingTrackBlankWhenStopped));
 
     for(auto* box : {m_doubleClick, m_middleClick}) {
-        box->addItem(tr("None"), static_cast<int>(ScriptDisplay::ClickAction::None));
-        box->addItem(tr("Show track"), static_cast<int>(ScriptDisplay::ClickAction::ShowTrack));
-        box->addItem(tr("Open containing folder"), static_cast<int>(ScriptDisplay::ClickAction::OpenContainingFolder));
-        box->addItem(tr("Open properties"), static_cast<int>(ScriptDisplay::ClickAction::OpenProperties));
+        addTrackDisplayActions(box);
         box->setToolTip(tr("This action only applies outside links."));
     }
 
@@ -175,8 +172,8 @@ ScriptDisplay::ConfigData ScriptDisplayConfigDialog::config() const
         .verticalAlignment   = m_verticalAlignment->currentData().toInt(),
         .showScrollBar       = widget()->currentConfig().showScrollBar,
         .trackPreference     = static_cast<TrackDisplayPreference>(m_trackPreference->currentData().toInt()),
-        .doubleClickAction   = static_cast<ScriptDisplay::ClickAction>(m_doubleClick->currentData().toInt()),
-        .middleClickAction   = static_cast<ScriptDisplay::ClickAction>(m_middleClick->currentData().toInt()),
+        .doubleClickAction   = static_cast<TrackDisplayAction>(m_doubleClick->currentData().toInt()),
+        .middleClickAction   = static_cast<TrackDisplayAction>(m_middleClick->currentData().toInt()),
         .background          = m_background->config(),
     };
 }

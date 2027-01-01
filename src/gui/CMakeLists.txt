@@ -854,6 +854,8 @@ set(SOURCES
     theme/tooltipappearance.h
     toolbarmanager.cpp
     toolbarmanager.h
+    trackdisplayactions.cpp
+    trackdisplayactions.h
     trackgenerator.cpp
     trackgenerator.h
     trackmimedata.cpp

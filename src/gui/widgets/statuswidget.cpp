@@ -21,6 +21,7 @@
 
 #include "guistyleutils.h"
 #include "internalguisettings.h"
+#include "trackdisplayactions.h"
 
 #include <core/application.h>
 #include <core/engine/enginecontroller.h>
@@ -35,19 +36,16 @@
 #include <gui/guiutils.h>
 #include <gui/iconloader.h>
 #include <gui/playlist/playlistcontroller.h>
-#include <gui/playlist/playlistuicontroller.h>
 #include <gui/scripting/scriptformatter.h>
 #include <gui/trackselectioncontroller.h>
 #include <gui/widgets/clickablelabel.h>
 #include <gui/widgets/elidedlabel.h>
-#include <utils/fileutils.h>
 #include <utils/settings/settingsdialogcontroller.h>
 #include <utils/settings/settingsmanager.h>
 #include <utils/utils.h>
 
 #include <QBasicTimer>
 #include <QContextMenuEvent>
-#include <QFileInfo>
 #include <QHBoxLayout>
 #include <QMenu>
 #include <QSize>
@@ -71,8 +69,8 @@ class StatusWidgetPrivate : public QObject
     Q_OBJECT
 
 public:
-    StatusWidgetPrivate(StatusWidget* self, Application* core, PlaylistController* playlistController,
-                        TrackSelectionController* selectionController);
+    StatusWidgetPrivate(StatusWidget* self, Application* core, ActionManager* actionManager,
+                        PlaylistController* playlistController, TrackSelectionController* selectionController);
 
     void setupConnections();
     [[nodiscard]] RatingStarSymbols ratingSymbols() const;
@@ -95,13 +93,14 @@ public:
     static void setRichLabelText(StatusLabel* label, const QString& text, ScriptFormatter& formatter);
 
     void stateChanged(Player::PlayState state);
-    void performAction(StatusAction action);
+    void performAction(TrackDisplayAction action);
 
     StatusWidget* m_self;
     EngineController* m_engine;
     PlayerController* m_playerController;
     ScriptContextService* m_scriptContext;
     PlaylistHandler* m_playlistHandler;
+    ActionManager* m_actionManager;
     PlaylistController* m_playlistController;
     TrackSelectionController* m_selectionController;
 
@@ -132,7 +131,8 @@ public:
     QBasicTimer m_clearTimer;
 };
 
-StatusWidgetPrivate::StatusWidgetPrivate(StatusWidget* self, Application* core, PlaylistController* playlistController,
+StatusWidgetPrivate::StatusWidgetPrivate(StatusWidget* self, Application* core, ActionManager* actionManager,
+                                         PlaylistController* playlistController,
                                          TrackSelectionController* selectionController)
     : QObject{self}
     , m_self{self}
@@ -140,6 +140,7 @@ StatusWidgetPrivate::StatusWidgetPrivate(StatusWidget* self, Application* core, 
     , m_playerController{core->playerController()}
     , m_scriptContext{core->scriptContextService()}
     , m_playlistHandler{core->playlistHandler()}
+    , m_actionManager{actionManager}
     , m_playlistController{playlistController}
     , m_selectionController{selectionController}
     , m_settings{core->settingsManager()}
@@ -556,40 +557,18 @@ void StatusWidgetPrivate::stateChanged(const Player::PlayState state)
     }
 }
 
-void StatusWidgetPrivate::performAction(StatusAction action)
+void StatusWidgetPrivate::performAction(TrackDisplayAction action)
 {
     const Track track = m_playerController->currentTrack();
-    if(!track.isValid()) {
-        return;
-    }
-
-    switch(action) {
-        case StatusAction::None:
-            break;
-        case StatusAction::ShowTrack:
-            if(auto* activePlaylist = m_playlistController->playlistHandler()->activePlaylist()) {
-                m_playlistController->uiController()->showNowPlaying();
-                m_playlistController->changeCurrentPlaylist(activePlaylist);
-            }
-            break;
-        case StatusAction::OpenProperties:
-            Q_EMIT m_selectionController->requestPropertiesDialog({track});
-            break;
-        case StatusAction::OpenContainingFolder: {
-            const QString directory
-                = track.isInArchive() ? QFileInfo{track.archivePath()}.absolutePath() : track.path();
-            if(!directory.isEmpty()) {
-                Utils::File::openDirectory(directory);
-            }
-            break;
-        }
+    if(track.isValid()) {
+        performTrackDisplayAction(action, track, m_actionManager, m_selectionController);
     }
 }
 
-StatusWidget::StatusWidget(Application* core, PlaylistController* playlistController,
+StatusWidget::StatusWidget(Application* core, ActionManager* actionManager, PlaylistController* playlistController,
                            TrackSelectionController* selectionController, QWidget* parent)
     : FyWidget{parent}
-    , p{std::make_unique<StatusWidgetPrivate>(this, core, playlistController, selectionController)}
+    , p{std::make_unique<StatusWidgetPrivate>(this, core, actionManager, playlistController, selectionController)}
 {
     setObjectName(StatusWidget::name());
 }
@@ -747,7 +726,8 @@ void StatusWidget::contextMenuEvent(QContextMenuEvent* event)
 void StatusWidget::mouseDoubleClickEvent(QMouseEvent* event)
 {
     if(event->button() == Qt::LeftButton) {
-        p->performAction(static_cast<StatusAction>(p->m_settings->value<Settings::Gui::Internal::StatusDoubleClick>()));
+        p->performAction(
+            static_cast<TrackDisplayAction>(p->m_settings->value<Settings::Gui::Internal::StatusDoubleClick>()));
         event->accept();
         return;
     }
@@ -757,7 +737,8 @@ void StatusWidget::mouseDoubleClickEvent(QMouseEvent* event)
 void StatusWidget::mousePressEvent(QMouseEvent* event)
 {
     if(event->button() == Qt::MiddleButton) {
-        p->performAction(static_cast<StatusAction>(p->m_settings->value<Settings::Gui::Internal::StatusMiddleClick>()));
+        p->performAction(
+            static_cast<TrackDisplayAction>(p->m_settings->value<Settings::Gui::Internal::StatusMiddleClick>()));
         event->accept();
         return;
     }

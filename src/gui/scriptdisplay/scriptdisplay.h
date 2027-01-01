@@ -19,6 +19,8 @@
 
 #pragma once
 
+#include "trackdisplayactions.h"
+
 #include <core/scripting/scriptparser.h>
 #include <core/track.h>
 #include <gui/brushsource.h>
@@ -66,14 +68,6 @@ class ScriptDisplay : public FyWidget,
     friend class BackgroundConfigurableWidget;
 
 public:
-    enum class ClickAction : uint8_t
-    {
-        None = 0,
-        ShowTrack,
-        OpenProperties,
-        OpenContainingFolder,
-    };
-
     struct ConfigData
     {
         QString script;
@@ -85,8 +79,8 @@ public:
         int verticalAlignment{Qt::AlignVCenter};
         bool showScrollBar{true};
         TrackDisplayPreference trackPreference{TrackDisplayPreference::PlayingTrack};
-        ClickAction doubleClickAction{ClickAction::None};
-        ClickAction middleClickAction{ClickAction::None};
+        TrackDisplayAction doubleClickAction{TrackDisplayAction::None};
+        TrackDisplayAction middleClickAction{TrackDisplayAction::None};
         BackgroundConfig background{};
     };
 
@@ -142,7 +136,6 @@ private:
     [[nodiscard]] Track currentTrack() const;
     [[nodiscard]] Playlist* currentPlaylist() const;
     [[nodiscard]] QString evaluateScript();
-    void performAction(ClickAction action) const;
     void activateLink(const QString& link) const;
 
     PlayerController* m_playerController;

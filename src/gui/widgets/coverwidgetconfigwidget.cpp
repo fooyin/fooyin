@@ -20,6 +20,8 @@
 #include "coverwidgetconfigwidget.h"
 
 #include "artwork/artworksourcepreference.h"
+#include "trackdisplayactions.h"
+
 #include <gui/widgets/doubleslidereditor.h>
 #include <gui/widgets/slidereditor.h>
 
@@ -182,16 +184,11 @@ CoverWidgetConfigDialog::CoverWidgetConfigDialog(CoverWidget* coverWidget, QWidg
     auto* clickBehaviour       = new QGroupBox(tr("Click Behaviour"), this);
     auto* clickBehaviourLayout = new QGridLayout(clickBehaviour);
 
-    const auto addActions = [](QComboBox* box) {
-        box->addItem(tr("None"), static_cast<int>(CoverAction::None));
-        box->addItem(tr("View full size"), static_cast<int>(CoverAction::ViewFullSize));
-        box->addItem(tr("Next available artwork type"), static_cast<int>(CoverAction::NextArtworkType));
-        box->addItem(tr("Show track"), static_cast<int>(CoverAction::ShowTrack));
-        box->addItem(tr("Open containing folder"), static_cast<int>(CoverAction::OpenContainingFolder));
-        box->addItem(tr("Open properties"), static_cast<int>(CoverAction::OpenProperties));
-    };
-    addActions(m_doubleClick);
-    addActions(m_middleClick);
+    for(auto* box : {m_doubleClick, m_middleClick}) {
+        addTrackDisplayActions(box);
+        box->insertItem(1, tr("View full size"), static_cast<int>(ArtworkAction::ViewFullSize));
+        box->insertItem(2, tr("Next available artwork type"), static_cast<int>(ArtworkAction::NextArtworkType));
+    }
 
     row = 0;
     clickBehaviourLayout->addWidget(new QLabel(tr("Double-click") + u":"_s, clickBehaviour), row, 0);
@@ -235,8 +232,8 @@ void CoverWidgetConfigDialog::setConfig(const CoverWidget::ConfigData& config)
     m_trackPreference->setCurrentIndex(m_trackPreference->findData(static_cast<int>(config.trackPreference)));
     m_fadeEnabled->setChecked(config.fadeCoverChanges);
     m_fadeDuration->setValue(config.fadeDurationMs);
-    m_doubleClick->setCurrentIndex(m_doubleClick->findData(static_cast<int>(config.doubleClickAction)));
-    m_middleClick->setCurrentIndex(m_middleClick->findData(static_cast<int>(config.middleClickAction)));
+    m_doubleClick->setCurrentIndex(m_doubleClick->findData(coverActionValue(config.doubleClickAction)));
+    m_middleClick->setCurrentIndex(m_middleClick->findData(coverActionValue(config.middleClickAction)));
 }
 
 CoverWidget::ConfigData CoverWidgetConfigDialog::config() const
@@ -254,8 +251,8 @@ CoverWidget::ConfigData CoverWidgetConfigDialog::config() const
         .trackPreference    = static_cast<TrackDisplayPreference>(m_trackPreference->currentData().toInt()),
         .fadeCoverChanges   = m_fadeEnabled->isChecked(),
         .fadeDurationMs     = m_fadeDuration->value(),
-        .doubleClickAction  = static_cast<CoverAction>(m_doubleClick->currentData().toInt()),
-        .middleClickAction  = static_cast<CoverAction>(m_middleClick->currentData().toInt()),
+        .doubleClickAction  = coverActionFromInt(m_doubleClick->currentData().toInt()),
+        .middleClickAction  = coverActionFromInt(m_middleClick->currentData().toInt()),
     };
 }
 

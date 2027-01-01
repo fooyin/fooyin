@@ -23,6 +23,7 @@
 #include "nowplayingoutput/nowplayingoutputservice.h"
 #include "playlist/playlistsearchcontroller.h"
 #include "search/searchwidget.h"
+#include "trackdisplayactions.h"
 #include "widgets/statuswidget.h"
 
 #include <gui/coverprovider.h>
@@ -198,9 +199,9 @@ GuiSettings::GuiSettings(SettingsManager* settingsManager)
                                                                u"StatusWidget/SelectionScript"_s);
     m_settings->createSetting<Internal::StatusPlaylistScript>(StatusWidget::defaultPlaylistScript(),
                                                               u"StatusWidget/PlaylistScript"_s);
-    m_settings->createSetting<Internal::StatusDoubleClick>(static_cast<int>(StatusAction::ShowTrack),
+    m_settings->createSetting<Internal::StatusDoubleClick>(static_cast<int>(TrackDisplayAction::ShowTrack),
                                                            u"StatusWidget/DoubleClickBehaviour"_s);
-    m_settings->createSetting<Internal::StatusMiddleClick>(static_cast<int>(StatusAction::None),
+    m_settings->createSetting<Internal::StatusMiddleClick>(static_cast<int>(TrackDisplayAction::None),
                                                            u"StatusWidget/MiddleClickBehaviour"_s);
 
     m_settings->createTempSetting<Internal::SystemIconTheme>(QIcon::themeName());

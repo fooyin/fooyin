@@ -24,25 +24,18 @@
 #include <functional>
 
 namespace Fooyin {
+class ActionManager;
 class Application;
 class PlaylistController;
 class StatusWidgetPrivate;
 class TrackSelectionController;
-
-enum class StatusAction : uint8_t
-{
-    None = 0,
-    ShowTrack,
-    OpenProperties,
-    OpenContainingFolder,
-};
 
 class StatusWidget : public FyWidget
 {
     Q_OBJECT
 
 public:
-    StatusWidget(Application* core, PlaylistController* playlistController,
+    StatusWidget(Application* core, ActionManager* actionManager, PlaylistController* playlistController,
                  TrackSelectionController* selectionController, QWidget* parent = nullptr);
     ~StatusWidget() override;
 

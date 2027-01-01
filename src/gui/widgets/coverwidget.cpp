@@ -41,9 +41,6 @@
 #include <gui/guiutils.h>
 #include <gui/statusevent.h>
 #include <gui/trackselectioncontroller.h>
-#include <utils/actions/actionmanager.h>
-#include <utils/actions/command.h>
-#include <utils/fileutils.h>
 #include <utils/settings/settingsdialogcontroller.h>
 #include <utils/settings/settingsmanager.h>
 
@@ -52,7 +49,6 @@
 #include <QClipboard>
 #include <QContextMenuEvent>
 #include <QDir>
-#include <QFileInfo>
 #include <QGuiApplication>
 #include <QHBoxLayout>
 #include <QJsonObject>
@@ -62,6 +58,8 @@
 #include <QStylePainter>
 #include <QTimer>
 #include <QTimerEvent>
+
+#include <array>
 
 using namespace std::chrono_literals;
 using namespace Qt::StringLiterals;
@@ -80,8 +78,8 @@ constexpr auto CoverWidgetTrackPreferenceKey  = u"ArtworkPanel/TrackPreference";
 constexpr auto CoverWidgetShowStoppedTrackKey = u"ArtworkPanel/ShowStoppedTrack";
 constexpr auto CoverWidgetFadeEnabledKey      = u"ArtworkPanel/FadeCoverChanges";
 constexpr auto CoverWidgetFadeDurationKey     = u"ArtworkPanel/FadeDurationMs";
-constexpr auto CoverWidgetDoubleClickKey      = u"ArtworkPanel/DoubleClickAction";
-constexpr auto CoverWidgetMiddleClickKey      = u"ArtworkPanel/MiddleClickAction";
+constexpr auto CoverWidgetDoubleClickKey      = u"ArtworkPanel/DoubleClickBehaviour";
+constexpr auto CoverWidgetMiddleClickKey      = u"ArtworkPanel/MiddleClickBehaviour";
 
 #if QT_VERSION >= QT_VERSION_CHECK(6, 5, 0)
 constexpr auto ResizeInterval   = 5ms;
@@ -92,6 +90,47 @@ constexpr auto RotationInterval = 16;
 #endif
 
 namespace Fooyin {
+namespace {
+CoverAction legacyArtworkAction(int value, CoverAction fallback)
+{
+    // The original artwork action IDs were stored in this order
+    static constexpr std::array<CoverAction, 6> actions{
+        TrackDisplayAction::None,       ArtworkAction::ViewFullSize,   TrackDisplayAction::OpenContainingFolder,
+        ArtworkAction::NextArtworkType, TrackDisplayAction::ShowTrack, TrackDisplayAction::OpenProperties,
+    };
+    return value >= 0 && value < std::ssize(actions) ? actions[value] : fallback;
+}
+
+void migrateArtworkAction(SettingsManager* settings, QAnyStringView oldKey, QAnyStringView key, CoverAction fallback)
+{
+    if(!settings->fileContains(oldKey)) {
+        return;
+    }
+    if(!settings->fileContains(key)) {
+        const auto action = legacyArtworkAction(settings->fileValue(oldKey).toInt(), fallback);
+        settings->fileSet(key, coverActionValue(action));
+    }
+    settings->fileRemove(oldKey);
+}
+} // namespace
+
+int coverActionValue(CoverAction action)
+{
+    return std::visit([](auto value) { return static_cast<int>(value); }, action);
+}
+
+CoverAction coverActionFromInt(int value, CoverAction fallback)
+{
+    if(value >= 0 && value <= static_cast<int>(TrackDisplayAction::OpenContainingFolder)) {
+        return static_cast<TrackDisplayAction>(value);
+    }
+    if(value == static_cast<int>(ArtworkAction::ViewFullSize)
+       || value == static_cast<int>(ArtworkAction::NextArtworkType)) {
+        return static_cast<ArtworkAction>(value);
+    }
+    return fallback;
+}
+
 CoverWidget::CoverWidget(ActionManager* actionManager, PlayerController* playerController,
                          PlaylistHandler* playlistHandler, TrackSelectionController* trackSelection,
                          std::shared_ptr<AudioLoader> audioLoader, CoverRepository* coverRepository,
@@ -148,6 +187,11 @@ CoverWidget::CoverWidget(ActionManager* actionManager, PlayerController* playerC
         setCoverPixmap(m_cover, true);
     });
 
+    migrateArtworkAction(m_settings, u"ArtworkPanel/DoubleClickAction", CoverWidgetDoubleClickKey,
+                         m_config.doubleClickAction);
+    migrateArtworkAction(m_settings, u"ArtworkPanel/MiddleClickAction", CoverWidgetMiddleClickKey,
+                         m_config.middleClickAction);
+
     applyConfig(defaultConfig());
     reloadCover();
 }
@@ -199,11 +243,11 @@ CoverWidget::ConfigData CoverWidget::defaultConfig() const
     config.spinRampDurationMs
         = std::clamp(m_settings->fileValue(CoverWidgetSpinRampDurationKey, config.spinRampDurationMs).toInt(), 0,
                      MaxSpinRampDurationMs);
-    config.fadeDurationMs    = m_settings->fileValue(CoverWidgetFadeDurationKey, config.fadeDurationMs).toInt();
-    config.doubleClickAction = static_cast<CoverAction>(
-        m_settings->fileValue(CoverWidgetDoubleClickKey, static_cast<int>(config.doubleClickAction)).toInt());
-    config.middleClickAction = static_cast<CoverAction>(
-        m_settings->fileValue(CoverWidgetMiddleClickKey, static_cast<int>(config.middleClickAction)).toInt());
+    config.fadeDurationMs = m_settings->fileValue(CoverWidgetFadeDurationKey, config.fadeDurationMs).toInt();
+    config.doubleClickAction
+        = coverActionFromInt(m_settings->fileValue(CoverWidgetDoubleClickKey, -1).toInt(), config.doubleClickAction);
+    config.middleClickAction
+        = coverActionFromInt(m_settings->fileValue(CoverWidgetMiddleClickKey, -1).toInt(), config.middleClickAction);
     config.fadeDurationMs
         = std::clamp(config.fadeDurationMs, PixmapFadeController::MinDurationMs, PixmapFadeController::MaxDurationMs);
 
@@ -316,8 +360,8 @@ void CoverWidget::saveDefaults(const ConfigData& config) const
     m_settings->fileSet(
         CoverWidgetFadeDurationKey,
         std::clamp(config.fadeDurationMs, PixmapFadeController::MinDurationMs, PixmapFadeController::MaxDurationMs));
-    m_settings->fileSet(CoverWidgetDoubleClickKey, static_cast<int>(config.doubleClickAction));
-    m_settings->fileSet(CoverWidgetMiddleClickKey, static_cast<int>(config.middleClickAction));
+    m_settings->fileSet(CoverWidgetDoubleClickKey, coverActionValue(config.doubleClickAction));
+    m_settings->fileSet(CoverWidgetMiddleClickKey, coverActionValue(config.middleClickAction));
 }
 
 void CoverWidget::clearSavedDefaults() const
@@ -373,11 +417,16 @@ CoverWidget::ConfigData CoverWidget::configFromLayout(const QJsonObject& layout)
     config.spinSpeedRpm = std::clamp(layout.value("SpinSpeedRpm"_L1).toInt(config.spinSpeedRpm), 0, MaxSpinSpeedRpm);
     config.spinRampDurationMs
         = std::clamp(layout.value("SpinRampDurationMs"_L1).toInt(config.spinRampDurationMs), 0, MaxSpinRampDurationMs);
-    config.fadeDurationMs    = layout.value("FadeDurationMs"_L1).toInt(config.fadeDurationMs);
-    config.doubleClickAction = static_cast<CoverAction>(
-        layout.value("DoubleClickAction"_L1).toInt(static_cast<int>(config.doubleClickAction)));
-    config.middleClickAction = static_cast<CoverAction>(
-        layout.value("MiddleClickAction"_L1).toInt(static_cast<int>(config.middleClickAction)));
+    config.fadeDurationMs = layout.value("FadeDurationMs"_L1).toInt(config.fadeDurationMs);
+
+    const auto clickAction = [&layout](QLatin1StringView key, QLatin1StringView oldKey, CoverAction fallback) {
+        if(layout.contains(key)) {
+            return coverActionFromInt(layout.value(key).toInt(-1), fallback);
+        }
+        return legacyArtworkAction(layout.value(oldKey).toInt(-1), fallback);
+    };
+    config.doubleClickAction = clickAction("DoubleClickBehaviour"_L1, "DoubleClickAction"_L1, config.doubleClickAction);
+    config.middleClickAction = clickAction("MiddleClickBehaviour"_L1, "MiddleClickAction"_L1, config.middleClickAction);
 
     config.fadeDurationMs
         = std::clamp(config.fadeDurationMs, PixmapFadeController::MinDurationMs, PixmapFadeController::MaxDurationMs);
@@ -399,10 +448,12 @@ void CoverWidget::saveConfigToLayout(const ConfigData& config, QJsonObject& layo
     layout.remove("KeepAspectRatio"_L1);
     layout["TrackPreference"_L1] = static_cast<int>(config.trackPreference);
     layout.remove("ShowStoppedTrack"_L1);
-    layout["FadeCoverChanges"_L1]  = config.fadeCoverChanges;
-    layout["FadeDurationMs"_L1]    = config.fadeDurationMs;
-    layout["DoubleClickAction"_L1] = static_cast<int>(config.doubleClickAction);
-    layout["MiddleClickAction"_L1] = static_cast<int>(config.middleClickAction);
+    layout["FadeCoverChanges"_L1] = config.fadeCoverChanges;
+    layout["FadeDurationMs"_L1]   = config.fadeDurationMs;
+    layout.remove("DoubleClickAction"_L1);
+    layout.remove("MiddleClickAction"_L1);
+    layout["DoubleClickBehaviour"_L1] = coverActionValue(config.doubleClickAction);
+    layout["MiddleClickBehaviour"_L1] = coverActionValue(config.middleClickAction);
 }
 
 void CoverWidget::rescaleCover()
@@ -929,29 +980,21 @@ void CoverWidget::handleSelectionChanged()
     reloadCover();
 }
 
-void CoverWidget::performAction(const CoverAction action)
+void CoverWidget::performAction(CoverAction action)
 {
     ++m_actionRequestId;
 
-    switch(action) {
-        case CoverAction::None:
-            break;
-        case CoverAction::ViewFullSize:
+    if(const auto* trackAction = std::get_if<TrackDisplayAction>(&action)) {
+        performTrackDisplayAction(*trackAction, m_track, m_actionManager, m_trackSelection);
+        return;
+    }
+
+    switch(std::get<ArtworkAction>(action)) {
+        case ArtworkAction::ViewFullSize:
             showArtworkViewer();
             break;
-        case CoverAction::OpenContainingFolder:
-            openContainingFolder();
-            break;
-        case CoverAction::NextArtworkType:
+        case ArtworkAction::NextArtworkType:
             showNextArtworkType();
-            break;
-        case CoverAction::ShowTrack:
-            showTrack();
-            break;
-        case CoverAction::OpenProperties:
-            if(m_track.isValid()) {
-                Q_EMIT requestPropertiesDialog({m_track});
-            }
             break;
     }
 }
@@ -1021,25 +1064,6 @@ void CoverWidget::pasteArtwork(const Track& track, Track::Cover type, PasteTarge
 
     m_coverProvider->removeFromCache(track, *m_settings);
     StatusEvent::post(tr("Saved artwork to %1").arg(QDir::toNativeSeparators(path)));
-}
-
-void CoverWidget::openContainingFolder() const
-{
-    if(!m_track.isValid()) {
-        return;
-    }
-
-    const QString dir = m_track.isInArchive() ? QFileInfo{m_track.archivePath()}.absolutePath() : m_track.path();
-    if(!dir.isEmpty()) {
-        Utils::File::openDirectory(dir);
-    }
-}
-
-void CoverWidget::showTrack() const
-{
-    if(auto* command = m_actionManager->command(Constants::Actions::ShowNowPlaying)) {
-        command->action()->trigger();
-    }
 }
 
 void CoverWidget::showNextArtworkType()

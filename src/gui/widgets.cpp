@@ -416,8 +416,6 @@ void Widgets::registerWidgets()
                                                 m_core->audioLoader(), m_coverRepository, m_settings, m_window);
             QObject::connect(m_core->library(), &MusicLibrary::tracksMetadataChanged, coverWidget,
                              &CoverWidget::reloadCover);
-            QObject::connect(coverWidget, &CoverWidget::requestPropertiesDialog, m_gui->trackSelection(),
-                             &TrackSelectionController::requestPropertiesDialog);
             QObject::connect(coverWidget, &CoverWidget::requestArtworkSearch, this, &Widgets::showArtworkDialog);
             QObject::connect(coverWidget, &CoverWidget::requestArtworkRemoval, this, &Widgets::removeArtwork);
             QObject::connect(coverWidget, &CoverWidget::requestArtworkEmbedding, this, &Widgets::embedArtwork);
@@ -445,7 +443,8 @@ void Widgets::registerWidgets()
     provider->registerWidget(
         u"StatusBar"_s,
         [this] {
-            auto* statusWidget = new StatusWidget(m_core, m_playlistController, m_gui->trackSelection(), m_window);
+            auto* statusWidget = new StatusWidget(m_core, m_gui->actionManager(), m_playlistController,
+                                                  m_gui->trackSelection(), m_window);
             m_window->installStatusWidget(statusWidget);
             return statusWidget;
         },

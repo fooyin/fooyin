@@ -19,6 +19,8 @@
 
 #pragma once
 
+#include "trackdisplayactions.h"
+
 #include <core/track.h>
 #include <gui/coverartworktypes.h>
 #include <gui/fywidget.h>
@@ -29,6 +31,7 @@
 #include <QPixmap>
 
 #include <optional>
+#include <variant>
 
 namespace Fooyin {
 class ActionManager;
@@ -41,15 +44,16 @@ class PlayerController;
 class SettingsManager;
 class TrackSelectionController;
 
-enum class CoverAction : uint8_t
+enum class ArtworkAction : uint8_t
 {
-    None = 0,
-    ViewFullSize,
-    OpenContainingFolder,
-    NextArtworkType,
-    ShowTrack,
-    OpenProperties,
+    ViewFullSize    = 100,
+    NextArtworkType = 101,
 };
+
+using CoverAction = std::variant<TrackDisplayAction, ArtworkAction>;
+
+int coverActionValue(CoverAction action);
+CoverAction coverActionFromInt(int value, CoverAction fallback = TrackDisplayAction::None);
 
 class CoverWidget : public FyWidget
 {
@@ -73,8 +77,8 @@ public:
         TrackDisplayPreference trackPreference{TrackDisplayPreference::PlayingTrack};
         bool fadeCoverChanges{false};
         int fadeDurationMs{1000};
-        CoverAction doubleClickAction{CoverAction::ViewFullSize};
-        CoverAction middleClickAction{CoverAction::NextArtworkType};
+        CoverAction doubleClickAction{ArtworkAction::ViewFullSize};
+        CoverAction middleClickAction{ArtworkAction::NextArtworkType};
     };
 
     explicit CoverWidget(ActionManager* actionManager, PlayerController* playerController,
@@ -102,7 +106,6 @@ public:
 
 Q_SIGNALS:
     void configChanged();
-    void requestPropertiesDialog(const Fooyin::TrackList& tracks);
     void requestArtworkSearch(const Fooyin::TrackList& tracks, Fooyin::Track::Cover type, bool quick);
     void requestArtworkRemoval(const Fooyin::TrackList& tracks, Fooyin::Track::Cover type);
     void requestArtworkEmbedding(const Fooyin::Track& track, Fooyin::Track::Cover type,
@@ -146,8 +149,6 @@ private:
     void showArtworkViewer();
     void copyArtwork();
     void pasteArtwork(const Track& track, Track::Cover type, PasteTarget target);
-    void openContainingFolder() const;
-    void showTrack() const;
     void showNextArtworkType();
     void tryArtworkType(const Track& track, Track::Cover type, int remaining, int requestId);
     void checkTrackArtwork(const Track& track);

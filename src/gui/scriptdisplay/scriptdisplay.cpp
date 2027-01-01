@@ -44,14 +44,12 @@
 #include <utils/actions/actionmanager.h>
 #include <utils/actions/command.h>
 #include <utils/actions/widgetcontext.h>
-#include <utils/fileutils.h>
 #include <utils/settings/settingsmanager.h>
 
 #include <QAbstractTextDocumentLayout>
 #include <QActionGroup>
 #include <QContextMenuEvent>
 #include <QDesktopServices>
-#include <QFileInfo>
 #include <QGridLayout>
 #include <QGroupBox>
 #include <QHBoxLayout>
@@ -252,9 +250,9 @@ ScriptDisplay::ConfigData ScriptDisplay::defaultConfig() const
     config.verticalAlignment   = m_settings->fileValue(VerticalAlignmentKey, config.verticalAlignment).toInt();
     config.showScrollBar       = m_settings->fileValue(ScrollBarKey, config.showScrollBar).toBool();
 
-    config.doubleClickAction = static_cast<ClickAction>(
+    config.doubleClickAction = static_cast<TrackDisplayAction>(
         m_settings->fileValue(DoubleClickActionKey, static_cast<int>(config.doubleClickAction)).toInt());
-    config.middleClickAction = static_cast<ClickAction>(
+    config.middleClickAction = static_cast<TrackDisplayAction>(
         m_settings->fileValue(MiddleClickActionKey, static_cast<int>(config.middleClickAction)).toInt());
 
     if(m_settings->fileContains(TrackPreferenceKey)) {
@@ -367,9 +365,9 @@ ScriptDisplay::ConfigData ScriptDisplay::configFromLayout(const QJsonObject& lay
     config.verticalAlignment   = layout.value("VerticalAlignment"_L1).toInt(config.verticalAlignment);
     config.showScrollBar       = layout.value("ShowScrollbar"_L1).toBool(config.showScrollBar);
 
-    config.doubleClickAction = static_cast<ClickAction>(
+    config.doubleClickAction = static_cast<TrackDisplayAction>(
         layout.value("DoubleClickAction"_L1).toInt(static_cast<int>(config.doubleClickAction)));
-    config.middleClickAction = static_cast<ClickAction>(
+    config.middleClickAction = static_cast<TrackDisplayAction>(
         layout.value("MiddleClickAction"_L1).toInt(static_cast<int>(config.middleClickAction)));
     if(layout.contains("TrackPreference"_L1)) {
         config.trackPreference = static_cast<TrackDisplayPreference>(layout.value("TrackPreference"_L1).toInt());
@@ -426,7 +424,7 @@ bool ScriptDisplay::eventFilter(QObject* watched, QEvent* event)
     if((watched == m_text || watched == m_text->viewport())
        && (event->type() == QEvent::MouseButtonPress || event->type() == QEvent::MouseButtonDblClick)) {
         const auto* mouse = static_cast<QMouseEvent*>(event);
-        auto action{ClickAction::None};
+        auto action{TrackDisplayAction::None};
         if(event->type() == QEvent::MouseButtonPress) {
             if(mouse->button() == Qt::LeftButton) {
                 m_linkActivated = false;
@@ -439,10 +437,12 @@ bool ScriptDisplay::eventFilter(QObject* watched, QEvent* event)
             action = m_config.doubleClickAction;
         }
 
-        if(action != ClickAction::None) {
+        if(action != TrackDisplayAction::None) {
             const QPoint pos = m_text->viewport()->mapFrom(static_cast<QWidget*>(watched), mouse->pos());
             if(m_text->anchorAt(pos).isEmpty()) {
-                performAction(action);
+                if(m_lastTrack.isValid()) {
+                    performTrackDisplayAction(action, m_lastTrack, m_actionManager, m_trackSelection);
+                }
                 return true;
             }
         }
@@ -729,34 +729,6 @@ QString ScriptDisplay::evaluateScript()
                                           .escapeRichText         = true,
                                           .ratingSymbols          = Gui::ratingStarSymbols(*m_settings)};
     return m_scriptParser.evaluate(m_config.script, currentTrack(), scriptData.context(), options);
-}
-
-void ScriptDisplay::performAction(ClickAction action) const
-{
-    if(!m_lastTrack.isValid()) {
-        return;
-    }
-
-    switch(action) {
-        case ClickAction::None:
-            break;
-        case ClickAction::ShowTrack:
-            if(const auto* command = m_actionManager->command(Constants::Actions::ShowNowPlaying)) {
-                command->action()->trigger();
-            }
-            break;
-        case ClickAction::OpenProperties:
-            Q_EMIT m_trackSelection->requestPropertiesDialog({m_lastTrack});
-            break;
-        case ClickAction::OpenContainingFolder: {
-            const QString directory
-                = m_lastTrack.isInArchive() ? QFileInfo{m_lastTrack.archivePath()}.absolutePath() : m_lastTrack.path();
-            if(!directory.isEmpty()) {
-                Utils::File::openDirectory(directory);
-            }
-            break;
-        }
-    }
 }
 
 void ScriptDisplay::activateLink(const QString& link) const
