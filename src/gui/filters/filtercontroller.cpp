@@ -295,8 +295,8 @@ public:
     void startGroupPatch(const Id& groupId);
     void applyGroupPatch(const Id& groupId, uint64_t revision, FilterPatchResult result);
     void recomputeGroup(const Id& groupId);
-    void recomputeStage(const Id& groupId, int stageIndex, uint64_t revision, TrackList currentTracks,
-                        bool constrained);
+    void recomputeStage(const Id& groupId, int stageIndex, uint64_t revision, TrackList currentTracks, bool constrained,
+                        QFuture<FilterRowList> pendingRows = {});
     void refreshStageSearch(const Id& groupId, int stageIndex, uint64_t revision);
     void publishStage(const Id& groupId, int stageIndex);
 
@@ -1132,7 +1132,8 @@ void FilterControllerPrivate::recomputeGroup(const Id& groupId)
 }
 
 void FilterControllerPrivate::recomputeStage(const Id& groupId, int stageIndex, uint64_t revision,
-                                             TrackList currentTracks, bool constrained)
+                                             TrackList currentTracks, bool constrained,
+                                             QFuture<FilterRowList> pendingRows)
 {
     if(!m_groups.contains(groupId)) {
         return;
@@ -1165,67 +1166,79 @@ void FilterControllerPrivate::recomputeStage(const Id& groupId, int stageIndex, 
     stage.isActive = false;
     stage.revision = revision;
 
-    const FilterColumnList columns = stage.widget ? stage.widget->columns() : FilterColumnList{};
-    const auto context             = rowBuildContext();
+    const auto startBuild = [this, &currentTracks](const FilterStageState& target) {
+        return Utils::asyncExec(
+            [libraries = m_libraryManager ? m_libraryManager->allLibraries() : LibraryInfoMap{},
+             columns = target.widget ? target.widget->columns() : FilterColumnList{}, tracks = currentTracks,
+             context = rowBuildContext()] { return buildFilterRows(libraries, columns, tracks, context); });
+    };
+
+    if(!pendingRows.isValid()) {
+        pendingRows = startBuild(stage);
+    }
+
+    // An unselected stage passes its input through unchanged.
+    // Start the next build early, but publish in order so the usual revision checks still apply.
+    QFuture<FilterRowList> nextRows;
+    if(stage.selectedKeys.empty() && std::cmp_less(stageIndex + 1, group.stages.size())) {
+        nextRows = startBuild(group.stages.at(stageIndex + 1));
+    }
 
     qCDebug(FILTER_CONTROLLER_TRACE) << "Building filter rows:" << "group=" << groupId.name()
                                      << "filter=" << stage.widgetId.name() << "stage=" << stageIndex
                                      << "revision=" << revision << "tracks=" << stage.inputTracks.size()
                                      << "constrained=" << constrained;
 
-    Utils::asyncExec([libraries = m_libraryManager ? m_libraryManager->allLibraries() : LibraryInfoMap{}, columns,
-                      tracks    = stage.inputTracks,
-                      context] { return buildFilterRows(libraries, columns, tracks, context); })
-        .then(m_self, [this, groupId, stageIndex, revision, currentTracks = std::move(currentTracks),
-                       constrained](const FilterRowList& rows) mutable {
-            if(!m_groups.contains(groupId)) {
-                return;
-            }
+    pendingRows.then(m_self, [this, groupId, stageIndex, revision, currentTracks = std::move(currentTracks),
+                              constrained, nextRows = std::move(nextRows)](const FilterRowList& rows) mutable {
+        if(!m_groups.contains(groupId)) {
+            return;
+        }
 
-            auto& currentGroup = m_groups.at(groupId);
-            if(currentGroup.revision != revision || std::cmp_greater_equal(stageIndex, currentGroup.stages.size())) {
-                qCDebug(FILTER_CONTROLLER_TRACE)
-                    << "Discarding stale filter rows:" << "group=" << groupId.name() << "stage=" << stageIndex
-                    << "revision=" << revision << "currentRevision=" << currentGroup.revision;
-                return;
-            }
+        auto& currentGroup = m_groups.at(groupId);
+        if(currentGroup.revision != revision || std::cmp_greater_equal(stageIndex, currentGroup.stages.size())) {
+            qCDebug(FILTER_CONTROLLER_TRACE)
+                << "Discarding stale filter rows:" << "group=" << groupId.name() << "stage=" << stageIndex
+                << "revision=" << revision << "currentRevision=" << currentGroup.revision;
+            return;
+        }
 
-            auto& currentStage = currentGroup.stages.at(stageIndex);
-            if(currentStage.revision != revision) {
-                qCDebug(FILTER_CONTROLLER_TRACE)
-                    << "Discarding stale stage rows:" << "group=" << groupId.name() << "stage=" << stageIndex
-                    << "revision=" << revision << "currentRevision=" << currentStage.revision;
-                return;
-            }
+        auto& currentStage = currentGroup.stages.at(stageIndex);
+        if(currentStage.revision != revision) {
+            qCDebug(FILTER_CONTROLLER_TRACE)
+                << "Discarding stale stage rows:" << "group=" << groupId.name() << "stage=" << stageIndex
+                << "revision=" << revision << "currentRevision=" << currentStage.revision;
+            return;
+        }
 
-            currentStage.rows = rows;
-            currentStage.rowLookup.rebuildRows(currentStage.rows);
+        currentStage.rows = rows;
+        currentStage.rowLookup.rebuildRows(currentStage.rows);
 
-            if(currentStage.selectionRestorePending && currentStage.inputTracks.empty()) {
-                currentStage.selectedTracks.clear();
-                currentStage.isActive = !currentStage.selectedKeys.empty();
-            }
-            else {
-                const FilterSelectionResolution selection = resolveFilterSelection(
-                    currentStage.rows, currentStage.inputTracks, currentStage.selectedKeys, currentStage.rowLookup);
-                currentStage.selectedKeys            = selection.selectedKeys;
-                currentStage.selectedTracks          = selection.selectedTracks;
-                currentStage.isActive                = selection.isActive;
-                currentStage.selectionRestorePending = false;
-            }
+        if(currentStage.selectionRestorePending && currentStage.inputTracks.empty()) {
+            currentStage.selectedTracks.clear();
+            currentStage.isActive = !currentStage.selectedKeys.empty();
+        }
+        else {
+            const FilterSelectionResolution selection = resolveFilterSelection(
+                currentStage.rows, currentStage.inputTracks, currentStage.selectedKeys, currentStage.rowLookup);
+            currentStage.selectedKeys            = selection.selectedKeys;
+            currentStage.selectedTracks          = selection.selectedTracks;
+            currentStage.isActive                = selection.isActive;
+            currentStage.selectionRestorePending = false;
+        }
 
-            refreshStageSearch(groupId, stageIndex, revision);
+        refreshStageSearch(groupId, stageIndex, revision);
 
-            TrackList nextTracks = currentTracks;
-            bool nextConstrained = constrained;
+        TrackList nextTracks = std::move(currentTracks);
+        bool nextConstrained = constrained;
 
-            if(currentStage.isActive) {
-                nextTracks      = currentStage.selectedTracks;
-                nextConstrained = true;
-            }
+        if(currentStage.isActive) {
+            nextTracks      = currentStage.selectedTracks;
+            nextConstrained = true;
+        }
 
-            recomputeStage(groupId, stageIndex + 1, revision, std::move(nextTracks), nextConstrained);
-        });
+        recomputeStage(groupId, stageIndex + 1, revision, std::move(nextTracks), nextConstrained, std::move(nextRows));
+    });
 }
 
 void FilterControllerPrivate::refreshStageSearch(const Id& groupId, int stageIndex, uint64_t revision)

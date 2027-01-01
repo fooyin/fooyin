@@ -698,7 +698,10 @@ bool FilterModel::setRows(const FilterColumnList& columns, const FilterRowList& 
         endResetModel();
     };
 
-    if(p->m_columns != columns || rootItem()->childCount() == 0) {
+    static constexpr int MaxRowChanges = 64;
+
+    if(p->m_columns != columns || rootItem()->childCount() == 0
+       || std::abs(std::ssize(rows) - std::ssize(p->m_nodes)) > MaxRowChanges) {
         resetRows();
         return rowsChanged;
     }
@@ -707,12 +710,28 @@ bool FilterModel::setRows(const FilterColumnList& columns, const FilterRowList& 
     const int columnCount = static_cast<int>(columns.size());
 
     std::set<RowKey> desiredKeys;
-    for(const FilterRow& row : rows) {
+    size_t retained{0};
+    size_t moves{0};
+    int firstRow = rootItem()->childCount();
+    for(const FilterRow& row : rows | std::views::reverse) {
         desiredKeys.emplace(row.key);
+
+        if(const auto it = p->m_nodes.find(row.key); it != p->m_nodes.end()) {
+            ++retained;
+            const int source = it->second.row();
+            if(source > firstRow) {
+                ++moves;
+            }
+            firstRow = std::min(firstRow, source);
+        }
+    }
+
+    if((p->m_nodes.size() - retained) + (rows.size() - retained) + moves > MaxRowChanges) {
+        resetRows();
+        return rowsChanged;
     }
 
     auto* parent = rootItem();
-
     for(int dataRow = parent->childCount() - rowOffset - 1; dataRow >= 0; --dataRow) {
         const auto* item = parent->child(rowOffset + dataRow);
         if(!item || item->isSummary() || desiredKeys.contains(item->key())) {
