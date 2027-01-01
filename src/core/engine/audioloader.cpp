@@ -48,6 +48,7 @@
 #include <mutex>
 #include <shared_mutex>
 #include <thread>
+#include <unordered_map>
 
 Q_LOGGING_CATEGORY(AUD_LDR, "fy.audioloader")
 
@@ -377,6 +378,10 @@ public:
 
     [[nodiscard]] std::vector<DecoderCandidate> decoderCandidatesForFile(const QString& file) const;
 
+    [[nodiscard]] MetadataEditDestination
+    metadataEditDestination(const AudioLoader& loader, const Track& track, MetadataEditDestination preferred,
+                            std::unordered_map<QString, bool>* writableFormats) const;
+
     bool openRemote(LoadedSource& input, const QString& filepath, std::stop_token token) const
     {
         return openRemoteSource(input, filepath, m_remoteSourceProvider, m_librarySources, token);
@@ -443,6 +448,55 @@ AudioLoaderPrivate::decoderCandidatesForFile(const QString& file) const
     });
 
     return ret;
+}
+
+MetadataEditDestination
+AudioLoaderPrivate::metadataEditDestination(const AudioLoader& loader, const Track& track,
+                                            MetadataEditDestination preferred,
+                                            std::unordered_map<QString, bool>* writableFormats) const
+{
+    using Destination = MetadataEditDestination;
+
+    const auto local = track.isInDatabase() ? Destination::Database : Destination::Unavailable;
+    if(preferred == Destination::Database || track.isInArchive() || track.isDatabaseOnlyMetadata()) {
+        return local;
+    }
+
+    if(isLibrarySourcePath(track.filepath())) {
+        const auto item = m_librarySources ? m_librarySources->item(track) : std::nullopt;
+        if(!item) {
+            return Destination::Unavailable;
+        }
+        return !MetadataOverrides::hasOverrides(track) && item->source->canWriteMetadata(item->id)
+                 ? Destination::LibrarySource
+                 : local;
+    }
+
+    if(MetadataOverrides::hasOverrides(track)) {
+        return local;
+    }
+
+    if(track.hasCue()) {
+        const auto target = CueMetadataIO::editDestination(track, preferred);
+        if(!CueMetadataIO::canWrite(loader, track, target)) {
+            return local;
+        }
+        if(target == CueEditDestination::CueSheet) {
+            return track.hasEmbeddedCue() ? Destination::EmbeddedCueSheet : Destination::CueSheet;
+        }
+        return Destination::AudioFile;
+    }
+
+    if(writableFormats && !track.filepath().contains("://"_L1)) {
+        const auto extension      = QFileInfo{track.filepath()}.suffix().toLower();
+        const auto [it, inserted] = writableFormats->try_emplace(extension, false);
+        if(inserted) {
+            it->second = loader.canWriteMetadata(track);
+        }
+        return it->second ? Destination::AudioFile : local;
+    }
+
+    return loader.canWriteMetadata(track) ? Destination::AudioFile : local;
 }
 
 AudioLoader::AudioLoader()
@@ -573,36 +627,30 @@ MetadataEditDestination AudioLoader::metadataEditDestination(const Track& track)
 MetadataEditDestination AudioLoader::metadataEditDestination(const Track& track,
                                                              MetadataEditDestination preferred) const
 {
-    using Destination = MetadataEditDestination;
+    return p->metadataEditDestination(*this, track, preferred, nullptr);
+}
 
-    const auto local = track.isInDatabase() ? Destination::Database : Destination::Unavailable;
-    if(preferred == Destination::Database || track.isInArchive() || track.isDatabaseOnlyMetadata()) {
-        return local;
-    }
+std::vector<MetadataEditDestination> AudioLoader::metadataEditDestinations(const TrackList& tracks) const
+{
+    const auto preferred = p->m_databaseOnlyMetadataEdits.load() ? MetadataEditDestination::Database
+                                                                 : MetadataEditDestination::Automatic;
+    return metadataEditDestinations(tracks, preferred, {});
+}
 
-    if(isLibrarySourcePath(track.filepath())) {
-        const auto item = p->m_librarySources ? p->m_librarySources->item(track) : std::nullopt;
-        if(!item) {
-            return Destination::Unavailable;
+std::vector<MetadataEditDestination> AudioLoader::metadataEditDestinations(const TrackList& tracks,
+                                                                           MetadataEditDestination preferred,
+                                                                           std::stop_token token) const
+{
+    std::unordered_map<QString, bool> writableFormats;
+    std::vector<MetadataEditDestination> destinations;
+    destinations.reserve(tracks.size());
+    for(const auto& track : tracks) {
+        if(token.stop_requested()) {
+            return {};
         }
-        return !MetadataOverrides::hasOverrides(track) && item->source->canWriteMetadata(item->id)
-                 ? Destination::LibrarySource
-                 : local;
+        destinations.push_back(p->metadataEditDestination(*this, track, preferred, &writableFormats));
     }
-    if(MetadataOverrides::hasOverrides(track)) {
-        return local;
-    }
-    if(track.hasCue()) {
-        const auto target = CueMetadataIO::editDestination(track, preferred);
-        if(!CueMetadataIO::canWrite(*this, track, target)) {
-            return local;
-        }
-        if(target == CueEditDestination::CueSheet) {
-            return track.hasEmbeddedCue() ? Destination::EmbeddedCueSheet : Destination::CueSheet;
-        }
-        return Destination::AudioFile;
-    }
-    return canWriteMetadata(track) ? Destination::AudioFile : local;
+    return destinations;
 }
 
 bool AudioLoader::canWriteMetadata(const Track& track) const

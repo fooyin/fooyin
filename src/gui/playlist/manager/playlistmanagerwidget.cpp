@@ -33,7 +33,6 @@
 #include <gui/guiconstants.h>
 #include <gui/iconloader.h>
 #include <gui/playlist/playlistinteractor.h>
-#include <gui/trackselectioncontroller.h>
 #include <gui/widgets/backgroundimagesource.h>
 #include <gui/widgets/expandedtreeview.h>
 #include <gui/widgets/widgetbackground.h>
@@ -115,31 +114,6 @@ protected:
 private:
     WidgetBackground* m_background;
 };
-
-namespace {
-TrackSelection selectionForPlaylist(const Playlist& playlist)
-{
-    if(playlist.trackCount() <= 0) {
-        return {};
-    }
-
-    TrackSelection selection;
-    selection.tracks         = playlist.tracks();
-    selection.playlistId     = playlist.id();
-    selection.playlistBacked = true;
-
-    const auto playlistTracks = playlist.playlistTracks();
-    selection.playlistIndexes.reserve(playlistTracks.size());
-    selection.playlistEntryIds.reserve(playlistTracks.size());
-
-    for(const PlaylistTrack& track : playlistTracks) {
-        selection.playlistIndexes.emplace_back(track.indexInPlaylist);
-        selection.playlistEntryIds.emplace_back(track.entryId);
-    }
-
-    return selection;
-}
-} // namespace
 
 PlaylistManagerWidget::PlaylistManagerWidget(ActionManager* actionManager, PlaylistController* playlistController,
                                              PlaylistInteractor* playlistInteractor,
@@ -399,28 +373,6 @@ void PlaylistManagerWidget::resetToPlaylistIndexOrder() const
     m_view->header()->setSortIndicator(-1, Qt::AscendingOrder);
 }
 
-void PlaylistManagerWidget::addPlaylistContentsMenu(QMenu* menu, const Playlist* playlist) const
-{
-    if(!menu || !playlist) {
-        return;
-    }
-
-    const TrackSelection selection = selectionForPlaylist(*playlist);
-    if(selection.tracks.empty()) {
-        return;
-    }
-
-    //: %1 refers to the name of a playlist.
-    auto* selectionMenu = new QMenu(tr("%1 contents").arg(playlist->name()), menu);
-    m_selectionController->addTrackContextMenu(selectionMenu, selection);
-    if(selectionMenu->isEmpty()) {
-        delete selectionMenu;
-        return;
-    }
-
-    menu->addMenu(selectionMenu);
-}
-
 void PlaylistManagerWidget::setupActions()
 {
     const QStringList editCategory{tr("Edit")};
@@ -591,7 +543,7 @@ void PlaylistManagerWidget::showPlaylistContextMenu(const QPoint& pos)
     if(playlist) {
         m_contextMenuIndex = proxyIndex;
         updateActionState();
-        QObject::connect(menu, &QObject::destroyed, this, [this] {
+        QObject::connect(menu, &QObject::destroyed, m_view, [this] {
             m_contextMenuIndex = QPersistentModelIndex{};
             updateActionState();
         });
@@ -655,15 +607,15 @@ void PlaylistManagerWidget::showPlaylistContextMenu(const QPoint& pos)
         menu->addAction(m_savePlaylistCmd->action());
     }
 
-    if(auto* saveAllPlaylists = m_actionManager->command(Constants::Actions::SaveAllPlaylists)) {
+    if(const auto* saveAllPlaylists = m_actionManager->command(Constants::Actions::SaveAllPlaylists)) {
         menu->addAction(saveAllPlaylists->action());
     }
 
-    if(playlist) {
-        if(m_selectionController && playlist->trackCount() > 0) {
-            menu->addSeparator();
-            addPlaylistContentsMenu(menu, playlist);
-        }
+    if(playlist && m_selectionController && playlist->trackCount() > 0) {
+        menu->addSeparator();
+        //: %1 refers to the name of a playlist.
+        auto* selectionMenu = menu->addMenu(tr("%1 contents").arg(playlist->name()));
+        m_playlistController->uiController()->setupContentsMenu(selectionMenu, playlist->id(), m_selectionController);
     }
 
     menu->addSeparator();

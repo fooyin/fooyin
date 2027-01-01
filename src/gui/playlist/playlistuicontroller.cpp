@@ -23,6 +23,8 @@
 
 #include <core/player/playercontroller.h>
 #include <core/playlist/playlisthandler.h>
+#include <gui/contextmenuutils.h>
+#include <gui/trackselectioncontroller.h>
 #include <utils/stringutils.h>
 
 #include <QAction>
@@ -102,6 +104,40 @@ void PlaylistUiController::addPlaybackActions(QMenu* menu, const Playlist& playl
             = menu->addAction(tr("Stop synchronising"), handler, [handler, id] { handler->stopPlaylistSync(id); });
         stop->setStatusTip(tr("Keep this playlist as an editable local copy"));
         menu->addSeparator();
+    }
+}
+
+void PlaylistUiController::setupContentsMenu(QMenu* menu, const UId& id,
+                                             TrackSelectionController* selectionController) const
+{
+    const auto populate = [this, menu, id, selectionController] {
+        const auto* playlist = m_playlistController->playlistHandler()->playlistById(id);
+        if(!playlist || playlist->trackCount() == 0) {
+            return;
+        }
+
+        const auto tracks = playlist->playlistTracks();
+
+        TrackSelection selection;
+        selection.playlistId     = id;
+        selection.playlistBacked = true;
+        selection.tracks.reserve(tracks.size());
+        selection.playlistIndexes.reserve(tracks.size());
+        selection.playlistEntryIds.reserve(tracks.size());
+
+        for(const auto& track : tracks) {
+            selection.tracks.push_back(track.track);
+            selection.playlistIndexes.push_back(track.indexInPlaylist);
+            selection.playlistEntryIds.push_back(track.entryId);
+        }
+        selectionController->addTrackContextMenu(menu, selection);
+    };
+
+    if(ContextMenuUtils::showAllActions()) {
+        populate();
+    }
+    else {
+        QObject::connect(menu, &QMenu::aboutToShow, this, populate, Qt::SingleShotConnection);
     }
 }
 

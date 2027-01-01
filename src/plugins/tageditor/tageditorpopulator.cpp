@@ -20,6 +20,8 @@
 #include "tageditorpopulator.h"
 
 #include <core/constants.h>
+#include <core/engine/audioloader.h>
+#include <core/library/musiclibrary.h>
 #include <core/metadataoverrides.h>
 #include <core/trackmetadatastore.h>
 
@@ -34,10 +36,54 @@ bool hasEnabledDefaultField(const std::vector<TagEditorField>& fields, const QSt
         return editorField.isEnabled && editorField.scriptField.compare(field, Qt::CaseInsensitive) == 0;
     });
 }
+
+TagEditorDestinations resolveDestinations(const AudioLoader& loader, const TrackList& tracks, std::stop_token token)
+{
+    using Destination = MetadataEditDestination;
+
+    TagEditorDestinations result;
+    result.automatic = loader.metadataEditDestinations(tracks, Destination::Automatic, token);
+    if(result.automatic.empty()) {
+        return result;
+    }
+
+    result.indexed     = std::ranges::all_of(tracks, &Track::isInDatabase);
+    result.embeddedCue = std::ranges::any_of(tracks, &Track::hasEmbeddedCue);
+    result.externalCue
+        = std::ranges::any_of(tracks, [](const Track& track) { return track.hasCue() && !track.hasEmbeddedCue(); });
+    if(!result.embeddedCue && !result.externalCue) {
+        return result;
+    }
+
+    const auto resolveChoice = [&](Destination choice) -> std::vector<Destination> {
+        auto targets{result.automatic};
+        for(size_t i{0}; const auto& track : tracks) {
+            if(token.stop_requested() || (!track.hasCue() && choice == Destination::CueSheet)) {
+                return {};
+            }
+
+            auto& target = targets[i++];
+            if(track.hasCue() && target != choice
+               && (choice != Destination::CueSheet || target != Destination::EmbeddedCueSheet)) {
+                target = loader.metadataEditDestination(track, choice);
+            }
+            if(target == Destination::Unavailable || (track.hasCue() && target == Destination::Database)) {
+                return {};
+            }
+        }
+        return targets;
+    };
+
+    result.audioFiles = resolveChoice(Destination::AudioFile);
+    result.cueSheets  = resolveChoice(Destination::CueSheet);
+
+    return result;
+}
 } // namespace
 
-TagEditorPopulator::TagEditorPopulator(QObject* parent)
-    : Worker{parent}
+TagEditorPopulator::TagEditorPopulator(AudioLoader* loader, MusicLibrary* library)
+    : m_loader{loader}
+    , m_library{library}
     , m_latestRequest{0}
 { }
 
@@ -58,10 +104,16 @@ void TagEditorPopulator::run(uint64_t requestId, const TrackList& tracks, const 
         return;
     }
 
-    auto data       = std::make_shared<TagEditorData>();
-    data->requestId = requestId;
-    data->tracks    = tracks;
-    data->fields    = fields;
+    auto data          = std::make_shared<TagEditorData>();
+    data->destinations = resolveDestinations(*m_loader, tracks, token);
+    if(!mayRunRequest(requestId)) {
+        setState(Idle);
+        return;
+    }
+    data->ratingSteps = m_library->ratingSteps(tracks);
+    data->requestId   = requestId;
+    data->tracks      = tracks;
+    data->fields      = fields;
 
     for(const auto& field : fields) {
         if(!field.isEnabled) {
@@ -109,7 +161,9 @@ void TagEditorPopulator::run(uint64_t requestId, const TrackList& tracks, const 
             break;
         }
 
+        data->loveWritable = data->loveWritable && m_library->writableStats(track).testFlag(Track::Stat::Loved);
         addCustomTags(track.extraTags(), trackIndex);
+
         auto originals = MetadataOverrides::originalValues(track);
         std::erase_if(originals,
                       [](const auto& entry) { return entry.first.startsWith(QLatin1StringView{"REPLAYGAIN_"}); });

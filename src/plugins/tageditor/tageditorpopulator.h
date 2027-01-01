@@ -35,7 +35,12 @@
 #include <unordered_map>
 #include <vector>
 
-namespace Fooyin::TagEditor {
+namespace Fooyin {
+class AudioLoader;
+class MusicLibrary;
+enum class MetadataEditDestination : uint8_t;
+
+namespace TagEditor {
 constexpr auto TagEditorCompletionDomainCount = static_cast<size_t>(StringPool::Domain::ExtraTagKey) + 1;
 using TagEditorCompletionValues               = std::array<QStringList, TagEditorCompletionDomainCount>;
 using TagEditorTagMap                         = std::unordered_map<QString, TagEditorItem>;
@@ -46,9 +51,22 @@ struct OverrideInfo
     QStringList original;
 };
 
+struct TagEditorDestinations
+{
+    std::vector<MetadataEditDestination> automatic;
+    std::vector<MetadataEditDestination> audioFiles;
+    std::vector<MetadataEditDestination> cueSheets;
+    bool indexed{false};
+    bool embeddedCue{false};
+    bool externalCue{false};
+};
+
 struct TagEditorData
 {
     uint64_t requestId{0};
+    TagEditorDestinations destinations;
+    int ratingSteps{0};
+    bool loveWritable{true};
     TrackList tracks;
     std::vector<TagEditorField> fields;
     TagEditorTagMap tags;
@@ -64,7 +82,7 @@ class TagEditorPopulator : public Worker
     Q_OBJECT
 
 public:
-    explicit TagEditorPopulator(QObject* parent = nullptr);
+    TagEditorPopulator(AudioLoader* loader, MusicLibrary* library);
 
     void request(uint64_t requestId);
     void run(uint64_t requestId, const TrackList& tracks, const std::vector<TagEditorField>& fields,
@@ -76,8 +94,11 @@ Q_SIGNALS:
 private:
     [[nodiscard]] bool mayRunRequest(uint64_t requestId) const;
 
+    AudioLoader* m_loader;
+    MusicLibrary* m_library;
     std::atomic<uint64_t> m_latestRequest;
 };
-} // namespace Fooyin::TagEditor
+} // namespace TagEditor
+} // namespace Fooyin
 
 Q_DECLARE_METATYPE(Fooyin::TagEditor::TagEditorDataPtr)

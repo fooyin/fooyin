@@ -746,6 +746,25 @@ void TrackSelectionControllerPrivate::renderNode(QMenu* menu, const MenuNode& no
         case MenuNodeType::Submenu: {
             auto submenu = std::make_unique<QMenu>(node.title, menu);
             Utils::forwardMenuStatusTips(submenu.get());
+            // These menus scan the selection.
+            // Render customised children immediately so empty menus stay hidden.
+            if((node.id == Constants::Menus::Context::Tagging || node.id == Constants::Menus::Context::ReplayGain)
+               && !ContextMenuUtils::showAllActions() && !node.children.empty()
+               && std::ranges::none_of(node.children, [this](const auto& child) {
+                      return !child->owner || m_disabledNodeIds.contains(child->id);
+                  })) {
+                auto* target = submenu.release();
+                QObject::connect(
+                    target, &QMenu::aboutToShow, this,
+                    [this, target, &node, generation = m_menuSelectionGeneration] {
+                        if(node.owner && m_menuSelection && generation == m_menuSelectionGeneration) {
+                            renderChildNodes(target, node.children, *m_menuSelection);
+                        }
+                    },
+                    Qt::SingleShotConnection);
+                menu->addMenu(target);
+                return;
+            }
             if(node.renderer) {
                 node.renderer(submenu.get(), selection);
             }

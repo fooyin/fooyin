@@ -105,7 +105,6 @@ private:
     [[nodiscard]] QByteArray saveHeaderState() const;
     void resetToPlaylistIndexOrder() const;
 
-    void addPlaylistContentsMenu(QMenu* menu, const Playlist* playlist) const;
     void setupActions();
     void updateActionState() const;
     [[nodiscard]] QModelIndex actionProxyIndex() const;

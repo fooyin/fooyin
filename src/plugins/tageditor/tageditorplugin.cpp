@@ -29,6 +29,7 @@
 #include <core/engine/audioloader.h>
 #include <core/library/musiclibrary.h>
 #include <gui/guiconstants.h>
+#include <gui/metadatadestinations.h>
 #include <gui/plugins/guiplugincontext.h>
 #include <gui/propertiesdialog.h>
 #include <gui/trackselectioncontroller.h>
@@ -133,7 +134,8 @@ void TagEditorPlugin::initialise(const GuiPluginContext& context)
                 return;
             }
 
-            autoFillValuesAction->setEnabled(canWriteTracks(selection.tracks, m_audioLoader));
+            const auto destinations = Gui::MetadataDestinations::forTaggingMenu(menu, *m_audioLoader, selection.tracks);
+            autoFillValuesAction->setEnabled(!destinations->hasUnavailable());
             menu->addAction(autoFillValuesAction);
         });
 }

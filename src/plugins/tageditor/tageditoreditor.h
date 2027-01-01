@@ -84,7 +84,6 @@ public:
     [[nodiscard]] TagEdits pendingEdits() const;
     [[nodiscard]] TagEdits filledEdits(const TrackList& tracks) const;
     [[nodiscard]] TrackList tracks() const;
-    [[nodiscard]] MetadataEditDestination destinationFor(const Track& track) const;
     TrackList applyChanges();
     bool confirmChanges(const TagEdits& edits);
     void submit(const TagEdits& edits);
@@ -112,6 +111,8 @@ private:
     void updateDestination();
     void updatePendingScopeState();
 
+    [[nodiscard]] MetadataEditDestination destinationAt(size_t index, MetadataEditDestination preferred) const;
+
     TagEditorFieldRegistry* m_registry;
     std::shared_ptr<AudioLoader> m_audioLoader;
     MusicLibrary* m_library;
@@ -127,7 +128,8 @@ private:
     QWidget* m_destinationTools;
     QComboBox* m_destinationCombo;
     QLabel* m_destinationLabel;
-    std::map<QString, MetadataEditDestination> m_destinations;
+    TagEditorDestinations m_destinations;
+    bool m_keepDestination;
     bool m_destinationWritable;
 
     QThread m_populatorThread;

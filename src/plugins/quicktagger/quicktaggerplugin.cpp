@@ -202,16 +202,16 @@ void QuickTaggerPlugin::renderQuickTaggerMenu(QMenu* menu, const TrackList& trac
 
     registerQuickTaggerActions();
 
-    const auto tags     = quickTags(*m_settings);
-    const bool writable = canWriteTracks(tracks, m_audioLoader);
-
-    const Gui::MetadataDestinations destinations{*m_audioLoader, tracks};
+    const auto tags = quickTags(*m_settings);
+    const auto destinations
+        = Gui::MetadataDestinations::forTaggingMenu(qobject_cast<QMenu*>(menu->parentWidget()), *m_audioLoader, tracks);
+    const bool writable = !destinations->hasUnavailable();
     for(const QuickTag& tag : tags) {
         const QString tagName = quickTagDisplayName(tag);
         //: %1 represents the name or field e.g. Set Rating to
         auto* setMenu = new QMenu(tr("Set %1 to").arg(tagName), menu);
-        if(destinations.hasLocalEdits() && !isRatingField(tag.field)) {
-            setMenu->addSection(destinations.label());
+        if(destinations->hasLocalEdits() && !isRatingField(tag.field)) {
+            setMenu->addSection(destinations->label());
         }
 
         for(const auto& value : tag.values) {

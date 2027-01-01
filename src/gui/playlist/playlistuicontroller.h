@@ -28,6 +28,7 @@ class QMenu;
 
 namespace Fooyin {
 class PlaylistController;
+class TrackSelectionController;
 
 class PlaylistUiController : public QObject
 {
@@ -38,6 +39,7 @@ public:
 
     void addPlaylistMenu(QMenu* menu) const;
     void addPlaybackActions(QMenu* menu, const Playlist& playlist) const;
+    void setupContentsMenu(QMenu* menu, const UId& id, TrackSelectionController* selectionController) const;
     void showNowPlaying();
     void selectTrackIds(const TrackIds& ids);
     void selectPlaylistTracks(const TrackList& tracks);

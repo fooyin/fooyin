@@ -27,6 +27,7 @@
 #include <memory>
 #include <optional>
 #include <stop_token>
+#include <vector>
 
 namespace Fooyin {
 class AudioLoaderPrivate;
@@ -141,6 +142,11 @@ public:
     //! Resolves an explicit choice for this edit. Existing local overrides always stay local.
     [[nodiscard]] MetadataEditDestination metadataEditDestination(const Track& track,
                                                                   MetadataEditDestination preferred) const;
+    //! Resolve destinations in track order, sharing local reader capability checks within this batch.
+    [[nodiscard]] std::vector<MetadataEditDestination> metadataEditDestinations(const TrackList& tracks) const;
+    //! Resolve an explicit policy. Cancellation returns an empty result.
+    [[nodiscard]] std::vector<MetadataEditDestination>
+    metadataEditDestinations(const TrackList& tracks, MetadataEditDestination preferred, std::stop_token token) const;
     //! True when `track` has a usable reader backend that supports metadata writes.
     [[nodiscard]] bool canWriteMetadata(const Track& track) const;
 

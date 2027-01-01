@@ -26,7 +26,10 @@
 #include <QCoreApplication>
 #include <QIcon>
 
+#include <memory>
 #include <vector>
+
+class QMenu;
 
 namespace Fooyin::Gui {
 class FYGUI_EXPORT MetadataDestinations
@@ -41,12 +44,15 @@ public:
 
     void add(MetadataEditDestination destination);
 
+    [[nodiscard]] bool hasUnavailable() const;
     [[nodiscard]] bool hasLocalEdits() const;
     [[nodiscard]] bool mixed() const;
 
     [[nodiscard]] QString label() const;
     [[nodiscard]] QString toolTip() const;
 
+    static std::shared_ptr<const MetadataDestinations> forTaggingMenu(QMenu* menu, const AudioLoader& loader,
+                                                                      const TrackList& tracks);
     static QString restoreToolTip(int count, int total, const QStringList& original);
     static QIcon databaseIcon();
 

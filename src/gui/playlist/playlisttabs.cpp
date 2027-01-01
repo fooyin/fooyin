@@ -31,7 +31,6 @@
 #include <gui/guisettings.h>
 #include <gui/iconloader.h>
 #include <gui/trackmimedata.h>
-#include <gui/trackselectioncontroller.h>
 #include <gui/widgetprovider.h>
 #include <gui/widgets/editabletabbar.h>
 #include <gui/widgets/popuplineedit.h>
@@ -611,7 +610,7 @@ void PlaylistTabs::contextMenuEvent(QContextMenuEvent* event)
     m_contextMenuPlaylist = playlist ? id : UId{};
     m_savePlaylistAction->setEnabled(playlist && playlist->trackCount() > 0);
 
-    QObject::connect(menu, &QObject::destroyed, this, [this] {
+    QObject::connect(menu, &QObject::destroyed, m_savePlaylistAction, [this] {
         m_contextMenuPlaylist = {};
         const auto* current   = m_playlistController->currentPlaylist();
         m_savePlaylistAction->setEnabled(current && current->trackCount() > 0);
@@ -707,23 +706,9 @@ void PlaylistTabs::contextMenuEvent(QContextMenuEvent* event)
         menu->addSeparator();
 
         if(playlist->trackCount() > 0) {
-            TrackSelection selection;
-            selection.tracks         = playlist->tracks();
-            selection.playlistId     = playlist->id();
-            selection.playlistBacked = true;
-
-            const auto playlistTracks = playlist->playlistTracks();
-            selection.playlistIndexes.reserve(playlistTracks.size());
-            selection.playlistEntryIds.reserve(playlistTracks.size());
-            for(const PlaylistTrack& track : playlistTracks) {
-                selection.playlistIndexes.emplace_back(track.indexInPlaylist);
-                selection.playlistEntryIds.emplace_back(track.entryId);
-            }
-
             //: %1 refers to the name of a playlist.
-            auto* selectionMenu = new QMenu(tr("%1 contents").arg(playlist->name()), menu);
-            m_selectionController->addTrackContextMenu(selectionMenu, selection);
-            menu->addMenu(selectionMenu);
+            auto* selectionMenu = menu->addMenu(tr("%1 contents").arg(playlist->name()));
+            m_playlistController->uiController()->setupContentsMenu(selectionMenu, id, m_selectionController);
         }
     }
 

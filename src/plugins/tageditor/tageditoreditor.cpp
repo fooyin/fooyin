@@ -79,7 +79,9 @@ TagEditorEditor::TagEditorEditor(ActionManager* actionManager, TagEditorFieldReg
     , m_destinationTools{new QWidget(this)}
     , m_destinationCombo{new QComboBox(m_destinationTools)}
     , m_destinationLabel{new QLabel(m_destinationTools)}
+    , m_keepDestination{false}
     , m_destinationWritable{false}
+    , m_populator{m_audioLoader.get(), library}
     , m_populationRequest{0}
     , m_autocompleteDelegate{new TagEditorAutocompleteDelegate(this)}
     , m_starDelegate{nullptr}
@@ -169,7 +171,10 @@ TagEditorEditor::TagEditorEditor(ActionManager* actionManager, TagEditorFieldReg
     QObject::connect(m_destinationCombo, &QComboBox::currentIndexChanged, this, &TagEditorEditor::updateDestination);
 
     m_settings->subscribe(MetadataOverrides::DatabaseOnlyKey, this, [this] {
-        if(!hasChanges()) {
+        if(m_loading) {
+            m_keepDestination = false;
+        }
+        else if(!hasChanges()) {
             populateDestinations(false);
         }
     });
@@ -198,11 +203,8 @@ void TagEditorEditor::setTracks(const TrackList& tracks)
         = m_tracks.size() == tracks.size()
        && std::equal(m_tracks.begin(), m_tracks.end(), tracks.begin(),
                      [](const Track& left, const Track& right) { return left.sameIdentityAs(right); });
-    const bool loveWritable = std::ranges::all_of(
-        tracks, [this](const Track& track) { return m_library->writableStats(track).testFlag(Track::Stat::Loved); });
-    m_model->setStatCapabilities(m_library->ratingSteps(tracks), loveWritable);
-    m_tracks = tracks;
-    populateDestinations(sameSelection);
+    m_keepDestination = m_keepDestination && sameSelection;
+    m_tracks          = tracks;
     scheduleRefresh();
 
     const auto refreshEditor = [this] {
@@ -247,16 +249,18 @@ MetadataEditDestination TagEditorEditor::preferredDestination() const
 TagEdits TagEditorEditor::pendingEdits() const
 {
     TagEdits edits;
-    const auto stats  = m_model->changedStats();
-    const auto tracks = m_model->tracks();
-    for(const auto& track : tracks) {
+    const auto destination = preferredDestination();
+    const auto stats       = m_model->changedStats();
+    const auto tracks      = m_model->tracks();
+    for(size_t i{0}; const auto& track : tracks) {
         const bool metadata = m_model->hasMetadataChanges(track);
         if(metadata || stats) {
             edits.emplace(track.identityKey(), TagEdit{.track       = track,
                                                        .original    = metadata ? std::optional{track} : std::nullopt,
                                                        .stats       = stats,
-                                                       .destination = destinationFor(track)});
+                                                       .destination = destinationAt(i, destination)});
         }
+        ++i;
     }
     return edits;
 }
@@ -264,14 +268,16 @@ TagEdits TagEditorEditor::pendingEdits() const
 TagEdits TagEditorEditor::filledEdits(const TrackList& tracks) const
 {
     TagEdits edits;
+    const auto destination = preferredDestination();
     for(const auto& track : tracks) {
-        edits.emplace(track.identityKey(),
-                      TagEdit{.track = track, .original = {}, .stats = {}, .destination = destinationFor(track)});
+        edits.emplace(track.identityKey(), TagEdit{.track = track, .original = {}, .stats = {}, .destination = {}});
     }
-    for(const auto& original : m_model->tracks()) {
+    for(size_t i{0}; const auto& original : m_model->tracks()) {
         if(const auto it = edits.find(original.identityKey()); it != edits.end()) {
-            it->second.original = original;
+            it->second.original    = original;
+            it->second.destination = destinationAt(i, destination);
         }
+        ++i;
     }
     return edits;
 }
@@ -279,12 +285,6 @@ TagEdits TagEditorEditor::filledEdits(const TrackList& tracks) const
 TrackList TagEditorEditor::tracks() const
 {
     return m_model->tracks();
-}
-
-MetadataEditDestination TagEditorEditor::destinationFor(const Track& track) const
-{
-    const auto it = m_destinations.find(track.identityKey());
-    return it == m_destinations.end() ? MetadataEditDestination::Unavailable : it->second;
 }
 
 TrackList TagEditorEditor::applyChanges()
@@ -475,6 +475,11 @@ void TagEditorEditor::populationFinished(TagEditorDataPtr result)
         return;
     }
 
+    m_model->setStatCapabilities(result->ratingSteps, result->loveWritable);
+    m_destinations = std::move(result->destinations);
+    populateDestinations(m_keepDestination);
+
+    m_keepDestination = true;
     m_autocompleteDelegate->setCompletionValues(result->completionValues);
     m_model->populate(std::move(result));
     m_loading = false;
@@ -496,6 +501,8 @@ void TagEditorEditor::updateEditState()
     }
     m_view->setTagEditTriggers(triggers);
 
+    m_destinationTools->setEnabled(!m_loading);
+
     m_view->addRowAction()->setDisabled(readOnly);
     m_view->removeRowAction()->setDisabled(readOnly || m_view->selectionModel()->selectedIndexes().empty());
     m_autoTrackNum->setDisabled(readOnly || !m_model->trackNumberWritable());
@@ -510,50 +517,31 @@ void TagEditorEditor::populateDestinations(bool keepSelection)
     const auto previous = m_destinationCombo->currentData();
     m_destinationCombo->clear();
 
-    const bool hasCue  = std::ranges::any_of(m_tracks, &Track::hasCue);
-    const bool indexed = !m_tracks.empty() && std::ranges::all_of(m_tracks, &Track::isInDatabase);
-
+    const bool hasCue = m_destinations.embeddedCue || m_destinations.externalCue;
     Gui::MetadataDestinations automatic;
-    bool available = !m_tracks.empty();
-    for(const auto& track : m_tracks) {
-        const auto target = m_audioLoader->metadataEditDestination(track, MetadataEditDestination::Automatic);
+    for(const auto target : m_destinations.automatic) {
         automatic.add(target);
-        available &= target != MetadataEditDestination::Unavailable;
     }
 
-    if(available && (automatic.mixed() || !automatic.hasLocalEdits())) {
+    if(!m_destinations.automatic.empty() && !automatic.hasUnavailable()
+       && (automatic.mixed() || !automatic.hasLocalEdits())) {
         const auto label = hasCue            ? tr("Automatic (%1)").arg(automatic.label())
                          : automatic.mixed() ? tr("Files where possible")
                                              : automatic.label();
         m_destinationCombo->addItem(label, static_cast<int>(MetadataEditDestination::Automatic));
     }
 
-    if(hasCue) {
-        const auto addChoice = [this](MetadataEditDestination destination, const QString& label) {
-            for(const auto& track : m_tracks) {
-                if(!track.hasCue() && destination == MetadataEditDestination::CueSheet) {
-                    return;
-                }
-
-                const auto target = m_audioLoader->metadataEditDestination(track, destination);
-                if(target == MetadataEditDestination::Unavailable
-                   || (track.hasCue() && target == MetadataEditDestination::Database)) {
-                    return;
-                }
-            }
-            m_destinationCombo->addItem(label, static_cast<int>(destination));
-        };
-
-        addChoice(MetadataEditDestination::AudioFile, tr("Audio files"));
-
-        const bool embedded = std::ranges::any_of(m_tracks, &Track::hasEmbeddedCue);
-        const bool external = std::ranges::any_of(
-            m_tracks, [](const Track& track) { return track.hasCue() && !track.hasEmbeddedCue(); });
-        addChoice(MetadataEditDestination::CueSheet,
-                  embedded ? (external ? tr("CUE sheet (external & embedded)") : tr("CUE sheet (embedded)"))
-                           : tr("CUE sheet"));
+    if(!m_destinations.audioFiles.empty()) {
+        m_destinationCombo->addItem(tr("Audio files"), static_cast<int>(MetadataEditDestination::AudioFile));
     }
-    if(indexed) {
+    if(!m_destinations.cueSheets.empty()) {
+        const auto label
+            = m_destinations.embeddedCue
+                ? (m_destinations.externalCue ? tr("CUE sheet (external & embedded)") : tr("CUE sheet (embedded)"))
+                : tr("CUE sheet");
+        m_destinationCombo->addItem(label, static_cast<int>(MetadataEditDestination::CueSheet));
+    }
+    if(m_destinations.indexed) {
         m_destinationCombo->addItem(tr("fooyin only"), static_cast<int>(MetadataEditDestination::Database));
     }
 
@@ -572,23 +560,19 @@ void TagEditorEditor::updateDestination()
 {
     const auto destination = preferredDestination();
     m_destinationWritable  = m_destinationCombo->currentIndex() >= 0;
-    m_destinations.clear();
 
     Gui::MetadataDestinations resolved;
     bool trackNumberWritable = true;
-    for(const auto& track : m_tracks) {
-        const auto target = destination == MetadataEditDestination::Unavailable
-                              ? MetadataEditDestination::Unavailable
-                              : m_audioLoader->metadataEditDestination(track, destination);
+    for(size_t i{0}; i < m_destinations.automatic.size(); ++i) {
+        const auto target = destinationAt(i, destination);
         m_destinationWritable &= target != MetadataEditDestination::Unavailable;
         resolved.add(target);
-        m_destinations.emplace(track.identityKey(), target);
         if(target == MetadataEditDestination::CueSheet || target == MetadataEditDestination::EmbeddedCueSheet) {
             trackNumberWritable = false;
         }
     }
 
-    const bool hasCue = std::ranges::any_of(m_tracks, &Track::hasCue);
+    const bool hasCue = m_destinations.embeddedCue || m_destinations.externalCue;
     const bool showChoice
         = m_destinationCombo->count() > 1 || (!m_destinationWritable && m_destinationCombo->count() > 0);
     m_destinationLabel->setText(resolved.label());
@@ -614,6 +598,22 @@ void TagEditorEditor::updatePendingScopeState()
 {
     Q_EMIT saveAvailabilityChanged(canSave());
     Q_EMIT pendingChangesStateChanged();
+}
+
+MetadataEditDestination TagEditorEditor::destinationAt(size_t index, MetadataEditDestination preferred) const
+{
+    switch(preferred) {
+        case MetadataEditDestination::Automatic:
+            return m_destinations.automatic.at(index);
+        case MetadataEditDestination::AudioFile:
+            return m_destinations.audioFiles.at(index);
+        case MetadataEditDestination::CueSheet:
+            return m_destinations.cueSheets.at(index);
+        case MetadataEditDestination::Database:
+            return MetadataEditDestination::Database;
+        default:
+            return MetadataEditDestination::Unavailable;
+    }
 }
 } // namespace Fooyin::TagEditor
 

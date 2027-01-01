@@ -23,6 +23,7 @@
 #include <gui/iconloader.h>
 
 #include <QApplication>
+#include <QMenu>
 #include <QPalette>
 
 #include <algorithm>
@@ -34,16 +35,17 @@ namespace Fooyin::Gui {
 using Destination = MetadataEditDestination;
 
 MetadataDestinations::MetadataDestinations(const AudioLoader& loader, const TrackList& tracks)
-{
-    m_destinations.reserve(tracks.size());
-    for(const auto& track : tracks) {
-        add(loader.metadataEditDestination(track));
-    }
-}
+    : m_destinations{loader.metadataEditDestinations(tracks)}
+{ }
 
 void MetadataDestinations::add(Destination destination)
 {
     m_destinations.push_back(destination);
+}
+
+bool MetadataDestinations::hasUnavailable() const
+{
+    return std::ranges::find(m_destinations, Destination::Unavailable) != m_destinations.end();
 }
 
 bool MetadataDestinations::hasLocalEdits() const
@@ -122,6 +124,25 @@ QString MetadataDestinations::toolTip() const
         }
     }
     return lines.join(u'\n');
+}
+
+std::shared_ptr<const MetadataDestinations> MetadataDestinations::forTaggingMenu(QMenu* menu, const AudioLoader& loader,
+                                                                                 const TrackList& tracks)
+{
+    static constexpr auto Property = "fy_taggingDestinations";
+    if(menu) {
+        if(auto cached = menu->property(Property).value<std::shared_ptr<const MetadataDestinations>>()) {
+            return cached;
+        }
+    }
+
+    auto destinations = std::make_shared<const MetadataDestinations>(loader, tracks);
+    if(menu) {
+        menu->setProperty(Property, QVariant::fromValue(destinations));
+        QObject::connect(
+            menu, &QMenu::aboutToHide, menu, [menu] { menu->setProperty(Property, {}); }, Qt::SingleShotConnection);
+    }
+    return destinations;
 }
 
 QString MetadataDestinations::restoreToolTip(int count, int total, const QStringList& original)
