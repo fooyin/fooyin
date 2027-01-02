@@ -29,3 +29,10 @@ create_fooyin_plugin_internal(
         waveseekbar.cpp
         waveseekbar.h
 )
+
+qt_add_resources(
+    wavebar wavebar_layout
+    PREFIX "/wavebar"
+    BASE "${CMAKE_SOURCE_DIR}/data"
+    FILES "${CMAKE_SOURCE_DIR}/data/layouts/waveform.fyl"
+)
