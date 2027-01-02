@@ -325,7 +325,7 @@ SpectrumConfigDialog::SpectrumConfigDialog(SpectrumWidget* spectrum, QWidget* pa
     auto* frequencyLayout = new QHBoxLayout(frequencyRange);
     frequencyRange->setToolTip(m_minFrequency->toolTip());
     frequencyLayout->addWidget(m_minFrequency);
-    frequencyLayout->addWidget(new QLabel(u"-"_s, this));
+    frequencyLayout->addWidget(new QLabel(u"–"_s, this));
     frequencyLayout->addWidget(m_maxFrequency);
     frequencyLayout->addStretch(1);
 
@@ -333,7 +333,7 @@ SpectrumConfigDialog::SpectrumConfigDialog(SpectrumWidget* spectrum, QWidget* pa
     auto* noteLayout = new QHBoxLayout(noteRange);
     noteRange->setToolTip(m_minNote->toolTip());
     noteLayout->addWidget(m_minNote);
-    noteLayout->addWidget(new QLabel(u"-"_s, this));
+    noteLayout->addWidget(new QLabel(u"–"_s, this));
     noteLayout->addWidget(m_maxNote);
     noteLayout->addStretch(1);
 
@@ -348,7 +348,7 @@ SpectrumConfigDialog::SpectrumConfigDialog(SpectrumWidget* spectrum, QWidget* pa
     amplitudeRange->setToolTip(tr("Decibel range mapped to the spectrum height"));
 
     amplitudeLayout->addWidget(m_amplitudeMinDb);
-    amplitudeLayout->addWidget(new QLabel(u"-"_s, this));
+    amplitudeLayout->addWidget(new QLabel(u"–"_s, this));
     amplitudeLayout->addWidget(m_amplitudeMaxDb);
     amplitudeLayout->addStretch(1);
 

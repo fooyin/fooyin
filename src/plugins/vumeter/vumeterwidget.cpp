@@ -598,7 +598,7 @@ void VuMeterWidgetPrivate::drawLegend(QPainter& painter)
     linePen.setCosmetic(true);
 
     const QFontMetrics fm{painter.fontMetrics()};
-    const QString dbText = u"%1dB"_s;
+    const QString dbText = u"%1 dB"_s;
 
     for(int db{static_cast<int>(MinDb)}; m_drawScaleLabels && db <= 0; db += TickInterval) {
         const QString text  = dbText.arg(db);
