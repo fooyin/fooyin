@@ -261,9 +261,9 @@ void ArtworkRow::finalise(int trackCount)
             m_removeButton->show();
 
             const QString format     = mimeType.comment();
-            const qint64 sizeInKB    = m_imageData.size() / 1024;
+            const qint64 sizeInKiB   = m_imageData.size() / 1024;
             const QString resolution = u"%1x%2"_s.arg(size.width()).arg(size.height());
-            m_details->setText(u"%1 KB\n%2\n%3"_s.arg(sizeInKB).arg(resolution, format));
+            m_details->setText(u"%1 KiB\n%2\n%3"_s.arg(sizeInKiB).arg(resolution, format));
         }
         else {
             m_image->hide();

@@ -723,11 +723,11 @@ void Widgets::registerAdvancedSettings()
     advancedSettingsRegistry->add<Settings::Gui::Internal::ImageAllocationLimit>(
         {.category    = {tr("Interface"), GuiApplication::tr("Display")},
          .label       = tr("Image allocation limit"),
-         .description = tr("Maximum image allocation size in MB. Set to 0 to disable the limit."),
+         .description = tr("Maximum image allocation size in MiB. Set to 0 to disable the limit."),
          .editor      = AdvancedSettingSpinBox{.minimum          = 0,
                                                .maximum          = 1024,
                                                .singleStep       = 1,
-                                               .suffix           = u" MB"_s,
+                                               .suffix           = u" MiB"_s,
                                                .specialValueText = {}},
          .normalise   = {},
          .validate    = {}});
@@ -822,7 +822,7 @@ void Widgets::registerAdvancedSettings()
          .editor      = AdvancedSettingSpinBox{.minimum          = 0,
                                                .maximum          = 1048576,
                                                .singleStep       = 256,
-                                               .suffix           = u" kB"_s,
+                                               .suffix           = u" KiB"_s,
                                                .specialValueText = {}},
          .normalise   = {},
          .validate    = {}});

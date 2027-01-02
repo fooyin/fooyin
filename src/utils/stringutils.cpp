@@ -400,7 +400,7 @@ QString formatFileSize(uint64_t bytes, bool includeBytes)
         return u"0 B"_s;
     }
 
-    static const QStringList units = {u"B"_s, u"KB"_s, u"MB"_s, u"GB"_s, u"TB"_s};
+    static const QStringList units = {u"B"_s, u"KiB"_s, u"MiB"_s, u"GiB"_s, u"TiB"_s};
     auto size                      = static_cast<double>(bytes);
     int unitIndex{0};
 
