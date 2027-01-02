@@ -35,7 +35,7 @@
                                             },
                                             {
                                                 "RadioBrowser": {
-                                                    "ShowHeader": false,
+                                                    "ShowHeader": true,
                                                     "AlternatingRows": false
                                                 }
                                             }
