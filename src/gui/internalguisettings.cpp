@@ -210,8 +210,9 @@ GuiSettings::GuiSettings(SettingsManager* settingsManager)
     m_settings->createTempSetting<Internal::SystemPalette>(QApplication::palette());
     m_settings->createTempSetting<Settings::Gui::ResolvedAppStyle>(QVariant::fromValue(appStyle()));
 
-    m_settings->createSetting<Internal::WindowTitleTrackScript>(u"[%albumartist% - ]%title% \"[fooyin]\""_s,
-                                                                u"Interface/WindowTitleTrackScript"_s);
+    m_settings->createSetting<Internal::WindowTitleTrackScript>(
+        u"$if(%isrecording%,\"● REC | \",)[%albumartist% - ]%title% \"[fooyin]\""_s,
+        u"Interface/WindowTitleTrackScript"_s);
     m_settings->createSetting<Internal::TrackCoverPaths>(QVariant::fromValue(defaultCoverPaths()), u"Artwork/Paths"_s);
     m_settings->createSetting<Internal::TrackCoverSourcePreference>(
         static_cast<int>(ArtworkSourcePreference::PreferDirectory), u"Artwork/LocalSourcePreference"_s);
@@ -251,6 +252,9 @@ GuiSettings::GuiSettings(SettingsManager* settingsManager)
                                                               u"Playlist/OpenFilesDestination"_s);
     m_settings->createSetting<Internal::OpenFilesReplaceQueue>(false, u"Playlist/OpenFilesReplaceQueue"_s);
     m_settings->createSetting<Internal::OpenFilesPlayQueue>(false, u"Playlist/OpenFilesPlayQueue"_s);
+    m_settings->createSetting<Internal::RecordingPlaylistDestination>(static_cast<int>(RecordingDestination::None),
+                                                                      u"Recording/PlaylistDestination"_s);
+    m_settings->createSetting<Internal::RecordingPlaylistName>(tr("Recordings"), u"Recording/PlaylistName"_s);
     m_settings->createSetting<Internal::PlaylistTrackPreloadCount>(2000, u"Playlist/TrackPreloadCount"_s);
     m_settings->createSetting<Internal::PlaylistInlineTagEditing>(false, u"PlaylistWidget/InlineTagEditing"_s);
     m_settings->createSetting<Internal::PlaylistInlineEditDelayMs>(600, u"PlaylistWidget/InlineEditDelayMs"_s);

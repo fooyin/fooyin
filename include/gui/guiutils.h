@@ -62,6 +62,16 @@ FYGUI_EXPORT QPixmap scaleArtworkPixmap(const QPixmap& pixmap, const QSize& size
 //! Masks the input and adds a trailing action to show or hide its contents.
 FYGUI_EXPORT void setupSecretEdit(QLineEdit* edit, const QString& show, const QString& hide);
 
+enum class FileDeletionPrompt : uint8_t
+{
+    MoveToTrash = 0,
+    TrashFailed,
+};
+
+//! Opens a confirmation dialog and calls confirmed only if the user accepts and context is still alive.
+FYGUI_EXPORT void confirmFileDeletion(QWidget* parent, QObject* context, const QStringList& paths,
+                                      FileDeletionPrompt prompt, const std::function<void()>& confirmed);
+
 //! Sets the selected content margins, preserving the other edges.
 FYGUI_EXPORT void setContentsMargins(QLayout* layout, Qt::Edges edges, int margin);
 FYGUI_EXPORT void setContentsMargins(QWidget* widget, Qt::Edges edges, int margin);

@@ -29,6 +29,7 @@ namespace Fooyin {
 class ActionManager;
 class PlayerController;
 class SettingsManager;
+class StreamRecorder;
 class ToolButton;
 
 class PlayerControl : public FyWidget
@@ -36,8 +37,8 @@ class PlayerControl : public FyWidget
     Q_OBJECT
 
 public:
-    PlayerControl(ActionManager* actionManager, PlayerController* playerController, SettingsManager* settings,
-                  QWidget* parent = nullptr);
+    PlayerControl(ActionManager* actionManager, PlayerController* playerController, StreamRecorder* recorder,
+                  SettingsManager* settings, QWidget* parent = nullptr);
 
     [[nodiscard]] QString name() const override;
     [[nodiscard]] QString layoutName() const override;
@@ -67,6 +68,7 @@ private:
     ToolButton* m_playPause;
     ToolButton* m_next;
     ToolButton* m_randomTrack;
+    ToolButton* m_record;
 
     bool m_showStop;
     bool m_showPrev;
@@ -75,6 +77,7 @@ private:
     bool m_showPlayPause;
     bool m_showNext;
     bool m_showRandomTrack;
+    bool m_showRecord;
     Qt::Orientation m_orientation;
     bool m_autoOrientation;
 };

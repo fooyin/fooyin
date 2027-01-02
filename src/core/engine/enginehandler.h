@@ -43,6 +43,7 @@
 namespace Fooyin {
 class AudioEngine;
 class AudioLoader;
+class AudioStream;
 class DspRegistry;
 class PlayerController;
 class SettingsManager;
@@ -102,6 +103,7 @@ public:
     void restorePosition(uint64_t positionMs, bool pause) const;
 
 Q_SIGNALS:
+    void recordingSourceChanged(std::shared_ptr<Fooyin::AudioStream> stream);
     void seekApplied(uint64_t itemId, uint64_t positionMs);
     void playbackItemFinished(uint64_t itemId);
 

@@ -1,0 +1,92 @@
+{
+    "Name": "Radio",
+    "Revision": 1,
+    "Widgets": [
+        {
+            "SplitterVertical": {
+                "Locked": [
+                    false,
+                    true
+                ],
+                "State": "AAAA/wAAAAEAAAACAAAFFgAAABYA/////wEAAAACAA==",
+                "Widgets": [
+                    {
+                        "SplitterHorizontal": {
+                            "Locked": [
+                                true,
+                                false,
+                                true
+                            ],
+                            "State": "AAAA/wAAAAEAAAADAAAA2gAAAUAAAAEiAP////8BAAAAAQA=",
+                            "Widgets": [
+                                {
+                                    "RadioGuide": {}
+                                },
+                                {
+                                    "SplitterVertical": {
+                                        "Locked": [
+                                            true,
+                                            false
+                                        ],
+                                        "State": "AAAA/wAAAAEAAAACAAAAIgAAAggA/////wEAAAACAA==",
+                                        "Widgets": [
+                                            {
+                                                "RadioSearch": {}
+                                            },
+                                            {
+                                                "RadioBrowser": {
+                                                    "ShowHeader": false,
+                                                    "AlternatingRows": false
+                                                }
+                                            }
+                                        ]
+                                    }
+                                },
+                                {
+                                    "SplitterVertical": {
+                                        "Locked": [
+                                            true,
+                                            true,
+                                            true,
+                                            true,
+                                            false
+                                        ],
+                                        "State": "AAAA/wAAAAEAAAAFAAABIgAAAGYAAAAdAAAAHAAAAPQA/////wEAAAACAA==",
+                                        "Widgets": [
+                                            {
+                                                "ArtworkPanel": {}
+                                            },
+                                            {
+                                                "ScriptDisplay": {
+                                                    "HorizontalAlignment": 4,
+                                                    "VerticalAlignment": 128,
+                                                    "Script": "$if(%isstopped%,<b>Playback stopped</b>,<sized=1><b>$if2(%station%,$if(%streamtitle%,,%title%))</b></sized>\n$crlf()\n$if2(%streamtitle%,[$join( - ,%artist%,%title%)]))"
+                                                }
+                                            },
+                                            {
+                                                "PlayerControls": {
+                                                    "ShowNext": false,
+                                                    "ShowPrevious": false,
+                                                    "ShowRecord": true
+                                                }
+                                            },
+                                            {
+                                                "VolumeControls": {}
+                                            },
+                                            {
+                                                "StreamRecordings": {}
+                                            }
+                                        ]
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    {
+                        "StatusBar": {}
+                    }
+                ]
+            }
+        }
+    ]
+}

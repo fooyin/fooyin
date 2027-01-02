@@ -41,7 +41,10 @@
 #include <utils/utils.h>
 
 #include <QAction>
+#include <QJsonArray>
+#include <QJsonDocument>
 #include <QMainWindow>
+#include <QResource>
 
 using namespace Qt::StringLiterals;
 
@@ -150,19 +153,10 @@ void RadioBrowserPlugin::initialise(const GuiPluginContext& context)
 
 void RadioBrowserPlugin::registerLayouts(LayoutProvider& layoutProvider)
 {
-    static const QString jsonStart
-        = uR"json({"Name":"Radio","Widgets":[{"SplitterVertical":{"Locked":[false,true],"State":"AAAA/wAAAAEAAAACAAAFFgAAABYA/////wEAAAACAA==",
-                "Widgets":[{"SplitterHorizontal":{"Locked":[true,false],"State":"AAAA/wAAAAEAAAACAAAA1gAABRoA/////wEAAAABAA==",
-                "Widgets":[{"SplitterVertical":{"Locked":[false,true,true,true,true],"State":"AAAA/wAAAAEAAAAFAAABpwAAANgAAABvAAAAHQAAABwA/////wEAAAACAA==",
-                "Widgets":[{"RadioGuide":{}},{"ArtworkPanel":{}},{"ScriptDisplay":{"HorizontalAlignment": 4,"Script":"$if(%isstopped%,\n<b>)json"_s;
-    const QString playbackStopped = tr("Playback stopped");
-    static const QString jsonEnd
-        = uR"json(</b>,\n<sized=1><b>$if2(%station%,$if(%streamtitle%,,%title%))</b></sized>\n$crlf()\n$if2(%streamtitle%,[$join( - ,%artist%,%title%)])\n)"}},
-            {"PlayerControls":{"ShowNext":false,"ShowPrevious":false}},{"VolumeControls":{}}]}},
-            {"SplitterVertical":{"Locked":[true,false],"State":"AAAA/wAAAAEAAAACAAAAHAAABOIA/////wEAAAACAA==","Widgets":[{"RadioSearch":{}},{"RadioBrowser":{}}]}}]}},{"StatusBar":{}}]}}]})json"_s;
-
-    const QString fullJson = jsonStart + playbackStopped + jsonEnd;
-    layoutProvider.registerLayout(fullJson.toUtf8());
+    auto layout        = QResource{u":/radiobrowser/layouts/radio.fyl"_s}.uncompressedData();
+    const auto stopped = QJsonDocument{QJsonArray{tr("Playback stopped")}}.toJson(QJsonDocument::Compact);
+    layout.replace("Playback stopped", stopped.sliced(2, stopped.size() - 4));
+    layoutProvider.registerLayout(layout);
 }
 
 void RadioBrowserPlugin::scheduleRelinkRadioWidgets()

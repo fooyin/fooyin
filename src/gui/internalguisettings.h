@@ -42,6 +42,15 @@ enum class FileOpenDestination : uint8_t
     Queue,
 };
 
+enum class RecordingDestination : uint8_t
+{
+    None = 0,
+    Named,
+    Current,
+    Active,
+    Queue,
+};
+
 enum class SearchActionPlaylistNameMode : uint8_t
 {
     ActionName = 0,
@@ -290,6 +299,8 @@ enum GuiInternalSettings : uint32_t
     SearchActionCustomPlaylistName           = 68 | Type::String,
     SearchResultsInNewPlaylist               = 69 | Type::Bool,
     SearchActionCaseSensitive                = 70 | Type::Bool,
+    RecordingPlaylistDestination             = 71 | Type::Int,
+    RecordingPlaylistName                    = 72 | Type::String,
 };
 Q_ENUM_NS(GuiInternalSettings)
 } // namespace Settings::Gui::Internal

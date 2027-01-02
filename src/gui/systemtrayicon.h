@@ -24,20 +24,22 @@
 
 namespace Fooyin {
 class ActionManager;
+class StreamRecorder;
 
 class SystemTrayIcon : public QSystemTrayIcon
 {
     Q_OBJECT
 
 public:
-    explicit SystemTrayIcon(ActionManager* actionManager, QObject* parent = nullptr);
+    SystemTrayIcon(ActionManager* actionManager, StreamRecorder* recorder, QObject* parent = nullptr);
+
+    void refreshIcon();
 
 Q_SIGNALS:
     void toggleVisibility();
 
 private:
-    ActionManager* m_actionManager;
-
+    bool m_recording;
     std::unique_ptr<QMenu> m_menu;
 };
 } // namespace Fooyin

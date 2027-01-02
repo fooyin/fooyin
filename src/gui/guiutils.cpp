@@ -43,10 +43,12 @@
 #include <QLayout>
 #include <QLineEdit>
 #include <QMenu>
+#include <QMessageBox>
 #include <QMimeData>
 #include <QPainter>
 #include <QPainterPath>
 #include <QProxyStyle>
+#include <QPushButton>
 #include <QSet>
 #include <QStyle>
 #include <QTableView>
@@ -146,6 +148,54 @@ void setupSecretEdit(QLineEdit* edit, const QString& show, const QString& hide)
         reveal->setIcon(iconFromTheme(visible ? Constants::Icons::Conceal : Constants::Icons::Reveal, edit->palette()));
         reveal->setText(visible ? hide : show);
     });
+}
+
+void confirmFileDeletion(QWidget* parent, QObject* context, const QStringList& paths, FileDeletionPrompt prompt,
+                         const std::function<void()>& confirmed)
+{
+    if(paths.isEmpty()) {
+        return;
+    }
+
+    auto* dialog = new QMessageBox(parent);
+    dialog->setAttribute(Qt::WA_DeleteOnClose);
+    dialog->setTextFormat(Qt::PlainText);
+
+    const int count      = static_cast<int>(paths.size());
+    const bool permanent = prompt == FileDeletionPrompt::TrashFailed;
+
+    if(permanent) {
+        dialog->setIcon(QMessageBox::Warning);
+        dialog->setWindowTitle(QCoreApplication::translate("FileDeletion", "Move to Trash Failed"));
+        dialog->setText(count == 1
+                            ? QCoreApplication::translate("FileDeletion",
+                                                          "Could not move ‘%1’ to the trash. Delete it permanently?")
+                                  .arg(paths.front())
+                            : QCoreApplication::translate(
+                                  "FileDeletion", "Could not move %Ln file(s) to the trash. Delete them permanently?",
+                                  nullptr, count));
+        dialog->setInformativeText(QCoreApplication::translate("FileDeletion", "Permanent deletion cannot be undone."));
+    }
+    else {
+        dialog->setIcon(QMessageBox::Question);
+        dialog->setWindowTitle(QCoreApplication::translate("FileDeletion", "Delete Files"));
+        dialog->setText(
+            count == 1 ? QCoreApplication::translate("FileDeletion", "Move ‘%1’ to the trash?").arg(paths.front())
+                       : QCoreApplication::translate("FileDeletion", "Move %Ln file(s) to the trash?", nullptr, count));
+    }
+    if(count > 1) {
+        dialog->setDetailedText(paths.join(u'\n'));
+    }
+
+    const auto* deleteButton
+        = dialog->addButton(permanent ? QCoreApplication::translate("FileDeletion", "Delete Permanently")
+                                      : QCoreApplication::translate("FileDeletion", "Delete"),
+                            QMessageBox::DestructiveRole);
+    auto* cancelButton = dialog->addButton(QMessageBox::Cancel);
+    dialog->setDefaultButton(cancelButton);
+    dialog->setEscapeButton(cancelButton);
+    QObject::connect(deleteButton, &QPushButton::clicked, context, confirmed);
+    dialog->open();
 }
 
 void setContentsMargins(QLayout* layout, Qt::Edges edges, int margin)

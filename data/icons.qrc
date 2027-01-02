@@ -26,8 +26,10 @@
         <file>icons/dark/scalable/actions/audio-volume-medium.svg</file>
         <file>icons/dark/scalable/actions/audio-volume-muted.svg</file>
         <file>icons/dark/scalable/actions/command.svg</file>
+        <file>icons/dark/scalable/actions/dialog-apply.svg</file>
         <file>icons/dark/scalable/actions/dialog-information.svg</file>
         <file>icons/dark/scalable/actions/dialog-warning.svg</file>
+        <file>icons/dark/scalable/actions/document-save.svg</file>
         <file>icons/dark/scalable/actions/edit-clear.svg</file>
         <file>icons/dark/scalable/actions/edit-find.svg</file>
         <file>icons/dark/scalable/actions/emblem-readonly.svg</file>
@@ -56,6 +58,7 @@
         <file>icons/dark/scalable/actions/media-playlist-repeat-song.svg</file>
         <file>icons/dark/scalable/actions/media-playlist-repeat.svg</file>
         <file>icons/dark/scalable/actions/media-playlist-shuffle.svg</file>
+        <file>icons/dark/scalable/actions/media-record.svg</file>
         <file>icons/dark/scalable/actions/media-skip-backward.svg</file>
         <file>icons/dark/scalable/actions/media-skip-forward.svg</file>
         <file>icons/dark/scalable/actions/nocover.svg</file>
@@ -97,8 +100,10 @@
         <file>icons/light/scalable/actions/audio-volume-medium.svg</file>
         <file>icons/light/scalable/actions/audio-volume-muted.svg</file>
         <file>icons/light/scalable/actions/command.svg</file>
+        <file>icons/light/scalable/actions/dialog-apply.svg</file>
         <file>icons/light/scalable/actions/dialog-information.svg</file>
         <file>icons/light/scalable/actions/dialog-warning.svg</file>
+        <file>icons/light/scalable/actions/document-save.svg</file>
         <file>icons/light/scalable/actions/edit-clear.svg</file>
         <file>icons/light/scalable/actions/edit-find.svg</file>
         <file>icons/light/scalable/actions/emblem-readonly.svg</file>
@@ -127,6 +132,7 @@
         <file>icons/light/scalable/actions/media-playlist-repeat-song.svg</file>
         <file>icons/light/scalable/actions/media-playlist-repeat.svg</file>
         <file>icons/light/scalable/actions/media-playlist-shuffle.svg</file>
+        <file>icons/light/scalable/actions/media-record.svg</file>
         <file>icons/light/scalable/actions/media-skip-backward.svg</file>
         <file>icons/light/scalable/actions/media-skip-forward.svg</file>
         <file>icons/light/scalable/actions/nocover.svg</file>

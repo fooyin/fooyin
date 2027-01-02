@@ -64,6 +64,7 @@
 #include "playlist/playlisttabs.h"
 #include "playlist/playlistwidget.h"
 #include "queueviewer/queueviewer.h"
+#include "recordings/recordingswidget.h"
 #include "replaygain/replaygainwidget.h"
 #include "scriptdisplay/scriptdisplay.h"
 #include "search/searchactionhandler.h"
@@ -96,6 +97,7 @@
 #include "settings/playback/outputpage.h"
 #include "settings/playback/playbackpage.h"
 #include "settings/playback/playbackqueuepage.h"
+#include "settings/playback/recordingpage.h"
 #include "settings/playback/replaygainpage.h"
 #include "settings/playlist/playlistcolumnpage.h"
 #include "settings/playlist/playlistgeneralpage.h"
@@ -329,10 +331,12 @@ void Widgets::registerWidgets()
     provider->setSubMenus(u"MainMenuButton"_s, {tr("Controls")});
     provider->setAppearanceComponents(u"MainMenuButton"_s, Component::ToolButton);
 
-    provider->registerWidget(
-        u"PlayerControls"_s,
-        [this] { return new PlayerControl(m_gui->actionManager(), m_core->playerController(), m_settings, m_window); },
-        tr("Player Controls"), {.supportsToolbar = true, .toolbarAreas = Qt::AllToolBarAreas});
+    provider->registerWidget(u"PlayerControls"_s,
+                             [this] {
+                                 return new PlayerControl(m_gui->actionManager(), m_core->playerController(),
+                                                          m_core->streamRecorder(), m_settings, m_window);
+                             },
+                             tr("Player Controls"), {.supportsToolbar = true, .toolbarAreas = Qt::AllToolBarAreas});
     provider->setSubMenus(u"PlayerControls"_s, {tr("Controls")});
     provider->setAppearanceComponents(u"PlayerControls"_s, Component::ToolButton);
 
@@ -526,6 +530,12 @@ void Widgets::registerWidgets()
         tr("Library Switcher"), {.supportsToolbar = true});
     provider->setAppearanceComponents(u"LibrarySwitcher"_s, Component::ComboBox);
     provider->setSubMenus(u"LibrarySwitcher"_s, {tr("Filters")});
+
+    provider->registerWidget(
+        u"StreamRecordings"_s,
+        [this] { return new RecordingsWidget(m_core->streamRecorder(), m_gui, m_playlistInteractor, m_window); },
+        tr("Stream Recordings"));
+    provider->setSubMenus(u"StreamRecordings"_s, {tr("Internet")});
 }
 
 void Widgets::registerPages(SearchActionHandler& searchActions, CopyActionHandler& copyActions,
@@ -627,6 +637,7 @@ void Widgets::registerPages(SearchActionHandler& searchActions, CopyActionHandle
     new LibrarySortingPage(m_core->sortingRegistry(), m_settings, this);
     new Filters::LibraryFilterPage(m_libraryFilterRegistry, m_settings, this);
     new PlaybackPage(m_settings, this);
+    new RecordingPage(m_core, this);
     new PlaybackQueuePage(m_settings, this);
     new NowPlayingOutputPage(m_core, this);
     new DspManagerPage(m_core->dspChainStore(), m_dspPresetRegistry, m_dspSettingsRegistry.get(), m_settings, this);

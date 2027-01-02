@@ -19,12 +19,14 @@
 
 #include "playercontrol.h"
 
+#include <core/playback/streamrecorder.h>
 #include <core/player/playercontroller.h>
 #include <gui/guiconstants.h>
 #include <gui/guisettings.h>
 #include <gui/guiutils.h>
 #include <gui/iconloader.h>
 #include <gui/widgets/toolbutton.h>
+#include <utils/actions/actioncontainer.h>
 #include <utils/actions/actionmanager.h>
 #include <utils/actions/command.h>
 #include <utils/settings/settingsmanager.h>
@@ -37,11 +39,32 @@
 #include <QJsonObject>
 #include <QMenu>
 #include <QResizeEvent>
+#include <QStyleOptionToolButton>
 
 using namespace Qt::StringLiterals;
 
 namespace Fooyin {
-PlayerControl::PlayerControl(ActionManager* actionManager, PlayerController* playerController,
+namespace {
+class RecordButton : public ToolButton
+{
+public:
+    using ToolButton::ToolButton;
+
+protected:
+    void initStyleOption(QStyleOptionToolButton* option) const override
+    {
+        ToolButton::initStyleOption(option);
+        if(isChecked()) {
+            // Use the pressed state without applying the checked icon tint
+            option->state &= ~(QStyle::State_On | QStyle::State_Raised);
+            option->state |= QStyle::State_Sunken;
+            option->activeSubControls |= QStyle::SC_ToolButton;
+        }
+    }
+};
+} // namespace
+
+PlayerControl::PlayerControl(ActionManager* actionManager, PlayerController* playerController, StreamRecorder* recorder,
                              SettingsManager* settings, QWidget* parent)
     : FyWidget{parent}
     , m_actionManager{actionManager}
@@ -54,6 +77,7 @@ PlayerControl::PlayerControl(ActionManager* actionManager, PlayerController* pla
     , m_playPause{new ToolButton(settings, this)}
     , m_next{new ToolButton(settings, this)}
     , m_randomTrack{new ToolButton(settings, this)}
+    , m_record{new RecordButton(settings, this)}
     , m_showStop{true}
     , m_showPrev{true}
     , m_showPause{false}
@@ -61,41 +85,70 @@ PlayerControl::PlayerControl(ActionManager* actionManager, PlayerController* pla
     , m_showPlayPause{true}
     , m_showNext{true}
     , m_showRandomTrack{false}
+    , m_showRecord{false}
     , m_orientation{Qt::Horizontal}
     , m_autoOrientation{true}
 {
     m_layout->setContentsMargins({});
     m_layout->setSpacing(0);
 
-    for(auto* button : {m_stop, m_prev, m_pause, m_play, m_playPause, m_next, m_randomTrack}) {
+    for(auto* button : {m_stop, m_prev, m_pause, m_play, m_playPause, m_next, m_randomTrack, m_record}) {
         m_layout->addWidget(button);
     }
 
-    if(auto* stopCmd = m_actionManager->command(Constants::Actions::Stop)) {
+    if(const auto* stopCmd = m_actionManager->command(Constants::Actions::Stop)) {
         m_stop->setDefaultAction(stopCmd->action());
     }
-    if(auto* prevCmd = m_actionManager->command(Constants::Actions::Previous)) {
+    if(const auto* prevCmd = m_actionManager->command(Constants::Actions::Previous)) {
         m_prev->setDefaultAction(prevCmd->action());
     }
-    if(auto* pauseCmd = m_actionManager->command(Constants::Actions::Pause)) {
+    if(const auto* pauseCmd = m_actionManager->command(Constants::Actions::Pause)) {
         m_pause->setDefaultAction(pauseCmd->action());
     }
-    if(auto* playCmd = m_actionManager->command(Constants::Actions::Play)) {
+    if(const auto* playCmd = m_actionManager->command(Constants::Actions::Play)) {
         m_play->setDefaultAction(playCmd->action());
     }
-    if(auto* playCmd = m_actionManager->command(Constants::Actions::PlayPause)) {
+    if(const auto* playCmd = m_actionManager->command(Constants::Actions::PlayPause)) {
         m_playPause->setDefaultAction(playCmd->action());
     }
-    if(auto* nextCmd = m_actionManager->command(Constants::Actions::Next)) {
+    if(const auto* nextCmd = m_actionManager->command(Constants::Actions::Next)) {
         m_next->setDefaultAction(nextCmd->action());
     }
-    if(auto* randomTrackCmd = m_actionManager->command(Constants::Actions::RandomTrack)) {
+    if(const auto* randomTrackCmd = m_actionManager->command(Constants::Actions::RandomTrack)) {
         m_randomTrack->setDefaultAction(randomTrackCmd->action());
+    }
+    if(const auto* options = m_actionManager->actionContainer(Constants::Menus::Recording)) {
+        m_record->setMenu(options->menu());
+        m_record->setPopupMode(QToolButton::InstantPopup);
+        m_record->setCheckable(true);
+
+        const auto updateRecord = [this, recorder] {
+            m_record->setChecked(recorder->recording());
+            if(!m_record->isChecked()) {
+                m_record->setToolTip(tr("Stream recording options"));
+            }
+            else if(recorder->continuous()) {
+                m_record->setToolTip(tr("Recording stream continuously"));
+            }
+            else if(recorder->settings().mode == RecordingMode::Temporary) {
+                m_record->setToolTip(tr("Keeping tracks temporarily"));
+            }
+            else if(recorder->settings().mode == RecordingMode::Automatic) {
+                m_record->setToolTip(tr("Saving tracks automatically"));
+            }
+            else {
+                m_record->setToolTip(tr("Stopping recording"));
+            }
+        };
+
+        QObject::connect(recorder, &StreamRecorder::changed, this, updateRecord);
+        updateRecord();
     }
 
     m_pause->hide();
     m_play->hide();
     m_randomTrack->hide();
+    m_record->hide();
     updateIcons();
 
     QObject::connect(m_playerController, &PlayerController::playStateChanged, this, &PlayerControl::stateChanged);
@@ -122,6 +175,7 @@ void PlayerControl::saveLayoutData(QJsonObject& layout)
     layout["ShowPlayPause"_L1]   = m_showPlayPause;
     layout["ShowNext"_L1]        = m_showNext;
     layout["ShowRandomTrack"_L1] = m_showRandomTrack;
+    layout["ShowRecord"_L1]      = m_showRecord;
 
     if(!m_autoOrientation) {
         layout["Orientation"_L1] = m_orientation;
@@ -156,6 +210,9 @@ void PlayerControl::loadLayoutData(const QJsonObject& layout)
     if(layout.contains("ShowRandomTrack"_L1)) {
         updateButton(m_randomTrack, m_showRandomTrack, layout.value("ShowRandomTrack"_L1).toBool());
     }
+    if(layout.contains("ShowRecord"_L1)) {
+        updateButton(m_record, m_showRecord, layout.value("ShowRecord"_L1).toBool());
+    }
 
     if(layout.contains("Orientation"_L1)) {
         const auto orientation = static_cast<Qt::Orientation>(layout.value("Orientation"_L1).toInt());
@@ -186,6 +243,7 @@ void PlayerControl::populateContextMenu(QMenu* menu)
     setupButtonControl(tr("Show Play/Pause"), m_playPause, &m_showPlayPause);
     setupButtonControl(tr("Show Next"), m_next, &m_showNext);
     setupButtonControl(tr("Show Random Track"), m_randomTrack, &m_showRandomTrack);
+    setupButtonControl(tr("Show Record"), m_record, &m_showRecord);
     menu->addSeparator();
 
     Gui::addOrientationMenu(menu, this,
@@ -245,6 +303,8 @@ void PlayerControl::updateIcons() const
     m_play->setIcon(Gui::iconFromTheme(Constants::Icons::Play, palette()));
     m_next->setIcon(Gui::iconFromTheme(Constants::Icons::Next, palette()));
     m_randomTrack->setIcon(Gui::iconFromTheme(Constants::Icons::RandomPlay, palette()));
+    m_record->setIcon(Gui::iconFromTheme(Constants::Icons::Record, palette()));
+
     stateChanged(m_playerController->playState());
 }
 

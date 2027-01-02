@@ -38,6 +38,7 @@
 #include <algorithm>
 #include <condition_variable>
 #include <cstring>
+#include <deque>
 #include <mutex>
 #include <utility>
 
@@ -67,6 +68,7 @@ struct NetworkStreamReconnectState
 struct IcyMetadataState
 {
     NetworkStreamMetadata metadata;
+    std::deque<std::pair<quint64, NetworkStreamMetadata>> changes;
     QString stationUrl;
     int metaInterval{0};
     int bytesUntilMetadata{0};
@@ -76,6 +78,7 @@ struct IcyMetadataState
     void reset()
     {
         metadata = {};
+        changes.clear();
         stationUrl.clear();
         metaInterval           = 0;
         bytesUntilMetadata     = 0;
@@ -280,6 +283,16 @@ bool updateMetadataRevision(NetworkStreamDeviceState& state, NetworkStreamMetada
         return false;
     }
 
+    if(state.icy.metaInterval > 0 && state.streamBuffer.bytesReceived > 0) {
+        // Keep the preceding title until decoding reaches this point in the audio stream
+        auto& changes{state.icy.changes};
+        changes.emplace_back(state.streamBuffer.bytesReceived, state.icy.metadata);
+        // Readers that only query the latest metadata never consume the history
+        static constexpr size_t MaxChanges = 256;
+        if(changes.size() > MaxChanges) {
+            changes.pop_front();
+        }
+    }
     metadata.revision  = state.icy.metadata.revision + 1;
     state.icy.metadata = std::move(metadata);
     return true;
@@ -717,6 +730,17 @@ NetworkStreamMetadata NetworkStreamDevice::metadata() const
 {
     const std::scoped_lock lock{m_state->mutex};
     return m_state->icy.metadata;
+}
+
+NetworkStreamMetadata NetworkStreamDevice::metadataAt(quint64 audioOffset) const
+{
+    const std::scoped_lock lock{m_state->mutex};
+
+    auto& changes{m_state->icy.changes};
+    while(!changes.empty() && changes.front().first <= audioOffset) {
+        changes.pop_front();
+    }
+    return changes.empty() ? m_state->icy.metadata : changes.front().second;
 }
 
 std::optional<RemoteStationMetadata> NetworkStreamDevice::stationMetadata() const

@@ -45,7 +45,8 @@ constexpr StreamId InvalidStreamId = 0;
  * Represents a single audio stream in the pipeline.
  *
  * Thread safety model:
- * - Ring buffer: Lock-free SPSC (decode thread writes, audio thread reads)
+ * - Playback buffer: Lock-free SPSC (decode thread writes, audio thread reads)
+ * - Capture buffer: Lock-free SPSC (audio thread writes, recording worker reads)
  * - Stream commands: produced by pipeline command flow and applied on the
  *   audio thread only.
  * - Atomic members: thread-safe for concurrent read/write
@@ -97,7 +98,38 @@ public:
     void applyCommand(Command cmd, int param = 0);
 
     // ========================================================================
-    // Ring buffer access (lock-free, SPSC)
+    // Recording capture
+    // The audio thread writes samples, the recording worker reads them.
+    // Track changes are protected by m_timedMetadataMutex.
+    // ========================================================================
+
+    // The recording worker owns the buffer and detaches it before destruction
+    struct Capture
+    {
+        explicit Capture(size_t capacity, bool splitTracks = false)
+            : samples{capacity}
+            , split{splitTracks}
+        { }
+
+        void appendChange(uint64_t sample, const Track& track);
+
+        LockFreeRingBuffer<double> samples;
+        const bool split;
+        std::deque<std::pair<uint64_t, Track>> changes;
+        std::atomic<bool> overflow{false};
+        bool started{false};
+        uint64_t startSample{0};
+    };
+
+    Track startCapture(Capture& capture);
+    void stopCapture();
+
+    [[nodiscard]] bool capturing() const;
+    void appendCaptureChange(const Track& track);
+    std::optional<std::pair<uint64_t, Track>> nextCaptureChange(Capture& capture, uint64_t endSample);
+
+    // ========================================================================
+    // Playback ring buffer access (lock-free, SPSC)
     // Decode thread: write only
     // Audio thread: read only
     // ========================================================================
@@ -214,6 +246,9 @@ private:
 
     LockFreeRingBuffer<double> m_buffer;
 
+    std::atomic<Capture*> m_capture;
+    std::atomic<bool> m_capturing;
+
     Track m_track;
     std::atomic<uint64_t> m_trackRevision;
 
@@ -237,6 +272,7 @@ private:
     };
     mutable std::mutex m_timedMetadataMutex;
     std::deque<TimedTrackChange> m_timedTrackChanges;
+    std::deque<std::pair<uint64_t, Track>> m_previousTracks;
 
     const StreamId m_id;
 

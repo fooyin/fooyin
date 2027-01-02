@@ -60,6 +60,7 @@ Track trackForStation(const RadioStation& station, const QString& streamUrl)
 {
     Track track{streamUrl.isEmpty() ? station.effectiveStreamUrl() : streamUrl};
     track.setTitle(station.name);
+    track.replaceExtraTag(u"STATION"_s, station.name);
 
     if(!station.tags.isEmpty()) {
         track.setGenres(splitStationTags(station.tags));

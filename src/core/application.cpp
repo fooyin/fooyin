@@ -35,6 +35,7 @@
 #include "library/librarysourceplaybackreporter.h"
 #include "library/sortingregistry.h"
 #include "library/unifiedmusiclibrary.h"
+#include "playback/streamrecorder.h"
 #include "playlist/libraryplaylistsync.h"
 #include "playlist/parsers/cueparser.h"
 #include "playlist/parsers/m3uparser.h"
@@ -126,6 +127,7 @@ Application::Application(QObject* parent)
                                                            m_playlistHandler)}
     , m_playerController{new PlayerController(m_settings, m_playlistHandler, this)}
     , m_scriptContext{new ScriptContextService(m_playerController, m_playlistHandler, this)}
+    , m_streamRecorder{std::make_unique<StreamRecorder>(m_audioEncoderRegistry.get(), m_audioLoader, m_settings)}
     , m_playbackHistoryService{std::make_unique<PlaybackHistoryService>(m_playerController,
                                                                         m_database->connectionPool())}
     , m_playbackQueueStore{m_database->connectionPool(), m_library, m_playlistHandler}
@@ -152,6 +154,10 @@ Application::Application(QObject* parent)
 {
     m_translations.initialiseTranslations(m_settings->value<Settings::Core::Language>());
     loadDatabaseSettings();
+
+    m_streamRecorder->registerScripts(m_scriptContext);
+    QObject::connect(m_engine.get(), &EngineHandler::recordingSourceChanged, m_streamRecorder.get(),
+                     &StreamRecorder::setSource);
 
     m_playbackHistoryService->setTrackingMode(m_settings->value<Settings::Core::ListeningHistoryMode>());
     m_settings->subscribe<Settings::Core::ListeningHistoryMode>(m_playbackHistoryService.get(),
@@ -256,6 +262,7 @@ void Application::shutdown()
     m_library->shutdownSources();
     m_libraryManager->finishPendingUpdates();
     m_playlistHandler->finishPendingUpdates();
+    m_streamRecorder->shutdown();
     m_playbackHistoryService->shutdown();
     m_playbackQueueSaveTimer.stop();
     saveDatabaseSettings();
@@ -365,6 +372,11 @@ PlayerController* Application::playerController() const
 ScriptContextService* Application::scriptContextService() const
 {
     return m_scriptContext;
+}
+
+StreamRecorder* Application::streamRecorder() const
+{
+    return m_streamRecorder.get();
 }
 
 PlaybackHistoryService* Application::playbackHistoryService() const

@@ -97,7 +97,6 @@ EncoderProfileDialog::EncoderProfileDialog(std::vector<AudioEncoderInfo> availab
 
     m_bitrate->setSuffix(u" kbps"_s);
     m_quality->setTicksVisible(true);
-    m_bitrate->setTicksVisible(true);
     m_level->setTicksVisible(true);
 
     int row{0};
@@ -237,6 +236,7 @@ void EncoderProfileDialog::encoderChanged(int index)
     }
     if(encoder.capabilities.bitrateKbps.isValid()) {
         configureRange(m_bitrate, encoder.capabilities.bitrateKbps);
+        m_bitrate->setTicksVisible(encoder.profile.formatId != u"opus"_s);
     }
     else {
         m_bitrate->setRange(0, 0);

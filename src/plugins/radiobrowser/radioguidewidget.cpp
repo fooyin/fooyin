@@ -44,8 +44,9 @@
 
 using namespace Qt::StringLiterals;
 
-constexpr auto GuideState   = "RadioBrowser/GuideState"_L1;
-constexpr auto LastEntryKey = "LastEntry"_L1;
+constexpr auto GuideDisplayDefaults = "RadioBrowser/GuideDisplayDefaults"_L1;
+constexpr auto GuideState           = "RadioBrowser/GuideState"_L1;
+constexpr auto LastEntryKey         = "LastEntry"_L1;
 
 namespace Fooyin::RadioBrowser {
 namespace {
@@ -308,7 +309,11 @@ RadioGuideWidget::ConfigData RadioGuideWidget::factoryConfig() const
 
 RadioGuideWidget::ConfigData RadioGuideWidget::defaultConfig() const
 {
-    return RadioGuideConfigStore::fromSettings(*m_settings);
+    auto config          = RadioGuideConfigStore::fromSettings(*m_settings);
+    const auto display   = QJsonObject::fromVariantMap(m_settings->fileValue(GuideDisplayDefaults).toMap());
+    config.showScrollbar = display.value("ShowScrollbar"_L1).toBool(config.showScrollbar);
+    config.background.loadLayout(display.value("Background"_L1).toObject());
+    return config;
 }
 
 const RadioGuideWidget::ConfigData& RadioGuideWidget::currentConfig() const
@@ -319,16 +324,24 @@ const RadioGuideWidget::ConfigData& RadioGuideWidget::currentConfig() const
 void RadioGuideWidget::saveDefaults(const ConfigData& config) const
 {
     RadioGuideConfigStore::save(*m_settings, config);
+
+    QJsonObject display;
+    saveDisplayConfig(config, display);
+    m_settings->fileSet(GuideDisplayDefaults, display.toVariantMap());
 }
 
 void RadioGuideWidget::clearSavedDefaults() const
 {
     RadioGuideConfigStore::reset(*m_settings);
+    m_settings->fileRemove(GuideDisplayDefaults);
 }
 
 void RadioGuideWidget::applyConfig(const ConfigData& config)
 {
-    RadioGuideConfigStore::save(*m_settings, config);
+    if(config.sections != m_config.sections || config.showCountries != m_config.showCountries
+       || config.startupEntryKey != m_config.startupEntryKey) {
+        RadioGuideConfigStore::save(*m_settings, config);
+    }
     reloadGuideConfig(config);
 }
 
@@ -695,10 +708,10 @@ void RadioGuideWidget::showContextMenu(const QPoint& pos)
         menu->addSeparator();
     }
 
-    auto* expandAllAction = menu->addAction(tr("Expand all"));
+    const auto* expandAllAction = menu->addAction(tr("Expand all"));
     QObject::connect(expandAllAction, &QAction::triggered, m_treeView, &QTreeView::expandAll);
 
-    auto* collapseAllAction = menu->addAction(tr("Collapse all"));
+    const auto* collapseAllAction = menu->addAction(tr("Collapse all"));
     QObject::connect(collapseAllAction, &QAction::triggered, m_treeView, &QTreeView::collapseAll);
 
     addConfigureAction(menu);
