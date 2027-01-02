@@ -26,7 +26,11 @@
   - Support `%list_index%` in audio conversion and file operation patterns
   - Add an option to disable automatic rating management and preserve raw rating tag values ([#1637](https://github.com/fooyin/fooyin/issues/1637))
   - Save, edit and remove ReplayGain values in fooyin’s database without changing files (except for Opus)
-  - Speed up playlist population and filter selection in large libraries ([#2055](https://github.com/fooyin/fooyin/pull/2055))
+- **Performance**
+  - Speed up playlist population, rendering and filter selection in large libraries ([#2055](https://github.com/fooyin/fooyin/pull/2055), [#2062](https://github.com/fooyin/fooyin/pull/2062))
+  - Parallelise track sorting and filter population
+  - Optimise Library Tree population and incremental updates
+  - Batch metadata destination checks and defer context menu population
 - **Interface**
   - Support artwork source overrides for widgets and backgrounds ([#1991](https://github.com/fooyin/fooyin/issues/1991))
   - Add background image support to Playlist Manager and Organiser ([#1996](https://github.com/fooyin/fooyin/issues/1996))
@@ -42,11 +46,20 @@
   - Support reordering sorting presets, playlist and filter columns, and Library Tree groupings by dragging
   - Show validation errors inline before applying editor changes
   - Add a password visibility toggle for proxy credentials
+  - Support dropping images onto artwork rows in Properties
+  - Add configurable double and middle click actions to Script Display ([#2058](https://github.com/fooyin/fooyin/issues/2058))
+  - Unify track display click actions across widgets
+  - Show a loading spinner while populating tags in Tag Editor
+  - Notify users when built-in layouts have been updated
   - Add `%pretty_path%` and `%directory_path%` scripting variables
 - **Audio Conversion**
   - Add a separate ReplayGain metadata transfer option
   - Add configurable post-conversion actions, including conditional ReplayGain scanning ([#2020](https://github.com/fooyin/fooyin/issues/2020))
   - Discard ReplayGain metadata when conversion alters the audio ([#2020](https://github.com/fooyin/fooyin/issues/2020))
+- **ReplayGain**
+  - Add ReplayGain tools to Properties tabs
+  - Support scanning tracks within archives
+  - Add an option to skip tracks with existing ReplayGain information ([#774](https://github.com/fooyin/fooyin/issues/774))
 - **Playback & Playlists**
   - Allow metadata and artwork edits to be written to files during playback ([#2057](https://github.com/fooyin/fooyin/pull/2057))
   - Always enable gapless playback and remove the toggle
@@ -54,6 +67,7 @@
   - Show playback progress in Windows system media controls ([#2035](https://github.com/fooyin/fooyin/issues/2035))
   - Add playback actions to Playlist Organiser and improve context menu behaviour ([#2002](https://github.com/fooyin/fooyin/issues/2002))
   - Improve scrobbler statistics synchronisation, rate limit handling and API error reporting; limit Libre.fm synchronisation to Loved status
+  - Add channel muting, playback settings and live effect controls to the Game Music Emu decoder ([#89](https://github.com/fooyin/fooyin/issues/89))
 
 ### Fixes
 
@@ -61,6 +75,7 @@
   - Fix a crash when attaching artwork from the context menu ([#2052](https://github.com/fooyin/fooyin/issues/2052))
   - Fix a visualisation buffer overflow when the audio channel count changes
   - Prevent duplicate playlist tracks after file operations ([#2003](https://github.com/fooyin/fooyin/issues/2003))
+  - Exclude non-library tracks from library searches ([#2041](https://github.com/fooyin/fooyin/issues/2041))
   - Avoid rebuilding saved filter tabs during drag-and-drop
   - Fix incorrect row selection in Quick Setup after style change
   - Prevent status icons from increasing item view row heights
@@ -77,6 +92,7 @@
   - Distinguish shortcut categories by their full path
   - Use configured search parameters when manually searching for lyrics ([#2030](https://github.com/fooyin/fooyin/issues/2030))
 - **Playback**
+  - Preserve audio reads shorter than one millisecond
   - Fix unwanted silence and inconsistent repeat timing for short tracks
   - Fix transitions between subsongs in the same file
   - Prevent playback continuing after Stop and fix a shutdown hang in Repeat Track mode
