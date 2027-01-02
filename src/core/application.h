@@ -49,6 +49,7 @@ class MusicLibrary;
 class NetworkAccessManager;
 class PendingTrackCoverProvider;
 class PlaybackHistoryService;
+class StreamRecorder;
 class PlayerController;
 class Playlist;
 class PlaylistHandler;
@@ -84,6 +85,7 @@ public:
     [[nodiscard]] PluginManager* pluginManager() const;
     [[nodiscard]] PlayerController* playerController() const;
     [[nodiscard]] ScriptContextService* scriptContextService() const;
+    [[nodiscard]] StreamRecorder* streamRecorder() const;
     [[nodiscard]] PlaybackHistoryService* playbackHistoryService() const;
     [[nodiscard]] LibraryManager* libraryManager() const;
     [[nodiscard]] MusicLibrary* library() const;
@@ -143,6 +145,7 @@ private:
     std::unique_ptr<LibraryPlaylistSync> m_playlistSync;
     PlayerController* m_playerController;
     ScriptContextService* m_scriptContext;
+    std::unique_ptr<StreamRecorder> m_streamRecorder;
     std::unique_ptr<PlaybackHistoryService> m_playbackHistoryService;
     PlaybackQueueStore m_playbackQueueStore;
     std::unique_ptr<EngineHandler> m_engine;

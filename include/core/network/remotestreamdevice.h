@@ -90,6 +90,18 @@ public:
     [[nodiscard]] virtual std::optional<RemoteStationMetadata> stationMetadata() const = 0;
 };
 
+//! Optional stream metadata synchronised with audio byte positions.
+// TODO (1.0): Add to RemoteStreamDevice
+class FYCORE_EXPORT RemoteTimedMetadataDevice
+{
+public:
+    virtual ~RemoteTimedMetadataDevice() = default;
+
+    //! Query offsets in the byte stream supplied to the decoder in ascending order.
+    //! Implementations may discard earlier metadata changes.
+    [[nodiscard]] virtual NetworkStreamMetadata metadataAt(quint64 audioOffset) const = 0;
+};
+
 class FYCORE_EXPORT RemoteStreamDevice
 {
 public:

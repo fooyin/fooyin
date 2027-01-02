@@ -19,20 +19,28 @@
 
 #include "systemtrayicon.h"
 
+#include <core/playback/streamrecorder.h>
 #include <gui/guiconstants.h>
 #include <gui/iconloader.h>
 #include <utils/actions/actionmanager.h>
 #include <utils/actions/command.h>
 
 #include <QMenu>
+#include <QPainter>
 
 namespace Fooyin {
-SystemTrayIcon::SystemTrayIcon(ActionManager* actionManager, QObject* parent)
+SystemTrayIcon::SystemTrayIcon(ActionManager* actionManager, StreamRecorder* recorder, QObject* parent)
     : QSystemTrayIcon{parent}
-    , m_actionManager{actionManager}
+    , m_recording{recorder->recording()}
     , m_menu{std::make_unique<QMenu>()}
 {
-    setIcon(Gui::applicationIcon());
+    refreshIcon();
+    QObject::connect(recorder, &StreamRecorder::changed, this, [this, recorder] {
+        if(m_recording != recorder->recording()) {
+            m_recording = recorder->recording();
+            refreshIcon();
+        }
+    });
 
     auto* stop      = actionManager->command(Constants::Actions::Stop)->action();
     auto* prev      = actionManager->command(Constants::Actions::Previous)->action();
@@ -65,5 +73,29 @@ SystemTrayIcon::SystemTrayIcon(ActionManager* actionManager, QObject* parent)
                 break;
         }
     });
+}
+
+void SystemTrayIcon::refreshIcon()
+{
+    const auto icon = Gui::applicationIcon();
+    if(!m_recording) {
+        setIcon(icon);
+        return;
+    }
+
+    QIcon badged;
+    for(const int size : {16, 22, 24, 32, 48, 64, 128}) {
+        QPixmap pixmap{size, size};
+        pixmap.fill(Qt::transparent);
+        QPainter painter{&pixmap};
+        icon.paint(&painter, pixmap.rect());
+        painter.setRenderHint(QPainter::Antialiasing);
+        painter.setPen(QPen{Qt::white, size / 20.0});
+        painter.setBrush(Qt::red);
+        painter.drawEllipse(QPointF{size * 0.75, size * 0.75}, size * 0.21, size * 0.21);
+        painter.end();
+        badged.addPixmap(pixmap);
+    }
+    setIcon(badged);
 }
 } // namespace Fooyin

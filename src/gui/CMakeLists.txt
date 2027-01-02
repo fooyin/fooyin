@@ -492,6 +492,16 @@ set(SOURCES
     quicksetup/quicksetupdialog.h
     quicksetup/quicksetupmodel.cpp
     quicksetup/quicksetupmodel.h
+    recordings/recordingactionhandler.cpp
+    recordings/recordingactionhandler.h
+    recordings/recordingsdelegate.cpp
+    recordings/recordingsdelegate.h
+    recordings/recordingsmodel.cpp
+    recordings/recordingsmodel.h
+    recordings/recordingsview.cpp
+    recordings/recordingsview.h
+    recordings/recordingswidget.cpp
+    recordings/recordingswidget.h
     replaygain/replaygaindelegate.cpp
     replaygain/replaygaindelegate.h
     replaygain/replaygainitem.cpp
@@ -653,6 +663,8 @@ set(SOURCES
     settings/playback/playbackqueuepage.cpp
     settings/playback/playbackqueuepage.h
     settings/playback/playbacksettingsutils.h
+    settings/playback/recordingpage.cpp
+    settings/playback/recordingpage.h
     settings/playback/replaygainpage.cpp
     settings/playback/replaygainpage.h
     settings/playlist/playlistcolumnmodel.cpp

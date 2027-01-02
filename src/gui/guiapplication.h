@@ -76,6 +76,7 @@ class PropertiesDialog;
 class QueueViewer;
 class SearchActionHandler;
 class CopyActionHandler;
+class RecordingActionHandler;
 class SearchController;
 class ScriptCommandHandler;
 class ScriptSubscription;
@@ -262,6 +263,7 @@ private:
     LibraryMenu* m_libraryMenu;
     HelpMenu* m_helpMenu;
 
+    std::unique_ptr<RecordingActionHandler> m_recordingActions;
     PropertiesDialog* m_propertiesDialog;
     std::unique_ptr<ScriptCommandHandler> m_scriptCommandHandler;
     WindowController* m_windowController;

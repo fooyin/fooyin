@@ -30,6 +30,7 @@
 #include <core/library/musiclibrary.h>
 #include <core/player/playercontroller.h>
 #include <gui/guiconstants.h>
+#include <gui/guiutils.h>
 #include <gui/plugins/guiplugincontext.h>
 #include <gui/statusevent.h>
 #include <gui/trackselectioncontroller.h>
@@ -42,8 +43,6 @@
 
 #include <QMainWindow>
 #include <QMenu>
-#include <QMessageBox>
-#include <QPushButton>
 #include <QThread>
 
 using namespace Qt::StringLiterals;
@@ -293,35 +292,25 @@ void FileOpsPlugin::runDelete(const TrackList& tracks, bool forceImmediateDelete
     worker->setLibraryData(m_libraryManager->allLibraries(), m_library->tracks());
     worker->moveToThread(thread);
 
-    QObject::connect(
-        worker, &FileOpsWorker::deleteFinished, this,
-        [this, forceImmediateDelete](const TrackList& deletedTracks, const TrackList& failedTrashTracks) {
-            const QString status = deletedTracks.empty()
-                                     ? tr("No tracks deleted")
-                                     : tr("Deleted %Ln track(s)", nullptr, static_cast<int>(deletedTracks.size()));
-            StatusEvent::post(status);
+    QObject::connect(worker, &FileOpsWorker::deleteFinished, this,
+                     [this, forceImmediateDelete](const TrackList& deletedTracks, const TrackList& failedTrashTracks) {
+                         const QString status = deletedTracks.empty() ? tr("No tracks deleted")
+                                                                      : tr("Deleted %Ln track(s)", nullptr,
+                                                                           static_cast<int>(deletedTracks.size()));
+                         StatusEvent::post(status);
 
-            if(forceImmediateDelete || failedTrashTracks.empty()) {
-                return;
-            }
+                         if(forceImmediateDelete || failedTrashTracks.empty()) {
+                             return;
+                         }
 
-            const QString message = failedTrashTracks.size() == 1
-                                      ? tr("Could not move ‘%1’ to the trash. Delete it permanently?")
-                                            .arg(failedTrashTracks.front().filepath())
-                                      : tr("Could not move %Ln file(s) to the trash. Delete them permanently?", nullptr,
-                                           static_cast<int>(failedTrashTracks.size()));
-            auto* confirmation    = new QMessageBox(QMessageBox::Warning, tr("Move to Trash Failed"), message,
-                                                    QMessageBox::NoButton, Utils::getMainWindow());
-            confirmation->setAttribute(Qt::WA_DeleteOnClose);
-            confirmation->setInformativeText(tr("Permanent deletion cannot be undone."));
-            auto* deleteButton = confirmation->addButton(tr("Delete Permanently"), QMessageBox::DestructiveRole);
-            auto* cancelButton = confirmation->addButton(QMessageBox::Cancel);
-            confirmation->setDefaultButton(cancelButton);
-            confirmation->setEscapeButton(cancelButton);
-            QObject::connect(deleteButton, &QPushButton::clicked, this,
-                             [this, failedTrashTracks] { runDelete(failedTrashTracks, true); });
-            confirmation->open();
-        });
+                         QStringList paths;
+                         for(const auto& track : failedTrashTracks) {
+                             paths.push_back(track.filepath());
+                         }
+                         Gui::confirmFileDeletion(Utils::getMainWindow(), this, paths,
+                                                  Gui::FileDeletionPrompt::TrashFailed,
+                                                  [this, failedTrashTracks] { runDelete(failedTrashTracks, true); });
+                     });
     QObject::connect(worker, &Worker::finished, thread, &QThread::quit);
     QObject::connect(thread, &QThread::finished, worker, &QObject::deleteLater);
     QObject::connect(thread, &QThread::finished, thread, &QObject::deleteLater);

@@ -252,7 +252,11 @@ TEST_F(NetworkStreamDeviceTest, PreservesApostrophesInIcyMetadataFields)
                                                          "StreamUrl='https://radio.example.com/art';"));
     network->lastReply->emitReadyRead();
 
-    const auto metadata = device.metadata();
+    const RemoteStreamDevice* stream = &device;
+    const auto* timed                = dynamic_cast<const RemoteTimedMetadataDevice*>(stream);
+    ASSERT_NE(timed, nullptr);
+    EXPECT_TRUE(timed->metadataAt(3).streamTitle.isEmpty());
+    const auto metadata = timed->metadataAt(4);
     EXPECT_EQ(u"Kenny G - Don't Make Me Wait for Love"_s, metadata.streamTitle);
     EXPECT_EQ(u"https://radio.example.com/art"_s, metadata.streamUrl);
 }

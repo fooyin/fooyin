@@ -57,3 +57,10 @@ create_fooyin_plugin_internal(
         radiostreamresolver.h
         radiowidget.h
 )
+
+qt_add_resources(
+    radiobrowser radiobrowser_layout
+    PREFIX "/radiobrowser"
+    BASE "${CMAKE_SOURCE_DIR}/data"
+    FILES "${CMAKE_SOURCE_DIR}/data/layouts/radio.fyl"
+)

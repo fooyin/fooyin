@@ -412,6 +412,14 @@ AudioEngine::AudioEngine(std::shared_ptr<AudioLoader> audioLoader, SettingsManag
     });
     m_outputController.setOutputVolumeHandler([this](double volume) { handleOutputVolumeChange(volume); });
 
+    const auto updateRecordingSource = [this] {
+        const bool live = playbackState() == Engine::PlaybackState::Playing && m_currentTrack.isStream()
+                       && m_currentTrack.duration() == 0 && m_decoder.isValid() && !m_decoder.isSeekable();
+        Q_EMIT recordingSourceChanged(live ? currentTrackTimingStream() : nullptr);
+    };
+    QObject::connect(this, &AudioEngine::stateChanged, this, updateRecordingSource);
+    QObject::connect(this, &AudioEngine::trackCommitted, this, updateRecordingSource);
+
     QObject::connect(
         &m_audioClock, &AudioClock::positionChanged, this, [this](uint64_t positionMs, uint64_t generation) {
             if(generation == m_positionContextTrackGeneration) {

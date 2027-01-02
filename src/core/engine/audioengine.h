@@ -196,6 +196,7 @@ public Q_SLOTS:
 Q_SIGNALS:
     void fileWriteGranted();
     void fileWriteReleased();
+    void recordingSourceChanged(std::shared_ptr<Fooyin::AudioStream> stream);
     void stateChanged(Fooyin::Engine::PlaybackState state);
     void audiblePauseDrainStarted();
     void audiblePauseDrainCompleted();

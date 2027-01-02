@@ -263,7 +263,7 @@ public:
 
     [[nodiscard]] bool isSeekable() const override
     {
-        return true;
+        return !m_track.filepath().contains(u"nonseekable"_s);
     }
 
     [[nodiscard]] bool canReopen() const override
@@ -1286,6 +1286,27 @@ FOOYIN_AUDIOENGINE_SENSITIVE_TEST(AudioEngineTest, SeekAfterEndOfInputRestoresPl
     EXPECT_EQ(finishedSpy.count(), 1);
     EXPECT_EQ(harness.engine.trackStatus(), Engine::TrackStatus::NoTrack);
     EXPECT_EQ(harness.engine.position(), 0);
+}
+
+FOOYIN_AUDIOENGINE_REGULAR_TEST(AudioEngineTest, PublishesRecordingSourceOnlyWhilePlayingLiveAudio)
+{
+    EngineHarness harness{false};
+    const QSignalSpy sources{&harness.engine, &AudioEngine::recordingSourceChanged};
+    const Track track = makeRemoteTrack(u"https://example.test/nonseekable-stream.fyt"_s, 0);
+    harness.engine.loadTrack(makePlaybackItem(track, 1), false);
+    ASSERT_TRUE(pumpUntil([&harness] { return harness.engine.trackStatus() == Engine::TrackStatus::Loaded; }));
+    harness.engine.play();
+    ASSERT_TRUE(pumpUntil([&] { return !sources.isEmpty() && sources.last().front().value<AudioStreamPtr>(); }));
+    EXPECT_EQ(sources.last().front().value<AudioStreamPtr>(), AudioEngineTestAccessor::activeStream(harness.engine));
+    harness.engine.stop();
+    ASSERT_TRUE(pumpUntil([&] { return !sources.last().front().value<AudioStreamPtr>(); }));
+
+    const auto finite = makeRemoteTrack(u"https://example.test/audio.fyt"_s, 100000);
+    harness.engine.loadTrack(makePlaybackItem(finite, 2), false);
+    ASSERT_TRUE(pumpUntil([&harness] { return harness.engine.trackStatus() == Engine::TrackStatus::Loaded; }));
+    harness.engine.play();
+    ASSERT_TRUE(pumpUntil([&harness] { return harness.engine.playbackState() == Engine::PlaybackState::Playing; }));
+    EXPECT_FALSE(sources.last().front().value<AudioStreamPtr>());
 }
 
 FOOYIN_AUDIOENGINE_REGULAR_TEST(AudioEngineTest, PauseWhileRemoteBufferingCompletesWithoutWaitingForFade)

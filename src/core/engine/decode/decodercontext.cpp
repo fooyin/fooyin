@@ -641,7 +641,7 @@ bool DecoderContext::refreshTrackMetadata()
     m_currentPos = std::max(m_currentPos, m_startPos);
 
     if(m_activeStream) {
-        m_activeStream->setTrack(m_track);
+        m_activeStream->appendCaptureChange(m_track);
     }
 
     return true;

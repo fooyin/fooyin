@@ -344,6 +344,8 @@ set(SOURCES
     playback/playercontroller.cpp
     playback/playlistnavigator.cpp
     playback/playlistnavigator.h
+    playback/streamrecorder.cpp
+    playback/streamrecorder.h
     playback/trackplaybacksettings.h
     playlist/cuedocument.cpp
     playlist/cuedocument.h

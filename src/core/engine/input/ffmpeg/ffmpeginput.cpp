@@ -1182,7 +1182,8 @@ public:
     int receiveAVFrames();
 
     void applyStreamProperties(Track& track) const;
-    void updateNetworkMetadata(bool initial = false) const;
+    void updateNetworkMetadata(const AVPacket* packet = nullptr, bool initial = false);
+    void queueTimedTrack(const AVPacket& packet, const Track& track);
     void processTimedMetadataPacket(const AVPacket& packet);
     void readNext();
     void seek(uint64_t pos);
@@ -1208,16 +1209,17 @@ public:
     bool m_inputUnavailable{false};
     bool m_returnFrame{false};
     bool m_lastErrorRecoverable{false};
-    mutable bool m_trackChanged{false};
+    bool m_trackChanged{false};
     QString m_errorMessage;
 
     AudioDecoder::DecoderOptions m_options;
     Track m_baseTrack;
-    mutable Track m_changedTrack;
+    Track m_changedTrack;
     Track m_lastTimedTrack;
     std::deque<AudioDecoder::TimedTrackChange> m_timedTrackChanges;
     RemoteStreamDevice* m_remoteDevice{nullptr};
-    mutable quint64 m_networkMetadataRevision{0};
+    const RemoteTimedMetadataDevice* m_timedMetadataDevice{nullptr};
+    quint64 m_networkMetadataRevision{0};
     AudioBuffer m_buffer;
     Frame m_frame;
     PacketPtr m_pendingPacket;
@@ -1262,6 +1264,7 @@ void FFmpegInputPrivate::reset()
     m_lastTimedTrack = {};
     m_timedTrackChanges.clear();
     m_remoteDevice            = nullptr;
+    m_timedMetadataDevice     = nullptr;
     m_networkMetadataRevision = 0;
     m_buffer.clear();
     m_pendingPacket = {};
@@ -1299,6 +1302,10 @@ bool FFmpegInputPrivate::setup(const AudioSource& source, std::stop_token abortT
                 && (m_context->pb->seekable & AVIO_SEEKABLE_NORMAL);
     m_isLiveStream
         = m_remoteDevice && !Track{source.filepath}.isRemoteFile() && (!source.device || source.device->size() < 0);
+
+    if(m_isLiveStream) {
+        m_timedMetadataDevice = dynamic_cast<const RemoteTimedMetadataDevice*>(m_remoteDevice);
+    }
 
     m_stream = Utils::findAudioStream(m_context.get());
     if(!m_stream.isValid()) {
@@ -1511,9 +1518,12 @@ int FFmpegInputPrivate::receiveAVFrames()
     return result;
 }
 
-void FFmpegInputPrivate::updateNetworkMetadata(bool initial) const
+void FFmpegInputPrivate::updateNetworkMetadata(const AVPacket* packet, bool initial)
 {
     if(!m_remoteDevice || !m_options.testFlag(AudioDecoder::UpdateTracks)) {
+        return;
+    }
+    if(m_timedMetadataDevice && !initial && !packet) {
         return;
     }
 
@@ -1527,7 +1537,19 @@ void FFmpegInputPrivate::updateNetworkMetadata(bool initial) const
         m_context->event_flags &= ~AVFMT_EVENT_FLAG_METADATA_UPDATED;
     }
 
-    auto metadata             = m_remoteDevice->remoteStreamMetadata();
+    std::optional<NetworkStreamMetadata> metadata;
+    if(m_timedMetadataDevice) {
+        // Probing and network reads can run several seconds ahead of this audio packet
+        int64_t offset{0};
+        if(packet) {
+            offset = packet->pos >= 0 ? packet->pos : avio_tell(m_context->pb);
+        }
+        metadata = m_timedMetadataDevice->metadataAt(std::max<int64_t>(0, offset));
+    }
+    else {
+        metadata = m_remoteDevice->remoteStreamMetadata();
+    }
+
     const bool networkChanged = metadata && metadata->revision != 0 && metadata->revision != m_networkMetadataRevision;
     const bool useEmbeddedTags
         = liveStream && !m_lastTimedTrack.isValid() && (!metadata || metadata->streamTitle.isEmpty());
@@ -1581,12 +1603,37 @@ void FFmpegInputPrivate::updateNetworkMetadata(bool initial) const
     applyStreamProperties(track);
     track.setMetadataWasRead(true);
 
+    if(m_timedMetadataDevice && packet && !metadata->streamTitle.isEmpty()) {
+        queueTimedTrack(*packet, track);
+        return;
+    }
+
     if(track.sameDataAs(m_changedTrack)) {
         return;
     }
 
     m_changedTrack = track;
     m_trackChanged = true;
+}
+
+void FFmpegInputPrivate::queueTimedTrack(const AVPacket& packet, const Track& track)
+{
+    if(track.sameDataAs(m_lastTimedTrack)) {
+        return;
+    }
+
+    uint64_t timestampMs{0};
+    const int64_t timestamp = packet.pts != AV_NOPTS_VALUE ? packet.pts : packet.dts;
+    if(timestamp != AV_NOPTS_VALUE && timestamp >= 0) {
+        timestampMs = static_cast<uint64_t>(
+            av_rescale_q(timestamp, m_context->streams[packet.stream_index]->time_base, TimeBaseMs));
+    }
+    else if(packet.stream_index == m_codec.streamIndex()) {
+        timestampMs = m_audioFormat.durationForBytes(m_bytesSinceSeek);
+    }
+
+    m_lastTimedTrack = track;
+    m_timedTrackChanges.push_back({.timestampMs = timestampMs, .track = track});
 }
 
 void FFmpegInputPrivate::processTimedMetadataPacket(const AVPacket& packet)
@@ -1622,18 +1669,7 @@ void FFmpegInputPrivate::processTimedMetadataPacket(const AVPacket& packet)
     track.setMetadataWasRead(true);
     applyStreamProperties(track);
 
-    if(track.sameDataAs(m_lastTimedTrack)) {
-        return;
-    }
-
-    uint64_t timestampMs{0};
-    const int64_t timestamp = packet.pts != AV_NOPTS_VALUE ? packet.pts : packet.dts;
-    if(timestamp != AV_NOPTS_VALUE && timestamp >= 0) {
-        timestampMs = static_cast<uint64_t>(av_rescale_q(timestamp, stream->time_base, TimeBaseMs));
-    }
-
-    m_lastTimedTrack = track;
-    m_timedTrackChanges.push_back({.timestampMs = timestampMs, .track = track});
+    queueTimedTrack(packet, track);
 }
 
 void FFmpegInputPrivate::applyStreamProperties(Track& track) const
@@ -1734,21 +1770,20 @@ void FFmpegInputPrivate::readNext()
 
     m_inputUnavailable = false;
     m_eof              = false;
-    updateNetworkMetadata();
-
     if(packet->stream_index != m_codec.streamIndex()) {
         processTimedMetadataPacket(*packet);
         readNext();
         return;
     }
 
+    updateNetworkMetadata(packet.get());
+
     if(m_isVbr && packet && packet->duration > 0) {
         const auto durSecs = static_cast<double>(av_rescale_q_rnd(packet->duration, m_timeBase, TimeBaseAv,
                                                                   AVRounding::AV_ROUND_NEAR_INF))
                            / static_cast<double>(AV_TIME_BASE);
         if(durSecs > 0) {
-            const int bitrate = static_cast<int>((packet->size * 8) / durSecs) / 1000;
-            if(bitrate > 0) {
+            if(const int bitrate = static_cast<int>((packet->size * 8) / durSecs) / 1000; bitrate > 0) {
                 m_bitrate = bitrate;
             }
         }
@@ -1881,7 +1916,7 @@ std::optional<AudioFormat> FFmpegDecoder::init(const AudioSource& source, const 
         p->m_trackChanged
             = track.isRemote() && (options.testFlag(UpdateTracks) || remoteFile) && !runtimeTrack.sameDataAs(track);
 
-        p->updateNetworkMetadata(true);
+        p->updateNetworkMetadata(nullptr, true);
         p->checkIsVbr(track);
         return p->m_audioFormat;
     }

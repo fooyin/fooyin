@@ -22,12 +22,15 @@
 #include <algorithm>
 #include <cmath>
 #include <limits>
+#include <thread>
 
 constexpr auto NoReadLimit = std::numeric_limits<uint64_t>::max();
 
 namespace Fooyin {
 AudioStream::AudioStream(StreamId id, const AudioFormat& format, size_t bufferSamples)
     : m_buffer{bufferSamples}
+    , m_capture{nullptr}
+    , m_capturing{false}
     , m_trackRevision{0}
     , m_position{0}
     , m_readLimitSamples{NoReadLimit}
@@ -41,7 +44,7 @@ AudioStream::AudioStream(StreamId id, const AudioFormat& format, size_t bufferSa
     , m_sampleRate{format.sampleRate()}
     , m_fadeDurationMs{0}
     , m_format{format}
-    , m_state{AudioStream::State::Pending}
+    , m_state{State::Pending}
     , m_endOfInput{false}
     , m_fadeCurve{Engine::FadeCurve::Cosine}
 { }
@@ -54,6 +57,81 @@ StreamId AudioStream::id() const
 void AudioStream::applyCommand(Command cmd, int param)
 {
     handleCommand(cmd, param);
+}
+
+void AudioStream::Capture::appendChange(uint64_t sample, const Track& track)
+{
+    if(!split) {
+        return;
+    }
+    const auto it = std::ranges::upper_bound(changes, sample, {}, &std::pair<uint64_t, Track>::first);
+    changes.emplace(it, sample, track);
+}
+
+Track AudioStream::startCapture(Capture& capture)
+{
+    const std::scoped_lock lock{m_timedMetadataMutex};
+
+    auto initial{track()};
+    const auto start{position()};
+    for(auto it = m_previousTracks.rbegin(); it != m_previousTracks.rend() && it->first > start; ++it) {
+        capture.appendChange(it->first, initial);
+        initial = it->second;
+    }
+
+    for(const auto& [timestampMs, track] : m_timedTrackChanges) {
+        capture.appendChange(timestampMs * sampleRate() / 1000 * channelCount(), track);
+    }
+
+    m_capture.store(&capture);
+    return initial;
+}
+
+void AudioStream::stopCapture()
+{
+    const std::scoped_lock lock{m_timedMetadataMutex};
+    m_capture.store(nullptr);
+    while(m_capturing.load()) {
+        // Only the worker waits
+        std::this_thread::yield();
+    }
+}
+
+bool AudioStream::capturing() const
+{
+    return m_capture.load() != nullptr;
+}
+
+void AudioStream::appendCaptureChange(const Track& track)
+{
+    const std::scoped_lock lock{m_timedMetadataMutex};
+    // Untimed ICY metadata is only approximate
+    // Keep the previous title until the buffered audio has played
+    const auto start{position()};
+    const auto sample = start + bufferedSamples();
+    while(!m_previousTracks.empty() && m_previousTracks.front().first <= start) {
+        m_previousTracks.pop_front();
+    }
+    if(sample > start && (m_previousTracks.empty() || m_previousTracks.back().first != sample)) {
+        m_previousTracks.emplace_back(sample, this->track());
+    }
+
+    setTrack(track);
+    if(auto* capture = m_capture.load()) {
+        capture->appendChange(sample, track);
+    }
+}
+
+std::optional<std::pair<uint64_t, Track>> AudioStream::nextCaptureChange(Capture& capture, uint64_t endSample)
+{
+    const std::scoped_lock lock{m_timedMetadataMutex};
+    if(capture.changes.empty() || capture.changes.front().first >= endSample) {
+        return {};
+    }
+
+    auto change = std::move(capture.changes.front());
+    capture.changes.pop_front();
+    return change;
 }
 
 LockFreeRingBuffer<double>::Reader AudioStream::reader()
@@ -215,7 +293,27 @@ int AudioStream::read(double* output, int frames)
     const int readFrames     = static_cast<int>(readSamples) / channels;
 
     if(readFrames > 0) {
-        m_position.fetch_add(readSamples, std::memory_order_relaxed);
+        const auto start = m_position.fetch_add(readSamples, std::memory_order_relaxed);
+        if(m_capture.load(std::memory_order_relaxed)) {
+            // Recheck the pointer after announcing the read so stopCapture() can
+            // safely detach the buffer without blocking the audio thread
+            m_capturing.store(true);
+
+            if(auto* capture = m_capture.load(); capture && !capture->overflow.load(std::memory_order_relaxed)) {
+                auto writer = capture->samples.writer();
+                if(writer.writeAvailable() < readSamples) {
+                    capture->overflow.store(true);
+                }
+                else {
+                    if(!capture->started) {
+                        capture->startSample = start;
+                        capture->started     = true;
+                    }
+                    writer.write(output, readSamples);
+                }
+            }
+            m_capturing.store(false);
+        }
     }
 
     return readFrames;
@@ -224,7 +322,7 @@ int AudioStream::read(double* output, int frames)
 AudioStream::FadeRamp AudioStream::calculateFadeGainRamp(int frames, int outputSampleRate)
 {
     const auto currentState = state();
-    if(currentState != State::FadingIn && currentState != AudioStream::State::FadingOut) {
+    if(currentState != State::FadingIn && currentState != State::FadingOut) {
         const double gain = m_fadeGain.load(std::memory_order_acquire);
         return {.startGain = gain, .endGain = gain, .active = false};
     }
@@ -270,7 +368,7 @@ AudioStream::FadeRamp AudioStream::calculateFadeGainRamp(int frames, int outputS
             m_state.store(State::Stopped, std::memory_order_relaxed);
         }
         else {
-            m_state.store(AudioStream::State::Playing, std::memory_order_relaxed);
+            m_state.store(State::Playing, std::memory_order_relaxed);
         }
 
         m_fadeTotalFrames     = 0;
@@ -397,6 +495,10 @@ void AudioStream::appendTimedTrackChange(uint64_t timestampMs, const Track& trac
     const std::scoped_lock lock{m_timedMetadataMutex};
     const auto insertAt
         = std::ranges::upper_bound(m_timedTrackChanges, timestampMs, {}, &TimedTrackChange::timestampMs);
+    if(auto* capture = m_capture.load()) {
+        const auto sample = timestampMs * sampleRate() / 1000 * channelCount();
+        capture->appendChange(sample, track);
+    }
     m_timedTrackChanges.insert(insertAt, {.timestampMs = timestampMs, .track = track});
 }
 
@@ -415,6 +517,7 @@ void AudioStream::clearTimedTrackChanges()
 {
     const std::scoped_lock lock{m_timedMetadataMutex};
     m_timedTrackChanges.clear();
+    m_previousTracks.clear();
 }
 
 void AudioStream::trimConsumedBitrateSpans(uint64_t currentSample) const
@@ -517,7 +620,7 @@ StreamId StreamRegistry::registerStream(AudioStreamPtr stream)
 AudioStreamPtr StreamRegistry::getStream(StreamId id) const
 {
     const std::scoped_lock lock{m_mutex};
-    auto it = m_streams.find(id);
+    const auto it = m_streams.find(id);
     return it != m_streams.end() ? it->second : nullptr;
 }
 

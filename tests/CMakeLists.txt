@@ -81,6 +81,7 @@ fooyin_test_native_decoder(opus opusdecoder.cpp OpusFile::OpusFile)
 fooyin_test_native_decoder(sndfile sndfileinput.cpp SndFile::sndfile)
 fooyin_test_native_decoder(vorbis vorbisdecoder.cpp Vorbis::VorbisFile)
 
+fooyin_add_test(test_streamrecorder core/engine/streamrecordertest.cpp)
 fooyin_add_test(test_audioengine core/engine/audioenginetest.cpp)
 fooyin_add_test(test_visualisationbackend core/engine/visualisationbackendtest.cpp)
 fooyin_add_test(test_audiomixer core/engine/audiomixertest.cpp)

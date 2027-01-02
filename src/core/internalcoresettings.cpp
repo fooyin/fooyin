@@ -19,6 +19,7 @@
 
 #include "internalcoresettings.h"
 #include "metadataoverrides.h"
+#include "playback/streamrecorder.h"
 #include "playlist/cuedocument.h"
 
 #include "corepaths.h"
@@ -233,6 +234,30 @@ CoreSettings::CoreSettings(SettingsManager* settingsManager, DbConnectionPoolPtr
     m_settings->createSetting<Internal::OutputAutoResample>(true, u"Engine/OutputAutoResample"_s);
     m_settings->createSetting<Internal::OutputResamplerPreference>(Internal::defaultOutputResamplerPreference(),
                                                                    u"Engine/OutputResamplerPreference"_s);
+
+    const RecordingSettings recording;
+    m_settings->createSetting<Internal::RecordingMode>(static_cast<int>(recording.mode), u"Recording/Mode"_s);
+    m_settings->createSetting<Internal::RecordingKeepPartial>(recording.keepPartial, u"Recording/KeepPartial"_s);
+    m_settings->createSetting<Internal::RecordingWriteTags>(recording.writeTags, u"Recording/WriteTags"_s);
+    m_settings->createSetting<Internal::RecordingTrackLimit>(recording.limit, u"Recording/TrackLimit"_s);
+    m_settings->createSetting<Internal::RecordingStorageLimitMiB>(recording.storageMiB, u"Recording/StorageLimitMiB"_s);
+    m_settings->createSetting<Internal::RecordingMinimumSeconds>(recording.minimumSeconds,
+                                                                 u"Recording/MinimumSeconds"_s);
+    m_settings->createSetting<Internal::RecordingMaximumMinutes>(recording.maximumMinutes,
+                                                                 u"Recording/MaximumMinutes"_s);
+    m_settings->createSetting<Internal::RecordingFolder>(recording.folder, u"Recording/Folder"_s);
+    m_settings->createSetting<Internal::RecordingPattern>(recording.pattern, u"Recording/Pattern"_s);
+    m_settings->createSetting<Internal::RecordingEncoder>(recording.encoder.id, u"Recording/Encoder"_s);
+    m_settings->createSetting<Internal::RecordingEncoderCodec>(recording.encoder.codecName,
+                                                               u"Recording/EncoderCodec"_s);
+    m_settings->createSetting<Internal::RecordingEncoderMode>(static_cast<int>(recording.encoder.mode),
+                                                              u"Recording/EncoderMode"_s);
+    m_settings->createSetting<Internal::RecordingEncoderQuality>(recording.encoder.quality,
+                                                                 u"Recording/EncoderQuality"_s);
+    m_settings->createSetting<Internal::RecordingEncoderBitrateKbps>(recording.encoder.bitrateKbps,
+                                                                     u"Recording/EncoderBitrateKbps"_s);
+    m_settings->createSetting<Internal::RecordingEncoderCompressionLevel>(recording.encoder.compressionLevel,
+                                                                          u"Recording/EncoderCompressionLevel"_s);
 
     m_settings->set<FirstRun>(!QFileInfo::exists(Core::settingsPath()));
 

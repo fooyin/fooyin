@@ -50,6 +50,7 @@
 #include "playlist/playlistwidget.h"
 #include "queueviewer/queueviewer.h"
 #include "quicksetup/quicksetupdialog.h"
+#include "recordings/recordingactionhandler.h"
 #include "scripting/customscriptregistry.h"
 #include "scripting/scriptcommandhandler.h"
 #include "search/searchactionhandler.h"
@@ -295,6 +296,8 @@ GuiApplication::GuiApplication(Application* core)
     , m_playbackMenu{new PlaybackMenu(m_actionManager, m_playerController, m_settings, this)}
     , m_libraryMenu{new LibraryMenu(m_core, m_actionManager, this)}
     , m_helpMenu{new HelpMenu(m_actionManager, this)}
+    , m_recordingActions{std::make_unique<RecordingActionHandler>(m_core, this, &m_playlistInteractor,
+                                                                  m_mainWindow.get())}
     , m_propertiesDialog{new PropertiesDialog(m_actionManager, m_settings, this)}
     , m_scriptCommandHandler{std::make_unique<ScriptCommandHandler>(m_actionManager, m_playerController,
                                                                     m_propertiesDialog, m_selectionController.get(),
@@ -391,6 +394,7 @@ void GuiApplication::shutdown()
     m_actionManager->saveSettings();
     m_searchActions.reset();
     m_copyActions.reset();
+    m_recordingActions.reset();
 
     const auto selection = m_core->library()->activeLibrarySelection();
     if(m_settings->fileValue(Settings::Gui::Internal::RememberLastLibrary, false).toBool() && selection.size() == 1) {
@@ -1137,15 +1141,13 @@ void GuiApplication::showPluginsNotFoundMessage()
 
 void GuiApplication::initialiseTray()
 {
-    m_trayIcon = std::make_unique<SystemTrayIcon>(m_actionManager);
-
+    m_trayIcon = std::make_unique<SystemTrayIcon>(m_actionManager, m_core->streamRecorder());
     QObject::connect(m_trayIcon.get(), &SystemTrayIcon::toggleVisibility, m_mainWindow.get(),
                      &MainWindow::toggleVisibility);
 
     if(m_settings->value<Settings::Gui::Internal::ShowTrayIcon>()) {
         m_trayIcon->show();
     }
-
     m_settings->subscribe<Settings::Gui::Internal::ShowTrayIcon>(this,
                                                                  [this](bool show) { m_trayIcon->setVisible(show); });
 }
@@ -2210,7 +2212,7 @@ void GuiApplication::updateApplicationIcon()
     }
     m_helpMenu->refreshApplicationIcon();
     if(m_trayIcon) {
-        m_trayIcon->setIcon(icon);
+        m_trayIcon->refreshIcon();
     }
 }
 
