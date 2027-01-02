@@ -132,6 +132,7 @@ private:
     std::unique_ptr<QTemporaryDir> m_cache;
     QBasicTimer m_timer;
     uint64_t m_id{0};
+    uint64_t m_storageStoppedId{0};
     uint64_t m_written{0};
     uint64_t m_consumed{0};
     bool m_partial{false};
@@ -444,6 +445,7 @@ bool RecordingWorker::drain()
             Q_EMIT updated(row);
 
             if(inCache(row) && !prune()) {
+                m_storageStoppedId = row.id;
                 finish(true);
                 Q_EMIT failed(tr("Recording stopped because the temporary storage limit was reached."));
                 return false;
@@ -592,7 +594,9 @@ bool RecordingWorker::prune()
         }
 
         size += QFileInfo{row.path}.size();
-        if(++count <= m_options.limit && size <= limit) {
+        // Keep the interrupted track available for manual saving until the next recording starts
+        const bool interrupted = row.id == m_storageStoppedId && row.id == m_id;
+        if(++count <= m_options.limit && (size <= limit || interrupted)) {
             return false;
         }
 
