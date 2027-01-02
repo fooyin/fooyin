@@ -225,7 +225,11 @@ QModelIndexList CoverFlowView::visibleIndexes(int margin) const
 void CoverFlowView::dataChanged(const QModelIndex& /*topLeft*/, const QModelIndex& /*bottomRight*/,
                                 const QList<int>& roles)
 {
-    if(roles.empty() || !std::ranges::all_of(roles, [](int role) { return role == Qt::DecorationRole; })) {
+    // Relayout stops scrolling, so only rebuild when the caption or item size can change
+    if(roles.empty() || std::ranges::any_of(roles, [](int role) {
+           return role == Qt::SizeHintRole || role == Qt::DisplayRole || role == Qt::FontRole
+               || role == Qt::TextAlignmentRole;
+       })) {
         invalidate();
         m_p->doDelayedItemsLayout();
     }
