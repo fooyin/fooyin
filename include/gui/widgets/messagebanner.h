@@ -23,16 +23,28 @@
 
 #include <QWidget>
 
-class QLabel;
-class QToolButton;
+#include <memory>
 
 namespace Fooyin {
+class MessageBannerPrivate;
+
 class FYGUI_EXPORT MessageBanner : public QWidget
 {
     Q_OBJECT
 
 public:
+    enum class Position : uint8_t
+    {
+        Top = 0,
+        Bottom,
+    };
+
     explicit MessageBanner(QWidget* parent = nullptr);
+    ~MessageBanner() override;
+
+    void setPosition(Position position);
+    void setDismissible(bool dismissible);
+    void addWidget(QWidget* widget);
 
     void setText(const QString& text);
     void clear();
@@ -49,11 +61,6 @@ protected:
     void paintEvent(QPaintEvent* event) override;
 
 private:
-    void updatePosition();
-    void scheduleUpdatePosition();
-
-    QLabel* m_label;
-    QToolButton* m_closeButton;
-    bool m_updatingPosition;
+    std::unique_ptr<MessageBannerPrivate> p;
 };
 } // namespace Fooyin

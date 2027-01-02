@@ -72,7 +72,10 @@ FyLayout renamedLayout(const FyLayout& layout, const QString& name)
 
     QJsonObject json = layout.json();
     json["Name"_L1]  = name;
-    return FyLayout{name, json};
+
+    FyLayout renamed{name, json};
+    renamed.setRevision(0);
+    return renamed;
 }
 
 bool writeLayout(const FyLayout& layout, const QString& path)
@@ -115,6 +118,7 @@ public:
     [[nodiscard]] QString pathForLayout(const FyLayout& layout) const;
     [[nodiscard]] bool isBuiltIn(const QString& name) const;
     [[nodiscard]] bool isUnmodifiedBuiltIn(const FyLayout& layout) const;
+    [[nodiscard]] int builtInRevision(const QString& name) const;
 
     void setLayoutPath(const FyLayout& layout, const QString& path);
     void saveActiveLayoutName() const;
@@ -146,7 +150,6 @@ FyLayout LayoutProviderPrivate::addLayout(const FyLayout& layout, bool import, c
     }
 
     const auto existingLayout = this->layout(layout.name());
-
     if(existingLayout != m_layouts.cend()) {
         if(import) {
             return *existingLayout;
@@ -177,6 +180,8 @@ FyLayout LayoutProviderPrivate::importLayout(FyLayout layout)
     if(const auto existing = this->layout(layout.name()); existing != m_layouts.end()) {
         return *existing;
     }
+
+    layout.setRevision(0);
 
     const QString layoutPath = layoutFilePath(layout.name());
     if(!writeLayout(layout, layoutPath)) {
@@ -290,6 +295,12 @@ bool LayoutProviderPrivate::isUnmodifiedBuiltIn(const FyLayout& layout) const
     return builtIn != m_builtInLayouts.cend() && layout.json() == builtIn->second.json();
 }
 
+int LayoutProviderPrivate::builtInRevision(const QString& name) const
+{
+    const auto builtIn = m_builtInLayouts.find(name);
+    return builtIn != m_builtInLayouts.end() ? builtIn->second.revision() : 0;
+}
+
 void LayoutProviderPrivate::setLayoutPath(const FyLayout& layout, const QString& path)
 {
     if(layout.isValid() && !path.isEmpty()) {
@@ -356,6 +367,28 @@ bool LayoutProvider::isBuiltInLayout(const QString& name) const
 bool LayoutProvider::canResetLayout(const QString& name) const
 {
     return p->isBuiltIn(name) && !p->pathForLayout(layoutByName(name)).isEmpty();
+}
+
+bool LayoutProvider::hasLayoutUpdate(const QString& name) const
+{
+    return canResetLayout(name) && p->builtInRevision(name) > layoutByName(name).revision();
+}
+
+bool LayoutProvider::acknowledgeLayoutUpdate(const QString& name)
+{
+    if(!hasLayoutUpdate(name)) {
+        return false;
+    }
+
+    auto layout{layoutByName(name)};
+    layout.setRevision(p->builtInRevision(name));
+    if(!writeLayout(layout, p->pathForLayout(layout))) {
+        return false;
+    }
+
+    updateLayout(layout);
+    Q_EMIT layoutChanged(layout);
+    return true;
 }
 
 void LayoutProvider::findLayouts() const
@@ -479,7 +512,7 @@ bool LayoutProvider::createLayout(const QString& name, const FyLayout& baseLayou
 
     const FyLayout layout = renamedLayout(baseLayout, name);
     const QString path    = layoutFilePath(name);
-    if(!writeLayout(layout, path)) {
+    if(QFile::exists(path) || !writeLayout(layout, path)) {
         return false;
     }
 
@@ -579,8 +612,9 @@ bool LayoutProvider::resetLayout(const QString& name)
 
     const FyLayout current = layoutByName(name);
     const QString path     = p->pathForLayout(current);
-    if(!path.isEmpty()) {
-        Utils::File::moveToTrash(path);
+    if(QFile::exists(path) && !Utils::File::moveToTrash(path)) {
+        qCWarning(LAYOUT_PROV) << "Couldn't reset layout file";
+        return false;
     }
 
     const auto builtIn = p->m_builtInLayouts.find(name);
@@ -688,7 +722,7 @@ bool LayoutProvider::exportLayout(const FyLayout& layout, const QString& path)
 
     const QFileInfo fileInfo{filepath};
     if(Utils::File::isSamePath(fileInfo.absolutePath(), Gui::layoutsPath())) {
-        auto currLayout = p->layout(layout.name());
+        const auto currLayout = p->layout(layout.name());
         if(currLayout != p->m_layouts.end()) {
             *currLayout = layout;
             p->setLayoutPath(layout, filepath);

@@ -30,6 +30,7 @@ Q_LOGGING_CATEGORY(LAYOUT, "fy.layout")
 
 using namespace Qt::StringLiterals;
 
+constexpr auto RevisionKey        = "Revision"_L1;
 constexpr auto OptionsKey         = "Options"_L1;
 constexpr auto ShowInMenuKey      = "ShowInMenu"_L1;
 constexpr auto ApplyThemeKey      = "ApplyTheme"_L1;
@@ -63,7 +64,7 @@ ReadResult readLayout(const QByteArray& json)
         return {};
     }
 
-    return {name, layoutObject};
+    return {.name = name, .json = layoutObject};
 }
 
 bool optionValue(const QJsonObject& json, QLatin1StringView key, bool defaultValue)
@@ -109,6 +110,21 @@ QJsonObject FyLayout::json() const
     return m_json;
 }
 
+int FyLayout::revision() const
+{
+    return m_json.value(RevisionKey).toInt();
+}
+
+void FyLayout::setRevision(int revision)
+{
+    if(revision > 0) {
+        m_json[RevisionKey] = revision;
+    }
+    else {
+        m_json.remove(RevisionKey);
+    }
+}
+
 bool FyLayout::isShownInMenu() const
 {
     return optionValue(m_json, ShowInMenuKey, true);
@@ -131,7 +147,7 @@ void FyLayout::setAppliesWindowSize(bool enabled)
 
 void FyLayout::saveWindowSize()
 {
-    auto* window = Utils::getMainWindow();
+    const auto* window = Utils::getMainWindow();
     if(!window) {
         return;
     }

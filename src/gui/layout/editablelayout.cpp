@@ -41,6 +41,7 @@
 #include <gui/layout/editablelayout.h>
 #include <gui/layout/layoutprovider.h>
 #include <gui/widgetprovider.h>
+#include <gui/widgets/messagebanner.h>
 #include <gui/widgets/overlaywidget.h>
 #include <utils/actions/actioncontainer.h>
 #include <utils/actions/actionmanager.h>
@@ -50,6 +51,7 @@
 
 #include <QApplication>
 #include <QCheckBox>
+#include <QDialogButtonBox>
 #include <QFormLayout>
 #include <QHBoxLayout>
 #include <QJsonArray>
@@ -118,7 +120,7 @@ void preserveWidgetIds(QJsonObject& widgetObject, FyWidget* widget)
     QJsonObject widgetData   = widgetObject.value(widgetName).toObject();
     widgetData["ID"_L1]      = widget->id().name();
 
-    if(auto* container = qobject_cast<WidgetContainer*>(widget)) {
+    if(const auto* container = qobject_cast<WidgetContainer*>(widget)) {
         QJsonArray children = widgetData.value("Widgets"_L1).toArray();
         const auto widgets  = container->widgets();
 
@@ -446,8 +448,8 @@ FyWidget* RootContainer::takeWidget(int index)
 
 FyWidget* RootContainer::exchangeWidgetImpl(int /*index*/, FyWidget* newWidget)
 {
-    auto* previous = m_widget.data();
-    auto* item     = m_layout->replaceWidget(previous, newWidget);
+    auto* previous   = m_widget.data();
+    const auto* item = m_layout->replaceWidget(previous, newWidget);
     if(!item) {
         return nullptr;
     }
@@ -476,6 +478,9 @@ EditableLayoutPrivate::EditableLayoutPrivate(EditableLayout* self, ActionManager
     updateMargins();
     m_box->addWidget(m_root);
 
+    QObject::connect(m_layoutProvider, &LayoutProvider::currentLayoutChanged, m_self,
+                     [this] { refreshLayoutUpdateNotice(); });
+
     QObject::connect(m_layoutHistory, &QUndoStack::indexChanged, m_root, [this] {
         if(!m_root->widget()) {
             m_root->reset();
@@ -490,6 +495,89 @@ EditableLayoutPrivate::EditableLayoutPrivate(EditableLayout* self, ActionManager
 
     m_settings->subscribe<Settings::Gui::LayoutEditing>(m_self, [this](bool enabled) { changeEditingState(enabled); });
     m_settings->subscribe<Settings::Gui::Internal::EditableLayoutMargin>(m_self, [this] { updateMargins(); });
+}
+
+void EditableLayoutPrivate::refreshLayoutUpdateNotice()
+{
+    const auto name    = m_layoutProvider->currentLayout().name();
+    const bool pending = m_layoutProvider->hasLayoutUpdate(name);
+    if(m_updateNotice) {
+        if(pending && m_noticeLayout == name) {
+            return;
+        }
+        m_updateNotice->hide();
+        m_updateNotice->deleteLater();
+        m_noticeLayout.clear();
+    }
+    if(!pending) {
+        return;
+    }
+
+    m_noticeLayout = name;
+    m_updateNotice = new MessageBanner(m_self);
+    m_updateNotice->setPosition(MessageBanner::Position::Top);
+    m_updateNotice->setDismissible(false);
+
+    auto* saveCopy = new QCheckBox(EditableLayout::tr("Save a copy of the current layout"), m_updateNotice);
+    saveCopy->setToolTip(
+        EditableLayout::tr("Save the current layout as ‘%1’ before applying the update.").arg(layoutCopyName()));
+    m_updateNotice->addWidget(saveCopy);
+
+    auto* buttons = new QDialogButtonBox(m_updateNotice);
+    buttons->addButton(EditableLayout::tr("Use new layout"), QDialogButtonBox::AcceptRole);
+    buttons->addButton(EditableLayout::tr("Keep current layout"), QDialogButtonBox::RejectRole);
+    m_updateNotice->addWidget(buttons);
+
+    QObject::connect(buttons, &QDialogButtonBox::rejected, m_updateNotice, [this, name] {
+        if(!m_layoutProvider->acknowledgeLayoutUpdate(name)) {
+            QMessageBox::warning(m_self, EditableLayout::tr("Layout Update"),
+                                 EditableLayout::tr("Couldn’t save the layout revision for ‘%1’.").arg(name));
+            return;
+        }
+        refreshLayoutUpdateNotice();
+    });
+    QObject::connect(buttons, &QDialogButtonBox::accepted, m_updateNotice,
+                     [this, saveCopy] { applyLayoutUpdate(saveCopy->isChecked()); });
+
+    m_updateNotice->setText(
+        EditableLayout::tr(
+            "An updated ‘%1’ layout is available.\nTo apply it later, choose Layout → Reset layout to default.")
+            .arg(name));
+}
+
+QString EditableLayoutPrivate::layoutCopyName() const
+{
+    return m_layoutProvider->uniqueLayoutName(
+        EditableLayout::tr("%1 (custom)").arg(m_layoutProvider->currentLayout().name()));
+}
+
+void EditableLayoutPrivate::applyLayoutUpdate(bool saveCopy)
+{
+    const auto name = m_layoutProvider->currentLayout().name();
+
+    QString backup;
+    if(saveCopy) {
+        backup = layoutCopyName();
+        if(!m_layoutProvider->createLayout(backup, m_self->saveCurrentToLayout(name, true))) {
+            QMessageBox::warning(
+                m_self, EditableLayout::tr("Layout Update"),
+                EditableLayout::tr("Couldn’t save a copy of ‘%1’. Your current layout hasn’t changed.").arg(name));
+            return;
+        }
+    }
+
+    if(!m_layoutProvider->resetLayout(name)) {
+        const auto error
+            = saveCopy
+                ? EditableLayout::tr("Couldn’t update ‘%1’. Your current layout was copied to ‘%2’.").arg(name, backup)
+                : EditableLayout::tr("Couldn’t update ‘%1’. Your current layout hasn’t changed.").arg(name);
+        QMessageBox::warning(m_self, EditableLayout::tr("Layout Update"), error);
+        return;
+    }
+
+    // A normal layout switch would save the previous widgets over the restored default
+    m_layoutHistory->clear();
+    changeLayout(m_layoutProvider->currentLayout());
 }
 
 void EditableLayoutPrivate::setupDefault() const
@@ -647,7 +735,7 @@ void EditableLayoutPrivate::changeLayout(const FyLayout& layout)
 
 void EditableLayoutPrivate::showOverlay(FyWidget* widget) const
 {
-    if(auto* container = qobject_cast<WidgetContainer*>(widget->findParent())) {
+    if(const auto* container = qobject_cast<WidgetContainer*>(widget->findParent())) {
         const QRect widgetGeometry = container->widgetGeometry(widget);
         if(widgetGeometry.isValid()) {
             m_overlay->setGeometry(QRect{container->mapTo(m_self, widgetGeometry.topLeft()), widgetGeometry.size()});
@@ -700,13 +788,11 @@ void EditableLayoutPrivate::setupAddWidgetMenu(QMenu* menu, WidgetContainer* par
             }
         }
 
-        if(auto* container = qobject_cast<WidgetContainer*>(current)) {
-            if(container->canAddWidget()) {
-                auto* insideMenu      = new QMenu(EditableLayout::tr("Insert &inside"), menu);
-                const int insertIndex = container->widgetCount();
-                if(addWidgetMenu(insideMenu, container, insertIndex)) {
-                    menu->addMenu(insideMenu);
-                }
+        if(auto* container = qobject_cast<WidgetContainer*>(current); container && container->canAddWidget()) {
+            auto* insideMenu      = new QMenu(EditableLayout::tr("Insert &inside"), menu);
+            const int insertIndex = container->widgetCount();
+            if(addWidgetMenu(insideMenu, container, insertIndex)) {
+                menu->addMenu(insideMenu);
             }
         }
     }
@@ -808,16 +894,14 @@ void EditableLayoutPrivate::setupPasteMenu(QMenu* menu, WidgetContainer* parent,
         pasteMenu->addAction(after);
     }
 
-    if(auto* container = qobject_cast<WidgetContainer*>(current)) {
-        if(container->canAddWidget()) {
-            const int insertIndex = current == prev ? container->widgetCount() : container->widgetIndex(prev->id()) + 1;
-            auto* inside          = new QAction(EditableLayout::tr("&Inside"), pasteMenu);
-            QObject::connect(inside, &QAction::triggered, container, [this, container, insertIndex] {
-                m_layoutHistory->push(
-                    new AddWidgetCommand(m_self, m_widgetProvider, container, m_widgetClipboard, insertIndex));
-            });
-            pasteMenu->addAction(inside);
-        }
+    if(auto* container = qobject_cast<WidgetContainer*>(current); container && container->canAddWidget()) {
+        const int insertIndex = current == prev ? container->widgetCount() : container->widgetIndex(prev->id()) + 1;
+        auto* inside          = new QAction(EditableLayout::tr("&Inside"), pasteMenu);
+        QObject::connect(inside, &QAction::triggered, container, [this, container, insertIndex] {
+            m_layoutHistory->push(
+                new AddWidgetCommand(m_self, m_widgetProvider, container, m_widgetClipboard, insertIndex));
+        });
+        pasteMenu->addAction(inside);
     }
 
     if(!pasteMenu->isEmpty()) {
@@ -1159,6 +1243,9 @@ FyLayout EditableLayout::saveCurrentToLayout(const QString& name, bool saveWindo
 
     FyLayout layout{json};
     const auto sourceLayout = p->m_layoutProvider->layoutByName(layoutName);
+    if(p->m_layoutProvider->isBuiltInLayout(layoutName)) {
+        layout.setRevision(sourceLayout.revision());
+    }
 
     const auto themeOptions = sourceLayout.themeOptions();
     if(sourceLayout.appliesTheme()) {
@@ -1240,7 +1327,7 @@ bool EditableLayout::eventFilter(QObject* watched, QEvent* event)
        watchedWidget && watchedWidget->window() != window()) {
         return QWidget::eventFilter(watched, event);
     }
-    for(auto* widget = qobject_cast<QWidget*>(watched); widget; widget = widget->parentWidget()) {
+    for(const auto* widget = qobject_cast<QWidget*>(watched); widget; widget = widget->parentWidget()) {
         if(widget == p->m_dragController->palette()) {
             return QWidget::eventFilter(watched, event);
         }
@@ -1255,8 +1342,7 @@ bool EditableLayout::eventFilter(QObject* watched, QEvent* event)
     }
 
     if(event->type() == QEvent::MouseButtonPress) {
-        auto* mouseEvent = static_cast<QMouseEvent*>(event);
-
+        const auto* mouseEvent = static_cast<QMouseEvent*>(event);
         if(!mouseEvent || mouseEvent->button() != Qt::RightButton
            || (p->m_editingMenu && !p->m_editingMenu->isHidden())) {
             return QWidget::eventFilter(watched, event);

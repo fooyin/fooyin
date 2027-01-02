@@ -42,6 +42,9 @@ public:
     [[nodiscard]] QString name() const;
     [[nodiscard]] QJsonObject json() const;
 
+    [[nodiscard]] int revision() const;
+    void setRevision(int revision);
+
     [[nodiscard]] bool isShownInMenu() const;
     void setShownInMenu(bool shown);
 

@@ -20,14 +20,14 @@
 #include <gui/widgets/messagebanner.h>
 
 #include <QEvent>
-#include <QHBoxLayout>
+#include <QGridLayout>
 #include <QLabel>
 #include <QPaintEvent>
 #include <QPainter>
 #include <QPen>
+#include <QScopedValueRollback>
 #include <QSizePolicy>
 #include <QStyle>
-#include <QTimer>
 #include <QToolButton>
 
 constexpr auto BannerMargin  = 8;
@@ -44,37 +44,75 @@ QColor blend(const QColor& first, const QColor& second, const double firstWeight
 } // namespace
 
 namespace Fooyin {
+class MessageBannerPrivate
+{
+public:
+    explicit MessageBannerPrivate(MessageBanner* self)
+        : m_self{self}
+        , m_layout{new QGridLayout(self)}
+        , m_label{new QLabel(self)}
+        , m_closeButton{new QToolButton(self)}
+    { }
+
+    void updatePosition()
+    {
+        const auto* parent = m_self->parentWidget();
+        if(!parent || !m_self->isVisible() || m_updatingPosition) {
+            return;
+        }
+
+        const QScopedValueRollback updating{m_updatingPosition, true};
+
+        const auto margins    = m_layout->contentsMargins();
+        const int textWidth   = m_label->fontMetrics().size(0, m_label->text()).width();
+        const int buttonWidth = m_closeButton->isHidden() ? 0 : m_closeButton->sizeHint().width();
+        const int headerWidth
+            = margins.left() + textWidth + m_layout->horizontalSpacing() + buttonWidth + margins.right();
+        const auto maxWidth      = static_cast<int>(parent->width() * MaxWidthRatio);
+        const int preferredWidth = std::max(headerWidth, m_self->sizeHint().width());
+        const int width          = std::max(m_self->minimumSizeHint().width(), std::min(preferredWidth, maxWidth));
+        const int height         = m_layout->totalHeightForWidth(width);
+        const int y              = m_position == MessageBanner::Position::Top
+                                     ? BannerMargin
+                                     : std::max(BannerMargin, parent->height() - height - BannerMargin);
+        m_self->setGeometry((parent->width() - width) / 2, y, width, height);
+        m_self->raise();
+    }
+
+    MessageBanner* m_self;
+    QGridLayout* m_layout;
+    QLabel* m_label;
+    QToolButton* m_closeButton;
+    MessageBanner::Position m_position{MessageBanner::Position::Bottom};
+    bool m_updatingPosition{false};
+};
+
 MessageBanner::MessageBanner(QWidget* parent)
     : QWidget{parent}
-    , m_label{new QLabel(this)}
-    , m_closeButton{new QToolButton(this)}
-    , m_updatingPosition{false}
+    , p{std::make_unique<MessageBannerPrivate>(this)}
 {
     setAttribute(Qt::WA_TranslucentBackground);
     setSizePolicy(QSizePolicy::Maximum, QSizePolicy::Minimum);
 
-    m_label->setWordWrap(true);
-    m_label->setAlignment(Qt::AlignCenter);
-    m_label->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Minimum);
+    p->m_label->setWordWrap(true);
+    p->m_label->setTextFormat(Qt::PlainText);
+    p->m_label->setAlignment(Qt::AlignCenter);
+    p->m_label->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Minimum);
 
-    m_closeButton->setAutoRaise(true);
-    m_closeButton->setCursor(Qt::PointingHandCursor);
-    m_closeButton->setIcon(style()->standardIcon(QStyle::SP_DialogCloseButton));
-    m_closeButton->setToolTip(tr("Dismiss"));
+    p->m_closeButton->setAutoRaise(true);
+    p->m_closeButton->setCursor(Qt::PointingHandCursor);
+    p->m_closeButton->setIcon(style()->standardIcon(QStyle::SP_DialogCloseButton));
+    p->m_closeButton->setToolTip(tr("Dismiss"));
 
-    QObject::connect(m_closeButton, &QToolButton::clicked, this, [this] {
-        clear();
+    QObject::connect(p->m_closeButton, &QToolButton::clicked, this, [this] {
+        hide();
         Q_EMIT closed();
     });
 
-    static constexpr auto HorizontalPadding = 12;
-    static constexpr auto VerticalPadding   = 8;
-    static constexpr auto CloseEdgePadding  = 8;
-
-    auto* layout = new QHBoxLayout(this);
-    layout->setContentsMargins(HorizontalPadding, VerticalPadding, VerticalPadding, CloseEdgePadding);
-    layout->addWidget(m_label, 1);
-    layout->addWidget(m_closeButton, 0, Qt::AlignTop);
+    p->m_layout->setContentsMargins(12, 8, 8, 8);
+    p->m_layout->addWidget(p->m_label, 0, 0);
+    p->m_layout->addWidget(p->m_closeButton, 0, 1, Qt::AlignTop);
+    p->m_layout->setColumnStretch(0, 1);
 
     if(parent) {
         parent->installEventFilter(this);
@@ -83,11 +121,31 @@ MessageBanner::MessageBanner(QWidget* parent)
     hide();
 }
 
+MessageBanner::~MessageBanner() = default;
+
+void MessageBanner::setPosition(Position position)
+{
+    p->m_position = position;
+    p->updatePosition();
+}
+
+void MessageBanner::setDismissible(bool dismissible)
+{
+    p->m_closeButton->setVisible(dismissible);
+    p->m_layout->setContentsMargins(12, 8, dismissible ? 8 : 12, 8);
+    p->updatePosition();
+}
+
+void MessageBanner::addWidget(QWidget* widget)
+{
+    p->m_layout->addWidget(widget, p->m_layout->rowCount(), 0, 1, 2, Qt::AlignHCenter);
+}
+
 void MessageBanner::setText(const QString& text)
 {
-    m_label->setText(text);
+    p->m_label->setText(text);
     setVisible(!text.isEmpty());
-    updatePosition();
+    p->updatePosition();
 }
 
 void MessageBanner::clear()
@@ -97,35 +155,24 @@ void MessageBanner::clear()
 
 QString MessageBanner::text() const
 {
-    return m_label->text();
+    return p->m_label->text();
 }
 
 bool MessageBanner::eventFilter(QObject* watched, QEvent* event)
 {
-    if(watched == parent()) {
-        switch(event->type()) {
-            case QEvent::Paint:
-            case QEvent::Resize:
-            case QEvent::Show:
-            case QEvent::UpdateRequest:
-            case QEvent::Wheel:
-                scheduleUpdatePosition();
-                break;
-            default:
-                break;
-        }
+    if(watched == parent() && event->type() == QEvent::Resize) {
+        p->updatePosition();
     }
-
     return QWidget::eventFilter(watched, event);
 }
 
 bool MessageBanner::event(QEvent* event)
 {
-    if(event->type() == QEvent::Move && !m_updatingPosition) {
-        scheduleUpdatePosition();
+    const bool handled = QWidget::event(event);
+    if(event->type() == QEvent::Show || event->type() == QEvent::Move || event->type() == QEvent::LayoutRequest) {
+        p->updatePosition();
     }
-
-    return QWidget::event(event);
+    return handled;
 }
 
 void MessageBanner::paintEvent(QPaintEvent* event)
@@ -147,43 +194,6 @@ void MessageBanner::paintEvent(QPaintEvent* event)
     painter.setPen(QPen{border, 1});
     painter.setBrush(background);
     painter.drawRoundedRect(QRectF{rect()}.adjusted(0.5, 0.5, -0.5, -0.5), 4, 4);
-}
-
-void MessageBanner::updatePosition()
-{
-    auto* parent = parentWidget();
-    if(!parent || !isVisible()) {
-        return;
-    }
-
-    m_updatingPosition = true;
-
-    const int maxWidth      = std::max(1, static_cast<int>(parent->width() * MaxWidthRatio));
-    const QMargins margins  = layout()->contentsMargins();
-    const int labelMaxWidth = std::max(1, maxWidth - margins.left() - margins.right() - layout()->spacing()
-                                              - m_closeButton->sizeHint().width());
-    m_label->setMaximumWidth(labelMaxWidth);
-
-    setMaximumWidth(maxWidth);
-    adjustSize();
-
-    const int width  = std::min(sizeHint().width(), maxWidth);
-    const int height = sizeHint().height();
-    resize(width, height);
-
-    move((parent->width() - width) / 2, std::max(BannerMargin, parent->height() - height - BannerMargin));
-    raise();
-
-    m_updatingPosition = false;
-}
-
-void MessageBanner::scheduleUpdatePosition()
-{
-    if(!isVisible() || m_updatingPosition) {
-        return;
-    }
-
-    QTimer::singleShot(0, this, &MessageBanner::updatePosition);
 }
 } // namespace Fooyin
 

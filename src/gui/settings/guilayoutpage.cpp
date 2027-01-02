@@ -927,6 +927,7 @@ void GuiLayoutPageWidget::onRenameLayout()
             json["Name"_L1] = newName;
             state.baseline  = m_layoutProvider->layoutByName(newName);
             state.layout    = FyLayout{newName, json};
+            state.layout.setRevision(0);
             m_drafts.insert_or_assign(newName, std::move(state));
         }
         refreshLayouts(newName);

@@ -108,7 +108,7 @@ void LayoutMenu::setup()
     }
 
     if(!m_resetLayout) {
-        m_resetLayout = new QAction(tr("&Reset layout"), this);
+        m_resetLayout = new QAction(tr("&Reset layout to default"), this);
         m_resetLayout->setStatusTip(tr("Reset the current layout to the built-in default"));
         QObject::connect(m_resetLayout, &QAction::triggered, this, &LayoutMenu::resetCurrentLayout);
     }

@@ -45,6 +45,9 @@ public:
     [[nodiscard]] bool canDeleteLayout(const QString& name) const;
     [[nodiscard]] bool canResetLayout(const QString& name) const;
 
+    [[nodiscard]] bool hasLayoutUpdate(const QString& name) const;
+    bool acknowledgeLayoutUpdate(const QString& name);
+
     void findLayouts() const;
     void saveCurrentLayout();
 

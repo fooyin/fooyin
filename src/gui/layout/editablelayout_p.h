@@ -41,6 +41,7 @@ class FyLayout;
 class LayoutProvider;
 class LayoutDragController;
 class LayoutTransitionOverlay;
+class MessageBanner;
 class SettingsManager;
 class ToolbarManager;
 class WidgetContext;
@@ -88,6 +89,9 @@ public:
     EditableLayoutPrivate(EditableLayout* self, ActionManager* actionManager, WidgetProvider* widgetProvider,
                           LayoutProvider* layoutProvider, SettingsManager* settings);
 
+    void refreshLayoutUpdateNotice();
+    [[nodiscard]] QString layoutCopyName() const;
+    void applyLayoutUpdate(bool saveCopy);
     void setupDefault() const;
     void updateMargins() const;
     void changeEditingState(bool editing);
@@ -162,6 +166,8 @@ public:
 
     QPointer<QMenu> m_editingMenu;
     QHBoxLayout* m_box;
+    QPointer<MessageBanner> m_updateNotice;
+    QString m_noticeLayout;
     QPointer<OverlayWidget> m_overlay;
     QPointer<LayoutTransitionOverlay> m_transitionOverlay;
     RootContainer* m_root;
